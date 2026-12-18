@@ -14,12 +14,16 @@ import {
   PENDING_TASK_STATUS,
   StartFleetTaskType
 } from '../../types/ITask'
-import computedBonus from '../bonus/computedBonus'
 import GameEngineError from '../errors/GameEngineError'
 import getAmountOfTroops from '../fleets/getAmountOfTroops'
 import getFleetDuration from '../fleets/getFleetDuration'
 import getFleetResourceCapacity from '../fleets/getFleetResourceCapacity'
 import getFleetTroopsCapacity from '../fleets/getFleetTroopsCapacity'
+import hasFleetSlotsAvailable from '../fleets/hasFleetSlotsAvailable'
+import isValidFleetUnits from '../fleets/isValidFleetUnits'
+import isValidExploreFleet from '../fleets/isValidExploreFleet'
+import { IFleetUnits } from '../../types/IFleet'
+import toPlainUnit from '../../helpers/toPlainUnit'
 
 async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>, second: number) {
   // get all the required data from DB
@@ -43,11 +47,17 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('invalid planet')
   }
 
+  const isSameUniverse =
+    fromPlanet.universeId === player.universeId && toPlanet.universeId === player.universeId
+
+  if (!isSameUniverse) {
+    throw new GameEngineError('invalid universe')
+  }
+
+  // check fleet slots (returning fleets are also included)
   const activePlayerFleets = await fleetRepository.findFleetsByPlayerId(player._id.toString())
 
-  const maxPlayerFleets = computedBonus(player.perks, 'MAX_FLEETS_ALLOWED_BONUS')
-
-  if (activePlayerFleets && activePlayerFleets.length > maxPlayerFleets) {
+  if (!hasFleetSlotsAvailable(player, activePlayerFleets.length)) {
     throw new GameEngineError('invalid amount of active fleets')
   }
 
@@ -60,50 +70,58 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('invalid units in the planet')
   }
 
-  // units present in the planet and no defenses present
-  const isInvalidFleetUnits = task.data.units.some(({ unit, amount }) => {
-    const planetUnit = playerUnitsInThePlanet.units.find(
-      (planetUnit) => planetUnit.unit.name === unit.name
-    )
+  // units present in the planet (enough amount), no defenses and at least one spaceship
+  const fleetUnitAmounts = task.data.units.map(({ unit, amount }) => ({
+    unitName: unit.name,
+    amount
+  }))
 
-    return !planetUnit || amount > planetUnit.amount || unit.type === 'DEFENSE'
-  })
-
-  if (isInvalidFleetUnits) {
+  if (!isValidFleetUnits(fleetUnitAmounts, playerUnitsInThePlanet.units)) {
     throw new GameEngineError('invalid units in the planet')
   }
 
+  // we use the units from the DB instead of the units provided in the task
+  const fleetUnits: IFleetUnits[] = task.data.units.map(({ unit, amount }) => ({
+    unit: playerUnitsInThePlanet.units.find((planetUnit) => planetUnit.unit.name === unit.name)!
+      .unit,
+    amount
+  }))
+
   // check troops capacity
-  const troopsCapacity = getFleetTroopsCapacity(task.data.units)
-  const amountOfTroops = getAmountOfTroops(task.data.units)
+  const troopsCapacity = getFleetTroopsCapacity(fleetUnits)
+  const amountOfTroops = getAmountOfTroops(fleetUnits)
 
   if (amountOfTroops > troopsCapacity) {
     throw new GameEngineError('invalid amount of troops in the fleet')
   }
 
   // check resources
-  if (task.data.resources > fromPlanet.resources) {
+  if (task.data.resources < 0 || task.data.resources > fromPlanet.resources) {
     throw new GameEngineError('invalid resources')
   }
 
-  const fleetResourceCapacity = getFleetResourceCapacity(task.data.units)
+  const fleetResourceCapacity = getFleetResourceCapacity(fleetUnits)
 
   if (task.data.resources > fleetResourceCapacity) {
     throw new GameEngineError('invalid fleet resources capacity')
   }
 
   if (task.data.fleetType === 'EXPLORE_FLEET_TYPE') {
+    if (!isValidExploreFleet(fleetUnits)) {
+      throw new GameEngineError('invalid explore fleet units')
+    }
+
     return processStartExploreFleetTask({
       player,
       fromPlanet,
       toPlanet,
-      taskData: task.data,
+      taskData: { ...task.data, units: fleetUnits },
       second,
       playerUnitsInThePlanet
     })
   }
 
-  throw 'fleet type not implemented'
+  throw new GameEngineError('fleet type not implemented')
 }
 
 export default processStartFleetTask
@@ -137,6 +155,9 @@ async function processStartExploreFleetTask({
     planetUnit!.amount -= fleetUnit.amount
   })
 
+  // remove units without amount from the planet
+  playerUnitsInThePlanet.units = playerUnitsInThePlanet.units.filter(({ amount }) => amount > 0)
+
   const newPlayerFleet = new FleetModel({
     playerId: player._id.toString(),
     units: taskData.units,
@@ -159,7 +180,7 @@ async function processStartExploreFleetTask({
       playerId: player._id.toString(),
       fromPlanetId: fromPlanet._id.toString(),
       toPlanetId: toPlanet._id.toString(),
-      units: taskData.units,
+      units: taskData.units.map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount })),
       resources: 0,
       fleetType: taskData.fleetType,
       allUnitsInThePlanet: false,
@@ -186,11 +207,5 @@ async function processStartExploreFleetTask({
 
   newPlayerFleet.taskId = newTask._id.toString()
 
-  return Promise.all([
-    newTask.save(),
-    player.save(),
-    playerUnitsInThePlanet.save(),
-    newPlayerFleet.save(),
-    fromPlanet.save()
-  ])
+  return Promise.all([newTask.save(), playerUnitsInThePlanet.save(), newPlayerFleet.save()])
 }

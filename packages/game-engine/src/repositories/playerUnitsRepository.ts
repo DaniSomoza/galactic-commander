@@ -32,7 +32,13 @@ async function findUnitsInThePlanet(planetId: string) {
   return PlayerUnitsModel.find({
     planet: planetId
   })
-    .populate('player')
+    .populate({
+      path: 'player',
+      populate: {
+        path: 'race',
+        model: 'Race'
+      }
+    })
     .populate({
       path: 'units.unit',
       populate: {

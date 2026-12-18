@@ -23,14 +23,14 @@ const explorePlanetFleetValidationSchema = Joi.object<ExplorePlanetData>({
     sector: Joi.number().integer().min(1).max(SECTORS_PER_GALAXIES).required(),
     system: Joi.number().integer().min(1).max(SYSTEM_PER_SECTORS).required(),
     planet: Joi.number().integer().min(1).max(PLANETS_PER_SYSTEM).required()
-  }),
+  }).required(),
 
   fromPlanetCoordinates: Joi.object({
     galaxy: Joi.number().integer().min(1).max(GALAXIES).required(),
     sector: Joi.number().integer().min(1).max(SECTORS_PER_GALAXIES).required(),
     system: Joi.number().integer().min(1).max(SYSTEM_PER_SECTORS).required(),
     planet: Joi.number().integer().min(1).max(PLANETS_PER_SYSTEM).required()
-  }),
+  }).required(),
   fleetUnits: Joi.array()
     .items(
       Joi.object({
@@ -52,7 +52,7 @@ async function explorePlanet(request: FastifyRequest, response: FastifyReply) {
 
     const { username } = checkSessionToken(jwtToken)
 
-    const { fromPlanetCoordinates, toPlanetCoordinates, universeName, fleetUnits } =
+    const { fromPlanetCoordinates, toPlanetCoordinates, universeName, fleetUnits, executeTaskAt } =
       request.body as ExplorePlanetData
 
     const newExplorePlanetTask = await fleetService.explorePlanet({
@@ -60,7 +60,8 @@ async function explorePlanet(request: FastifyRequest, response: FastifyReply) {
       universeName,
       fromPlanetCoordinates,
       toPlanetCoordinates,
-      fleetUnits
+      fleetUnits,
+      executeTaskAt
     })
 
     response.code(StatusCodes.CREATED).send(newExplorePlanetTask)

@@ -20,6 +20,8 @@ import { TaskType } from '../types/ITask'
 import UnitModel from '../models/UnitModel'
 import FleetModel from '../models/FleetModel'
 import ALL_UNITS_MOCK from './mocks/unitMocks'
+import PlayerUnitsModel from '../models/PlayerUnitsModel'
+import MessageModel from '../models/MessageModel'
 
 // initialize database
 let mongoTestDB = new MongoMemoryServer()
@@ -117,6 +119,8 @@ export async function restoreTestDatabase() {
   await PlayerModel.deleteMany({})
   await UnitModel.deleteMany({})
   await FleetModel.deleteMany({})
+  await PlayerUnitsModel.deleteMany({})
+  await MessageModel.deleteMany({})
   const taskModel = getTaskModel<TaskType>()
   await taskModel.deleteMany({})
 }

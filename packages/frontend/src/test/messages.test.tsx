@@ -1,0 +1,145 @@
+import { render, screen, fireEvent } from '@testing-library/react'
+import { vi } from 'vitest'
+
+import { MessageType } from 'game-api-microservice/src/types/Message'
+import { UnitType } from 'game-api-microservice/src/types/Unit'
+
+import { TranslationsProvider } from '../store/TranslationContext'
+import ExplorationReport from '../components/exploration-report/ExplorationReport'
+import MessagesInbox from '../components/messages-inbox/MessagesInbox'
+
+const testUnit: UnitType = {
+  name: 'SPACESHIP_PIRATE_CRUISER_NAME',
+  description: 'SPACESHIP_PIRATE_CRUISER_DESCRIPTION',
+  raceName: 'PIRATES_RACE_NAME',
+  type: 'SPACESHIP',
+  subtype: 'CRUISER',
+  resourceCost: 1_000,
+  energyCost: 50,
+  buildBaseTime: 200_000,
+  stats: {
+    attack: 100,
+    shield: 50,
+    health: 300,
+    speed: 2_000,
+    cargo: 1_000,
+    starFighterCapacity: 0,
+    troopsCapacity: 10
+  },
+  isHero: false,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: true,
+  isKamikaze: false,
+  isAirborne: false,
+  isSpecial: false,
+  hasShieldPiercing: false,
+  requirements: { researches: [] },
+  specials: [],
+  bonus: {}
+}
+
+function createTestMessage(
+  messageId: string,
+  isRead: boolean,
+  options: { withOwner?: boolean; withUnits?: boolean } = {}
+): MessageType {
+  return {
+    messageId,
+    type: 'EXPLORATION_REPORT_MESSAGE',
+    isRead,
+    createdAt: new Date(2024, 0, 1, 10, 0, 0).getTime(),
+    data: {
+      fleetId: 'fleet_id',
+      fromPlanetCoordinates: { galaxy: 1, sector: 1, system: 1, planet: 1 },
+      exploredAt: new Date(2024, 0, 1, 10, 0, 0).getTime(),
+      planet: {
+        name: 'Test planet',
+        imgUrl: '/planets/planet_1.jpg',
+        coordinates: { galaxy: 1, sector: 2, system: 3, planet: 4 },
+        resources: 12_345,
+        resourceQuality: 80,
+        isSpecial: false,
+        isPrincipal: true,
+        isUnderConquer: false,
+        specials: [],
+        owner: options.withOwner
+          ? { playerId: 'owner_id', username: 'owner_username', raceName: 'PIRATES_RACE_NAME' }
+          : null
+      },
+      units: options.withUnits
+        ? [
+            {
+              playerId: 'owner_id',
+              username: 'owner_username',
+              raceName: 'PIRATES_RACE_NAME',
+              units: [{ unit: testUnit, amount: 7 }]
+            }
+          ]
+        : []
+    }
+  }
+}
+
+describe('exploration report', () => {
+  it('shows the planet info of the exploration report', () => {
+    const message = createTestMessage('1', false, { withOwner: true, withUnits: true })
+
+    render(
+      <TranslationsProvider>
+        <ExplorationReport report={message.data} />
+      </TranslationsProvider>
+    )
+
+    expect(screen.getByText('Informe de exploración: Test planet [1:2:3:4]')).toBeInTheDocument()
+    expect(screen.getByText('12.345')).toBeInTheDocument()
+    expect(screen.getByText('80%')).toBeInTheDocument()
+    expect(screen.getByText('Planeta principal')).toBeInTheDocument()
+    expect(screen.getByText('owner_username (piratas)')).toBeInTheDocument()
+    expect(screen.getByText(/Unidades de owner_username/)).toBeInTheDocument()
+    expect(screen.queryByText('No se han detectado unidades en el planeta')).not.toBeInTheDocument()
+  })
+
+  it('shows the empty planet info', () => {
+    const message = createTestMessage('1', false)
+
+    render(
+      <TranslationsProvider>
+        <ExplorationReport report={message.data} />
+      </TranslationsProvider>
+    )
+
+    expect(screen.getByText('Sin propietario')).toBeInTheDocument()
+    expect(screen.getByText('No se han detectado unidades en el planeta')).toBeInTheDocument()
+  })
+})
+
+describe('messages inbox', () => {
+  it('shows the empty inbox', () => {
+    render(
+      <TranslationsProvider>
+        <MessagesInbox messages={[]} onSelectMessage={vi.fn()} />
+      </TranslationsProvider>
+    )
+
+    expect(screen.getByText('No tienes mensajes')).toBeInTheDocument()
+  })
+
+  it('shows the messages and selects a message', () => {
+    const onSelectMessage = vi.fn()
+    const messages = [createTestMessage('1', false), createTestMessage('2', true)]
+
+    render(
+      <TranslationsProvider>
+        <MessagesInbox messages={messages} onSelectMessage={onSelectMessage} />
+      </TranslationsProvider>
+    )
+
+    const items = screen.getAllByText('Informe de exploración 1:2:3:4')
+    expect(items).toHaveLength(2)
+
+    fireEvent.click(items[1])
+
+    expect(onSelectMessage).toHaveBeenCalledWith(messages[1])
+  })
+})

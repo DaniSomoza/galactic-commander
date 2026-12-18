@@ -15,18 +15,30 @@ async function findAvailablePrincipalPlanets() {
   }).exec()
 }
 
-async function findPlanetByCoordinates(coordinates: IPlanetCoordinates) {
+async function findPlanetByCoordinates(coordinates: IPlanetCoordinates, universeId?: string) {
   return PlanetModel.findOne({
-    coordinates
+    'coordinates.galaxy': coordinates.galaxy,
+    'coordinates.sector': coordinates.sector,
+    'coordinates.system': coordinates.system,
+    'coordinates.planet': coordinates.planet,
+    ...(universeId ? { universeId } : {})
   }).exec()
 }
 
-async function findPlanetsBySystem(galaxy: number, sector: number, system: number) {
+async function findPlanetsBySystem(
+  galaxy: number,
+  sector: number,
+  system: number,
+  universeId?: string
+) {
   return PlanetModel.find({
     'coordinates.galaxy': galaxy,
     'coordinates.sector': sector,
-    'coordinates.system': system
-  }).exec()
+    'coordinates.system': system,
+    ...(universeId ? { universeId } : {})
+  })
+    .sort({ 'coordinates.planet': 1 })
+    .exec()
 }
 
 async function insertPlanets(planets: IPlanet[]) {

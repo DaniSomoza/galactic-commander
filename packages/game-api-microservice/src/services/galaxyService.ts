@@ -40,7 +40,7 @@ async function getGalaxy(username: string, universeName: string, coordinates: Co
     throw new NotFoundError('invalid player', { username, universeName })
   }
 
-  const planets = await planetRepository.findPlanetsBySystem(galaxy, sector, system)
+  const planets = await planetRepository.findPlanetsBySystem(galaxy, sector, system, universeId)
 
   return {
     planets: planets.map((planet) => cleanPlanetFields(planet, player))

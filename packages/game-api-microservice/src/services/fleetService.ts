@@ -5,7 +5,14 @@ import planetRepository from 'game-engine/dist/repositories/planetRepository'
 import unitRepository from 'game-engine/dist/repositories/unitRepository'
 import taskRepository from 'game-engine/dist/repositories/taskRepository'
 import { FleetTypes } from 'game-engine/dist/types/IFleet'
+import playerUnitsRepository from 'game-engine/dist/repositories/playerUnitsRepository'
+import fleetRepository from 'game-engine/dist/repositories/fleetRepository'
+import isValidFleetUnits from 'game-engine/dist/engine/fleets/isValidFleetUnits'
+import isValidExploreFleet from 'game-engine/dist/engine/fleets/isValidExploreFleet'
+import hasFleetSlotsAvailable from 'game-engine/dist/engine/fleets/hasFleetSlotsAvailable'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
+import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
+import ConflictError from 'auth-microservice/dist/errors/ConflictError'
 
 import { PlanetCoordinatesType } from '../types/Planet'
 import cleanTaskFields from '../utils/cleanTaskFields'
@@ -41,7 +48,10 @@ async function explorePlanet({
     throw new NotFoundError('invalid player', { username, universeName })
   }
 
-  const fromPlanet = await planetRepository.findPlanetByCoordinates(fromPlanetCoordinates)
+  const fromPlanet = await planetRepository.findPlanetByCoordinates(
+    fromPlanetCoordinates,
+    universeId
+  )
 
   if (!fromPlanet) {
     throw new NotFoundError('invalid from planet', {
@@ -50,12 +60,37 @@ async function explorePlanet({
     })
   }
 
-  const toPlanet = await planetRepository.findPlanetByCoordinates(toPlanetCoordinates)
+  const toPlanet = await planetRepository.findPlanetByCoordinates(toPlanetCoordinates, universeId)
 
   if (!toPlanet) {
     throw new NotFoundError('invalid to planet', {
       username,
       toPlanetCoordinates
+    })
+  }
+
+  if (fromPlanet._id.equals(toPlanet._id)) {
+    throw new BadRequestError('invalid planet', { fromPlanetCoordinates, toPlanetCoordinates })
+  }
+
+  // the final validation is performed in the game engine, here we validate the request to provide
+  // a quick feedback to the player
+  const playerId = player._id.toString()
+
+  const playerUnitsInThePlanet = await playerUnitsRepository.findPlayerUnitsInThePlanet(
+    playerId,
+    fromPlanet._id.toString()
+  )
+
+  if (!playerUnitsInThePlanet || !isValidFleetUnits(fleetUnits, playerUnitsInThePlanet.units)) {
+    throw new BadRequestError('invalid units in the planet', { fleetUnits, fromPlanetCoordinates })
+  }
+
+  const activePlayerFleets = await fleetRepository.findFleetsByPlayerId(playerId)
+
+  if (!hasFleetSlotsAvailable(player, activePlayerFleets.length)) {
+    throw new ConflictError('invalid amount of active fleets', {
+      activeFleets: activePlayerFleets.length
     })
   }
 
@@ -69,13 +104,17 @@ async function explorePlanet({
     }
 
     return {
-      unit,
+      unit: unit.toObject(),
       amount
     }
   })
 
+  if (!isValidExploreFleet(fleetUnitsWithIds)) {
+    throw new BadRequestError('invalid explore fleet units', { fleetUnits })
+  }
+
   const fleetData = {
-    playerId: player._id.toString(),
+    playerId,
     fromPlanetId: fromPlanet._id.toString(),
     toPlanetId: toPlanet._id.toString(),
     units: fleetUnitsWithIds,

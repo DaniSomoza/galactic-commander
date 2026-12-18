@@ -15,6 +15,7 @@ import {
   PENDING_TASK_STATUS
 } from '../../types/ITask'
 import GameEngineError from '../errors/GameEngineError'
+import createExplorationReport from '../messages/createExplorationReport'
 
 async function processFinishFleetTask(
   task: ITaskTypeDocument<FinishFleetTaskType>,
@@ -67,7 +68,7 @@ async function processFinishFleetTask(
     })
   }
 
-  throw 'fleet type not implemented'
+  throw new GameEngineError('fleet type not implemented')
 }
 
 export default processFinishFleetTask
@@ -127,7 +128,7 @@ async function processReturningFleetTask({
 
   fleet.isFinished = true
 
-  return Promise.all([fleet.save(), unitsInThePlanet.save()])
+  return Promise.all([fleet.save(), unitsInThePlanet.save(), toPlanet.save()])
 }
 
 type FinishExploreFleetType = {
@@ -170,7 +171,7 @@ async function processFinishExploreFleetTask({
   toPlanet.isExplored = true
 
   // TODO: implement createBaseTask helper function
-  const finishBuildUnitsTask: ITask<FinishFleetTaskType> = {
+  const finishFleetTask: ITask<FinishFleetTaskType> = {
     type: FINISH_FLEET_TASK_TYPE,
     universeId: player.universeId,
     data: {
@@ -178,7 +179,7 @@ async function processFinishExploreFleetTask({
       fromPlanetId: toPlanet._id.toString(),
       toPlanetId: fromPlanet._id.toString(),
       units: taskData.units,
-      resources: taskData.resources,
+      resources: 0,
       fleetType: taskData.fleetType,
       allUnitsInThePlanet: taskData.allUnitsInThePlanet,
       allResourcesInThePlanet: taskData.allResourcesInThePlanet,
@@ -200,11 +201,25 @@ async function processFinishExploreFleetTask({
     errorDetails: null
   }
   const taskModel = getTaskModel<FinishFleetTaskType>()
-  const newTask = new taskModel(finishBuildUnitsTask)
+  const newTask = new taskModel(finishFleetTask)
 
   newReturningFleet.taskId = newTask._id.toString()
 
-  // TODO: create exploration report
+  // create the exploration report
+  const planetOwner = toPlanet.ownerId
+    ? await playerRepository.findPlayerById(toPlanet.ownerId)
+    : null
+  const unitsInThePlanet = await playerUnitsRepository.findUnitsInThePlanet(toPlanet._id.toString())
+
+  const explorationReport = createExplorationReport({
+    player,
+    planet: toPlanet,
+    planetOwner,
+    unitsInThePlanet,
+    fleetId: fleet._id.toString(),
+    fromPlanetCoordinates: fromPlanet.coordinates,
+    second
+  })
 
   const isAlreadyExplored = toPlanet.exploredBy.some(
     (exploredPlayer) => exploredPlayer === player._id.toString()
@@ -214,5 +229,11 @@ async function processFinishExploreFleetTask({
     toPlanet.exploredBy.push(player._id.toString())
   }
 
-  return Promise.all([newTask.save(), toPlanet.save(), fleet.save(), newReturningFleet.save()])
+  return Promise.all([
+    newTask.save(),
+    toPlanet.save(),
+    fleet.save(),
+    newReturningFleet.save(),
+    explorationReport.save()
+  ])
 }

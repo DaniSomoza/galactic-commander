@@ -6,6 +6,7 @@ import './models/ResearchModel'
 import './models/UnitModel'
 import './models/FleetModel'
 import './models/PlayerUnitsModel'
+import './models/MessageModel'
 
 const ONE_SECOND_INTERVAL = 1_000
 

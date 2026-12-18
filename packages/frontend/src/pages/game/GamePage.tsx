@@ -23,6 +23,7 @@ import ActiveResearch from '../../components/active-research/ActiveResearch'
 import ActiveUnitsBuild from '../../components/active-units-build/ActiveUnitsBuild'
 import DefensesLabel from '../../components/defenses-label/DefensesLabel'
 import { FleetProvider } from '../../store/FleetContext'
+import { MessagesProvider } from '../../store/MessagesContext'
 
 function GamePage() {
   const { logout, sessionToken } = useAuthorization()
@@ -158,7 +159,9 @@ function GamePageWithGameProviders() {
           <BuildUnitsProvider>
             <PlayerResourcesProvider>
               <FleetProvider>
-                <GamePage />
+                <MessagesProvider>
+                  <GamePage />
+                </MessagesProvider>
               </FleetProvider>
             </PlayerResourcesProvider>
           </BuildUnitsProvider>

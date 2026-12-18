@@ -4,7 +4,7 @@ import { FleetType, FleetUnitsType } from 'game-api-microservice/src/types/Fleet
 import { PlanetCoordinatesType } from 'game-api-microservice/src/types/Planet'
 import { TaskType } from 'game-api-microservice/src/types/Task'
 import isPlanetCoordinates from 'game-engine/src/engine/planets/isPlanetCoordinates'
-import computedBonus from 'game-engine/src/engine/bonus/computedBonus'
+import getMaxPlayerFleets from 'game-engine/src/engine/fleets/getMaxPlayerFleets'
 
 import * as fleetsEndpoints from '../endpoints/game/fleetsEndpoints'
 import { usePlayer } from './PlayerContext'
@@ -104,14 +104,14 @@ function FleetProvider({ children }: FleetProviderProps) {
       )
 
       const { task } = response.data
-      await waitTaskToStart(task.taskId)
+      const startedTask = (await waitTaskToStart(task.taskId)) as TaskType<'START_FLEET_UNITS_TASK'>
       await loadPlayer()
-      return task
+      return startedTask
     },
     [universeName, loadPlayer]
   )
 
-  const maxPlayerFleets = player ? computedBonus(player.perks, 'MAX_FLEETS_ALLOWED_BONUS') + 1 : 1
+  const maxPlayerFleets = player ? getMaxPlayerFleets(player) : 1
   const currentPlayerFleets = fleets.length
 
   const value = {

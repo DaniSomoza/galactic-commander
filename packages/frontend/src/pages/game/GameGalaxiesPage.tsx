@@ -5,6 +5,8 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
+import Snackbar from '@mui/material/Snackbar'
+import Alert from '@mui/material/Alert'
 import TravelExploreIcon from '@mui/icons-material/TravelExplore'
 import RocketLaunchIcon from '@mui/icons-material/RocketLaunch'
 import NavigateNextRoundedIcon from '@mui/icons-material/NavigateNextRounded'
@@ -13,6 +15,7 @@ import NavigateBeforeRoundedIcon from '@mui/icons-material/NavigateBeforeRounded
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 import { PlanetCoordinatesType } from 'game-api-microservice/src/types/Planet'
 import { GALAXIES, SECTORS_PER_GALAXIES, SYSTEM_PER_SECTORS } from 'game-engine/src/types/IPlanet'
+import isPlanetCoordinates from 'game-engine/src/engine/planets/isPlanetCoordinates'
 
 import { usePlayer } from '../../store/PlayerContext'
 import { useGameInfo } from '../../store/GameInfoContext'
@@ -37,6 +40,7 @@ function GameGalaxiesPage() {
   const [system, setSystem] = useState(selectedPlanet?.coordinates.system || 0)
 
   const [planets, setPlanets] = useState<PlanetType[]>([])
+  const [explorePlanetResult, setExplorePlanetResult] = useState<ExplorePlanetResult>()
 
   useEffect(() => {
     if (selectedPlanet) {
@@ -61,8 +65,6 @@ function GameGalaxiesPage() {
   }, [refreshPlanets])
 
   const hasEnoughFleets = currentPlayerFleets < maxPlayerFleets
-
-  // TODO: onFinish a fleet refresh planets
 
   if (!player || isPlayerLoading || !selectedPlanet) {
     return <Loader isLoading />
@@ -109,7 +111,7 @@ function GameGalaxiesPage() {
               </Stack>
 
               <Typography variant="body1" textAlign={'center'}>
-                Galaxy
+                {translate('GALAXY_SELECTOR_LABEL')}
               </Typography>
             </Stack>
 
@@ -148,7 +150,7 @@ function GameGalaxiesPage() {
               </Stack>
 
               <Typography variant="body1" textAlign={'center'}>
-                Sector
+                {translate('SECTOR_SELECTOR_LABEL')}
               </Typography>
             </Stack>
 
@@ -187,7 +189,7 @@ function GameGalaxiesPage() {
               </Stack>
 
               <Typography variant="body1" textAlign={'center'}>
-                System
+                {translate('SYSTEM_SELECTOR_LABEL')}
               </Typography>
             </Stack>
           </Stack>
@@ -236,21 +238,26 @@ function GameGalaxiesPage() {
                           alignItems={'center'}
                         >
                           {/* TODO: create fleet button: show create fleet dialog or redirect to create fleet page? */}
-                          <Tooltip title={translate('send fleet')}>
-                            <IconButton
-                              aria-label="send fleet to this planet"
-                              size="small"
-                              disabled={!planet.isExplored || !hasEnoughFleets}
-                              onClick={() => {
-                                // fastExplorePlanetFleet(planet.coordinates)
-                              }}
-                            >
-                              <RocketLaunchIcon fontSize="inherit" />
-                            </IconButton>
+                          <Tooltip title={translate('SEND_FLEET_LABEL')}>
+                            <span>
+                              <IconButton
+                                aria-label="send fleet to this planet"
+                                size="small"
+                                disabled={!planet.isExplored || !hasEnoughFleets}
+                                onClick={() => {
+                                  // fastExplorePlanetFleet(planet.coordinates)
+                                }}
+                              >
+                                <RocketLaunchIcon fontSize="inherit" />
+                              </IconButton>
+                            </span>
                           </Tooltip>
 
                           {/* Explore Planet fast button */}
-                          <FastExplorePlanetButton planet={planet} />
+                          <FastExplorePlanetButton
+                            planet={planet}
+                            onExplorePlanet={setExplorePlanetResult}
+                          />
                         </Stack>
                       </Paper>
                     </Box>
@@ -261,6 +268,21 @@ function GameGalaxiesPage() {
           )
         })}
       </Stack>
+
+      <Snackbar
+        open={!!explorePlanetResult}
+        autoHideDuration={6_000}
+        onClose={() => setExplorePlanetResult(undefined)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={() => setExplorePlanetResult(undefined)}
+          severity={explorePlanetResult?.severity}
+          variant="filled"
+        >
+          {explorePlanetResult?.message}
+        </Alert>
+      </Snackbar>
 
       <Stack gap={1}>
         {fleetsInThePlanet.map((planetFleet) => {
@@ -281,8 +303,15 @@ export default GameGalaxiesPage
 
 type FastExplorePlanetButtonProps = {
   planet: PlanetType
+  onExplorePlanet: (result: ExplorePlanetResult) => void
 }
-function FastExplorePlanetButton({ planet }: FastExplorePlanetButtonProps) {
+
+type ExplorePlanetResult = {
+  severity: 'success' | 'error'
+  message: string
+}
+
+function FastExplorePlanetButton({ planet, onExplorePlanet }: FastExplorePlanetButtonProps) {
   const { translate } = useTranslations()
   const { selectedPlanet } = usePlayer()
   const { explorePlanetFleet, unitsInThePlanet, currentPlayerFleets, maxPlayerFleets } = useFleet()
@@ -299,33 +328,76 @@ function FastExplorePlanetButton({ planet }: FastExplorePlanetButtonProps) {
     0
   )
 
-  const probeUnit = unitsInThePlanet.find(({ unit }) => unit.subtype === 'PROBE')?.unit
+  const probeUnit = unitsInThePlanet.find(
+    ({ unit, amount }) => unit.subtype === 'PROBE' && amount > 0
+  )?.unit
+
+  const isSelectedPlanet =
+    !!selectedPlanet && isPlanetCoordinates(planet, selectedPlanet.coordinates)
+
+  const hasEnoughFleets = currentPlayerFleets < maxPlayerFleets
 
   async function fastExplorePlanetFleet(toPlanetCoordinates: PlanetCoordinatesType) {
     if (probeUnit && selectedPlanet) {
       setDisableActions(true)
-      const exploreFleet = [{ unitName: probeUnit.name, amount: 1 }]
-      await explorePlanetFleet(exploreFleet, selectedPlanet.coordinates, toPlanetCoordinates)
+      const planetCoordinates = formatCoordinatesLabel(toPlanetCoordinates)
+
+      try {
+        const exploreFleet = [{ unitName: probeUnit.name, amount: 1 }]
+        const task = await explorePlanetFleet(
+          exploreFleet,
+          selectedPlanet.coordinates,
+          toPlanetCoordinates
+        )
+
+        if (task.status === 'ERROR') {
+          onExplorePlanet({
+            severity: 'error',
+            message: translate('EXPLORE_PLANET_ERROR', planetCoordinates, task.errorDetails || '')
+          })
+        } else {
+          onExplorePlanet({
+            severity: 'success',
+            message: translate('EXPLORE_PLANET_SUCCESS', planetCoordinates)
+          })
+        }
+      } catch (error) {
+        const errorMessage =
+          (error as { response?: { data?: { error?: string } } })?.response?.data?.error || ''
+
+        onExplorePlanet({
+          severity: 'error',
+          message: translate('EXPLORE_PLANET_ERROR', planetCoordinates, errorMessage)
+        })
+      }
+
       setDisableActions(false)
-      // TODO: show snackbar on success
     }
   }
 
-  const hasEnoughFleets = currentPlayerFleets < maxPlayerFleets
+  const tooltip = !hasEnoughFleets
+    ? translate('EXPLORE_PLANET_NO_FLEETS_AVAILABLE', currentPlayerFleets, maxPlayerFleets)
+    : !probeUnit
+      ? translate('EXPLORE_PLANET_NO_PROBES_AVAILABLE')
+      : translate('FAST_EXPLORE_PLANET_LABEL', amountOfProbesInThePlanet)
 
   return (
-    // TODO: create a not enough probes available in this planet!
-    <Tooltip title={translate('FAST_EXPLORE_PLANET_LABEL', amountOfProbesInThePlanet)}>
-      <IconButton
-        aria-label="spy planet"
-        size="small"
-        disabled={!probeUnit || !hasEnoughFleets || disableActions}
-        onClick={() => {
-          fastExplorePlanetFleet(planet.coordinates)
-        }}
-      >
-        <TravelExploreIcon fontSize="inherit" />
-      </IconButton>
+    <Tooltip title={tooltip}>
+      <span>
+        <IconButton
+          aria-label={translate(
+            'FAST_EXPLORE_PLANET_BUTTON',
+            formatCoordinatesLabel(planet.coordinates)
+          )}
+          size="small"
+          disabled={!probeUnit || !hasEnoughFleets || disableActions || isSelectedPlanet}
+          onClick={() => {
+            fastExplorePlanetFleet(planet.coordinates)
+          }}
+        >
+          <TravelExploreIcon fontSize="inherit" />
+        </IconButton>
+      </span>
     </Tooltip>
   )
 }

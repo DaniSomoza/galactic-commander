@@ -6,6 +6,7 @@ import gameInfoRoutes from './gameInfoRoutes'
 import taskRoutes from './taskRoutes'
 import galaxyRoutes from './galaxyRoutes'
 import fleetRoutes from './FleetRoutes'
+import messageRoutes from './messageRoutes'
 
 const gameApiRoutes: Route[] = [
   ...playerRoutes,
@@ -14,7 +15,8 @@ const gameApiRoutes: Route[] = [
   ...gameInfoRoutes,
   ...taskRoutes,
   ...galaxyRoutes,
-  ...fleetRoutes
+  ...fleetRoutes,
+  ...messageRoutes
 ]
 
 export default gameApiRoutes

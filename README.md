@@ -73,7 +73,7 @@ yarn coverage
   - [ ] Build special Units
   - [ ] Build special Heroes
 - [ ] **Fleets**: Players can crate fleets:
-  - [ ] Explore planet fleets (create explore reports)
+  - [x] Explore planet fleets (create explore reports)
   - [ ] Establish planetary base fleets
   - [ ] Deploy units fleets (move units and resources) => see all visible fleets in real time in the planet
   - [ ] collect resources fleets
@@ -93,7 +93,7 @@ yarn coverage
   - [ ] snackbars feature
   - [ ] messages in game feature (add a chat?)
   - [ ] Game alerts in game feature (example: news, maintenance, bugs etc)
-  - [ ] Exploration reports feature
+  - [x] Exploration reports feature
   - [ ] Battle reports feature
   - [ ] Points section
   - [ ] Player Task section

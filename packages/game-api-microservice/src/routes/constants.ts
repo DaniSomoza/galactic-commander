@@ -10,3 +10,7 @@ export const GALAXY_PATH = '/galaxy'
 export const FLEET_PATH = '/fleet'
 
 export const EXPLORE_PLANET_FLEET_PATH = `${FLEET_PATH}/explorePlanet`
+
+export const MESSAGES_PATH = '/messages'
+export const MESSAGES_READ_PATH = `${MESSAGES_PATH}/read`
+export const MESSAGES_DELETE_PATH = `${MESSAGES_PATH}/delete`

@@ -1,0 +1,189 @@
+import StatusCodes from 'http-status-codes'
+
+import UNIVERSE_TEST_MOCK from 'game-engine/dist/test/mocks/universeMocks'
+import {
+  AVAILABLE_PLANET_TEST_1,
+  PRINCIPAL_PLANET_TEST_1
+} from 'game-engine/dist/test/mocks/planetMocks'
+import {
+  testRaceProbeUnit,
+  testRaceSpaceshipUnit,
+  testRaceTroopUnit
+} from 'game-engine/dist/test/mocks/unitMocks'
+import taskRepository from 'game-engine/dist/repositories/taskRepository'
+import FleetModel from 'game-engine/dist/models/FleetModel'
+import {
+  PENDING_TASK_STATUS,
+  START_FLEET_TASK_TYPE,
+  StartFleetTaskType
+} from 'game-engine/dist/types/ITask'
+
+import { testServer } from './helpers/testServer'
+import { addTestUnitsToPlanet, getTestAuthHeader, getTestPlayer } from './helpers/testData'
+
+const EXPLORE_PLANET_URL = '/fleet/explorePlanet'
+
+function explorePlanetRequest(body: object, authorization = getTestAuthHeader()) {
+  return testServer.server.inject({
+    method: 'POST',
+    url: EXPLORE_PLANET_URL,
+    headers: { authorization },
+    body
+  })
+}
+
+const validExploreData = {
+  universeName: UNIVERSE_TEST_MOCK.name,
+  fromPlanetCoordinates: PRINCIPAL_PLANET_TEST_1.coordinates,
+  toPlanetCoordinates: AVAILABLE_PLANET_TEST_1.coordinates,
+  fleetUnits: [{ unitName: testRaceProbeUnit.name, amount: 1 }]
+}
+
+describe('explore planet fleet', () => {
+  it('creates a new valid explore planet task', async () => {
+    await addTestUnitsToPlanet(PRINCIPAL_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceProbeUnit.name, amount: 2 }
+    ])
+
+    const { universe, player } = await getTestPlayer()
+
+    const response = await explorePlanetRequest(validExploreData)
+
+    expect(response.statusCode).toEqual(StatusCodes.CREATED)
+
+    const { task: taskCreated } = JSON.parse(response.body)
+
+    expect(taskCreated.type).toEqual(START_FLEET_TASK_TYPE)
+    expect(taskCreated.universeId).toEqual(universe._id.toString())
+    expect(taskCreated.status).toEqual(PENDING_TASK_STATUS)
+    expect(taskCreated.data.playerId).toEqual(player._id.toString())
+    expect(taskCreated.data.fleetType).toEqual('EXPLORE_FLEET_TYPE')
+    expect(taskCreated.data.resources).toEqual(0)
+    expect(taskCreated.data.units).toHaveLength(1)
+    expect(taskCreated.data.units[0].unit.name).toEqual(testRaceProbeUnit.name)
+    expect(taskCreated.data.units[0].amount).toEqual(1)
+    expect(taskCreated.executeTaskAt).toEqual(null)
+
+    const startFleetTask = await taskRepository.findTaskById<StartFleetTaskType>(taskCreated.taskId)
+
+    expect(startFleetTask?.type).toEqual(START_FLEET_TASK_TYPE)
+    expect(startFleetTask?.status).toEqual(PENDING_TASK_STATUS)
+  })
+
+  it('returns a validation error if no fleet units are provided', async () => {
+    const response = await explorePlanetRequest({ ...validExploreData, fleetUnits: [] })
+
+    expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+  })
+
+  it('returns a validation error for invalid coordinates', async () => {
+    const response = await explorePlanetRequest({
+      ...validExploreData,
+      toPlanetCoordinates: { galaxy: 0, sector: 1, system: 1, planet: 1 }
+    })
+
+    expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+  })
+
+  it('returns error if the target planet is the origin planet', async () => {
+    await addTestUnitsToPlanet(PRINCIPAL_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceProbeUnit.name, amount: 2 }
+    ])
+
+    const response = await explorePlanetRequest({
+      ...validExploreData,
+      toPlanetCoordinates: PRINCIPAL_PLANET_TEST_1.coordinates
+    })
+
+    expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+    expect(JSON.parse(response.body).error).toEqual('invalid planet')
+  })
+
+  it('returns error if the player has no units in the planet', async () => {
+    const response = await explorePlanetRequest(validExploreData)
+
+    expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+    expect(JSON.parse(response.body).error).toEqual('invalid units in the planet')
+  })
+
+  it('returns error if the player has not enough units in the planet', async () => {
+    await addTestUnitsToPlanet(PRINCIPAL_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceProbeUnit.name, amount: 1 }
+    ])
+
+    const response = await explorePlanetRequest({
+      ...validExploreData,
+      fleetUnits: [{ unitName: testRaceProbeUnit.name, amount: 2 }]
+    })
+
+    expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+    expect(JSON.parse(response.body).error).toEqual('invalid units in the planet')
+  })
+
+  it('returns error if the fleet contains non probe units', async () => {
+    await addTestUnitsToPlanet(PRINCIPAL_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceProbeUnit.name, amount: 1 },
+      { unitName: testRaceSpaceshipUnit.name, amount: 1 },
+      { unitName: testRaceTroopUnit.name, amount: 1 }
+    ])
+
+    const response = await explorePlanetRequest({
+      ...validExploreData,
+      fleetUnits: [
+        { unitName: testRaceProbeUnit.name, amount: 1 },
+        { unitName: testRaceSpaceshipUnit.name, amount: 1 }
+      ]
+    })
+
+    expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+    expect(JSON.parse(response.body).error).toEqual('invalid explore fleet units')
+  })
+
+  it('returns error if the player has no fleet slots available', async () => {
+    await addTestUnitsToPlanet(PRINCIPAL_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceProbeUnit.name, amount: 2 }
+    ])
+
+    const { player } = await getTestPlayer()
+
+    // active fleet
+    await FleetModel.create({
+      playerId: player._id.toString(),
+      units: [],
+      isReturning: false,
+      isFinished: false,
+      fromPlanet: player.planets.principal._id,
+      toPlanet: player.planets.principal._id,
+      arriveAt: 10_000,
+      startedAt: 1_000,
+      duration: 9_000,
+      fleetType: 'EXPLORE_FLEET_TYPE',
+      resources: 0
+    })
+
+    const response = await explorePlanetRequest(validExploreData)
+
+    expect(response.statusCode).toEqual(StatusCodes.CONFLICT)
+    expect(JSON.parse(response.body).error).toEqual('invalid amount of active fleets')
+  })
+
+  it('returns error for invalid universe', async () => {
+    const response = await explorePlanetRequest({
+      ...validExploreData,
+      universeName: 'invalid_universe'
+    })
+
+    expect(response.statusCode).toEqual(StatusCodes.NOT_FOUND)
+    expect(JSON.parse(response.body).error).toEqual('invalid universe')
+  })
+
+  it('returns error for invalid player', async () => {
+    const response = await explorePlanetRequest(
+      validExploreData,
+      getTestAuthHeader('invalid_username', 'invalid@test.com')
+    )
+
+    expect(response.statusCode).toEqual(StatusCodes.NOT_FOUND)
+    expect(JSON.parse(response.body).error).toEqual('invalid player')
+  })
+})

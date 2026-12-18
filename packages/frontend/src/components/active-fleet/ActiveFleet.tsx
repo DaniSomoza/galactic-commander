@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
@@ -35,13 +35,7 @@ type FleetProps = {
 
 function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
   const { translate } = useTranslations()
-  const [taskId, setTaskId] = useState(fleet.taskId)
-
-  useEffect(() => {
-    if (!taskId) {
-      setTaskId(taskId)
-    }
-  }, [taskId])
+  const { taskId } = fleet
 
   const { loadPlayer } = usePlayer()
 

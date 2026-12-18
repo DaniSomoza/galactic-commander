@@ -54,7 +54,9 @@ async function processFinishBuildUnitsTask(
       units: []
     })
 
-  const planetUnit = unitsInThePlanet.units.find(({ unit }) => unit._id.equals(unit._id))
+  const planetUnit = unitsInThePlanet.units.find(
+    (planetUnit) => planetUnit.unit._id.toString() === unit._id.toString()
+  )
 
   // add unit or update amount
   if (planetUnit) {
