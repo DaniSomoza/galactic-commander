@@ -224,7 +224,7 @@
   "SPACESHIP_PIRATE_THE_STELLAR_SPECTRE_HERO_DESCRIPTION": "The Stellar Spectre, a ship shrouded in mystery and ancient technology, uses camouflage systems that render it nearly invisible. Legend has it that it operates from cosmic dust clouds, swooping down on merchant fleets without warning. Its ability to strike from concealment and vanish before a response can be organized makes The Stellar Spectre one of the most feared and respected ships in the galaxy.",
 
   "EXPLORE_FLEET_TYPE": "Explore planet",
-  "FAST_EXPLORE_PLANET_LABEL": "Explore planet ({0} probes available)",
+  "FAST_EXPLORE_PLANET_LABEL": "Fast explore: send 1 probe ({0} probes available)",
   "PREVIOUS_GALAXY_SELECTOR": "Show galaxy {0}",
   "NEXT_GALAXY_SELECTOR": "Show galaxy {0}",
   "PREVIOUS_SECTOR_SELECTOR": "Show sector {0}",
@@ -233,7 +233,7 @@
   "NEXT_SYSTEM_SELECTOR": "Show system {0}",
 
   "NAV_BAR_UNREAD_MESSAGES": "{0} unread messages",
-  "SEND_FLEET_LABEL": "Send fleet (coming soon)",
+  "SEND_FLEET_LABEL": "Send explore fleet",
   "GALAXY_SELECTOR_LABEL": "Galaxy",
   "SECTOR_SELECTOR_LABEL": "Sector",
   "SYSTEM_SELECTOR_LABEL": "System",
@@ -264,5 +264,17 @@
   "MESSAGES_MARK_ALL_AS_READ": "Mark all as read",
   "MESSAGES_DELETE_MESSAGE": "Delete message",
   "EXPLORATION_REPORT_UNKNOWN_UNIT": "Unknown unit",
-  "EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP": "An invisible unit has been detected, but it was not possible to identify it or know how many there are"
+  "EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP": "An invisible unit has been detected, but it was not possible to identify it or know how many there are",
+  "SEND_FLEET_TO_PLANET_BUTTON": "Send explore fleet to the planet {0}",
+  "PLANET_SELECTOR_LABEL": "Planet",
+  "EXPLORE_PLANET_INVALID_COORDINATES": "Invalid planet coordinates",
+  "EXPLORE_PLANET_ORIGIN_PLANET": "You can not explore the origin planet",
+  "EXPLORE_PLANET_DIALOG_OPEN_BUTTON": "Explore planet",
+  "EXPLORE_PLANET_DIALOG_TITLE": "Explore planet",
+  "EXPLORE_PLANET_DIALOG_CLOSE": "Close",
+  "EXPLORE_PLANET_DIALOG_ORIGIN": "Origin planet: {0} [{1}]",
+  "EXPLORE_PLANET_DIALOG_SELECT_PROBE": "Select the exploration unit",
+  "EXPLORE_PLANET_DIALOG_RULES": "Explore fleets can only contain a single exploration unit and can not carry resources",
+  "EXPLORE_PLANET_DIALOG_DURATION": "Travel duration: {0}",
+  "EXPLORE_PLANET_DIALOG_SEND_BUTTON": "Send probe"
 }

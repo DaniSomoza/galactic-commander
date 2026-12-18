@@ -107,12 +107,12 @@ describe('process start fleet task', () => {
       const { universe, player, fromPlanet } = context
 
       await addUnitsToPlanet(player, fromPlanet, [
-        { unitName: testRaceProbeUnit.name, amount: 2 },
+        { unitName: testRaceProbeUnit.name, amount: 1 },
         { unitName: testRaceTroopUnit.name, amount: 5 }
       ])
 
       const task = await createStartFleetTestTask(context, [
-        { unitName: testRaceProbeUnit.name, amount: 2 }
+        { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
       await processTestTasks([task], universe)
@@ -128,6 +128,57 @@ describe('process start fleet task', () => {
 
       expect(playerUnitsInThePlanet!.units).toHaveLength(1)
       expect(playerUnitsInThePlanet!.units[0].unit.name).toBe(testRaceTroopUnit.name)
+    })
+
+    it('task error if more than one probe is sent in an explore fleet', async () => {
+      const context = await getFleetTestContext()
+
+      await addUnitsToPlanet(context.player, context.fromPlanet, [
+        { unitName: testRaceProbeUnit.name, amount: 2 }
+      ])
+
+      const task = await createStartFleetTestTask(context, [
+        { unitName: testRaceProbeUnit.name, amount: 2 }
+      ])
+
+      await processTestTasks([task], context.universe)
+
+      const processedTask = await getProcessedTask(task._id)
+
+      expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
+      expect(processedTask!.errorDetails).toBe('invalid explore fleet units')
+
+      // units are not removed from the planet
+      const playerUnitsInThePlanet = await playerUnitsRepository.findPlayerUnitsInThePlanet(
+        context.player._id.toString(),
+        context.fromPlanet._id.toString()
+      )
+      expect(playerUnitsInThePlanet!.units[0].amount).toBe(2)
+    })
+
+    it('task error if resources are included in an explore fleet', async () => {
+      const context = await getFleetTestContext()
+
+      await addUnitsToPlanet(context.player, context.fromPlanet, [
+        { unitName: testRaceProbeUnit.name, amount: 1 }
+      ])
+
+      const task = await createStartFleetTestTask(
+        context,
+        [{ unitName: testRaceProbeUnit.name, amount: 1 }],
+        'EXPLORE_FLEET_TYPE',
+        10
+      )
+
+      await processTestTasks([task], context.universe)
+
+      const processedTask = await getProcessedTask(task._id)
+
+      expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
+      expect(processedTask!.errorDetails).toBe('invalid explore fleet resources')
+
+      const fleets = await fleetRepository.findFleetsByPlayerId(context.player._id.toString())
+      expect(fleets).toHaveLength(0)
     })
 
     it('task error if the player has no units in the planet', async () => {

@@ -1,8 +1,8 @@
-import { IFleetUnits } from '../../types/IFleet'
+import { IFleetUnitsStats } from '../../types/IFleet'
 import getAmountOfStarFighters from './getAmountOfStarFighters'
 import getFleetStarFighterCapacity from './getFleetStarFighterCapacity'
 
-function getBaseFleetSpeed(units: IFleetUnits[]): number {
+function getBaseFleetSpeed(units: IFleetUnitsStats[]): number {
   const starFighterCapacity = getFleetStarFighterCapacity(units)
   const amountOfStarFighters = getAmountOfStarFighters(units)
 

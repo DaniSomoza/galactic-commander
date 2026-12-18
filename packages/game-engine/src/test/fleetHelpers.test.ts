@@ -115,8 +115,17 @@ describe('fleet helpers', () => {
   })
 
   describe('isValidExploreFleet', () => {
-    it('only allows probes', () => {
+    it('only allows a single probe', () => {
       expect(isValidExploreFleet([{ unit: testRaceProbeUnit, amount: 1 }])).toBe(true)
+      expect(isValidExploreFleet([{ unit: testRaceProbeUnit, amount: 2 }])).toBe(false)
+      expect(isValidExploreFleet([{ unit: testRaceProbeUnit, amount: 0 }])).toBe(false)
+      expect(isValidExploreFleet([{ unit: testRaceSpaceshipUnit, amount: 1 }])).toBe(false)
+      expect(
+        isValidExploreFleet([
+          { unit: testRaceProbeUnit, amount: 1 },
+          { unit: testRaceProbeUnit, amount: 1 }
+        ])
+      ).toBe(false)
       expect(
         isValidExploreFleet([
           { unit: testRaceProbeUnit, amount: 1 },

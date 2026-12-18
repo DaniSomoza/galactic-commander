@@ -139,6 +139,30 @@ describe('explore planet fleet', () => {
     expect(JSON.parse(response.body).error).toEqual('invalid explore fleet units')
   })
 
+  it('returns error if more than one probe is sent', async () => {
+    await addTestUnitsToPlanet(PRINCIPAL_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceProbeUnit.name, amount: 2 }
+    ])
+
+    const response = await explorePlanetRequest({
+      ...validExploreData,
+      fleetUnits: [{ unitName: testRaceProbeUnit.name, amount: 2 }]
+    })
+
+    expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+    expect(JSON.parse(response.body).error).toEqual('invalid explore fleet units')
+  })
+
+  it('returns a validation error if resources are included in the explore fleet', async () => {
+    await addTestUnitsToPlanet(PRINCIPAL_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceProbeUnit.name, amount: 1 }
+    ])
+
+    const response = await explorePlanetRequest({ ...validExploreData, resources: 100 })
+
+    expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+  })
+
   it('returns error if the player has no fleet slots available', async () => {
     await addTestUnitsToPlanet(PRINCIPAL_PLANET_TEST_1.coordinates, [
       { unitName: testRaceProbeUnit.name, amount: 2 }

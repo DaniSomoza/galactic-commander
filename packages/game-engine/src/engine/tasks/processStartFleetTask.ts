@@ -87,6 +87,17 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     amount
   }))
 
+  // explore fleets: only a single exploration unit and no resources
+  if (task.data.fleetType === 'EXPLORE_FLEET_TYPE') {
+    if (!isValidExploreFleet(fleetUnits)) {
+      throw new GameEngineError('invalid explore fleet units')
+    }
+
+    if (task.data.resources !== 0) {
+      throw new GameEngineError('invalid explore fleet resources')
+    }
+  }
+
   // check troops capacity
   const troopsCapacity = getFleetTroopsCapacity(fleetUnits)
   const amountOfTroops = getAmountOfTroops(fleetUnits)
@@ -107,10 +118,6 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
   }
 
   if (task.data.fleetType === 'EXPLORE_FLEET_TYPE') {
-    if (!isValidExploreFleet(fleetUnits)) {
-      throw new GameEngineError('invalid explore fleet units')
-    }
-
     return processStartExploreFleetTask({
       player,
       fromPlanet,

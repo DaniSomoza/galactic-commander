@@ -23,13 +23,14 @@ import {
   processTestTasks
 } from './helpers/fleetTestHelpers'
 
-async function startExploreFleet(context: FleetTestContext, probes = 1) {
+// explore fleets always contain a single probe
+async function startExploreFleet(context: FleetTestContext, probesInThePlanet = 1) {
   await addUnitsToPlanet(context.player, context.fromPlanet, [
-    { unitName: testRaceProbeUnit.name, amount: probes }
+    { unitName: testRaceProbeUnit.name, amount: probesInThePlanet }
   ])
 
   const startTask = await createStartFleetTestTask(context, [
-    { unitName: testRaceProbeUnit.name, amount: probes }
+    { unitName: testRaceProbeUnit.name, amount: 1 }
   ])
 
   await processTestTasks([startTask], context.universe)
@@ -277,12 +278,12 @@ describe('process finish fleet task', () => {
 
       const { finishFleetTask } = await startExploreFleet(context, 2)
 
-      // the probes are not in the planet during the travel
+      // the probe is not in the planet during the travel
       const unitsDuringTheTravel = await playerUnitsRepository.findPlayerUnitsInThePlanet(
         player._id.toString(),
         fromPlanet._id.toString()
       )
-      expect(unitsDuringTheTravel!.units).toHaveLength(0)
+      expect(unitsDuringTheTravel!.units[0].amount).toBe(1)
 
       // fleet arrives to the explored planet
       await processTestTasks([finishFleetTask], universe)

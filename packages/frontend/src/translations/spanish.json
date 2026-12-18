@@ -224,7 +224,7 @@
   "SPACESHIP_PIRATE_THE_STELLAR_SPECTRE_HERO_DESCRIPTION": "The Stellar Spectre, una nave envuelta en misterio y antigua tecnología, utiliza sistemas de camuflaje que la hacen prácticamente invisible. Según las leyendas, opera desde nubes de polvo cósmico, lanzándose sobre flotas comerciales sin previo aviso. Su capacidad de atacar desde la ocultación y desaparecer antes de que se pueda organizar una respuesta convierte a The Stellar Spectre en una de las naves más temidas y respetadas en la galaxia.",
 
   "EXPLORE_FLEET_TYPE": "Explorar planeta",
-  "FAST_EXPLORE_PLANET_LABEL": "Explorar planeta ({0} sondas disponibles)",
+  "FAST_EXPLORE_PLANET_LABEL": "Exploración rápida: enviar 1 sonda ({0} sondas disponibles)",
   "PREVIOUS_GALAXY_SELECTOR": "Mostrar galaxia {0}",
   "NEXT_GALAXY_SELECTOR": "Mostrar galaxia {0}",
   "PREVIOUS_SECTOR_SELECTOR": "Mostrar sector {0}",
@@ -233,7 +233,7 @@
   "NEXT_SYSTEM_SELECTOR": "Mostrar sistema {0}",
 
   "NAV_BAR_UNREAD_MESSAGES": "{0} mensajes sin leer",
-  "SEND_FLEET_LABEL": "Enviar flota (próximamente)",
+  "SEND_FLEET_LABEL": "Enviar flota de exploración",
   "GALAXY_SELECTOR_LABEL": "Galaxia",
   "SECTOR_SELECTOR_LABEL": "Sector",
   "SYSTEM_SELECTOR_LABEL": "Sistema",
@@ -264,5 +264,17 @@
   "MESSAGES_MARK_ALL_AS_READ": "Marcar todos como leídos",
   "MESSAGES_DELETE_MESSAGE": "Borrar mensaje",
   "EXPLORATION_REPORT_UNKNOWN_UNIT": "Unidad desconocida",
-  "EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP": "Se ha detectado una unidad invisible, pero no ha sido posible identificarla ni saber cuántas hay"
+  "EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP": "Se ha detectado una unidad invisible, pero no ha sido posible identificarla ni saber cuántas hay",
+  "SEND_FLEET_TO_PLANET_BUTTON": "Enviar flota de exploración al planeta {0}",
+  "PLANET_SELECTOR_LABEL": "Planeta",
+  "EXPLORE_PLANET_INVALID_COORDINATES": "Coordenadas de planeta no válidas",
+  "EXPLORE_PLANET_ORIGIN_PLANET": "No puedes explorar el planeta de origen",
+  "EXPLORE_PLANET_DIALOG_OPEN_BUTTON": "Explorar planeta",
+  "EXPLORE_PLANET_DIALOG_TITLE": "Explorar planeta",
+  "EXPLORE_PLANET_DIALOG_CLOSE": "Cerrar",
+  "EXPLORE_PLANET_DIALOG_ORIGIN": "Planeta de origen: {0} [{1}]",
+  "EXPLORE_PLANET_DIALOG_SELECT_PROBE": "Selecciona la unidad de exploración",
+  "EXPLORE_PLANET_DIALOG_RULES": "Las flotas de exploración solo pueden llevar una unidad de exploración y no pueden transportar recursos",
+  "EXPLORE_PLANET_DIALOG_DURATION": "Duración del viaje: {0}",
+  "EXPLORE_PLANET_DIALOG_SEND_BUTTON": "Enviar sonda"
 }

@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import Snackbar from '@mui/material/Snackbar'
+import Button from '@mui/material/Button'
 import Alert from '@mui/material/Alert'
 import TravelExploreIcon from '@mui/icons-material/TravelExplore'
 import RocketLaunchIcon from '@mui/icons-material/RocketLaunch'
@@ -26,6 +27,8 @@ import ActiveFleet from '../../components/active-fleet/ActiveFleet'
 import PlanetCard from '../../components/planet-card/PlanetCard'
 import Loader from '../../components/loader/Loader'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
+import ExplorePlanetDialog from '../../components/dialogs/ExplorePlanetDialog'
+import useExplorePlanet, { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
 
 function GameGalaxiesPage() {
   const { translate } = useTranslations()
@@ -41,6 +44,14 @@ function GameGalaxiesPage() {
 
   const [planets, setPlanets] = useState<PlanetType[]>([])
   const [explorePlanetResult, setExplorePlanetResult] = useState<ExplorePlanetResult>()
+  const [isExplorePlanetDialogOpen, setIsExplorePlanetDialogOpen] = useState(false)
+  const [explorePlanetDialogCoordinates, setExplorePlanetDialogCoordinates] =
+    useState<PlanetCoordinatesType>()
+
+  function setExplorePlanetDialogCoordinatesAndOpen(coordinates?: PlanetCoordinatesType) {
+    setExplorePlanetDialogCoordinates(coordinates)
+    setIsExplorePlanetDialogOpen(true)
+  }
 
   useEffect(() => {
     if (selectedPlanet) {
@@ -72,9 +83,20 @@ function GameGalaxiesPage() {
 
   return (
     <Stack gap={1}>
-      {/* TODO: Planet Coordinates selector */}
       <Paper variant="outlined">
-        <Box padding={1}>
+        <Box padding={1} position={'relative'}>
+          {/* Explore any planet button */}
+          <Box position={'absolute'} right={8} top={8}>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<TravelExploreIcon />}
+              onClick={() => setExplorePlanetDialogCoordinatesAndOpen(undefined)}
+            >
+              {translate('EXPLORE_PLANET_DIALOG_OPEN_BUTTON')}
+            </Button>
+          </Box>
+
           <Stack direction={'row'} gap={3} padding={1} justifyContent={'center'}>
             {/* Galaxy selector */}
             <Stack gap={1} justifyContent={'center'}>
@@ -237,16 +259,22 @@ function GameGalaxiesPage() {
                           justifyContent={'flex-start'}
                           alignItems={'center'}
                         >
-                          {/* TODO: create fleet button: show create fleet dialog or redirect to create fleet page? */}
+                          {/* Send fleet button: opens the explore planet dialog for this planet */}
                           <Tooltip title={translate('SEND_FLEET_LABEL')}>
                             <span>
                               <IconButton
-                                aria-label="send fleet to this planet"
+                                aria-label={translate(
+                                  'SEND_FLEET_TO_PLANET_BUTTON',
+                                  formatCoordinatesLabel(planet.coordinates)
+                                )}
                                 size="small"
-                                disabled={!planet.isExplored || !hasEnoughFleets}
-                                onClick={() => {
-                                  // fastExplorePlanetFleet(planet.coordinates)
-                                }}
+                                disabled={
+                                  !hasEnoughFleets ||
+                                  isPlanetCoordinates(planet, selectedPlanet.coordinates)
+                                }
+                                onClick={() =>
+                                  setExplorePlanetDialogCoordinatesAndOpen(planet.coordinates)
+                                }
                               >
                                 <RocketLaunchIcon fontSize="inherit" />
                               </IconButton>
@@ -268,6 +296,13 @@ function GameGalaxiesPage() {
           )
         })}
       </Stack>
+
+      <ExplorePlanetDialog
+        isOpen={isExplorePlanetDialogOpen}
+        onClose={() => setIsExplorePlanetDialogOpen(false)}
+        initialCoordinates={explorePlanetDialogCoordinates}
+        onExplorePlanet={setExplorePlanetResult}
+      />
 
       <Snackbar
         open={!!explorePlanetResult}
@@ -306,76 +341,36 @@ type FastExplorePlanetButtonProps = {
   onExplorePlanet: (result: ExplorePlanetResult) => void
 }
 
-type ExplorePlanetResult = {
-  severity: 'success' | 'error'
-  message: string
-}
-
+// sends a single probe to the planet
 function FastExplorePlanetButton({ planet, onExplorePlanet }: FastExplorePlanetButtonProps) {
   const { translate } = useTranslations()
   const { selectedPlanet } = usePlayer()
-  const { explorePlanetFleet, unitsInThePlanet, currentPlayerFleets, maxPlayerFleets } = useFleet()
+  const {
+    explorePlanet,
+    probesInThePlanet,
+    amountOfProbesInThePlanet,
+    hasFleetSlotsAvailable,
+    currentPlayerFleets,
+    maxPlayerFleets
+  } = useExplorePlanet()
 
   const [disableActions, setDisableActions] = useState(false)
 
-  const amountOfProbesInThePlanet = unitsInThePlanet.reduce(
-    (amountOfProbesInThePlanet, { unit, amount }) => {
-      if (unit.subtype === 'PROBE') {
-        return amountOfProbesInThePlanet + amount
-      }
-      return amountOfProbesInThePlanet
-    },
-    0
-  )
-
-  const probeUnit = unitsInThePlanet.find(
-    ({ unit, amount }) => unit.subtype === 'PROBE' && amount > 0
-  )?.unit
+  const probeUnit = probesInThePlanet[0]?.unit
 
   const isSelectedPlanet =
     !!selectedPlanet && isPlanetCoordinates(planet, selectedPlanet.coordinates)
 
-  const hasEnoughFleets = currentPlayerFleets < maxPlayerFleets
-
-  async function fastExplorePlanetFleet(toPlanetCoordinates: PlanetCoordinatesType) {
-    if (probeUnit && selectedPlanet) {
+  async function fastExplorePlanetFleet() {
+    if (probeUnit) {
       setDisableActions(true)
-      const planetCoordinates = formatCoordinatesLabel(toPlanetCoordinates)
-
-      try {
-        const exploreFleet = [{ unitName: probeUnit.name, amount: 1 }]
-        const task = await explorePlanetFleet(
-          exploreFleet,
-          selectedPlanet.coordinates,
-          toPlanetCoordinates
-        )
-
-        if (task.status === 'ERROR') {
-          onExplorePlanet({
-            severity: 'error',
-            message: translate('EXPLORE_PLANET_ERROR', planetCoordinates, task.errorDetails || '')
-          })
-        } else {
-          onExplorePlanet({
-            severity: 'success',
-            message: translate('EXPLORE_PLANET_SUCCESS', planetCoordinates)
-          })
-        }
-      } catch (error) {
-        const errorMessage =
-          (error as { response?: { data?: { error?: string } } })?.response?.data?.error || ''
-
-        onExplorePlanet({
-          severity: 'error',
-          message: translate('EXPLORE_PLANET_ERROR', planetCoordinates, errorMessage)
-        })
-      }
-
+      const result = await explorePlanet(probeUnit.name, planet.coordinates)
+      onExplorePlanet(result)
       setDisableActions(false)
     }
   }
 
-  const tooltip = !hasEnoughFleets
+  const tooltip = !hasFleetSlotsAvailable
     ? translate('EXPLORE_PLANET_NO_FLEETS_AVAILABLE', currentPlayerFleets, maxPlayerFleets)
     : !probeUnit
       ? translate('EXPLORE_PLANET_NO_PROBES_AVAILABLE')
@@ -390,10 +385,8 @@ function FastExplorePlanetButton({ planet, onExplorePlanet }: FastExplorePlanetB
             formatCoordinatesLabel(planet.coordinates)
           )}
           size="small"
-          disabled={!probeUnit || !hasEnoughFleets || disableActions || isSelectedPlanet}
-          onClick={() => {
-            fastExplorePlanetFleet(planet.coordinates)
-          }}
+          disabled={!probeUnit || !hasFleetSlotsAvailable || disableActions || isSelectedPlanet}
+          onClick={fastExplorePlanetFleet}
         >
           <TravelExploreIcon fontSize="inherit" />
         </IconButton>

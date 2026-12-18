@@ -1,12 +1,21 @@
-import { IFleetUnits } from '../../types/IFleet'
+import { IUnit } from '../../types/IUnit'
 
-// explore fleets can only contain probes
-function isValidExploreFleet(fleetUnits: Pick<IFleetUnits, 'unit' | 'amount'>[]): boolean {
-  if (fleetUnits.length === 0) {
+// explore fleets can only contain a single exploration unit (probe)
+export const EXPLORE_FLEET_UNITS_AMOUNT = 1
+
+type ExploreFleetUnits = {
+  unit: Pick<IUnit, 'subtype'>
+  amount: number
+}[]
+
+function isValidExploreFleet(fleetUnits: ExploreFleetUnits): boolean {
+  if (fleetUnits.length !== 1) {
     return false
   }
 
-  return fleetUnits.every(({ unit, amount }) => unit.subtype === 'PROBE' && amount > 0)
+  const [{ unit, amount }] = fleetUnits
+
+  return unit.subtype === 'PROBE' && amount === EXPLORE_FLEET_UNITS_AMOUNT
 }
 
 export default isValidExploreFleet

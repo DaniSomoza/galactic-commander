@@ -6,6 +6,12 @@ export interface IFleetUnits {
   amount: number
 }
 
+// minimum unit data required to compute the fleet speed and duration
+export interface IFleetUnitsStats {
+  unit: Pick<IUnit, 'type' | 'subtype' | 'stats'>
+  amount: number
+}
+
 export type ExploreFleetType = 'EXPLORE_FLEET_TYPE'
 
 export type FleetTypes = ExploreFleetType

@@ -1,6 +1,6 @@
-import { IFleetUnits } from '../../types/IFleet'
+import { IFleetUnitsStats } from '../../types/IFleet'
 
-function getAmountOfStarFighters(units: IFleetUnits[]): number {
+function getAmountOfStarFighters(units: IFleetUnitsStats[]): number {
   return units.reduce((starFighters, { unit, amount }) => {
     const isStarFighter = unit.subtype === 'STAR_FIGHTER'
 
