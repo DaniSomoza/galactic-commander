@@ -192,7 +192,7 @@ describe('process finish fleet task', () => {
       const elapsedSeconds = (fleet.arriveAt - fleet.startedAt) / 1_000
       expect(reportData.planet.resources).toBe(1_000 + elapsedSeconds)
 
-      // invisible units are not detected
+      // invisible units are detected, but without name, type or amount
       expect(reportData.units).toHaveLength(1)
       expect(reportData.units[0].playerId).toBe(owner._id.toString())
       expect(reportData.units[0].username).toBe(owner.user.username)
@@ -200,6 +200,8 @@ describe('process finish fleet task', () => {
       expect(reportData.units[0].units).toHaveLength(1)
       expect(reportData.units[0].units[0].unit.name).toBe(testRaceSpaceshipUnit.name)
       expect(reportData.units[0].units[0].amount).toBe(10)
+      expect(reportData.units[0].invisibleUnits).toBe(1)
+      expect(JSON.stringify(reportData)).not.toContain(testInvisibleUnit.name)
 
       // the planet owner do not receive the report
       const ownerMessages = await messageRepository.findMessagesByPlayerId(owner._id.toString())
@@ -240,6 +242,31 @@ describe('process finish fleet task', () => {
 
       expect(reportData.units).toHaveLength(1)
       expect(reportData.units[0].units[0].unit.name).toBe(testInvisibleUnit.name)
+      expect(reportData.units[0].units[0].amount).toBe(1)
+      expect(reportData.units[0].invisibleUnits).toBe(0)
+    })
+    it('includes the players with only invisible units in the report', async () => {
+      const context = await getFleetTestContext()
+      const { universe, player, toPlanet } = context
+
+      const owner = await createPlanetOwner(context)
+
+      await addUnitsToPlanet(owner, toPlanet, [{ unitName: testInvisibleUnit.name, amount: 3 }])
+
+      const { finishFleetTask } = await startExploreFleet(context)
+
+      await processTestTasks([finishFleetTask], universe)
+
+      const [explorationReport] = await messageRepository.findMessagesByPlayerId(
+        player._id.toString()
+      )
+
+      const reportData = explorationReport.data as ExplorationReportMessageData
+
+      expect(reportData.units).toHaveLength(1)
+      expect(reportData.units[0].playerId).toBe(owner._id.toString())
+      expect(reportData.units[0].units).toEqual([])
+      expect(reportData.units[0].invisibleUnits).toBe(1)
     })
   })
 

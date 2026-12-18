@@ -14,7 +14,10 @@ export type ExplorationReportPlayerUnits = {
   playerId: string
   username: string
   raceName: string
+  // visible units (all the units if the explorer can detect invisible units)
   units: ExplorationReportUnits[]
+  // invisible units are detected, but the explorer does not know which units are or how many
+  invisibleUnits: number
 }
 
 export type ExplorationReportPlanet = {

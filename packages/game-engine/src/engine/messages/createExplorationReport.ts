@@ -44,20 +44,28 @@ function createExplorationReport({
       )
     : planet.resources
 
-  // invisible units are only detected if the player has the detection bonus
+  // invisible units are fully revealed only if the player has the detection bonus,
+  // otherwise the report only shows that unknown units are present (no name, type or amount)
   const canDetectInvisibleUnits = computedBonus(player.perks, 'STEALTH_FLEETS_DETECTION_BONUS')
 
   const units: ExplorationReportPlayerUnits[] = unitsInThePlanet
-    .map((playerUnits) => ({
-      playerId: playerUnits.player._id.toString(),
-      username: playerUnits.player.user.username,
-      raceName: playerUnits.player.race?.name || '',
-      units: playerUnits.units
-        .filter(({ amount }) => amount > 0)
-        .filter(({ unit }) => canDetectInvisibleUnits || !unit.isInvisible)
-        .map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount }))
-    }))
-    .filter((playerUnits) => playerUnits.units.length > 0)
+    .map((playerUnits) => {
+      const presentUnits = playerUnits.units.filter(({ amount }) => amount > 0)
+
+      const isVisibleUnit = ({ unit }: (typeof presentUnits)[number]) =>
+        canDetectInvisibleUnits || !unit.isInvisible
+
+      return {
+        playerId: playerUnits.player._id.toString(),
+        username: playerUnits.player.user.username,
+        raceName: playerUnits.player.race?.name || '',
+        units: presentUnits
+          .filter(isVisibleUnit)
+          .map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount })),
+        invisibleUnits: presentUnits.filter((planetUnit) => !isVisibleUnit(planetUnit)).length
+      }
+    })
+    .filter((playerUnits) => playerUnits.units.length > 0 || playerUnits.invisibleUnits > 0)
 
   const explorationReport: IMessage<ExplorationReportMessageType> = {
     playerId: player._id.toString(),

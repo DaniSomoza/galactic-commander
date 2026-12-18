@@ -13,6 +13,8 @@ export type ExplorationReportPlayerUnitsType = {
     unit: UnitType
     amount: number
   }[]
+  // invisible units detected (without name, type or amount)
+  invisibleUnits: number
 }
 
 export type ExplorationReportPlanetType = {

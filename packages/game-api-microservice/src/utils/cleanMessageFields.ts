@@ -50,7 +50,8 @@ function cleanExplorationReportData(
           requirements: { researches: [] }
         }),
         amount
-      }))
+      })),
+      invisibleUnits: playerUnits.invisibleUnits || 0
     }))
   }
 }

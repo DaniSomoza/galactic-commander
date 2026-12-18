@@ -42,7 +42,7 @@ const testUnit: UnitType = {
 function createTestMessage(
   messageId: string,
   isRead: boolean,
-  options: { withOwner?: boolean; withUnits?: boolean } = {}
+  options: { withOwner?: boolean; withUnits?: boolean; invisibleUnits?: number } = {}
 ): MessageType {
   return {
     messageId,
@@ -73,7 +73,8 @@ function createTestMessage(
               playerId: 'owner_id',
               username: 'owner_username',
               raceName: 'PIRATES_RACE_NAME',
-              units: [{ unit: testUnit, amount: 7 }]
+              units: [{ unit: testUnit, amount: 7 }],
+              invisibleUnits: options.invisibleUnits || 0
             }
           ]
         : []
@@ -98,6 +99,24 @@ describe('exploration report', () => {
     expect(screen.getByText('owner_username (piratas)')).toBeInTheDocument()
     expect(screen.getByText(/Unidades de owner_username/)).toBeInTheDocument()
     expect(screen.queryByText('No se han detectado unidades en el planeta')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('unknown-unit-card')).not.toBeInTheDocument()
+  })
+
+  it('shows the invisible units as unknown units', () => {
+    const message = createTestMessage('1', false, {
+      withOwner: true,
+      withUnits: true,
+      invisibleUnits: 2
+    })
+
+    render(
+      <TranslationsProvider>
+        <ExplorationReport report={message.data} />
+      </TranslationsProvider>
+    )
+
+    expect(screen.getAllByTestId('unknown-unit-card')).toHaveLength(2)
+    expect(screen.getAllByText('Unidad desconocida')).toHaveLength(2)
   })
 
   it('shows the empty planet info', () => {

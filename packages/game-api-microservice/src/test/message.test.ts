@@ -44,7 +44,8 @@ async function createTestExplorationReport(playerId: string, createdAt: number, 
           playerId: 'other_player_id',
           username: 'other_player',
           raceName: 'PIRATES_RACE_NAME',
-          units: [{ unit: testRaceSpaceshipUnit, amount: 3 }]
+          units: [{ unit: testRaceSpaceshipUnit, amount: 3 }],
+          invisibleUnits: 2
         }
       ]
     }
@@ -83,6 +84,7 @@ describe('messages', () => {
     expect(messages[0].data.units[0].username).toEqual('other_player')
     expect(messages[0].data.units[0].units[0].unit.name).toEqual(testRaceSpaceshipUnit.name)
     expect(messages[0].data.units[0].units[0].amount).toEqual(3)
+    expect(messages[0].data.units[0].invisibleUnits).toEqual(2)
     expect(messages[1].messageId).toEqual(oldMessage._id.toString())
     expect(messages[1].isRead).toEqual(true)
   })

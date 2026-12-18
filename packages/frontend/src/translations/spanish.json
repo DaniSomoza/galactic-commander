@@ -262,5 +262,7 @@
   "MESSAGES_EMPTY_INBOX": "No tienes mensajes",
   "MESSAGES_SELECT_MESSAGE": "Selecciona un mensaje para leerlo",
   "MESSAGES_MARK_ALL_AS_READ": "Marcar todos como leídos",
-  "MESSAGES_DELETE_MESSAGE": "Borrar mensaje"
+  "MESSAGES_DELETE_MESSAGE": "Borrar mensaje",
+  "EXPLORATION_REPORT_UNKNOWN_UNIT": "Unidad desconocida",
+  "EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP": "Se ha detectado una unidad invisible, pero no ha sido posible identificarla ni saber cuántas hay"
 }
