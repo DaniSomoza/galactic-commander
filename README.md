@@ -4,6 +4,12 @@
 
 This is the repository of the Galactic Commander Game monorepo.
 
+- Game rules and concepts: [docs/game.md](docs/game.md)
+- Architecture: [docs/architecture.md](docs/architecture.md)
+- Development guide (setup, testing and recipes): [docs/development.md](docs/development.md)
+- Known issues and technical debt: [docs/tech-debt.md](docs/tech-debt.md)
+- Instructions for AI coding agents: [AGENTS.md](AGENTS.md)
+
 ## Run the project locally
 
 ### Requisites
