@@ -14,8 +14,7 @@ should be its own pull request (propose it first). Remove the item when it is fi
 
 2. **Cross-package imports.** The API imports `game-engine/dist/...` and `game-engine/models/...`;
    the frontend imports `game-engine/src/...` and `game-api-microservice/src/...`. No package has
-   a public API. Proposal: a `shared` package with the types and the pure game functions (and
-   `getMongoUri`, copied in the auth microservice).
+   a public API. Proposal: a `shared` package with the types and the pure game functions.
 3. **Duplicated types.** Engine types (`IPlanet`, `IUnit`...) and API types (`PlanetType`,
    `UnitType`...) are maintained by hand. Derive the API types (`Omit`/`Pick`) or generate them.
 4. **Task type registry.** `TaskData<T>` is a chain of conditional types, `cleanTaskDataFields`

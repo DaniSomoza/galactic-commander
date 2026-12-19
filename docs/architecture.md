@@ -135,10 +135,9 @@ the task) and must be checked against the database.
 
 - Indexes are declared in the schemas (`Schema.index`) and created by Mongoose when the services
   start (Task, Fleet, PlayerUnits, Planet, Player, Message).
-- Connection: `MONGO_URI` (e.g. MongoDB Atlas) or the docker-compose MongoDB built from
-  `MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_HOST` and `MONGO_PORT`
-  (`game-engine/src/configuration/getMongoUri.ts`). The services exit if the database is not
-  available.
+- Connection (`configuration/Database.ts` of each service): `MONGO_URI` (e.g. MongoDB Atlas) or
+  the docker-compose MongoDB (`MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_PORT`). The services
+  exit if the database is not available.
 - Game content (races, researches, units, planets, universe) is created by the migrations in
   `game-engine/src/migrations` (migrate-mongo, executed when the engine container starts).
 - The repositories populate the references (`.populate`) and return Mongoose documents. The API
