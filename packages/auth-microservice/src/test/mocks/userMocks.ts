@@ -1,8 +1,12 @@
 import { IUser } from '../../types/User'
 
+// Argon2id hash of the test password 'secret'
+const TEST_PASSWORD_HASH =
+  '$argon2id$v=19$m=19456,t=2,p=1$HXy946yhkVhsHEEY2VN2Yg$d9x5+t+OwCVZQC2I7sTR1BDwQsvPXqFFdmSRQtA8z/Q'
+
 export const UNCONFIRMED_USER: IUser = {
   email: 'unconfirmedUser@example.com',
-  password: '$2b$10$cxNGyMi0zmypkmpaT9hnhexRdr2B/.0sw92ws4D5vD74HPxYgILb.',
+  password: TEST_PASSWORD_HASH,
   username: 'unconfirmedUser',
   isActivated: false,
   isBanned: false,
@@ -12,7 +16,7 @@ export const UNCONFIRMED_USER: IUser = {
 
 export const ACTIVE_USER: IUser = {
   email: 'activeUser@example.com',
-  password: '$2b$10$cxNGyMi0zmypkmpaT9hnhexRdr2B/.0sw92ws4D5vD74HPxYgILb.',
+  password: TEST_PASSWORD_HASH,
   username: 'activeUser',
   isActivated: true,
   isBanned: false,
@@ -23,7 +27,7 @@ export const ACTIVE_USER: IUser = {
 
 export const BANNED_USER: IUser = {
   email: 'bannedUser@example.com',
-  password: '$2b$10$cxNGyMi0zmypkmpaT9hnhexRdr2B/.0sw92ws4D5vD74HPxYgILb.',
+  password: TEST_PASSWORD_HASH,
   username: 'bannedUser',
   isActivated: true,
   isBanned: true,

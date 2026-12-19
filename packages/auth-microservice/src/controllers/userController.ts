@@ -16,7 +16,7 @@ const PASSWORD_MAX_LENGTH = 64
 const userValidationSchema = Joi.object<CreateUserData>({
   email: Joi.string().email().required(),
   username: Joi.string().alphanum().min(5).max(30).required(),
-  // bcrypt only uses the first 72 bytes of the password
+  // max length to limit the cost of the password hashing (Argon2id)
   password: Joi.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH).required()
 })
 
