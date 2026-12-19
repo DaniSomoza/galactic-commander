@@ -20,6 +20,8 @@ import { TaskType } from 'game-engine/dist/types/ITask'
 import getTaskModel from 'game-engine/dist/models/TaskModel'
 import UnitModel from 'game-engine/dist/models/UnitModel'
 import FleetModel from 'game-engine/dist/models/FleetModel'
+import PlayerUnitsModel from 'game-engine/dist/models/PlayerUnitsModel'
+import MessageModel from 'game-engine/dist/models/MessageModel'
 
 // initialize database
 let mongoTestDB = new MongoMemoryServer()
@@ -118,6 +120,8 @@ export async function restoreTestDatabase() {
   await PlayerModel.deleteMany({})
   await UnitModel.deleteMany({})
   await FleetModel.deleteMany({})
+  await PlayerUnitsModel.deleteMany({})
+  await MessageModel.deleteMany({})
   const taskModel = getTaskModel<TaskType>()
   await taskModel.deleteMany({})
 }

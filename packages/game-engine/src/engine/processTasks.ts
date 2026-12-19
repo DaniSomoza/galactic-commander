@@ -13,7 +13,11 @@ import {
   FINISH_BUILD_UNITS_TASK_TYPE,
   START_BUILD_UNITS_TASK_TYPE,
   FinishBuildUnitsTaskData,
-  StartBuildUnitsTaskData
+  StartBuildUnitsTaskData,
+  FINISH_FLEET_TASK_TYPE,
+  START_FLEET_TASK_TYPE,
+  StartFleetTaskData,
+  FinishFleetTaskData
 } from '../types/ITask'
 import taskRepository from '../repositories/taskRepository'
 import playerRepository from '../repositories/playerRepository'
@@ -22,7 +26,7 @@ import { IPlanetDocument } from '../models/PlanetModel'
 import { IPlayerDocument } from '../models/PlayerModel'
 import { IUniverseDocument } from '../models/UniverseModel'
 import { ITaskDocument, ITaskTypeDocument } from '../models/TaskModel'
-import { TASK_HANDLER, TaskHandler } from './tasks/taskHandlers'
+import { TASK_HANDLER, TaskErrorHandler, TaskHandler } from './tasks/taskHandlers'
 import calculateResourceProduction from './resources/calculateResourceProduction'
 import computedBonus from './bonus/computedBonus'
 import GameEngineError from './errors/GameEngineError'
@@ -30,6 +34,7 @@ import GameEngineError from './errors/GameEngineError'
 async function processTasks(tasks: ITaskDocument[], universe: IUniverseDocument) {
   const tasksGroupedBySeconds = groupTasksBySeconds(tasks, universe)
 
+  // TODO: include tasksGroupedBySeconds to push directly the new tasks
   for (const { tasks, second } of tasksGroupedBySeconds) {
     // 0.- Calculate player resources
     await processResourceProduction(tasks, second)
@@ -73,6 +78,27 @@ async function processTasks(tasks: ITaskDocument[], universe: IUniverseDocument)
       START_BUILD_UNITS_TASK_TYPE
     )
     await processTasksSequentially(startBuildUnitsTasks, startBuildUnitsTaskHandler, second)
+
+    // 6.- Finish Fleets Tasks
+    const finishFleetTaskHandler = TASK_HANDLER[FINISH_FLEET_TASK_TYPE].handler
+
+    const finishFleetTasks = await taskRepository.getPendingTasksByType(
+      universe._id,
+      second,
+      FINISH_FLEET_TASK_TYPE
+    )
+
+    await processTasksSequentially(finishFleetTasks, finishFleetTaskHandler, second)
+
+    // 7.- Start Fleets Tasks
+    const startFleetTaskHandler = TASK_HANDLER[START_FLEET_TASK_TYPE].handler
+
+    const startFleetTasks = await taskRepository.getPendingTasksByType(
+      universe._id,
+      second,
+      START_FLEET_TASK_TYPE
+    )
+    await processTasksSequentially(startFleetTasks, startFleetTaskHandler, second)
 
     // update universe
     universe.lastProcessedTime = second
@@ -129,6 +155,8 @@ async function setTaskAsProcessed<Type extends TaskType>(
 
     task.status = ERROR_TASK_STATUS
     task.history.push({ taskStatus: ERROR_TASK_STATUS, updatedAt: new Date().getTime() })
+
+    await processTaskError(task, second)
   }
 
   task.isCancellable = false
@@ -136,6 +164,22 @@ async function setTaskAsProcessed<Type extends TaskType>(
   const endTime = new Date().getTime()
   task.processingDuration = endTime - startTime
   return task.save()
+}
+
+// executes the optional error handler of the task (example: notify the player).
+// An error here never prevents the task from being saved
+async function processTaskError(task: ITaskDocument, second: number) {
+  const errorHandler = TASK_HANDLER[task.type].onError as TaskErrorHandler<TaskType> | undefined
+
+  if (!errorHandler) {
+    return
+  }
+
+  try {
+    await errorHandler(task, task.errorDetails || '', second)
+  } catch (error) {
+    console.error(`error processing the task error handler ${task._id.toString()}`, error)
+  }
 }
 
 async function processResourceProduction(
@@ -148,6 +192,7 @@ async function processResourceProduction(
   }[] = []
 
   // TODO: implement targetPlanet feature
+  // for FLEETS from planet and to planet
   for (const task of tasks) {
     // calculate all player planet production
     if (isPlayerTaskData(task.data)) {
@@ -196,6 +241,8 @@ function isPlayerTaskData(
   | StartResearchTaskData
   | FinishResearchTaskData
   | StartBuildUnitsTaskData
-  | FinishBuildUnitsTaskData {
+  | FinishBuildUnitsTaskData
+  | StartFleetTaskData
+  | FinishFleetTaskData {
   return 'playerId' in taskData
 }

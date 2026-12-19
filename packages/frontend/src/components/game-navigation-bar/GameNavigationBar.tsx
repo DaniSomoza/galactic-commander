@@ -8,6 +8,7 @@ import ListItemText from '@mui/material/ListItemText'
 import Divider from '@mui/material/Divider'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
+import Badge from '@mui/material/Badge'
 import DashboardIcon from '@mui/icons-material/Dashboard'
 import PublicIcon from '@mui/icons-material/Public'
 import ScienceRoundedIcon from '@mui/icons-material/ScienceRounded'
@@ -42,6 +43,7 @@ import {
   GAME_TASKS_PATH
 } from '../../routes/routes'
 import { useTranslations } from '../../store/TranslationContext'
+import { useMessages } from '../../store/MessagesContext'
 
 type GameNavigationBarProps = {
   drawerWidth: number
@@ -49,6 +51,7 @@ type GameNavigationBarProps = {
 
 function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
   const { translate } = useTranslations()
+  const { unreadMessages } = useMessages()
   const navigate = useNavigate()
 
   return (
@@ -161,7 +164,14 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
         <ListItem disablePadding>
           <ListItemButton onClick={() => navigate(GAME_MESSAGES_PATH)}>
             <ListItemIcon>
-              <EmailIcon />
+              <Badge
+                badgeContent={unreadMessages}
+                color="primary"
+                max={99}
+                aria-label={translate('NAV_BAR_UNREAD_MESSAGES', unreadMessages)}
+              >
+                <EmailIcon />
+              </Badge>
             </ListItemIcon>
             <ListItemText primary={translate('NAV_BAR_MESSAGES')} />
           </ListItemButton>

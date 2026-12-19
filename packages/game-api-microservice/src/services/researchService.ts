@@ -1,13 +1,15 @@
 import playerRepository from 'game-engine/dist/repositories/playerRepository'
 import taskRepository from 'game-engine/dist/repositories/taskRepository'
 import universeRepository from 'game-engine/dist/repositories/universeRepository'
+import fleetRepository from 'game-engine/dist/repositories/fleetRepository'
+import playerUnitsRepository from 'game-engine/dist/repositories/playerUnitsRepository'
 import createStartResearchTask from 'game-engine/dist/engine/tasks/utils/createStartResearchTask'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
-import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
 
 import cleanPlayerFields from '../utils/cleanPlayerFields'
 import { startResearchResponseType, updateResearchQueueResponseType } from '../types/Research'
 import cleanTaskFields from '../utils/cleanTaskFields'
+import checkExecuteTaskAt from '../utils/checkExecuteTaskAt'
 
 type ResearchData = {
   username: string
@@ -42,9 +44,7 @@ async function startResearch({
     throw new NotFoundError('invalid research', { researchName })
   }
 
-  if (executeTaskAt && executeTaskAt < new Date().getTime()) {
-    throw new BadRequestError('invalid schedule', { executeTaskAt })
-  }
+  checkExecuteTaskAt(executeTaskAt)
 
   const startResearchTask = createStartResearchTask(
     universeId,
@@ -108,7 +108,10 @@ async function updateResearchQueue({
 
   await player.save()
 
-  return { player: cleanPlayerFields(player) }
+  const fleets = await fleetRepository.findFleetsByPlayerId(player._id.toString())
+  const playerUnits = await playerUnitsRepository.findPlayerUnits(player._id.toString())
+
+  return { player: cleanPlayerFields(player, fleets, playerUnits) }
 }
 
 const researchService = {

@@ -2,14 +2,16 @@ import playerRepository from 'game-engine/dist/repositories/playerRepository'
 import taskRepository from 'game-engine/dist/repositories/taskRepository'
 import universeRepository from 'game-engine/dist/repositories/universeRepository'
 import planetRepository from 'game-engine/dist/repositories/planetRepository'
+import fleetRepository from 'game-engine/dist/repositories/fleetRepository'
+import playerUnitsRepository from 'game-engine/dist/repositories/playerUnitsRepository'
 import createStartBuildUnitsTask from 'game-engine/dist/engine/tasks/utils/createStartBuildUnitsTask'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
-import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
 import ConflictError from 'auth-microservice/dist/errors/ConflictError'
 
 import cleanPlayerFields from '../utils/cleanPlayerFields'
 import { startResearchResponseType, updateResearchQueueResponseType } from '../types/Research'
 import cleanTaskFields from '../utils/cleanTaskFields'
+import checkExecuteTaskAt from '../utils/checkExecuteTaskAt'
 import { UnitTypes } from '../types/Unit'
 import { PlanetCoordinatesType } from '../types/Planet'
 
@@ -44,7 +46,7 @@ async function startBuildUnits({
     throw new NotFoundError('invalid player', { username, universeName })
   }
 
-  const planet = await planetRepository.findPlanetByCoordinates(planetCoordinates)
+  const planet = await planetRepository.findPlanetByCoordinates(planetCoordinates, universeId)
 
   if (!planet) {
     throw new NotFoundError('invalid planet', {
@@ -71,11 +73,9 @@ async function startBuildUnits({
     throw new NotFoundError('invalid unit', { unitName })
   }
 
-  if (executeTaskAt && executeTaskAt < new Date().getTime()) {
-    throw new BadRequestError('invalid schedule', { executeTaskAt })
-  }
+  checkExecuteTaskAt(executeTaskAt)
 
-  // TODO: checkActiveBuild ??? if executeTaskAt is not defined
+  // the game state (active builds, resources, requirements...) is validated by the game engine
 
   const startBuildUnitTask = createStartBuildUnitsTask(
     universeId,
@@ -123,7 +123,7 @@ async function updateBuildUnitsQueue({
     throw new NotFoundError('invalid player', { username, universeName })
   }
 
-  const planet = await planetRepository.findPlanetByCoordinates(planetCoordinates)
+  const planet = await planetRepository.findPlanetByCoordinates(planetCoordinates, universeId)
 
   if (!planet) {
     throw new NotFoundError('invalid planet', {
@@ -179,7 +179,10 @@ async function updateBuildUnitsQueue({
 
   await planet.save()
 
-  return { player: cleanPlayerFields(player) }
+  const fleets = await fleetRepository.findFleetsByPlayerId(player._id.toString())
+  const playerUnits = await playerUnitsRepository.findPlayerUnits(player._id.toString())
+
+  return { player: cleanPlayerFields(player, fleets, playerUnits) }
 }
 
 const buildUnitsService = {

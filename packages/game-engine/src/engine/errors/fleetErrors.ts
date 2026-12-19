@@ -1,0 +1,20 @@
+// errors thrown while a fleet task is processed (also used by the frontend to translate them)
+const FLEET_ERRORS = {
+  INVALID_PLAYER: 'invalid player',
+  INVALID_FROM_PLANET: 'invalid from planet',
+  INVALID_TO_PLANET: 'invalid to planet',
+  INVALID_PLANET: 'invalid planet',
+  INVALID_UNIVERSE: 'invalid universe',
+  NO_FLEET_SLOTS_AVAILABLE: 'invalid amount of active fleets',
+  INVALID_UNITS_IN_THE_PLANET: 'invalid units in the planet',
+  INVALID_EXPLORE_FLEET_UNITS: 'invalid explore fleet units',
+  INVALID_EXPLORE_FLEET_RESOURCES: 'invalid explore fleet resources',
+  INVALID_AMOUNT_OF_TROOPS: 'invalid amount of troops in the fleet',
+  INVALID_RESOURCES: 'invalid resources',
+  INVALID_FLEET_RESOURCES_CAPACITY: 'invalid fleet resources capacity',
+  FLEET_TYPE_NOT_IMPLEMENTED: 'fleet type not implemented'
+} as const
+
+export type FleetErrorType = (typeof FLEET_ERRORS)[keyof typeof FLEET_ERRORS]
+
+export default FLEET_ERRORS

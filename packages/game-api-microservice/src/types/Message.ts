@@ -1,0 +1,98 @@
+import { FleetTypes } from './Fleets'
+import { PlanetCoordinatesType } from './Planet'
+import { SpecialType } from './Special'
+import { UnitType } from './Unit'
+
+export const EXPLORATION_REPORT_MESSAGE_TYPE = 'EXPLORATION_REPORT_MESSAGE'
+export type ExplorationReportMessageType = typeof EXPLORATION_REPORT_MESSAGE_TYPE
+
+export type ExplorationReportPlayerUnitsType = {
+  playerId: string
+  username: string
+  raceName: string
+  units: {
+    unit: UnitType
+    amount: number
+  }[]
+  // invisible units detected (without name, type or amount)
+  invisibleUnits: number
+}
+
+export type ExplorationReportPlanetType = {
+  name: string
+  imgUrl: string
+  coordinates: PlanetCoordinatesType
+
+  resources: number
+  resourceQuality: number
+
+  isSpecial: boolean
+  isPrincipal: boolean
+  isUnderConquer: boolean
+
+  specials: SpecialType[]
+
+  owner: {
+    playerId: string
+    username: string
+    raceName: string
+  } | null
+}
+
+export type ExplorationReportMessageDataType = {
+  fleetId: string
+  fromPlanetCoordinates: PlanetCoordinatesType
+  planet: ExplorationReportPlanetType
+  units: ExplorationReportPlayerUnitsType[]
+  exploredAt: number
+}
+
+export const FLEET_ERROR_MESSAGE_TYPE = 'FLEET_ERROR_MESSAGE'
+export type FleetErrorMessageType = typeof FLEET_ERROR_MESSAGE_TYPE
+
+export type FleetErrorMessageDataType = {
+  taskId: string
+  fleetType: FleetTypes
+  fromPlanetCoordinates: PlanetCoordinatesType | null
+  toPlanetCoordinates: PlanetCoordinatesType | null
+  units: {
+    unitName: string
+    amount: number
+  }[]
+  resources: number
+  errorDetails: string
+  failedAt: number
+}
+
+export type MessageTypes = ExplorationReportMessageType | FleetErrorMessageType
+
+export type MessageDataType<T extends MessageTypes> = T extends ExplorationReportMessageType
+  ? ExplorationReportMessageDataType
+  : T extends FleetErrorMessageType
+    ? FleetErrorMessageDataType
+    : never
+
+type BaseMessageType<T extends MessageTypes> = {
+  messageId: string
+  type: T
+  data: MessageDataType<T>
+  isRead: boolean
+  createdAt: number
+}
+
+// discriminated union: message.type narrows message.data
+export type MessageType<T extends MessageTypes = MessageTypes> = T extends MessageTypes
+  ? BaseMessageType<T>
+  : never
+
+export type getMessagesResponseType = {
+  messages: MessageType[]
+  unreadMessages: number
+}
+
+export type updateMessagesData = {
+  universeName: string
+  messageIds: string[]
+}
+
+export type updateMessagesResponseType = getMessagesResponseType
