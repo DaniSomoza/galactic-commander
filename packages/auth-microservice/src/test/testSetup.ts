@@ -2,6 +2,7 @@
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret'
 
 import { MongoMemoryServer } from 'mongodb-memory-server'
+import os from 'os'
 import mongoose from 'mongoose'
 
 import { ALL_USERS_MOCK } from './mocks/userMocks'
@@ -19,7 +20,9 @@ let mongoTestDB = new MongoMemoryServer()
 export async function connectToTestDatabase() {
   mongoTestDB = await MongoMemoryServer.create()
   const mongoUri = await mongoTestDB.getUri()
-  await mongoose.connect(mongoUri)
+  // the MongoDB driver loads the os module with a dynamic import(), not supported by the Jest
+  // sandbox (CommonJS) without --experimental-vm-modules: we provide it explicitly
+  await mongoose.connect(mongoUri, { runtimeAdapters: { os } })
 }
 
 export async function disconnectToTestDatabase() {

@@ -22,7 +22,12 @@ function GamePlanetSection() {
 
   return (
     <Paper variant="outlined" sx={{ position: 'relative' }}>
-      <Stack justifyContent="center" alignItems="center">
+      <Stack
+        sx={{
+          justifyContent: 'center',
+          alignItems: 'center'
+        }}
+      >
         {isLoading ? (
           <Skeleton variant="rounded" height={'200px'} width={'200px'} />
         ) : (
@@ -37,10 +42,12 @@ function GamePlanetSection() {
 
         {/* planet name */}
         <Box
-          position={'absolute'}
-          top={20}
-          maxWidth={'164px'}
-          sx={{ transform: 'translate(0, -50%)' }}
+          sx={{
+            position: 'absolute',
+            top: 20,
+            maxWidth: '164px',
+            transform: 'translate(0, -50%)'
+          }}
         >
           {isLoading ? (
             <Box>
@@ -50,13 +57,15 @@ function GamePlanetSection() {
             <Paper variant="outlined">
               <Typography
                 variant="body1"
-                fontSize={12}
-                fontWeight={500}
-                padding={0.4}
-                paddingLeft={0.8}
-                paddingRight={0.8}
-                overflow={'hidden'}
-                textOverflow="ellipsis"
+                sx={{
+                  fontSize: 12,
+                  fontWeight: 500,
+                  padding: 0.4,
+                  paddingLeft: 0.8,
+                  paddingRight: 0.8,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}
               >
                 {/* TODO: implement change planet name endpoint */}
                 {player.planets.principal.name}
@@ -65,8 +74,20 @@ function GamePlanetSection() {
           )}
         </Box>
 
-        <Box position={'absolute'} left={0} bottom={0} padding={1}>
-          <Stack spacing={0.5} alignItems="center">
+        <Box
+          sx={{
+            position: 'absolute',
+            left: 0,
+            bottom: 0,
+            padding: 1
+          }}
+        >
+          <Stack
+            spacing={0.5}
+            sx={{
+              alignItems: 'center'
+            }}
+          >
             {isLoading ||
             (player && !resources[formatCoordinatesLabel(player.planets.principal.coordinates)]) ? (
               <Box>
@@ -86,10 +107,12 @@ function GamePlanetSection() {
                 >
                   <Typography
                     variant="body1"
-                    fontSize={12}
-                    fontWeight={500}
                     color={green[600]}
-                    padding={0.4}
+                    sx={{
+                      fontSize: 12,
+                      fontWeight: 500,
+                      padding: 0.4
+                    }}
                   >
                     {formatNumber(
                       resources[formatCoordinatesLabel(player.planets.principal.coordinates)]
@@ -101,7 +124,13 @@ function GamePlanetSection() {
           </Stack>
         </Box>
 
-        <Box position={'absolute'} bottom={0} padding={1}>
+        <Box
+          sx={{
+            position: 'absolute',
+            bottom: 0,
+            padding: 1
+          }}
+        >
           {isLoading ? (
             <Box>
               <Skeleton variant="rounded" width={72} />
@@ -111,11 +140,13 @@ function GamePlanetSection() {
               <Tooltip title={translate('GAME_PLAYER_PLANET_COORDINATES_TOOLTIP')} arrow>
                 <Typography
                   variant="body1"
-                  fontSize={12}
-                  fontWeight={500}
-                  padding={0.4}
-                  paddingLeft={0.8}
-                  paddingRight={0.8}
+                  sx={{
+                    fontSize: 12,
+                    fontWeight: 500,
+                    padding: 0.4,
+                    paddingLeft: 0.8,
+                    paddingRight: 0.8
+                  }}
                 >
                   {formatCoordinatesLabel(player.planets.principal.coordinates)}
                 </Typography>
@@ -124,7 +155,14 @@ function GamePlanetSection() {
           )}
         </Box>
 
-        <Box position={'absolute'} right={0} bottom={0} padding={1}>
+        <Box
+          sx={{
+            position: 'absolute',
+            right: 0,
+            bottom: 0,
+            padding: 1
+          }}
+        >
           {isLoading ? (
             <Box>
               <Skeleton variant="rounded" width={32} />
@@ -140,10 +178,12 @@ function GamePlanetSection() {
               >
                 <Typography
                   variant="body1"
-                  fontSize={12}
-                  fontWeight={500}
                   color={green[600]}
-                  padding={0.4}
+                  sx={{
+                    fontSize: 12,
+                    fontWeight: 500,
+                    padding: 0.4
+                  }}
                 >
                   {player.planets.principal.resourceQuality}%
                 </Typography>

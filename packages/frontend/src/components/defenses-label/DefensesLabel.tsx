@@ -28,16 +28,25 @@ function DefensesLabel() {
         )}
         arrow
       >
-        <Stack direction={'row'} padding={0.5} paddingLeft={1} alignItems={'center'}>
+        <Stack
+          direction={'row'}
+          sx={{
+            padding: 0.5,
+            paddingLeft: 1,
+            alignItems: 'center'
+          }}
+        >
           <FortIcon fontSize="small" />
 
           <Typography
             variant="body1"
-            fontSize={12}
-            padding={0.4}
-            overflow={'hidden'}
-            textOverflow="ellipsis"
-            textAlign="center"
+            sx={{
+              fontSize: 12,
+              padding: 0.4,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              textAlign: 'center'
+            }}
           >
             {player ? (
               formatNumber(defensesInThisPlanet, true)

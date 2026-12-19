@@ -29,12 +29,22 @@ function ExplorationReport({ report }: ExplorationReportProps) {
   const planetCoordinates = formatCoordinatesLabel(planet.coordinates)
 
   return (
-    <Stack gap={2} data-testid="exploration-report">
+    <Stack
+      data-testid="exploration-report"
+      sx={{
+        gap: 2
+      }}
+    >
       <Typography variant="h6" component="h2">
         {translate('EXPLORATION_REPORT_TITLE', planet.name, planetCoordinates)}
       </Typography>
 
-      <Typography variant="body2" color="text.secondary">
+      <Typography
+        variant="body2"
+        sx={{
+          color: 'text.secondary'
+        }}
+      >
         {translate(
           'EXPLORATION_REPORT_SUBTITLE',
           formatTimestamp(exploredAt),
@@ -43,10 +53,21 @@ function ExplorationReport({ report }: ExplorationReportProps) {
       </Typography>
 
       {/* Planet info */}
-      <Stack direction={'row'} gap={2} alignItems={'flex-start'}>
+      <Stack
+        direction={'row'}
+        sx={{
+          gap: 2,
+          alignItems: 'flex-start'
+        }}
+      >
         <Image src={planet.imgUrl} alt={planet.name} height={'160px'} width={'160px'} border />
 
-        <Stack gap={1} flexGrow={1}>
+        <Stack
+          sx={{
+            gap: 1,
+            flexGrow: 1
+          }}
+        >
           <ReportField label={translate('EXPLORATION_REPORT_PLANET_NAME')} value={planet.name} />
 
           <ReportField
@@ -74,7 +95,13 @@ function ExplorationReport({ report }: ExplorationReportProps) {
             color={planet.resourceQuality > 50 ? green[600] : orange[600]}
           />
 
-          <Stack direction={'row'} gap={1} flexWrap={'wrap'}>
+          <Stack
+            direction={'row'}
+            sx={{
+              gap: 1,
+              flexWrap: 'wrap'
+            }}
+          >
             {planet.isPrincipal && (
               <Chip size="small" label={translate('EXPLORATION_REPORT_PRINCIPAL_PLANET')} />
             )}
@@ -107,15 +134,30 @@ function ExplorationReport({ report }: ExplorationReportProps) {
       </Typography>
 
       {units.length === 0 && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography
+          variant="body2"
+          sx={{
+            color: 'text.secondary'
+          }}
+        >
           {translate('EXPLORATION_REPORT_NO_UNITS')}
         </Typography>
       )}
 
       {units.map((playerUnits) => (
         <Paper key={playerUnits.playerId} variant="outlined">
-          <Box padding={1}>
-            <Typography variant="body2" fontWeight={500} paddingBottom={1}>
+          <Box
+            sx={{
+              padding: 1
+            }}
+          >
+            <Typography
+              variant="body2"
+              sx={{
+                fontWeight: 500,
+                paddingBottom: 1
+              }}
+            >
               {translate(
                 'EXPLORATION_REPORT_PLAYER_UNITS',
                 playerUnits.username,
@@ -123,7 +165,13 @@ function ExplorationReport({ report }: ExplorationReportProps) {
               )}
             </Typography>
 
-            <Stack direction={'row'} gap={1} flexWrap={'wrap'}>
+            <Stack
+              direction={'row'}
+              sx={{
+                gap: 1,
+                flexWrap: 'wrap'
+              }}
+            >
               {playerUnits.units.map(({ unit, amount }) => (
                 <UnitCard
                   key={unit.name}
@@ -155,12 +203,32 @@ function UnknownUnitCard() {
   return (
     <Tooltip title={translate('EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP')} arrow>
       <Paper variant="outlined" data-testid="unknown-unit-card">
-        <Stack height={120} width={120} justifyContent="center" alignItems="center" gap={1}>
+        <Stack
+          sx={{
+            height: 120,
+            width: 120,
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: 1
+          }}
+        >
           <VisibilityOffIcon color="disabled" fontSize="large" />
-          <Typography variant="body2" fontSize={12} textAlign={'center'}>
+          <Typography
+            variant="body2"
+            sx={{
+              fontSize: 12,
+              textAlign: 'center'
+            }}
+          >
             {translate('EXPLORATION_REPORT_UNKNOWN_UNIT')}
           </Typography>
-          <Typography variant="body2" fontSize={12} fontWeight={500}>
+          <Typography
+            variant="body2"
+            sx={{
+              fontSize: 12,
+              fontWeight: 500
+            }}
+          >
             ?
           </Typography>
         </Stack>
@@ -177,11 +245,28 @@ type ReportFieldProps = {
 
 function ReportField({ label, value, color }: ReportFieldProps) {
   return (
-    <Stack direction={'row'} gap={1}>
-      <Typography variant="body2" color="text.secondary" minWidth={160}>
+    <Stack
+      direction={'row'}
+      sx={{
+        gap: 1
+      }}
+    >
+      <Typography
+        variant="body2"
+        sx={{
+          color: 'text.secondary',
+          minWidth: 160
+        }}
+      >
         {label}
       </Typography>
-      <Typography variant="body2" fontWeight={500} color={color}>
+      <Typography
+        variant="body2"
+        color={color}
+        sx={{
+          fontWeight: 500
+        }}
+      >
         {value}
       </Typography>
     </Stack>

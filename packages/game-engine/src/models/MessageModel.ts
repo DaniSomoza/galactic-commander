@@ -14,8 +14,7 @@ const MessageSchema: Schema = new Schema({
 })
 
 export interface IMessageDocument<Type extends MessageType = MessageType>
-  extends IMessage<Type>,
-    Document {
+  extends IMessage<Type>, Document {
   _id: Types.ObjectId
 }
 

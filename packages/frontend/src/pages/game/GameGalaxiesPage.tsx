@@ -82,11 +82,26 @@ function GameGalaxiesPage() {
   }
 
   return (
-    <Stack gap={1}>
+    <Stack
+      sx={{
+        gap: 1
+      }}
+    >
       <Paper variant="outlined">
-        <Box padding={1} position={'relative'}>
+        <Box
+          sx={{
+            padding: 1,
+            position: 'relative'
+          }}
+        >
           {/* Explore any planet button */}
-          <Box position={'absolute'} right={8} top={8}>
+          <Box
+            sx={{
+              position: 'absolute',
+              right: 8,
+              top: 8
+            }}
+          >
             <Button
               variant="outlined"
               size="small"
@@ -97,10 +112,29 @@ function GameGalaxiesPage() {
             </Button>
           </Box>
 
-          <Stack direction={'row'} gap={3} padding={1} justifyContent={'center'}>
+          <Stack
+            direction={'row'}
+            sx={{
+              gap: 3,
+              padding: 1,
+              justifyContent: 'center'
+            }}
+          >
             {/* Galaxy selector */}
-            <Stack gap={1} justifyContent={'center'}>
-              <Stack direction={'row'} gap={0.5} justifyContent={'center'} alignItems={'center'}>
+            <Stack
+              sx={{
+                gap: 1,
+                justifyContent: 'center'
+              }}
+            >
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 0.5,
+                  justifyContent: 'center',
+                  alignItems: 'center'
+                }}
+              >
                 <Tooltip title={translate('PREVIOUS_GALAXY_SELECTOR', galaxy - 1)}>
                   <IconButton
                     size="small"
@@ -113,10 +147,12 @@ function GameGalaxiesPage() {
                 <Paper variant="outlined">
                   <Typography
                     variant="body1"
-                    textAlign={'center'}
-                    padding={1}
-                    paddingLeft={2}
-                    paddingRight={2}
+                    sx={{
+                      textAlign: 'center',
+                      padding: 1,
+                      paddingLeft: 2,
+                      paddingRight: 2
+                    }}
                   >
                     {galaxy}
                   </Typography>
@@ -132,14 +168,31 @@ function GameGalaxiesPage() {
                 </Tooltip>
               </Stack>
 
-              <Typography variant="body1" textAlign={'center'}>
+              <Typography
+                variant="body1"
+                sx={{
+                  textAlign: 'center'
+                }}
+              >
                 {translate('GALAXY_SELECTOR_LABEL')}
               </Typography>
             </Stack>
 
             {/* Sector selector */}
-            <Stack gap={1} justifyContent={'center'}>
-              <Stack direction={'row'} gap={0.5} justifyContent={'center'} alignItems={'center'}>
+            <Stack
+              sx={{
+                gap: 1,
+                justifyContent: 'center'
+              }}
+            >
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 0.5,
+                  justifyContent: 'center',
+                  alignItems: 'center'
+                }}
+              >
                 <Tooltip title={translate('PREVIOUS_SECTOR_SELECTOR', sector - 1)}>
                   <IconButton
                     size="small"
@@ -152,10 +205,12 @@ function GameGalaxiesPage() {
                 <Paper variant="outlined">
                   <Typography
                     variant="body1"
-                    textAlign={'center'}
-                    padding={1}
-                    paddingLeft={2}
-                    paddingRight={2}
+                    sx={{
+                      textAlign: 'center',
+                      padding: 1,
+                      paddingLeft: 2,
+                      paddingRight: 2
+                    }}
                   >
                     {sector}
                   </Typography>
@@ -171,14 +226,31 @@ function GameGalaxiesPage() {
                 </Tooltip>
               </Stack>
 
-              <Typography variant="body1" textAlign={'center'}>
+              <Typography
+                variant="body1"
+                sx={{
+                  textAlign: 'center'
+                }}
+              >
                 {translate('SECTOR_SELECTOR_LABEL')}
               </Typography>
             </Stack>
 
             {/* System selector */}
-            <Stack gap={1} justifyContent={'center'}>
-              <Stack direction={'row'} gap={0.5} justifyContent={'center'} alignItems={'center'}>
+            <Stack
+              sx={{
+                gap: 1,
+                justifyContent: 'center'
+              }}
+            >
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 0.5,
+                  justifyContent: 'center',
+                  alignItems: 'center'
+                }}
+              >
                 <Tooltip title={translate('PREVIOUS_SYSTEM_SELECTOR', system - 1)}>
                   <IconButton
                     size="small"
@@ -191,10 +263,12 @@ function GameGalaxiesPage() {
                 <Paper variant="outlined">
                   <Typography
                     variant="body1"
-                    textAlign={'center'}
-                    padding={1}
-                    paddingLeft={2}
-                    paddingRight={2}
+                    sx={{
+                      textAlign: 'center',
+                      padding: 1,
+                      paddingLeft: 2,
+                      paddingRight: 2
+                    }}
                   >
                     {system}
                   </Typography>
@@ -210,7 +284,12 @@ function GameGalaxiesPage() {
                 </Tooltip>
               </Stack>
 
-              <Typography variant="body1" textAlign={'center'}>
+              <Typography
+                variant="body1"
+                sx={{
+                  textAlign: 'center'
+                }}
+              >
                 {translate('SYSTEM_SELECTOR_LABEL')}
               </Typography>
             </Stack>
@@ -218,32 +297,48 @@ function GameGalaxiesPage() {
         </Box>
       </Paper>
 
-      <Stack direction={'row'} flexWrap={'wrap'} justifyContent={'center'} gap={1}>
+      <Stack
+        direction={'row'}
+        sx={{
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          gap: 1
+        }}
+      >
         {planets.map((planet) => {
           const planetLabel = formatCoordinatesLabel(planet.coordinates)
 
           return (
             <Box key={planetLabel}>
               <Paper>
-                <Stack justifyContent="center" alignItems="center">
+                <Stack
+                  sx={{
+                    justifyContent: 'center',
+                    alignItems: 'center'
+                  }}
+                >
                   <PlanetCard planet={planet}>
                     {/* Planet Coordinates label */}
                     <Box
-                      position={'absolute'}
-                      bottom={0}
-                      left={'50%'}
-                      padding={1}
-                      sx={{ transform: 'translateX(-50%)' }}
+                      sx={{
+                        position: 'absolute',
+                        bottom: 0,
+                        left: '50%',
+                        padding: 1,
+                        transform: 'translateX(-50%)'
+                      }}
                     >
                       <Paper variant="outlined">
                         <Tooltip title={translate('GAME_PLAYER_PLANET_COORDINATES_TOOLTIP')} arrow>
                           <Typography
                             variant="body1"
-                            fontSize={12}
-                            fontWeight={500}
-                            padding={0.5}
-                            paddingLeft={0.8}
-                            paddingRight={0.8}
+                            sx={{
+                              fontSize: 12,
+                              fontWeight: 500,
+                              padding: 0.5,
+                              paddingLeft: 0.8,
+                              paddingRight: 0.8
+                            }}
                           >
                             {formatCoordinatesLabel(planet.coordinates)}
                           </Typography>
@@ -252,12 +347,21 @@ function GameGalaxiesPage() {
                     </Box>
 
                     {/* Fleet action buttons */}
-                    <Box position={'absolute'} right={0} bottom={0} padding={1}>
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        right: 0,
+                        bottom: 0,
+                        padding: 1
+                      }}
+                    >
                       <Paper variant="outlined">
                         <Stack
                           direction={'column'}
-                          justifyContent={'flex-start'}
-                          alignItems={'center'}
+                          sx={{
+                            justifyContent: 'flex-start',
+                            alignItems: 'center'
+                          }}
                         >
                           {/* Send fleet button: opens the explore planet dialog for this planet */}
                           <Tooltip title={translate('SEND_FLEET_LABEL')}>
@@ -319,7 +423,11 @@ function GameGalaxiesPage() {
         </Alert>
       </Snackbar>
 
-      <Stack gap={1}>
+      <Stack
+        sx={{
+          gap: 1
+        }}
+      >
         {fleetsInThePlanet.map((planetFleet) => {
           return (
             <ActiveFleet

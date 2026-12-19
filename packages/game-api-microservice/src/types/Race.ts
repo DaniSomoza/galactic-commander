@@ -14,14 +14,7 @@ type Raiders = 'Raiders'
 type Colonizer = 'Colonizer'
 
 export type RaceTags =
-  | Aggressive
-  | Defensive
-  | Explorer
-  | Trader
-  | Scientist
-  | Raiders
-  | Stealth
-  | Colonizer
+  Aggressive | Defensive | Explorer | Trader | Scientist | Raiders | Stealth | Colonizer
 
 export type RaceType = {
   name: string

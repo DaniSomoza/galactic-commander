@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import Paper from '@mui/material/Paper'
 import Skeleton from '@mui/material/Skeleton'
 import Box from '@mui/material/Box'
@@ -42,7 +42,14 @@ function ActiveResearch() {
             width={200}
           >
             {/* Research countdown */}
-            <Box position={'absolute'} left={0} bottom={0} padding={1}>
+            <Box
+              sx={{
+                position: 'absolute',
+                left: 0,
+                bottom: 0,
+                padding: 1
+              }}
+            >
               <Paper variant="outlined">
                 <Tooltip
                   title={translate(
@@ -53,15 +60,23 @@ function ActiveResearch() {
                 >
                   <Stack
                     direction={'row'}
-                    gap={0.5}
-                    padding={0.4}
-                    paddingLeft={0.6}
-                    paddingRight={0.8}
-                    alignItems={'center'}
+                    sx={{
+                      gap: 0.5,
+                      padding: 0.4,
+                      paddingLeft: 0.6,
+                      paddingRight: 0.8,
+                      alignItems: 'center'
+                    }}
                   >
                     <AlarmIcon fontSize="small" />
 
-                    <Typography fontSize={12}>{formatTimer(activeResearchCountdown)}</Typography>
+                    <Typography
+                      sx={{
+                        fontSize: 12
+                      }}
+                    >
+                      {formatTimer(activeResearchCountdown)}
+                    </Typography>
                   </Stack>
                 </Tooltip>
               </Paper>
@@ -70,15 +85,22 @@ function ActiveResearch() {
         </>
       ) : (
         <Stack
-          padding={1}
-          sx={{ width: '200px', height: '200px' }}
           direction="column"
-          justifyContent="center"
           spacing={1}
-          alignItems="center"
-          alignContent="center"
+          sx={{
+            padding: 1,
+            justifyContent: 'center',
+            alignItems: 'center',
+            alignContent: 'center',
+            width: '200px',
+            height: '200px'
+          }}
         >
-          <Typography textAlign={'center'}>
+          <Typography
+            sx={{
+              textAlign: 'center'
+            }}
+          >
             {translate('GAME_PLAYER_ACTIVE_RESEARCH_NO_RESEARCH_LABEL')}
           </Typography>
           <Button variant="outlined" onClick={() => navigate(GAME_RESEARCHES_PATH)}>

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import Container from '@mui/material/Container'
 import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import TextField from '@mui/material/TextField'
-import Grid from '@mui/material/Grid2'
+import Grid from '@mui/material/Grid'
 import Link from '@mui/material/Link'
 import Button from '@mui/material/Button'
 
@@ -35,9 +35,18 @@ function LoginPage() {
 
   return (
     <Container component="main" maxWidth="xs" disableGutters>
-      <Box component="section" marginTop={4}>
+      <Box
+        component="section"
+        sx={{
+          marginTop: 4
+        }}
+      >
         <Paper variant="outlined">
-          <Box padding={2}>
+          <Box
+            sx={{
+              padding: 2
+            }}
+          >
             <Typography component="h1" variant="h5">
               Sign in
             </Typography>
@@ -77,7 +86,12 @@ function LoginPage() {
                 Login
               </Button>
 
-              <Grid container justifyContent="flex-end">
+              <Grid
+                container
+                sx={{
+                  justifyContent: 'flex-end'
+                }}
+              >
                 <Grid>
                   <Typography>
                     Don't have an account?{' '}

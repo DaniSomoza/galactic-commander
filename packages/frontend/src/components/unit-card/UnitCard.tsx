@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
@@ -52,7 +53,12 @@ function UnitCard({
   return (
     <Box sx={{ position: 'relative' }}>
       <Paper variant={disableBorder ? 'elevation' : 'outlined'}>
-        <Stack justifyContent="center" alignItems="center">
+        <Stack
+          sx={{
+            justifyContent: 'center',
+            alignItems: 'center'
+          }}
+        >
           <Image
             src={getImage(unit.name)}
             alt={translate(unit.name)}
@@ -64,18 +70,33 @@ function UnitCard({
 
           {/* Unit name */}
           {showNameLabel && (
-            <Box position={'absolute'} top={0} padding={1} maxWidth={width}>
+            <Box
+              sx={{
+                position: 'absolute',
+                top: 0,
+                padding: 1,
+                maxWidth: width
+              }}
+            >
               <Paper variant="outlined">
                 <Stack
                   direction={'row'}
-                  gap={0.5}
-                  padding={0.4}
-                  paddingLeft={0.6}
-                  paddingRight={0.8}
-                  alignItems={'center'}
+                  sx={{
+                    gap: 0.5,
+                    padding: 0.4,
+                    paddingLeft: 0.6,
+                    paddingRight: 0.8,
+                    alignItems: 'center'
+                  }}
                 >
                   {unit.isHero && <StarsIcon fontSize="small" color="info" />}
-                  <Typography variant="body1" fontSize={12} textAlign={'center'}>
+                  <Typography
+                    variant="body1"
+                    sx={{
+                      fontSize: 12,
+                      textAlign: 'center'
+                    }}
+                  >
                     {translate(unit.name)}
                   </Typography>
                 </Stack>
@@ -84,7 +105,14 @@ function UnitCard({
           )}
 
           {/* Amount of units */}
-          <Box position={'absolute'} right={0} bottom={0} padding={1}>
+          <Box
+            sx={{
+              position: 'absolute',
+              right: 0,
+              bottom: 0,
+              padding: 1
+            }}
+          >
             <Paper variant="outlined">
               <Tooltip
                 title={translate('AMOUNT_OF_UNITS_TOOLTIP', formatNumber(amount, true))}
@@ -92,15 +120,23 @@ function UnitCard({
               >
                 <Stack
                   direction={'row'}
-                  gap={0.5}
-                  padding={0.4}
-                  paddingLeft={0.6}
-                  paddingRight={0.8}
-                  alignItems={'center'}
+                  sx={{
+                    gap: 0.5,
+                    padding: 0.4,
+                    paddingLeft: 0.6,
+                    paddingRight: 0.8,
+                    alignItems: 'center'
+                  }}
                 >
                   {unit.isHero && <StarsIcon fontSize="small" color="info" />}
                   <UnitIconComponent fontSize="small" />
-                  <Typography fontSize={12}>{formatNumber(amount, true)}</Typography>
+                  <Typography
+                    sx={{
+                      fontSize: 12
+                    }}
+                  >
+                    {formatNumber(amount, true)}
+                  </Typography>
                 </Stack>
               </Tooltip>
             </Paper>

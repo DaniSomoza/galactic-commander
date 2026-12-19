@@ -16,11 +16,12 @@
     "test:coverage": "jest --coverage"
   },
   "dependencies": {
-    "migrate-mongo": "^11.0.0",
-    "mongoose": "^8.8.3"
+    "migrate-mongo": "^14.0.7",
+    "mongodb": "~7.9.0",
+    "mongoose": "^9.13.6"
   },
   "devDependencies": {
-    "@types/node": "^20.9.4",
-    "typescript": "^5.3.2"
+    "@types/node": "^24.19.5",
+    "typescript": "~6.0.3"
   }
 }

@@ -1,15 +1,13 @@
-import { defineConfig } from 'vite'
+import { defineConfig, configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
 // TODO: change to node 22.10 and remove dotenv
 import dotenv from 'dotenv'
-import { configDefaults } from 'vitest/config'
 
 dotenv.config({ path: resolve(__dirname, '../../.env') })
 
 export default defineConfig({
   plugins: [react()],
-  // @ts-expect-error vite config test
   test: {
     globals: true,
     environment: 'jsdom',

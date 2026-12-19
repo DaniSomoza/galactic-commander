@@ -5,7 +5,12 @@ import ResearchList from '../../components/research-list/ResearchList'
 
 function GameResearchPage() {
   return (
-    <Stack direction={'column'} gap={2}>
+    <Stack
+      direction={'column'}
+      sx={{
+        gap: 2
+      }}
+    >
       <ResearchQueue />
 
       <ResearchList />

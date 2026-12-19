@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { createContext, useCallback, useContext, useMemo } from 'react'
 
 import { FleetType, FleetUnitsType } from 'game-api-microservice/src/types/Fleets'

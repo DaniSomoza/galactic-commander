@@ -18,7 +18,12 @@ function UnitBonus({ bonus }: UnitBonusProps) {
 
   return (
     <Paper>
-      <Stack gap={0.5} padding={0.5}>
+      <Stack
+        sx={{
+          gap: 0.5,
+          padding: 0.5
+        }}
+      >
         {Object.keys(bonus).map((bono) => (
           <BonusLabel key={bono} bono={bono} bonus={bonus} />
         ))}

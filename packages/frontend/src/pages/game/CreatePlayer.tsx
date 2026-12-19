@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import Container from '@mui/material/Container'
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
@@ -47,7 +47,12 @@ function CreatePlayerPage() {
 
   return (
     <Container component="main" maxWidth="xs" disableGutters>
-      <Box component="section" marginTop={4}>
+      <Box
+        component="section"
+        sx={{
+          marginTop: 4
+        }}
+      >
         <Paper variant="outlined">
           {!isLoading ? (
             <Stepper
@@ -189,7 +194,13 @@ function ConfirmAndCreatePlayerStep({
       <div>Universe: {selectedUniverse.name}</div>
       <div>Race: {selectedRace.name}</div>
 
-      <Stack justifyContent="center" alignItems="center" mt={3}>
+      <Stack
+        sx={{
+          justifyContent: 'center',
+          alignItems: 'center',
+          mt: 3
+        }}
+      >
         <Button
           variant="contained"
           onClick={() => createPlayer(selectedUniverse.name, selectedRace.name)}

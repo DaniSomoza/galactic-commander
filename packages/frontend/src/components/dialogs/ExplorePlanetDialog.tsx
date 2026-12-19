@@ -227,10 +227,19 @@ function ExplorePlanetDialog({
       </IconButton>
 
       <DialogContent dividers>
-        <Stack gap={2}>
+        <Stack
+          sx={{
+            gap: 2
+          }}
+        >
           {/* origin planet */}
           {selectedPlanet && (
-            <Typography variant="body2" color="text.secondary">
+            <Typography
+              variant="body2"
+              sx={{
+                color: 'text.secondary'
+              }}
+            >
               {translate(
                 'EXPLORE_PLANET_DIALOG_ORIGIN',
                 selectedPlanet.name,
@@ -240,7 +249,12 @@ function ExplorePlanetDialog({
           )}
 
           {/* target planet coordinates */}
-          <Stack direction={'row'} gap={1}>
+          <Stack
+            direction={'row'}
+            sx={{
+              gap: 1
+            }}
+          >
             {COORDINATE_KEYS.map((key) => (
               <TextField
                 key={key}
@@ -256,16 +270,32 @@ function ExplorePlanetDialog({
 
           {/* probe selector (only one unit is allowed) */}
           <Box>
-            <Typography variant="subtitle2" paddingBottom={1}>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                paddingBottom: 1
+              }}
+            >
               {translate('EXPLORE_PLANET_DIALOG_SELECT_PROBE')}
             </Typography>
 
             {probeOptions.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">
+              <Typography
+                variant="body2"
+                sx={{
+                  color: 'text.secondary'
+                }}
+              >
                 {translate('EXPLORE_PLANET_NO_PROBE_UNITS')}
               </Typography>
             ) : (
-              <Stack direction={'row'} gap={1} flexWrap={'wrap'}>
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 1,
+                  flexWrap: 'wrap'
+                }}
+              >
                 {probeOptions.map(({ unit, amount }) => {
                   const isSelected = unit.name === selectedProbeName
 
@@ -300,7 +330,13 @@ function ExplorePlanetDialog({
           <Alert severity="info">{translate('EXPLORE_PLANET_DIALOG_RULES')}</Alert>
 
           {/* schedule the exploration */}
-          <Stack direction={'row'} gap={2} alignItems={'center'}>
+          <Stack
+            direction={'row'}
+            sx={{
+              gap: 2,
+              alignItems: 'center'
+            }}
+          >
             <FormControlLabel
               control={
                 <Switch
@@ -325,7 +361,13 @@ function ExplorePlanetDialog({
 
           {/* fleet duration */}
           {fleetDuration > 0 && (
-            <Stack direction={'row'} gap={1} alignItems={'center'}>
+            <Stack
+              direction={'row'}
+              sx={{
+                gap: 1,
+                alignItems: 'center'
+              }}
+            >
               <AlarmIcon fontSize="small" />
               <Typography variant="body2">
                 {translate(

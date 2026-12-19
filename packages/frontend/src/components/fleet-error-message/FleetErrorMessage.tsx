@@ -22,7 +22,12 @@ function FleetErrorMessage({ fleetError }: FleetErrorMessageProps) {
   const unknownCoordinates = '?'
 
   return (
-    <Stack gap={2} data-testid="fleet-error-message">
+    <Stack
+      data-testid="fleet-error-message"
+      sx={{
+        gap: 2
+      }}
+    >
       <Typography variant="h6" component="h2">
         {translate(
           'FLEET_ERROR_MESSAGE_TITLE',
@@ -31,7 +36,12 @@ function FleetErrorMessage({ fleetError }: FleetErrorMessageProps) {
         )}
       </Typography>
 
-      <Typography variant="body2" color="text.secondary">
+      <Typography
+        variant="body2"
+        sx={{
+          color: 'text.secondary'
+        }}
+      >
         {translate(
           'FLEET_ERROR_MESSAGE_SUBTITLE',
           formatTimestamp(failedAt),
@@ -43,7 +53,11 @@ function FleetErrorMessage({ fleetError }: FleetErrorMessageProps) {
         {translate('FLEET_ERROR_MESSAGE_REASON', translateFleetError(errorDetails, translate))}
       </Alert>
 
-      <Stack gap={0.5}>
+      <Stack
+        sx={{
+          gap: 0.5
+        }}
+      >
         <Typography variant="subtitle2">{translate('FLEET_ERROR_MESSAGE_UNITS')}</Typography>
         {units.map(({ unitName, amount }) => (
           <Typography key={unitName} variant="body2">

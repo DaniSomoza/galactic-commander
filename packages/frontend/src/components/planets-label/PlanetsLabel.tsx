@@ -30,16 +30,24 @@ function PlanetsLabel() {
         )}
         arrow
       >
-        <Stack direction={'row'} padding={0.5} alignItems={'center'}>
+        <Stack
+          direction={'row'}
+          sx={{
+            padding: 0.5,
+            alignItems: 'center'
+          }}
+        >
           <PublicIcon fontSize="small" />
 
           <Typography
             variant="body1"
-            fontSize={12}
-            padding={0.4}
-            overflow={'hidden'}
-            textOverflow="ellipsis"
-            textAlign="center"
+            sx={{
+              fontSize: 12,
+              padding: 0.4,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              textAlign: 'center'
+            }}
           >
             {player ? planetsLabel : <Skeleton variant="text" width={32} />}
           </Typography>

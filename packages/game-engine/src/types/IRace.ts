@@ -13,14 +13,7 @@ type Raiders = 'Raiders'
 type Colonizer = 'Colonizer'
 
 export type RaceTags =
-  | Aggressive
-  | Defensive
-  | Explorer
-  | Trader
-  | Scientist
-  | Raiders
-  | Stealth
-  | Colonizer
+  Aggressive | Defensive | Explorer | Trader | Scientist | Raiders | Stealth | Colonizer
 
 export const DEFAULT_FLEET_ENERGY = 100
 export const DEFAULT_ALLOWED_PLANETS = 4

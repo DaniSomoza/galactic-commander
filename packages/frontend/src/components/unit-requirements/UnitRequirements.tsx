@@ -38,13 +38,24 @@ function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps)
   return (
     <Accordion>
       <AccordionSummary expandIcon={<ExpandMoreIcon />} id={`unit-requirements-${unitName}`}>
-        <Stack direction={'row'} gap={0.5} alignItems={'center'}>
+        <Stack
+          direction={'row'}
+          sx={{
+            gap: 0.5,
+            alignItems: 'center'
+          }}
+        >
           {isUnitAvailable ? (
             <CheckCircleIcon color={color} />
           ) : (
             <WarningRoundedIcon color={color} />
           )}
-          <Typography fontSize={13} color={color}>
+          <Typography
+            color={color}
+            sx={{
+              fontSize: 13
+            }}
+          >
             {isUnitAvailable ? 'Unit available' : 'Unit not available'}
           </Typography>
         </Stack>
@@ -53,7 +64,11 @@ function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps)
       <Divider />
 
       <AccordionDetails sx={{ paddingBottom: 1.2 }}>
-        <Box flexGrow={1}>
+        <Box
+          sx={{
+            flexGrow: 1
+          }}
+        >
           <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.2 }}>
             {requirements.map(({ research, playerResearchLevel, level }) => {
               const isResearchCompleted = playerResearchLevel >= level
@@ -84,13 +99,26 @@ function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps)
                         padding: 1
                       }}
                     >
-                      <Stack direction={'row'} alignItems={'center'} alignContent={'center'}>
-                        <Box position={'relative'} height={28}>
+                      <Stack
+                        direction={'row'}
+                        sx={{
+                          alignItems: 'center',
+                          alignContent: 'center'
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            position: 'relative',
+                            height: 28
+                          }}
+                        >
                           <Box
-                            position={'absolute'}
-                            top={0}
-                            left={0}
-                            color={theme.palette.grey[400]}
+                            sx={{
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
+                              color: theme.palette.grey[400]
+                            }}
                           >
                             <CircularProgress
                               size="28px"
@@ -101,7 +129,11 @@ function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps)
                             />
                           </Box>
 
-                          <Box color={theme.palette.info.dark}>
+                          <Box
+                            sx={{
+                              color: theme.palette.info.dark
+                            }}
+                          >
                             <CircularProgress
                               size="28px"
                               variant="determinate"
@@ -112,12 +144,20 @@ function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps)
                           </Box>
 
                           <Box
-                            position={'absolute'}
-                            sx={{ transform: 'translate(-50%, -50%)' }}
-                            left={'50%'}
-                            top={'50%'}
+                            sx={{
+                              position: 'absolute',
+                              left: '50%',
+                              top: '50%',
+                              transform: 'translate(-50%, -50%)'
+                            }}
                           >
-                            <Typography fontSize={13} color={color} fontWeight={500}>
+                            <Typography
+                              color={color}
+                              sx={{
+                                fontSize: 13,
+                                fontWeight: 500
+                              }}
+                            >
                               {level}
                             </Typography>
                           </Box>
@@ -125,13 +165,20 @@ function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps)
 
                         <Stack
                           direction={'row'}
-                          gap={0.5}
-                          alignItems={'center'}
-                          alignContent={'center'}
+                          sx={{
+                            gap: 0.5,
+                            alignItems: 'center',
+                            alignContent: 'center'
+                          }}
                         >
                           <MilitaryTechIcon color={color} />
 
-                          <Typography fontSize={12} color={color}>
+                          <Typography
+                            color={color}
+                            sx={{
+                              fontSize: 12
+                            }}
+                          >
                             {translate(research.name)}
                           </Typography>
                         </Stack>
