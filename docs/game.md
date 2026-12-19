@@ -1,0 +1,143 @@
+# The game
+
+Galactic Commander is a persistent, real time space strategy game played in the browser (in the
+spirit of OGame). Every action takes time: researches, unit builds and fleets are processed by the
+game engine when their time arrives, even if the player is offline.
+
+> The values below are the current ones in the code (`packages/game-engine/src`). When a rule
+> changes, update this document in the same pull request.
+
+## Universe, galaxies and planets
+
+- The game has **universes** (currently one: `alfa-universe`). A player joins a universe and
+  plays there with a race.
+- Each universe has `3 galaxies × 8 sectors × 10 systems × 12 planets` (2.880 planets), see
+  `types/IPlanet.ts`. Planet coordinates are written `galaxy:sector:system:planet` (`1:2:3:4`).
+- Every planet has a **resource quality** (10% - 100%) and an amount of **resources** (one
+  resource type for now, `metal`).
+- A planet can be **explored** by a player (`exploredBy`). Unexplored planets are shown hidden in
+  the galaxy view (no name, no data).
+- Planets can be **special** (`isSpecial`, `specials`) and give bonuses: not implemented yet.
+
+## Players and races
+
+- A new player chooses a **race** and gets a random free **principal planet** (100% resource
+  quality and the race base resources, `10.000` by default).
+- The player gets the race bonus as a **perk**. Perks are the bonuses of the player, from races,
+  researches, units, planets and specials (`player.perks`).
+- There are 7 races (`assets/races`). Only the **pirates** have researches and units today; the
+  other races only have their base values and bonus:
+
+| Race     | Tags                            | Fleet energy | Troops population | Planets allowed | Bonus / particularities                   |
+| -------- | ------------------------------- | ------------ | ----------------- | --------------- | ----------------------------------------- |
+| Pirates  | Aggressive, Raiders             | 100          | 10                | 4               | +20% fleet capture, +10% troops attack    |
+| Cyborgs  | Aggressive, Colonizer, Explorer | 100          | 10                | 6               | +3 simultaneous fleets                    |
+| Elders   | Aggressive, Scientist           | 150          | 50                | 4               | +20% research speed                       |
+| Fotox    | Aggressive, Colonizer           | 100          | 10                | 5               | +20% hull regeneration (organic ships)    |
+| Ghosts   | Aggressive, Stealth             | 150          | 50                | 4               | invisible fleets (`STEALTH_FLEETS_BONUS`) |
+| Humans   | Colonizer                       | 100          | 15                | 5               | none yet                                  |
+| Saurians | Aggressive, Stealth             | 100          | 15                | 4               | none yet                                  |
+
+- **Fleet energy** and **troops population** are the base values (level 0 of the energy and
+  population researches). They limit the spaceships and troops the player can have and grow
+  with those researches (`engine/units/calculateMaxEnergy.ts`,
+  `engine/units/calculateMaxPopulation.ts`) and with the `FLEET_ENERGY_BONUS` /
+  `TROOPS_POPULATION_BONUS` bonuses.
+- **Planets allowed** is the maximum number of planets of the player (`maxPlanetsAllowed`, plus
+  `EXTRA_PLANETS_BONUS`; colonization is not implemented yet).
+- All the races start with `10.000` resources in the principal planet.
+
+## Resources
+
+- Each owned planet produces `1 resource/second × resource quality × RESOURCE_PRODUCTION_BONUS`
+  (`engine/resources/calculateResourceProduction.ts`).
+- The production is calculated lazily: when a task of the player is processed, the engine updates
+  the resources of all the player planets until that second.
+- Resources pay researches and units, and fleets can carry them (cargo).
+
+## Bonuses
+
+All the bonuses are defined in `types/IBonus.ts` and combined by `engine/bonus/computedBonus.ts`:
+
+- **Percentage** bonuses (`RESEARCH_BONUS`, `FLEET_SPEED_BONUS`...): base 100, every perk adds its
+  value (a +20% bonus means `120`).
+- **Numeric** bonuses (`MAX_FLEETS_ALLOWED_BONUS`, `EXTRA_PLANETS_BONUS`): base 0, values are added.
+- **Activatable** bonuses (`STEALTH_FLEETS_BONUS`, `STEALTH_FLEETS_DETECTION_BONUS`...): true if
+  any perk has it.
+
+Researches and units with a bonus give it multiplied by the research level or by the amount of
+units (`engine/bonus/upgradeBonus.ts`).
+
+## Researches
+
+- Each race has its own researches (`assets/researches`). Researching a level costs resources and
+  time, both growing with the level (`engine/research/calculateResearchDuration.ts`,
+  `engine/resources/calculateResearchResourceCost.ts`); `RESEARCH_BONUS` reduces the duration.
+- Only one research at a time per player, with a **queue** of next researches.
+- Some researches unlock units (unit requirements), give bonuses, or increase the troops
+  population (`isTroopsPopulationResearch`) or the fleet energy (`isFleetEnergyResearch`).
+
+## Units
+
+Units are built on a planet and belong to the race (or are special units):
+
+- Types: **troops** (`TROOP`), **spaceships** (`SPACESHIP`) and **defenses** (`DEFENSE`).
+- Spaceship subtypes: `PROBE` (exploration), `STAR_FIGHTER`, `CRUISER`, `FRIGATE`, `DESTROYER`,
+  `CARRIER`, `BATTLE_STATION`. Troop subtypes: `INFANTRY`, `MEDIC`.
+- Stats: attack, shield, health, speed, cargo, star fighter capacity and troops capacity.
+- Flags: hero (only one per player), invisible, organic, capturable, kamikaze, airborne, special,
+  shield piercing.
+- Limits: troops are limited by the **population** and spaceships by the **fleet energy** (both
+  grow with researches and bonuses).
+- Each planet has 3 build lines (troops, spaceships, defenses), each one with one active build and
+  a queue. Building costs `resourceCost × amount` and takes
+  `buildBaseTime × amount` reduced by the building bonuses.
+- Units with a bonus give it to the player multiplied by the amount of units built (e.g. heroes).
+- Finished researches and units give **points** to the player (`Point` model, not shown yet).
+
+## Fleets
+
+A fleet is a group of units (and optionally resources) that travels from a planet to another one.
+
+- **Fleet slots**: a player can have `1 + MAX_FLEETS_ALLOWED_BONUS` active fleets. Returning
+  fleets also use a slot.
+- **Speed and duration**: the fleet moves at the speed of its slowest spaceship (star fighters
+  carried by carriers do not count), increased by `FLEET_SPEED_BONUS`. The distance depends on the
+  coordinates (`engine/fleets/getFleetDistance.ts`).
+- A fleet needs at least one spaceship and can not include defenses. Troops need troops capacity
+  and resources need cargo capacity.
+- Fleets can be **scheduled** (`executeTaskAt`): the units, slots and resources are checked when
+  the fleet departs, not when it is scheduled (scheduling does not reserve anything). If the fleet
+  can not depart, the player receives a fleet error message.
+
+Fleet types (`types/IFleet.ts`):
+
+| Fleet type                                                                                    | Status      | Rules                                                                                                                                    |
+| --------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Explore planet                                                                                | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
+| Deploy, transport, collect resources, colonize, attack, conquer, pirate attack, counterattack | planned     | see the roadmap in the README                                                                                                            |
+
+## Exploration reports
+
+When an explore fleet arrives, the player receives an **exploration report** (a message) with a
+snapshot of the planet at that moment: name, coordinates, owner and race, resources, resource
+quality, special flags and the units in the planet grouped by player.
+
+- **Invisible units** are shown as _unknown units_: the report says that they exist but not which
+  unit or how many. With `STEALTH_FLEETS_DETECTION_BONUS` they are fully visible.
+- The owner of the explored planet is not notified.
+
+## Messages
+
+The player inbox (`Message` model) contains:
+
+- `EXPLORATION_REPORT_MESSAGE`: exploration reports.
+- `FLEET_ERROR_MESSAGE`: a fleet could not depart (with the reason, e.g. no units in the planet).
+
+Messages can be read and deleted. The frontend shows the unread count in the navigation bar.
+
+## Not implemented yet
+
+Battles and battle reports, colonization and conquest, special planets and specials, alliances,
+ranking/points page, the scheduling UI for researches and units, and the content of the races
+other than pirates. See the [roadmap](roadmap.md).

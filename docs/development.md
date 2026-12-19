@@ -1,0 +1,122 @@
+# Development guide
+
+## Setup
+
+```bash
+cp .env.example .env
+yarn install
+yarn build
+```
+
+- **Whole game in Docker**: `docker-compose build && docker-compose up` (use `up --build` after
+  changing code: `up` alone reuses the old images). Frontend at `http://localhost:3000`.
+- **Frontend dev server**: `yarn start:frontend` (Vite, uses the `VITE_*` variables of `.env`),
+  with the backend running in Docker.
+- **User activation** needs an email account (`EMAIL_USERNAME`, `EMAIL_PASSWORD`: a Gmail address
+  and an [app password](https://myaccount.google.com/apppasswords)). Without email, activate the
+  user in the database:
+
+  ```bash
+  docker-compose exec mongo mongosh -u user -p pass --authenticationDatabase admin auth --eval 'db.users.updateOne({ email: "you@example.com" }, { $set: { isActivated: true } })'
+  ```
+
+## Testing
+
+| Package               | Runner | Command                                     | Notes                                         |
+| --------------------- | ------ | ------------------------------------------- | --------------------------------------------- |
+| game-engine           | jest   | `yarn workspace game-engine test`           | in-memory MongoDB, real models                |
+| game-api-microservice | jest   | `yarn workspace game-api-microservice test` | build the game-engine first; Fastify `inject` |
+| auth-microservice     | jest   | `yarn workspace auth-microservice test`     | the email library is mocked                   |
+| frontend              | vitest | `yarn workspace frontend test`              | jsdom + Testing Library                       |
+
+- The backend tests use `mongodb-memory-server`, which downloads a `mongod` binary from
+  `fastdl.mongodb.org` the first time. Without access to it, use a local binary:
+  `MONGOMS_SYSTEM_BINARY=/path/to/mongod`.
+- Every test starts with a fresh database (`src/test/testSetup.ts`): the test universe, two
+  planets, the production researches and races, the mocked units (`test/mocks/unitMocks.ts`)
+  and a pirate player (`PLAYER_TEST_1_PIRATE`) with the principal planet `1:1:1:1`.
+- Engine tests create a task and run it through `processTasks` (see
+  `test/helpers/fleetTestHelpers.ts`), then assert the task status/`errorDetails` and the
+  database state. Scheduled tasks are run at their `executeTaskAt` second.
+- Frontend tests render components inside `TranslationsProvider` (Spanish by default, so the
+  assertions use the Spanish texts) and mock the contexts with `vi.mock` when needed.
+
+Before pushing:
+
+```bash
+yarn workspace game-engine build && yarn test
+yarn lint:check
+cd packages/frontend && npx tsc -b && npx eslint src
+```
+
+## Recipes
+
+### New game rule or formula
+
+1. Add a pure function in `game-engine/src/engine/<domain>/<functionName>.ts` (default export).
+   Use structural types (`Pick<IPlayer, 'perks'>`, `{ unit: Pick<IUnit, ...> }`) when the frontend
+   needs to call it with API types.
+2. Unit test it (`game-engine/src/test/*Helpers.test.ts`).
+3. Use it in the engine handler and, if useful, in the frontend (to show durations, costs...).
+
+### New task type
+
+1. `game-engine/src/types/ITask.ts`: type constant, `*TaskData`, add it to `TaskType` and to the
+   `TaskData<T>` conditional type.
+2. A factory in `engine/tasks/utils/create*Task.ts` and a `create*Task` in
+   `repositories/taskRepository.ts`.
+3. Handler `engine/tasks/process*Task.ts`: load everything from the database, validate the game
+   state (throw `GameEngineError`), apply the changes and return the saved documents.
+4. Register it in `engine/tasks/taskHandlers.ts` (priority, `processTasksInParallel`, optional
+   `onError`) and add the step in `engine/processTasks.ts` (respect the order: finish before start).
+5. API: route + controller (Joi) + service (static validations, `checkExecuteTaskAt`) and mirror
+   the types in `game-api-microservice/src/types/Task.ts`.
+6. Tests in the engine and in the API.
+
+### New fleet type
+
+1. `types/IFleet.ts`: add the fleet type to `FleetTypes` (and to the API `types/Fleets.ts`).
+2. Rules of the fleet type as a pure function (like `engine/fleets/isValidExploreFleet.ts`).
+3. `processStartFleetTask`: validate the fleet type rules (common checks are already there) and
+   add a `processStart<Type>FleetTask` branch. Throw errors defined in `engine/errors/fleetErrors.ts`.
+4. `processFinishFleetTask`: arrival logic (reports, battles...) and the returning fleet.
+5. API endpoint (static rules only), frontend dialog/actions and the translations of the fleet
+   type and of the new errors (`frontend/src/utils/translateFleetError.ts`).
+
+### New message type
+
+1. `game-engine/src/types/IMessage.ts`: type constant, `*MessageData`, add it to `MessageType` and
+   `MessageData<T>`.
+2. Factory in `engine/messages/create*Message.ts` (returns an unsaved `MessageModel`; the handler
+   saves it with the rest of the documents).
+3. API: `types/Message.ts` (discriminated union) and a branch in `utils/cleanMessageFields.ts`.
+4. Frontend: title/icon in `components/messages-inbox/MessagesInbox.tsx` and a detail component
+   rendered in `pages/game/GameMessagesPage.tsx`.
+
+### New game content (race, research, unit)
+
+1. Add it in `game-engine/src/assets` (names and descriptions are translation keys).
+2. Add the translations (English and Spanish) and the image (`frontend/public` +
+   `frontend/src/utils/getImage.ts`).
+3. Existing databases are not updated automatically: add a migration in
+   `game-engine/src/migrations` if the content must reach existing universes.
+
+### New API endpoint
+
+1. Path constant in `routes/constants.ts` (the frontend imports it too).
+2. Route → controller (Joi schema, JWT, `handleErrorResponse`) → service.
+3. Response types in `types/` and `clean*Fields` for the documents.
+4. Frontend endpoint in `src/endpoints/game/*Endpoints.ts`.
+
+### New frontend text
+
+Add the key to `english.json` **and** `spanish.json` (append it, keep the existing order and blank
+lines) and use `translate('KEY', ...args)`.
+
+## Git and pull requests
+
+- One feature per pull request, with tests. Describe what changed and what was not verified.
+- Include the [security checklist](security.md#feature-checklist) items that apply and the
+  negative tests that cover them.
+- Keep the commits focused; do not mix refactors of unrelated code with features.
+- The CI (`.github/workflows`) runs the linter and the tests (with coverage) on every pull request.
