@@ -47,19 +47,19 @@ async function activateUser(activationCode: string): Promise<userActivationRespo
   const user = await userRepository.findUserByActivationCode(activationCode)
 
   if (!user) {
-    throw new NotFoundError('invalid activation code', { activationCode })
+    throw new NotFoundError('invalid activation code', {})
   }
 
   const isAlreadyActivated = user.isActivated
 
   if (isAlreadyActivated) {
-    throw new ConflictError('user already activated', { user: cleanUserFields(user) })
+    throw new ConflictError('user already activated', {})
   }
 
   const userActivated = await userRepository.updateUser(user._id.toString(), { isActivated: true })
 
   if (!userActivated) {
-    throw new ConflictError('error, unable to activate the user', { user: cleanUserFields(user) })
+    throw new ConflictError('error, unable to activate the user', {})
   }
 
   return {
@@ -67,30 +67,38 @@ async function activateUser(activationCode: string): Promise<userActivationRespo
   }
 }
 
+// used to compare the password when the email does not exist, so the response time does not
+// reveal if an email is registered (user enumeration)
+let dummyPasswordHash: Promise<string> | undefined
+
+function getDummyPasswordHash(): Promise<string> {
+  dummyPasswordHash = dummyPasswordHash || generateHash(generateActivationCode())
+  return dummyPasswordHash
+}
+
 async function login(email: string, password: string): Promise<LoginResponseType> {
   const user = await userRepository.findUserByEmail(email)
 
-  if (!user) {
-    throw new NotFoundError('user not found', { email })
-  }
+  const passwordHash = user ? user.password : await getDummyPasswordHash()
+  const isPasswordValid = await validateHash(password, passwordHash)
 
-  const isPasswordValid = await validateHash(password, user.password)
-
-  if (!isPasswordValid) {
-    throw new UnauthorizedError('wrong credentials', { email })
+  // the same error for a wrong password and for an email that does not exist
+  if (!user || !isPasswordValid) {
+    throw new UnauthorizedError('invalid credentials', {})
   }
 
   const userData = cleanUserFields(user)
   const isUserActivated = user.isActivated
 
+  // these checks are done only after a valid password
   if (!isUserActivated) {
-    throw new ForbiddenError('user not activated', userData)
+    throw new ForbiddenError('user not activated', {})
   }
 
   const isUserBanned = user.isBanned
 
   if (isUserBanned) {
-    throw new ForbiddenError('user banned', userData)
+    throw new ForbiddenError('user banned', {})
   }
 
   const sessionToken = createJWT(userData)
@@ -107,18 +115,18 @@ async function getUser(jwtToken: string): Promise<getUserResponseType> {
   const user = await userRepository.findUserByEmail(userData.email)
 
   if (!user) {
-    throw new NotFoundError('user not found', userData)
+    throw new NotFoundError('user not found', {})
   }
 
   const isUserActivated = user.isActivated
   const isUserBanned = user.isBanned
 
   if (!isUserActivated) {
-    throw new ForbiddenError('user not activated', userData)
+    throw new ForbiddenError('user not activated', {})
   }
 
   if (isUserBanned) {
-    throw new ForbiddenError('user banned', userData)
+    throw new ForbiddenError('user banned', {})
   }
 
   return { user: cleanUserFields(user) }

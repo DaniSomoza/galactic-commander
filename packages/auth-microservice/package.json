@@ -13,18 +13,19 @@
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",
-    "jsonwebtoken": "^9.0.2",
-    "nodemailer": "^6.9.16",
+    "@fastify/rate-limit": "^10.3.0",
     "bcrypt": "^5.1.1",
     "fastify": "^5.1.0",
     "http-status-codes": "^2.3.0",
     "joi": "^17.13.3",
+    "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.8.3",
+    "nodemailer": "^6.9.16",
     "uuid": "^11.0.3"
   },
   "devDependencies": {
-    "@types/nodemailer": "^6.4.16",
     "@types/bcrypt": "^5.0.2",
+    "@types/nodemailer": "^6.4.16",
     "@types/uuid": "^10.0.0"
   }
 }

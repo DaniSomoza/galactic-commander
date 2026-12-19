@@ -9,10 +9,15 @@ import handleErrorResponse from '../errors/handleErrorResponse'
 import { getJWTFromAuthHeader } from '../lib/jwt'
 
 // TODO: create validation utils to use them in the frontend validations
+// password policy for new passwords
+const PASSWORD_MIN_LENGTH = 8
+const PASSWORD_MAX_LENGTH = 64
+
 const userValidationSchema = Joi.object<CreateUserData>({
   email: Joi.string().email().required(),
   username: Joi.string().alphanum().min(5).max(30).required(),
-  password: Joi.string().min(5).max(35).required()
+  // bcrypt only uses the first 72 bytes of the password
+  password: Joi.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH).required()
 })
 
 async function createUser(request: FastifyRequest, response: FastifyReply) {
@@ -57,7 +62,8 @@ async function activateUser(request: FastifyRequest, response: FastifyReply) {
 
 const loginSchema = Joi.object<loginData>({
   email: Joi.string().email().required(),
-  password: Joi.string().min(5).max(35).required()
+  // no min length in the login: the password policy only applies to new passwords
+  password: Joi.string().max(PASSWORD_MAX_LENGTH).required()
 })
 
 async function login(request: FastifyRequest, response: FastifyReply) {
