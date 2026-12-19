@@ -70,6 +70,9 @@ interface IPlayerActiveResearchDocument {
   taskId: string
 }
 
+// player of the session in a universe (playerRepository.findPlayerByUsername)
+PlayerSchema.index({ 'user.username': 1, universeId: 1 })
+
 export interface IPlayerDocument extends IPlayer, Document {
   _id: mongoose.Types.ObjectId
 

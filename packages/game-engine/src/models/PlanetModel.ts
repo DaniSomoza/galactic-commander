@@ -83,6 +83,15 @@ const PlanetSchema: Schema = new Schema(
   }
 )
 
+// planets by coordinates and by system (planetRepository)
+PlanetSchema.index({
+  'coordinates.galaxy': 1,
+  'coordinates.sector': 1,
+  'coordinates.system': 1,
+  'coordinates.planet': 1,
+  universeId: 1
+})
+
 export interface IPlanetDocument extends IPlanet, Document {
   _id: mongoose.Types.ObjectId
 

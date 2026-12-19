@@ -32,6 +32,11 @@ export const FleetSchema = new Schema({
   taskId: { type: String, required: false }
 })
 
+// active fleets of a player and fleets from/to a planet (fleetRepository)
+FleetSchema.index({ playerId: 1, isFinished: 1 })
+FleetSchema.index({ fromPlanet: 1, isFinished: 1 })
+FleetSchema.index({ toPlanet: 1, isFinished: 1 })
+
 export interface IFleetDocument extends IFleet, Document {
   _id: Types.ObjectId
 

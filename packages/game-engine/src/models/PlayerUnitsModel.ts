@@ -18,6 +18,10 @@ const PlayerUnitsSchema = new Schema({
   planet: { type: Schema.Types.ObjectId, ref: 'Planet', required: true }
 })
 
+// units of a player in a planet and units in a planet (playerUnitsRepository)
+PlayerUnitsSchema.index({ player: 1, planet: 1 })
+PlayerUnitsSchema.index({ planet: 1 })
+
 export interface IPlayerUnitsDocument extends IPlayerUnits, Document {
   _id: Types.ObjectId
 
