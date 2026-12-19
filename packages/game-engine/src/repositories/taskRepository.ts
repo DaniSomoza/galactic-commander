@@ -2,10 +2,12 @@ import mongoose from 'mongoose'
 
 import getTaskModel from '../models/TaskModel'
 import {
+  ERROR_TASK_STATUS,
   ITask,
   NEW_PLAYER_TASK_TYPE,
   NewPlayerTaskType,
   PENDING_TASK_STATUS,
+  PROCESSED_TASK_STATUS,
   StartBuildUnitsTaskType,
   StartFleetTaskType,
   StartResearchTaskType,
@@ -37,6 +39,35 @@ async function getPendingTasksByType(
       $or: [{ executeTaskAt: { $lt: second } }, { executeTaskAt: null }, { executeTaskAt: second }]
     })
     .exec()
+}
+
+type ProcessedTaskStatus = typeof PROCESSED_TASK_STATUS | typeof ERROR_TASK_STATUS
+
+type ProcessedTaskUpdate = {
+  status: ProcessedTaskStatus
+  errorDetails: string | null
+  processedAt: number
+  processingDuration: number
+}
+
+// Stores the result of a task only if it is still pending (a task is never processed twice).
+// Returns false if the task was already processed or cancelled.
+async function updatePendingTaskStatus(
+  taskId: mongoose.Types.ObjectId,
+  { status, errorDetails, processedAt, processingDuration }: ProcessedTaskUpdate
+) {
+  const taskModel = getTaskModel<TaskType>()
+  const { matchedCount } = await taskModel
+    .updateOne(
+      { _id: taskId, status: PENDING_TASK_STATUS },
+      {
+        $set: { status, errorDetails, processedAt, processingDuration, isCancellable: false },
+        $push: { history: { taskStatus: status, updatedAt: new Date().getTime() } }
+      }
+    )
+    .exec()
+
+  return matchedCount === 1
 }
 
 async function createPlayerTask(taskData: ITask<NewPlayerTaskType>) {
@@ -90,6 +121,7 @@ const taskRepository = {
   createStartBuildUnitsTask,
   getPendingTasks,
   getPendingTasksByType,
+  updatePendingTaskStatus,
   findNewPlayerTaskByUsername
 }
 

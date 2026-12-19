@@ -6,7 +6,9 @@ const UniverseSchema: Schema = new Schema(
   {
     name: { type: String, required: true },
     isProcessingInProgress: { type: Boolean, required: true, default: false },
-    lastProcessedTime: { type: Number, required: true }
+    lastProcessedTime: { type: Number, required: true },
+    processingLockId: { type: String, required: false, default: null },
+    processingLockExpiresAt: { type: Number, required: false, default: null }
   },
   {
     timestamps: true

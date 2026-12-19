@@ -19,6 +19,8 @@ import processFinishBuildUnitsTask from './processFinishBuildUnitsTask'
 import processStartFleetTask from './processStartFleetTask'
 import processFinishFleetTask from './processFinishFleetTask'
 import processStartFleetTaskError from './processStartFleetTaskError'
+import processStartResearchTaskError from './processStartResearchTaskError'
+import processStartBuildUnitsTaskError from './processStartBuildUnitsTaskError'
 
 type taskPriority = {
   [Type in TaskType]: number
@@ -77,7 +79,8 @@ export type TaskHandler<Type extends TaskType> = (
   second: number
 ) => Promise<Document[]>
 
-// optional handler executed when a task fails (example: notify the player)
+// optional handler executed when a task fails (example: notify the player). The changes of the
+// failed task were rolled back: it runs in a new transaction together with the ERROR status
 export type TaskErrorHandler<Type extends TaskType> = (
   task: ITaskTypeDocument<Type>,
   errorDetails: string,
@@ -89,43 +92,38 @@ type TaskHandlerType = {
     handler: TaskHandler<Type>
     onError?: TaskErrorHandler<Type>
     priority: taskPriority[Type]
-    processTasksInParallel: boolean
   }
 }
 
+// The tasks are processed one by one, each one in its own transaction (see processTasks)
 export const TASK_HANDLER: TaskHandlerType = {
   [NEW_PLAYER_TASK_TYPE]: {
-    processTasksInParallel: false, // this is important to prevent duplicate players
     handler: processCreateNewPlayerTask,
     priority: TASK_PRIORITY[NEW_PLAYER_TASK_TYPE]
   },
   [FINISH_RESEARCH_TASK_TYPE]: {
-    processTasksInParallel: true,
     handler: processFinishResearchTask,
     priority: TASK_PRIORITY[FINISH_RESEARCH_TASK_TYPE]
   },
   [START_RESEARCH_TASK_TYPE]: {
-    processTasksInParallel: false,
     handler: processStartResearchTask,
+    onError: processStartResearchTaskError,
     priority: TASK_PRIORITY[START_RESEARCH_TASK_TYPE]
   },
   [START_BUILD_UNITS_TASK_TYPE]: {
-    processTasksInParallel: false,
     handler: processStartBuildUnitsTask,
+    onError: processStartBuildUnitsTaskError,
     priority: TASK_PRIORITY[START_BUILD_UNITS_TASK_TYPE]
   },
   [FINISH_BUILD_UNITS_TASK_TYPE]: {
-    processTasksInParallel: true,
     handler: processFinishBuildUnitsTask,
     priority: TASK_PRIORITY[FINISH_BUILD_UNITS_TASK_TYPE]
   },
   [FINISH_FLEET_TASK_TYPE]: {
-    processTasksInParallel: true,
     handler: processFinishFleetTask,
     priority: TASK_PRIORITY[FINISH_FLEET_TASK_TYPE]
   },
   [START_FLEET_TASK_TYPE]: {
-    processTasksInParallel: false,
     handler: processStartFleetTask,
     onError: processStartFleetTaskError,
     priority: TASK_PRIORITY[START_FLEET_TASK_TYPE]

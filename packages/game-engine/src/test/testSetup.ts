@@ -1,4 +1,4 @@
-import { MongoMemoryServer } from 'mongodb-memory-server'
+import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import mongoose from 'mongoose'
 
 import { PLAYER_TEST_1_PIRATE } from './mocks/playerMocks'
@@ -23,13 +23,18 @@ import ALL_UNITS_MOCK from './mocks/unitMocks'
 import PlayerUnitsModel from '../models/PlayerUnitsModel'
 import MessageModel from '../models/MessageModel'
 
-// initialize database
-let mongoTestDB = new MongoMemoryServer()
+// initialize database: a single node replica set (the engine uses transactions)
+let mongoTestDB: MongoMemoryReplSet
 
 export async function connectToTestDatabase() {
-  mongoTestDB = await MongoMemoryServer.create()
-  const mongoUri = await mongoTestDB.getUri()
+  mongoTestDB = await MongoMemoryReplSet.create({
+    replSet: { count: 1, storageEngine: 'wiredTiger' }
+  })
+  const mongoUri = mongoTestDB.getUri()
   await mongoose.connect(mongoUri)
+  // create the collections and indexes before the tests (they can not be created in parallel
+  // with a transaction)
+  await mongoose.connection.syncIndexes()
 }
 
 export async function disconnectToTestDatabase() {

@@ -120,16 +120,21 @@ async function processFinishBuildUnitsTask(
       nextBuildUnits.amount
     )
 
-    return Promise.all([
-      player.save(),
-      unitsInThePlanet.save(),
-      points.save(),
-      planet.save(),
-      taskRepository.createStartBuildUnitsTask(buildUnitsTask)
-    ])
+    return [
+      await player.save(),
+      await unitsInThePlanet.save(),
+      await points.save(),
+      await planet.save(),
+      await taskRepository.createStartBuildUnitsTask(buildUnitsTask)
+    ]
   }
 
-  return Promise.all([player.save(), unitsInThePlanet.save(), points.save(), planet.save()])
+  return [
+    await player.save(),
+    await unitsInThePlanet.save(),
+    await points.save(),
+    await planet.save()
+  ]
 }
 
 export default processFinishBuildUnitsTask

@@ -16,13 +16,14 @@ async function processCreateNewPlayerTask(
   task: ITaskTypeDocument<NewPlayerTaskType>,
   second: number
 ): Promise<Document[]> {
-  // get all the required data from DB
-  const [availablePrincipalPlanets, race, universe, playerAlreadyExists] = await Promise.all([
-    planetRepository.findAvailablePrincipalPlanets(),
-    raceRepository.findRaceById(task.data.raceId),
-    universeRepository.findUniverseById(task.universeId),
-    playerRepository.findPlayerByUsername(task.data.username, task.universeId)
-  ])
+  // get all the required data from DB (sequential queries: the task runs in a transaction)
+  const availablePrincipalPlanets = await planetRepository.findAvailablePrincipalPlanets()
+  const race = await raceRepository.findRaceById(task.data.raceId)
+  const universe = await universeRepository.findUniverseById(task.universeId)
+  const playerAlreadyExists = await playerRepository.findPlayerByUsername(
+    task.data.username,
+    task.universeId
+  )
 
   if (availablePrincipalPlanets.length === 0) {
     throw new GameEngineError('no principal planet available')
@@ -85,9 +86,7 @@ async function processCreateNewPlayerTask(
   principalPlanet.lastResourceProductionTime = second
 
   // we create the player before update the planet
-  await newPlayer.save()
-
-  return Promise.all([principalPlanet.save()])
+  return [await newPlayer.save(), await principalPlanet.save()]
 }
 
 export default processCreateNewPlayerTask

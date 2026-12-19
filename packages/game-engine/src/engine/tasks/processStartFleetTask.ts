@@ -215,5 +215,6 @@ async function processStartExploreFleetTask({
 
   newPlayerFleet.taskId = newTask._id.toString()
 
-  return Promise.all([newTask.save(), playerUnitsInThePlanet.save(), newPlayerFleet.save()])
+  // sequential saves: the task is processed in a transaction (see processTasks)
+  return [await newTask.save(), await playerUnitsInThePlanet.save(), await newPlayerFleet.save()]
 }

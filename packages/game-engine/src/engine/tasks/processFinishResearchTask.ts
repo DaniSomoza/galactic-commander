@@ -90,14 +90,14 @@ async function processFinishResearchTask(
       nextResearch._id.toString()
     )
 
-    return Promise.all([
-      player.save(),
-      points.save(),
-      taskRepository.createStartResearchTask(startResearchTask)
-    ])
+    return [
+      await player.save(),
+      await points.save(),
+      await taskRepository.createStartResearchTask(startResearchTask)
+    ]
   }
 
-  return Promise.all([player.save(), points.save()])
+  return [await player.save(), await points.save()]
 }
 
 export default processFinishResearchTask

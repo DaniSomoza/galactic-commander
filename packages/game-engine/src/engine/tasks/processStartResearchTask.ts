@@ -7,11 +7,10 @@ import {
 } from '../../types/ITask'
 import getTaskModel, { ITaskTypeDocument } from '../../models/TaskModel'
 import playerRepository from '../../repositories/playerRepository'
-import taskRepository from '../../repositories/taskRepository'
 import GameEngineError from '../errors/GameEngineError'
+import RESEARCH_ERRORS from '../errors/researchErrors'
 import getSecond from '../../helpers/getSecond'
 import computedBonus from '../bonus/computedBonus'
-import createStartResearchTask from './utils/createStartResearchTask'
 import calculateResearchDuration from '../research/calculateResearchDuration'
 import calculateResearchResourceCost from '../resources/calculateResearchResourceCost'
 
@@ -23,11 +22,11 @@ async function processStartResearchTask(
   const player = await playerRepository.findPlayerById(task.data.playerId)
 
   if (!player) {
-    throw new GameEngineError('invalid player')
+    throw new GameEngineError(RESEARCH_ERRORS.INVALID_PLAYER)
   }
 
   if (player.researches.activeResearch) {
-    throw new GameEngineError('player already researching')
+    throw new GameEngineError(RESEARCH_ERRORS.PLAYER_ALREADY_RESEARCHING)
   }
 
   const research = player.race.researches.find((research) =>
@@ -35,7 +34,7 @@ async function processStartResearchTask(
   )
 
   if (!research) {
-    throw new GameEngineError('invalid research')
+    throw new GameEngineError(RESEARCH_ERRORS.INVALID_RESEARCH)
   }
 
   const playerResearch = player.researches.researched.find(
@@ -48,24 +47,9 @@ async function processStartResearchTask(
 
   const hasEnoughResources = player.planets.principal.resources >= researchResourceCost
 
+  // the next research of the queue is started by the error handler (processStartResearchTaskError)
   if (!hasEnoughResources) {
-    // we try to execute next research present in the player research queue
-    const nextResearchName = player.researches.queue.shift()
-    const nextResearch = player.race.researches.find(
-      (research) => research.name === nextResearchName
-    )
-
-    if (nextResearch) {
-      const startResearchTask = createStartResearchTask(
-        task.universeId,
-        player._id.toString(),
-        nextResearch._id.toString()
-      )
-
-      await Promise.all([player.save(), taskRepository.createStartResearchTask(startResearchTask)])
-    }
-
-    throw new GameEngineError('no resources available')
+    throw new GameEngineError(RESEARCH_ERRORS.NO_RESOURCES_AVAILABLE)
   }
 
   const researchBonus = computedBonus(player.perks, 'RESEARCH_BONUS')
@@ -119,7 +103,8 @@ async function processStartResearchTask(
 
   player.researches.activeResearch = activeResearch
 
-  return Promise.all([newTask.save(), principalPlanet.save(), player.save()])
+  // sequential saves: the task is processed in a transaction (see processTasks)
+  return [await newTask.save(), await principalPlanet.save(), await player.save()]
 }
 
 export default processStartResearchTask

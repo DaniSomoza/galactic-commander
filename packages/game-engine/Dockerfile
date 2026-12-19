@@ -24,6 +24,6 @@ COPY --from=builder /usr/app/packages ./packages
 
 EXPOSE 3000
 
-# run migrations before start
-CMD yarn workspace game-engine migrate && node packages/game-engine/dist/index
+# run migrations before start. exec: node receives the SIGTERM of a deploy (graceful shutdown)
+CMD yarn workspace game-engine migrate && exec node packages/game-engine/dist/index
 

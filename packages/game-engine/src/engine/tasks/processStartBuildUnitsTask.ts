@@ -8,6 +8,7 @@ import {
 import getTaskModel, { ITaskTypeDocument } from '../../models/TaskModel'
 import playerRepository from '../../repositories/playerRepository'
 import GameEngineError from '../errors/GameEngineError'
+import BUILD_UNITS_ERRORS from '../errors/buildUnitsErrors'
 import getSecond from '../../helpers/getSecond'
 import checkUnitRequirements from '../units/checkUnitRequirements'
 import isHeroAlreadyBuild from '../units/isHeroAlreadyBuild'
@@ -17,10 +18,7 @@ import { UnitTypes } from '../../types/IUnit'
 import { IBonus } from '../../types/IBonus'
 import { IPlanet } from '../../types/IPlanet'
 import getPlayerUnit from '../units/getPlayerUnit'
-import getFirstUnitInTheBuildQueue from '../units/getFirstUnitInTheBuildQueue'
-import taskRepository from '../../repositories/taskRepository'
 import playerUnitsRepository from '../../repositories/playerUnitsRepository'
-import createStartBuildUnitsTask from './utils/createStartBuildUnitsTask'
 import fleetRepository from '../../repositories/fleetRepository'
 
 async function processStartBuildUnitsTask(
@@ -32,7 +30,7 @@ async function processStartBuildUnitsTask(
   const player = await playerRepository.findPlayerById(task.data.playerId)
 
   if (!player) {
-    throw new GameEngineError('invalid player')
+    throw new GameEngineError(BUILD_UNITS_ERRORS.INVALID_PLAYER)
   }
 
   const planet = player.planets.colonies.find(
@@ -40,25 +38,25 @@ async function processStartBuildUnitsTask(
   )
 
   if (!planet) {
-    throw new GameEngineError('invalid planet owner')
+    throw new GameEngineError(BUILD_UNITS_ERRORS.INVALID_PLANET_OWNER)
   }
 
   const unit = getPlayerUnit(player, task.data.build.unitId, planet)
 
   if (!unit) {
-    throw new GameEngineError('invalid unit')
+    throw new GameEngineError(BUILD_UNITS_ERRORS.INVALID_UNIT)
   }
 
   if (unit.type === 'TROOP' && !!planet.unitBuild.troops.activeBuild) {
-    throw new GameEngineError('player already building troops in this planet')
+    throw new GameEngineError(BUILD_UNITS_ERRORS.ALREADY_BUILDING_TROOPS)
   }
 
   if (unit.type === 'SPACESHIP' && !!planet.unitBuild.spaceships.activeBuild) {
-    throw new GameEngineError('player already building spaceships in this planet')
+    throw new GameEngineError(BUILD_UNITS_ERRORS.ALREADY_BUILDING_SPACESHIPS)
   }
 
   if (unit.type === 'DEFENSE' && !!planet.unitBuild.defenses.activeBuild) {
-    throw new GameEngineError('player already building defenses in this planet')
+    throw new GameEngineError(BUILD_UNITS_ERRORS.ALREADY_BUILDING_DEFENSES)
   }
 
   const playerUnits = await playerUnitsRepository.findPlayerUnits(player._id.toString())
@@ -86,40 +84,22 @@ async function processStartBuildUnitsTask(
 
   const hasEnoughResources = planet.resources >= resourceCost
 
-  const checkBuildUnitsQueue =
-    !isUnitAvailable || !isValidAmount || isHeroUnitAlreadyBuild || !hasEnoughResources
-
-  if (checkBuildUnitsQueue) {
-    const nextBuildUnits = planet.unitBuild[buildUnitsType[unit.type]].queue.shift()
-    const nextUnitInTheQueue = getFirstUnitInTheBuildQueue(player, planet, nextBuildUnits)
-
-    if (nextUnitInTheQueue && nextBuildUnits) {
-      const buildUnitsTask = createStartBuildUnitsTask(
-        task.universeId,
-        player._id.toString(),
-        planet._id.toString(),
-        nextUnitInTheQueue._id.toString(),
-        nextBuildUnits.amount
-      )
-
-      await Promise.all([planet.save(), taskRepository.createStartBuildUnitsTask(buildUnitsTask)])
-    }
-  }
-
+  // if the units can not be built, the next units of the build queue are scheduled by the error
+  // handler (processStartBuildUnitsTaskError)
   if (!isUnitAvailable) {
-    throw new GameEngineError('unit not available for this player', requirements)
+    throw new GameEngineError(BUILD_UNITS_ERRORS.UNIT_NOT_AVAILABLE, requirements)
   }
 
   if (!isValidAmount) {
-    throw new GameEngineError('invalid unit amount')
+    throw new GameEngineError(BUILD_UNITS_ERRORS.INVALID_UNIT_AMOUNT)
   }
 
   if (isHeroUnitAlreadyBuild) {
-    throw new GameEngineError('invalid unit, hero already build')
+    throw new GameEngineError(BUILD_UNITS_ERRORS.HERO_ALREADY_BUILD)
   }
 
   if (!hasEnoughResources) {
-    throw new GameEngineError('no resources available', {
+    throw new GameEngineError(BUILD_UNITS_ERRORS.NO_RESOURCES_AVAILABLE, {
       resourceCost,
       planetResources: planet.resources
     })
@@ -181,7 +161,8 @@ async function processStartBuildUnitsTask(
 
   planet.resources -= resourceCost
 
-  return Promise.all([newTask.save(), planet.save(), player.save()])
+  // sequential saves: the task is processed in a transaction (see processTasks)
+  return [await newTask.save(), await planet.save(), await player.save()]
 }
 
 export default processStartBuildUnitsTask

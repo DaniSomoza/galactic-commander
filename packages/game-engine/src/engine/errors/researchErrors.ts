@@ -1,0 +1,9 @@
+// errors thrown while a start research task is processed
+const RESEARCH_ERRORS = {
+  INVALID_PLAYER: 'invalid player',
+  PLAYER_ALREADY_RESEARCHING: 'player already researching',
+  INVALID_RESEARCH: 'invalid research',
+  NO_RESOURCES_AVAILABLE: 'no resources available'
+} as const
+
+export default RESEARCH_ERRORS

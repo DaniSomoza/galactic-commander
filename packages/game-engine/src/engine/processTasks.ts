@@ -1,5 +1,3 @@
-import { MongoServerError } from 'mongodb'
-
 import {
   TaskType,
   ERROR_TASK_STATUS,
@@ -21,6 +19,8 @@ import {
 } from '../types/ITask'
 import taskRepository from '../repositories/taskRepository'
 import playerRepository from '../repositories/playerRepository'
+import universeRepository from '../repositories/universeRepository'
+import runInTransaction from '../configuration/runInTransaction'
 import groupTasksBySeconds from '../helpers/groupTasksBySeconds'
 import { IPlanetDocument } from '../models/PlanetModel'
 import { IPlayerDocument } from '../models/PlayerModel'
@@ -29,9 +29,18 @@ import { ITaskDocument, ITaskTypeDocument } from '../models/TaskModel'
 import { TASK_HANDLER, TaskErrorHandler, TaskHandler } from './tasks/taskHandlers'
 import calculateResourceProduction from './resources/calculateResourceProduction'
 import computedBonus from './bonus/computedBonus'
-import GameEngineError from './errors/GameEngineError'
 
-async function processTasks(tasks: ITaskDocument[], universe: IUniverseDocument) {
+// time that a universe stays locked without renewing the lock (see processUniverse)
+export const PROCESSING_LOCK_DURATION = 60_000
+
+// Processes the tasks second by second. Every task is processed in its own transaction (see
+// processTask). With processingLockId (the lock taken by processUniverse), the lock is renewed
+// after every second and the processing stops if the lock was lost.
+async function processTasks(
+  tasks: ITaskDocument[],
+  universe: IUniverseDocument,
+  processingLockId?: string
+) {
   const tasksGroupedBySeconds = groupTasksBySeconds(tasks, universe)
 
   // TODO: include tasksGroupedBySeconds to push directly the new tasks
@@ -50,7 +59,7 @@ async function processTasks(tasks: ITaskDocument[], universe: IUniverseDocument)
     const finishResearchTaskHandler = TASK_HANDLER[FINISH_RESEARCH_TASK_TYPE].handler
 
     const finishResearchTasks = tasks.filter((task) => task.type === FINISH_RESEARCH_TASK_TYPE)
-    await processTasksInParallel(finishResearchTasks, finishResearchTaskHandler, second)
+    await processTasksSequentially(finishResearchTasks, finishResearchTaskHandler, second)
 
     // 3.- Start Research Tasks
     const startResearchTaskHandler = TASK_HANDLER[START_RESEARCH_TASK_TYPE].handler
@@ -67,7 +76,7 @@ async function processTasks(tasks: ITaskDocument[], universe: IUniverseDocument)
     const finishBuildUnitsTaskHandler = TASK_HANDLER[FINISH_BUILD_UNITS_TASK_TYPE].handler
 
     const finishBuildUnitsTasks = tasks.filter((task) => task.type === FINISH_BUILD_UNITS_TASK_TYPE)
-    await processTasksInParallel(finishBuildUnitsTasks, finishBuildUnitsTaskHandler, second)
+    await processTasksSequentially(finishBuildUnitsTasks, finishBuildUnitsTaskHandler, second)
 
     // 5.- Start Build Units Tasks
     const startBuildUnitsTaskHandler = TASK_HANDLER[START_BUILD_UNITS_TASK_TYPE].handler
@@ -101,85 +110,138 @@ async function processTasks(tasks: ITaskDocument[], universe: IUniverseDocument)
     await processTasksSequentially(startFleetTasks, startFleetTaskHandler, second)
 
     // update universe
-    universe.lastProcessedTime = second
-    await universe.save()
+    await updateLastProcessedTime(universe, second, processingLockId)
   }
 }
 
 export default processTasks
 
-// TODO: add tests here
+async function updateLastProcessedTime(
+  universe: IUniverseDocument,
+  second: number,
+  processingLockId?: string
+) {
+  universe.lastProcessedTime = second
+
+  if (!processingLockId) {
+    await universeRepository.updateLastProcessedTime(universe._id, second)
+    return
+  }
+
+  const isLockRenewed = await universeRepository.renewProcessingLock(
+    universe._id,
+    processingLockId,
+    second,
+    new Date().getTime(),
+    PROCESSING_LOCK_DURATION
+  )
+
+  if (!isLockRenewed) {
+    throw new Error(`processing lock lost for universe ${universe._id.toString()}`)
+  }
+}
+
+// tasks are processed one by one: each one runs in its own transaction and sees the changes of
+// the previous ones (two tasks of the same player in the same second must not overwrite each other)
 async function processTasksSequentially<Type extends TaskType>(
   tasks: ITaskDocument[],
   handler: TaskHandler<Type>,
   second: number
 ) {
   for (const task of tasks) {
-    await setTaskAsProcessed(task, handler, second)
+    await processTask(task, handler, second)
   }
 }
 
-async function processTasksInParallel<Type extends TaskType>(
-  tasks: ITaskDocument[],
-  handler: TaskHandler<Type>,
-  second: number
-) {
-  return Promise.all(tasks.map((task) => setTaskAsProcessed(task, handler, second)))
-}
+// thrown when a task is not pending anymore (another engine cycle already processed it)
+class TaskAlreadyProcessedError extends Error {}
 
-async function setTaskAsProcessed<Type extends TaskType>(
+// The handler changes and the PROCESSED status are committed in the same transaction: if anything
+// fails, nothing is applied (no units removed without a fleet, no task processed twice...).
+// If the handler fails, the ERROR status is stored in a new transaction (see processTaskError).
+async function processTask<Type extends TaskType>(
   task: ITaskDocument,
   handler: TaskHandler<Type>,
   second: number
 ) {
   const startTime = new Date().getTime()
+
   try {
-    await handler(task as ITaskTypeDocument<Type>, second)
-    task.status = PROCESSED_TASK_STATUS
-    task.history.push({ taskStatus: PROCESSED_TASK_STATUS, updatedAt: new Date().getTime() })
+    await runInTransaction(async () => {
+      await handler(task as ITaskTypeDocument<Type>, second)
+      await setTaskStatus(task, PROCESSED_TASK_STATUS, null, second, startTime)
+    })
   } catch (error) {
-    // TODO: create a task.error as an object
-    // task.error.message
-    // task.error.details
-    // task.error.extraData
-
-    task.errorDetails = (error as Error)?.message
-
-    if (error?.constructor?.name === 'MongoServerError') {
-      const mongoError = error as MongoServerError
-      task.errorDetails = mongoError.message
-    }
-    if (error instanceof GameEngineError) {
-      task.errorDetails = error.message
+    if (error instanceof TaskAlreadyProcessedError) {
+      console.warn(`task ${task._id.toString()} skipped: it is not pending anymore`)
+      return
     }
 
-    task.status = ERROR_TASK_STATUS
-    task.history.push({ taskStatus: ERROR_TASK_STATUS, updatedAt: new Date().getTime() })
-
-    await processTaskError(task, second)
+    await processTaskError(task, getErrorDetails(error), second, startTime)
   }
-
-  task.isCancellable = false
-  task.processedAt = second
-  const endTime = new Date().getTime()
-  task.processingDuration = endTime - startTime
-  return task.save()
 }
 
-// executes the optional error handler of the task (example: notify the player).
-// An error here never prevents the task from being saved
-async function processTaskError(task: ITaskDocument, second: number) {
+// Stores the ERROR status together with the changes of the optional error handler of the task
+// type (example: notify the player or continue with the next element of a queue).
+// An error in the error handler never prevents the task from being saved as ERROR.
+async function processTaskError(
+  task: ITaskDocument,
+  errorDetails: string,
+  second: number,
+  startTime: number
+) {
   const errorHandler = TASK_HANDLER[task.type].onError as TaskErrorHandler<TaskType> | undefined
 
-  if (!errorHandler) {
-    return
-  }
-
   try {
-    await errorHandler(task, task.errorDetails || '', second)
+    await runInTransaction(async () => {
+      if (errorHandler) {
+        await errorHandler(task, errorDetails, second)
+      }
+      await setTaskStatus(task, ERROR_TASK_STATUS, errorDetails, second, startTime)
+    })
   } catch (error) {
+    if (error instanceof TaskAlreadyProcessedError) {
+      console.warn(`task ${task._id.toString()} skipped: it is not pending anymore`)
+      return
+    }
+
+    if (!errorHandler) {
+      throw error
+    }
+
     console.error(`error processing the task error handler ${task._id.toString()}`, error)
+
+    // the changes of the error handler were rolled back, we only store the ERROR status
+    await setTaskStatus(task, ERROR_TASK_STATUS, errorDetails, second, startTime).catch((error) => {
+      if (!(error instanceof TaskAlreadyProcessedError)) {
+        throw error
+      }
+    })
   }
+}
+
+async function setTaskStatus(
+  task: ITaskDocument,
+  status: typeof PROCESSED_TASK_STATUS | typeof ERROR_TASK_STATUS,
+  errorDetails: string | null,
+  second: number,
+  startTime: number
+) {
+  const isUpdated = await taskRepository.updatePendingTaskStatus(task._id, {
+    status,
+    errorDetails,
+    processedAt: second,
+    processingDuration: new Date().getTime() - startTime
+  })
+
+  if (!isUpdated) {
+    throw new TaskAlreadyProcessedError()
+  }
+}
+
+// TODO: create a task.error as an object (message, details, extraData)
+function getErrorDetails(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
 async function processResourceProduction(

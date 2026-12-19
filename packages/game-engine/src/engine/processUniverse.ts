@@ -1,29 +1,48 @@
+import { randomUUID } from 'crypto'
+
 import taskRepository from '../repositories/taskRepository'
+import universeRepository from '../repositories/universeRepository'
 import getSecond from '../helpers/getSecond'
-import processTasks from './processTasks'
+import processTasks, { PROCESSING_LOCK_DURATION } from './processTasks'
 import { IUniverseDocument } from '../models/UniverseModel'
 
+// Processes the pending tasks of the universe. The universe is locked atomically first, so the
+// same universe is never processed by two engine cycles (or two engine replicas) at the same time.
+// It never throws: an error is logged and the pending tasks are processed in the next cycle.
 async function processUniverse(universe: IUniverseDocument) {
   const timestamp = new Date().getTime()
   const currentSecond = getSecond(timestamp)
-  const universeId = universe._id
+  const lockId = randomUUID()
 
-  if (!universe.isProcessingInProgress) {
-    const tasks = await taskRepository.getPendingTasks(universeId, currentSecond)
-    const hasTasksToProcess = tasks.length > 0
+  const lockedUniverse = await universeRepository
+    .acquireProcessingLock(universe._id, lockId, timestamp, PROCESSING_LOCK_DURATION)
+    .catch((error) => {
+      console.error(`error locking the universe ${universe._id.toString()}`, error)
+      return null
+    })
+
+  // another engine cycle is processing this universe
+  if (!lockedUniverse) {
+    return
+  }
+
+  try {
+    const tasks = await taskRepository.getPendingTasks(lockedUniverse._id, currentSecond)
 
     console.log(`[${currentSecond}] [${formatDate(currentSecond)}] --- tasks: ${tasks.length}`)
 
-    if (hasTasksToProcess) {
-      universe.isProcessingInProgress = true
-      await universe.save()
-
-      await processTasks(tasks, universe)
+    if (tasks.length > 0) {
+      await processTasks(tasks, lockedUniverse, lockId)
     }
 
-    universe.isProcessingInProgress = false
-    universe.lastProcessedTime = currentSecond
-    await universe.save()
+    await universeRepository.releaseProcessingLock(lockedUniverse._id, lockId, currentSecond)
+  } catch (error) {
+    console.error(`error processing the universe ${universe._id.toString()}`, error)
+
+    // the lastProcessedTime is not updated: the pending tasks are processed in the next cycle
+    await universeRepository
+      .releaseProcessingLock(lockedUniverse._id, lockId)
+      .catch((error) => console.error('error releasing the universe lock', error))
   }
 }
 

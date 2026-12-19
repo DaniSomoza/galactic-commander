@@ -1,4 +1,6 @@
 import processUniverse from '../engine/processUniverse'
+import { PROCESSING_LOCK_DURATION } from '../engine/processTasks'
+import UniverseModel from '../models/UniverseModel'
 import getSecond from '../helpers/getSecond'
 import getTaskModel from '../models/TaskModel'
 import universeRepository from '../repositories/universeRepository'
@@ -116,6 +118,140 @@ describe('game-engine', () => {
     expect(tasksProcessed!.processingDuration).toBeGreaterThanOrEqual(0)
     expect(tasksProcessed!.processedAt).toBe(UNIVERSE_TEST_MOCK.lastProcessedTime)
     expect(tasksProcessed!.errorDetails).toBe('test invalid Task')
+  })
+})
+
+describe('universe processing lock', () => {
+  afterEach(() => {
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = originalHandler
+    jest.restoreAllMocks()
+  })
+
+  async function createTestTask() {
+    const testUniverse = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
+    const taskModel = getTaskModel<NewPlayerTaskType>()
+    const task = await taskModel.create(createFakeTask(testUniverse._id.toString()))
+    return { testUniverse, task }
+  }
+
+  it('does not process a universe locked by another engine cycle', async () => {
+    const { testUniverse, task } = await createTestTask()
+    const fakeTaskHandler = jest.fn()
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = fakeTaskHandler
+
+    const now = new Date().getTime()
+    await universeRepository.acquireProcessingLock(
+      testUniverse._id,
+      'other-engine-cycle',
+      now,
+      PROCESSING_LOCK_DURATION
+    )
+
+    await processUniverse(testUniverse)
+
+    expect(fakeTaskHandler).not.toHaveBeenCalled()
+    expect((await taskRepository.findTaskById(task._id))!.status).toBe(PENDING_TASK_STATUS)
+
+    // the lock of the other cycle is not released
+    const lockedUniverse = await universeRepository.findUniverseById(testUniverse._id.toString())
+    expect(lockedUniverse!.isProcessingInProgress).toBe(true)
+    expect(lockedUniverse!.processingLockId).toBe('other-engine-cycle')
+  })
+
+  it('processes a universe with an expired lock', async () => {
+    const { testUniverse, task } = await createTestTask()
+    const fakeTaskHandler = jest.fn()
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = fakeTaskHandler
+
+    // the engine crashed while it was processing the universe
+    const expiredLockTime = new Date().getTime() - PROCESSING_LOCK_DURATION - 1
+    await universeRepository.acquireProcessingLock(
+      testUniverse._id,
+      'crashed-engine-cycle',
+      expiredLockTime,
+      PROCESSING_LOCK_DURATION
+    )
+
+    await processUniverse(testUniverse)
+
+    expect(fakeTaskHandler).toHaveBeenCalledTimes(1)
+    expect((await taskRepository.findTaskById(task._id))!.status).toBe(PROCESSED_TASK_STATUS)
+
+    const processedUniverse = await universeRepository.findUniverseById(testUniverse._id.toString())
+    expect(processedUniverse!.isProcessingInProgress).toBe(false)
+    expect(processedUniverse!.processingLockId).toBeNull()
+    expect(processedUniverse!.processingLockExpiresAt).toBeNull()
+  })
+
+  it('processes a universe locked without expiration (previous engine versions)', async () => {
+    const { testUniverse } = await createTestTask()
+    const fakeTaskHandler = jest.fn()
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = fakeTaskHandler
+
+    await UniverseModel.updateOne({ _id: testUniverse._id }, { isProcessingInProgress: true })
+
+    await processUniverse(testUniverse)
+
+    expect(fakeTaskHandler).toHaveBeenCalledTimes(1)
+  })
+
+  it('processes the tasks only once when two engine cycles run at the same time', async () => {
+    const { testUniverse, task } = await createTestTask()
+    const fakeTaskHandler = jest.fn()
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = fakeTaskHandler
+
+    const sameUniverse = (await universeRepository.findUniverseById(testUniverse._id.toString()))!
+
+    await Promise.all([processUniverse(testUniverse), processUniverse(sameUniverse)])
+
+    expect(fakeTaskHandler).toHaveBeenCalledTimes(1)
+
+    const processedTask = await taskRepository.findTaskById(task._id)
+    expect(processedTask!.status).toBe(PROCESSED_TASK_STATUS)
+    expect(processedTask!.history).toHaveLength(2)
+  })
+
+  it('releases the lock without updating the last processed time if the processing fails', async () => {
+    const { testUniverse, task } = await createTestTask()
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = jest.fn()
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+
+    // a database error while the universe is processed
+    jest
+      .spyOn(universeRepository, 'renewProcessingLock')
+      .mockRejectedValueOnce(new Error('test database error'))
+
+    await expect(processUniverse(testUniverse)).resolves.toBeUndefined()
+
+    const universe = await universeRepository.findUniverseById(testUniverse._id.toString())
+    expect(universe!.isProcessingInProgress).toBe(false)
+    expect(universe!.processingLockId).toBeNull()
+    expect(universe!.lastProcessedTime).toBe(UNIVERSE_TEST_MOCK.lastProcessedTime)
+
+    // the task was processed before the error (its transaction was committed)
+    expect((await taskRepository.findTaskById(task._id))!.status).toBe(PROCESSED_TASK_STATUS)
+  })
+
+  it('stops processing the universe if the lock was taken by another engine cycle', async () => {
+    const { testUniverse } = await createTestTask()
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+
+    // the lock expires while the task is processed and another engine cycle takes it
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = jest.fn(async () => {
+      await UniverseModel.updateOne(
+        { _id: testUniverse._id },
+        { processingLockId: 'other-engine-cycle' }
+      )
+      return []
+    })
+
+    await processUniverse(testUniverse)
+
+    // the lock of the other engine cycle is not released
+    const universe = await universeRepository.findUniverseById(testUniverse._id.toString())
+    expect(universe!.isProcessingInProgress).toBe(true)
+    expect(universe!.processingLockId).toBe('other-engine-cycle')
+    expect(universe!.lastProcessedTime).toBe(UNIVERSE_TEST_MOCK.lastProcessedTime)
   })
 })
 

@@ -128,7 +128,7 @@ async function processReturningFleetTask({
 
   fleet.isFinished = true
 
-  return Promise.all([fleet.save(), unitsInThePlanet.save(), toPlanet.save()])
+  return [await fleet.save(), await unitsInThePlanet.save(), await toPlanet.save()]
 }
 
 type FinishExploreFleetType = {
@@ -229,11 +229,11 @@ async function processFinishExploreFleetTask({
     toPlanet.exploredBy.push(player._id.toString())
   }
 
-  return Promise.all([
-    newTask.save(),
-    toPlanet.save(),
-    fleet.save(),
-    newReturningFleet.save(),
-    explorationReport.save()
-  ])
+  return [
+    await newTask.save(),
+    await toPlanet.save(),
+    await fleet.save(),
+    await newReturningFleet.save(),
+    await explorationReport.save()
+  ]
 }
