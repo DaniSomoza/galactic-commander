@@ -131,4 +131,4 @@ Messages can be read and deleted. The frontend shows the unread count in the nav
 
 Battles and battle reports, colonization and conquest, special planets and specials, alliances,
 ranking/points page, the scheduling UI for researches and units, and the content of the races
-other than pirates. See the roadmap in the [README](../README.md).
+other than pirates. See the [roadmap](roadmap.md).

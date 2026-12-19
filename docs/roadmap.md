@@ -1,0 +1,144 @@
+# Roadmap
+
+Where the project is going, so new features are designed with the final game in mind. The
+README keeps the high level checklist; this document adds the **real status** (checked against
+the code) and the **design direction** of every area.
+
+> Priorities are decided by the project owner. Do not start a roadmap item that was not requested:
+> use this document to design the requested feature so it fits the next ones (e.g. a new fleet
+> type should leave room for battles).
+
+Legend: ✅ done · 🟡 partial · ⬜ not started · ❓ idea to be confirmed
+
+## Final vision
+
+A persistent multiplayer space strategy game where every race plays differently (its own
+researches, units, heroes and bonuses), players expand by exploring and conquering planets
+(some of them special, with unique bonuses), fight in battles where units can be captured, and
+activate specials (temporary powers with cooldowns) at the right moment. Everything runs as
+scheduled tasks processed by the game engine, so players can plan their moves ahead of time.
+
+## Status by area
+
+### Authentication
+
+| Item                                                   | Status |
+| ------------------------------------------------------ | ------ |
+| Register, email activation, login (JWT)                | ✅     |
+| Auto refresh session token                             | ⬜     |
+| Change/forgot password, delete user, change email/data | ⬜     |
+
+### Players and game content
+
+| Item                                                               | Status |
+| ------------------------------------------------------------------ | ------ |
+| Select universe and race, player dashboard                         | ✅     |
+| Universes, races, researches and units as code (migrations)        | ✅     |
+| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅     |
+| Content of the other 6 races (researches and units)                | ⬜     |
+| Special units and special heroes (`assets/units/specials` empty)   | ⬜     |
+| Special planets                                                    | ⬜     |
+| More galaxies depending on the number of players ❓                | ⬜     |
+| Moons, deep space ❓                                               | ⬜     |
+
+### Researches and units
+
+| Item                                                                       | Status               |
+| -------------------------------------------------------------------------- | -------------------- |
+| Researches with levels, queue and bonuses                                  | ✅                   |
+| Build troops, spaceships, defenses and heroes (queues, population, energy) | ✅                   |
+| Points for researches and units (`Point` model)                            | 🟡 stored, not shown |
+| Population of defenses ❓                                                  | ⬜                   |
+
+### Fleets
+
+All the fleets use the same task pair: `START_FLEET_UNITS_TASK` (departure, generic checks +
+fleet type rules) and `FINISH_FLEET_UNITS_TASK` (arrival and return). New fleet types are new
+values of `FleetTypes` with their own rules and arrival logic, not new task types.
+
+| Fleet type                      | Status | Design notes                                                                                           |
+| ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
+| Explore planet                  | ✅     | one probe, no resources, exploration report, planet explored                                           |
+| Deploy units                    | ⬜     | move units and resources to an own planet (they stay there); visible fleets in the planet in real time |
+| Transport                       | ⬜     | resources/troops/star fighters to a planet, then return                                                |
+| Collect resources               | ⬜     | collect resources of a planet (after the battles of that second)                                       |
+| Colonize / planetary base       | ⬜     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`                                        |
+| Attack                          | ⬜     | battle on arrival                                                                                      |
+| Conquer                         | ⬜     | arrival + battle, the conquest is resolved after **24 hours** if units remain (`isUnderConquer`)       |
+| Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                                                    |
+| Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)                                        |
+| Automated scout / expedition ❓ | ⬜     | listed in the engine notes (`taskHandlers.ts`)                                                         |
+| Invisible fleets                | ⬜     | `STEALTH_FLEETS_BONUS` (Ghosts) and detection bonus                                                    |
+| Intergalactic travel            | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`                                   |
+
+### Battles
+
+| Item                                                    | Status |
+| ------------------------------------------------------- | ------ |
+| Battle resolution                                       | ⬜     |
+| Battle reports (new message type)                       | ⬜     |
+| Capture units (`FLEET_CAPTURE_BONUS` and per ship type) | ⬜     |
+
+Design direction: battles are resolved in the engine step of the arriving fleets
+(`FINISH_FLEET_UNITS_TASK`, "process all battles here"), using the unit stats (attack, shield,
+health), the attack/shield/hull bonuses and the unit flags (shield piercing, kamikaze, organic
+regeneration, airborne...). After the battles of a second, the collect resources and conquest
+logic is resolved. Losing units must update the perks of the units with a bonus.
+
+### Specials
+
+| Item                                                                   | Status |
+| ---------------------------------------------------------------------- | ------ |
+| Race specials                                                          | ⬜     |
+| Hero specials (e.g. stealth fleets for 30 minutes, cooldown of 1 week) | ⬜     |
+| Planet specials                                                        | ⬜     |
+
+Design direction: specials are activatable bonuses with a duration and a cooldown, activated by
+the player (new task types to activate and to restore them).
+
+### Frontend and player experience
+
+| Item                                                      | Status                                            |
+| --------------------------------------------------------- | ------------------------------------------------- |
+| Messages inbox, exploration reports, fleet error messages | ✅                                                |
+| Schedule tasks                                            | 🟡 fleets only (researches and units: UI pending) |
+| Player tasks section (pending and scheduled tasks)        | ⬜                                                |
+| Snackbars / notifications                                 | 🟡 local snackbars in the galaxy page             |
+| Battle reports                                            | ⬜                                                |
+| Points / ranking section                                  | ⬜                                                |
+| Favorite planets                                          | ⬜                                                |
+| In game chat between players ❓                           | ⬜                                                |
+| Game alerts (news, maintenance...)                        | ⬜                                                |
+| Alliance                                                  | ⬜                                                |
+| Battle calculator (page placeholder)                      | ⬜                                                |
+
+### Translations
+
+| Item                              | Status |
+| --------------------------------- | ------ |
+| English and Spanish               | ✅     |
+| Galician, French, Italian, German | ⬜     |
+
+### Infrastructure
+
+| Item                                                  | Status                                         |
+| ----------------------------------------------------- | ---------------------------------------------- |
+| Unit tests (jest, vitest) and coverage (Coveralls)    | ✅                                             |
+| Linter and tests GitHub actions                       | ✅                                             |
+| Sonar                                                 | ⬜                                             |
+| Test environments per pull request (Coolify previews) | 🟡 in progress (branch `preview-environments`) |
+| First release: dev and prod environments              | ⬜                                             |
+| CDN for images and assets                             | ⬜                                             |
+
+## Design guidelines for the next features
+
+- **Mechanics are tasks** processed by the engine; the API only validates the request (see
+  `AGENTS.md`). Scheduling must work for every new action.
+- **New fleet types** extend `FleetTypes`, `processStartFleetTask` and `processFinishFleetTask`;
+  reuse the fleet helpers (`engine/fleets`) and the fleet errors.
+- **Reports are messages** (`IMessage`): battle reports, conquest results, special activations...
+  are new message types with snapshot data.
+- **Bonuses drive the differences between races**: prefer a new bonus in `IBonus` +
+  `computedBonus` over race specific code.
+- **Content is data** (`assets` + migrations): new races, units and specials should need no new
+  code unless they introduce a new mechanic.

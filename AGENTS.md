@@ -3,12 +3,13 @@
 Context and rules for AI coding agents (and humans) working on this repository.
 Read this file first. The details live in [`docs/`](docs/):
 
-| Document                                     | Read it when                                               |
-| -------------------------------------------- | ---------------------------------------------------------- |
-| [docs/game.md](docs/game.md)                 | you need to understand the game rules and its concepts     |
-| [docs/architecture.md](docs/architecture.md) | you touch the engine, the task system, the API or the data |
-| [docs/development.md](docs/development.md)   | you add a feature: step by step recipes and testing guide  |
-| [docs/tech-debt.md](docs/tech-debt.md)       | before refactoring: known issues and the agreed priorities |
+| Document                                     | Read it when                                                     |
+| -------------------------------------------- | ---------------------------------------------------------------- |
+| [docs/game.md](docs/game.md)                 | you need to understand the game rules and its concepts           |
+| [docs/architecture.md](docs/architecture.md) | you touch the engine, the task system, the API or the data       |
+| [docs/development.md](docs/development.md)   | you add a feature: step by step recipes and testing guide        |
+| [docs/tech-debt.md](docs/tech-debt.md)       | before refactoring: known issues and the agreed priorities       |
+| [docs/roadmap.md](docs/roadmap.md)           | you design a feature: project status and where the game is going |
 
 ## What is this project
 
