@@ -18,7 +18,7 @@ describe('users', () => {
     it('creates a new valid user', async () => {
       const newUserData = {
         email: 'new-user@example.com',
-        password: 'secret',
+        password: 'valid-password',
         username: 'newUser'
       }
 
@@ -47,10 +47,39 @@ describe('users', () => {
       expect(await validateHash(newUserData.password, newUser?.password as string)).toBe(true)
     })
 
+    it('returns a validation error if the password is too short', async () => {
+      const response = await testServer.server.inject({
+        method: 'POST',
+        url: '/user',
+        body: {
+          email: 'short-password@example.com',
+          password: 'short12', // 7 characters
+          username: 'shortPassword'
+        }
+      })
+
+      expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+      expect(await UserModel.findOne({ username: 'shortPassword' })).toBe(null)
+    })
+
+    it('returns a validation error if the password is too long', async () => {
+      const response = await testServer.server.inject({
+        method: 'POST',
+        url: '/user',
+        body: {
+          email: 'long-password@example.com',
+          password: 'a'.repeat(65),
+          username: 'longPassword'
+        }
+      })
+
+      expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+    })
+
     it('returns a validation error if the email is not present', async () => {
       const invalidUserData = {
         // email is not present
-        password: 'secret',
+        password: 'valid-password',
         username: 'newUser'
       }
 
@@ -90,7 +119,7 @@ describe('users', () => {
     it('returns a validation error if the username is not present', async () => {
       const invalidUserData = {
         email: 'new-user@example.com',
-        password: 'secret'
+        password: 'valid-password'
         // username is not present
       }
 
@@ -110,7 +139,7 @@ describe('users', () => {
     it('returns an error if the username already exists', async () => {
       const duplicatedUserData = {
         email: 'duplicated-user@example.com',
-        password: 'secret',
+        password: 'valid-password',
         username: ACTIVE_USER.username // duplicated username
       }
 
@@ -137,7 +166,7 @@ describe('users', () => {
     it('returns an error if the email already exists', async () => {
       const duplicatedUserData = {
         email: ACTIVE_USER.email, // duplicated email
-        password: 'secret',
+        password: 'valid-password',
         username: 'duplicated'
       }
 
@@ -206,6 +235,9 @@ describe('users', () => {
       })
 
       expect(response.statusCode).toEqual(StatusCodes.CONFLICT)
+      // the user data is not included in the error
+      expect(JSON.parse(response.body).details).toEqual({})
+      expect(response.body).not.toContain(ACTIVE_USER.email)
     })
 
     it('returns a not found error if the activationCode is invalid', async () => {
@@ -269,8 +301,8 @@ describe('users', () => {
       expect(sessionToken).not.toBeDefined()
     })
 
-    it('returns a not found error if the email not exists', async () => {
-      const response = await testServer.server.inject({
+    it('returns the same unauthorized error if the email does not exist (no user enumeration)', async () => {
+      const notExistingEmailResponse = await testServer.server.inject({
         method: 'POST',
         url: '/user/session',
         body: {
@@ -279,10 +311,51 @@ describe('users', () => {
         }
       })
 
-      const { sessionToken } = JSON.parse(response.body)
+      const invalidPasswordResponse = await testServer.server.inject({
+        method: 'POST',
+        url: '/user/session',
+        body: {
+          email: ACTIVE_USER.email,
+          password: 'invalid secret'
+        }
+      })
 
-      expect(response.statusCode).toEqual(StatusCodes.NOT_FOUND)
-      expect(sessionToken).not.toBeDefined()
+      expect(notExistingEmailResponse.statusCode).toEqual(StatusCodes.UNAUTHORIZED)
+      expect(invalidPasswordResponse.statusCode).toEqual(StatusCodes.UNAUTHORIZED)
+      expect(notExistingEmailResponse.body).toEqual(invalidPasswordResponse.body)
+      expect(JSON.parse(notExistingEmailResponse.body)).toEqual({
+        error: 'invalid credentials',
+        details: {}
+      })
+    })
+
+    it('does not check the activation before validating the password', async () => {
+      const response = await testServer.server.inject({
+        method: 'POST',
+        url: '/user/session',
+        body: {
+          email: UNCONFIRMED_USER.email,
+          password: 'invalid secret'
+        }
+      })
+
+      // an invalid password does not reveal that the user is not activated
+      expect(response.statusCode).toEqual(StatusCodes.UNAUTHORIZED)
+      expect(JSON.parse(response.body).error).toEqual('invalid credentials')
+    })
+
+    it('allows to log in with passwords created before the current password policy', async () => {
+      // the mocked users have a 6 characters password ('secret')
+      const response = await testServer.server.inject({
+        method: 'POST',
+        url: '/user/session',
+        body: {
+          email: ACTIVE_USER.email,
+          password: 'secret'
+        }
+      })
+
+      expect(response.statusCode).toEqual(StatusCodes.OK)
     })
 
     it('returns forbidden error if user is not activated', async () => {
@@ -356,6 +429,9 @@ describe('users', () => {
 
       expect(username).not.toBeDefined()
       expect(email).not.toBeDefined()
+
+      // the token is not included in the error
+      expect(response.body).not.toContain(invalidJwtToken)
     })
 
     it('returns a not found error if the user not exist', async () => {

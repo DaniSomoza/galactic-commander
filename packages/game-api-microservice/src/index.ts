@@ -2,8 +2,12 @@ import Server from './configuration/Server'
 import gameApiRoutes from './routes/gameApiRoutes'
 import connectToDatabase from './configuration/Database'
 import getFrontendOrigins from './utils/getFrontendOrigins'
+import { getJWTSecret } from 'auth-microservice/dist/lib/jwt'
 
 async function main() {
+  // fail on startup if the JWT secret (used to validate the sessions) is not defined
+  getJWTSecret()
+
   await connectToDatabase()
 
   const serverOptions = { logger: true }

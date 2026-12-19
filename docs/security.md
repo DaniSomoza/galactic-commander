@@ -56,6 +56,8 @@ Copy the relevant items into the pull request description.
       info: universes and races) is served without session.
 - [ ] The player is loaded from the session user (`findPlayerByUsername(username, universeId)`),
       never from an id of the request.
+- [ ] Public endpoints that can be abused (login, register, activation...) have a rate limit
+      (`config.rateLimit` in the route, see `auth-microservice/src/configuration/rateLimit.ts`).
 - [ ] Every id in the request (planet, unit, fleet, message, task...) is checked to belong to the
       player, or to be public. A wrong owner returns an error, not the data.
 
@@ -133,10 +135,5 @@ from the list when fixed.
 | Severity | Issue                                                                                                                                                                    |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | High     | Engine concurrency (see `tech-debt.md`): a universe could be processed twice at the same time, which could apply the same task twice (double spending, duplicated units) |
-| High     | `auth-microservice/src/lib/jwt.ts` falls back to a default secret if `JWT_SECRET` is missing: anybody could forge tokens. It must fail on startup                        |
-| Medium   | No rate limiting on login and register (brute force, mass account creation)                                                                                              |
 | Medium   | No transactions: a failure in the middle of a handler can leave inconsistent data (e.g. units removed without a fleet)                                                   |
-| Low      | User enumeration: the login returns `user not found` (404) or `wrong credentials` (401) depending on whether the email exists                                            |
-| Low      | Some errors return data in `details` (e.g. the user in `user already activated`)                                                                                         |
 | Low      | Sessions last 7 days and can not be revoked (no refresh token / logout on the server)                                                                                    |
-| Low      | Password policy: only 5 characters minimum                                                                                                                               |

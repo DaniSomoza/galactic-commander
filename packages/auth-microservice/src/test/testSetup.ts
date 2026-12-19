@@ -1,3 +1,6 @@
+// session tokens of the tests (the services do not work without a JWT secret)
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret'
+
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import mongoose from 'mongoose'
 
@@ -39,9 +42,8 @@ const serverOptions = {
 
 export const testServer = new Server(serverOptions)
 testServer.addRoutes(authRoutes)
-const port = 3_000
-const host = '0.0.0.0'
-testServer.start(host, port)
+// the tests use testServer.server.inject (no need to listen to a port, so the test files can run
+// in parallel)
 testServer.configureCors(['http://localhost:3000'])
 
 beforeAll(async () => {

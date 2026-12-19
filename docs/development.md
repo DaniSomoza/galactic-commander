@@ -8,6 +8,7 @@ yarn install
 yarn build
 ```
 
+- The auth and game API services do not start without `JWT_SECRET` (defined in `.env.example`).
 - **Whole game in Docker**: `docker-compose build && docker-compose up` (use `up --build` after
   changing code: `up` alone reuses the old images). Frontend at `http://localhost:3000`.
 - **Frontend dev server**: `yarn start:frontend` (Vite, uses the `VITE_*` variables of `.env`),
