@@ -33,7 +33,9 @@ possible), a `history` and `errorDetails`.
 ### Lifecycle
 
 1. The API validates the request and creates a `START_*` (or `NEW_PLAYER_TASK`) task.
-2. Every second, `engine/processUniverse.ts` takes the pending tasks of each universe
+2. Every second (`engine/startEngineLoop.ts`: a cycle never starts before the previous one has
+   finished), `engine/processUniverse.ts` **locks the universe atomically** (see
+   [Consistency](#consistency-locks-and-transactions)), takes its pending tasks
    (`executeTaskAt <= now` or null) and `engine/processTasks.ts` groups them by second.
 3. For each second, in this **fixed order**:
 
@@ -50,9 +52,11 @@ possible), a `history` and `errorDetails`.
 4. The handler of the task type (`engine/tasks/taskHandlers.ts`) validates the game state and
    applies the changes, usually creating the next task (`START_*` → `FINISH_*` with
    `executeTaskAt = second + duration`).
-5. `setTaskAsProcessed` stores `PROCESSED`, or `ERROR` with the `errorDetails` (the message of the
-   thrown `GameEngineError`). If the task type has an `onError` handler (e.g. start fleets), it is
-   executed to notify the player; an error there never prevents the task from being saved.
+5. `processTask` runs the handler and stores `PROCESSED` **in the same transaction**. If the
+   handler fails, all its changes are rolled back and `ERROR` is stored with the `errorDetails`
+   (the message of the thrown `GameEngineError`), in a new transaction together with the changes
+   of the optional `onError` handler of the task type (notify the player, continue a queue). An
+   error in `onError` never prevents the task from being saved as `ERROR`.
 
 ```
 API ──creates──► START_FLEET (PENDING, executeTaskAt?)
@@ -70,17 +74,37 @@ API ──creates──► START_FLEET (PENDING, executeTaskAt?)
 
 ### Handlers
 
-| Task type                     | Handler                               | Parallel |
-| ----------------------------- | ------------------------------------- | -------- |
-| `NEW_PLAYER_TASK`             | `processCreateNewPlayerTask`          | no       |
-| `START_RESEARCH_TASK`         | `processStartResearchTask`            | no       |
-| `FINISH_RESEARCH_TASK`        | `processFinishResearchTask`           | yes      |
-| `START_BUILD_UNITS_TASK_TYPE` | `processStartBuildUnitsTask`          | no       |
-| `FINISH_BUILD_UNITS_TASK`     | `processFinishBuildUnitsTask`         | yes      |
-| `START_FLEET_UNITS_TASK`      | `processStartFleetTask` (+ `onError`) | no       |
-| `FINISH_FLEET_UNITS_TASK`     | `processFinishFleetTask`              | no\*     |
+| Task type                     | Handler                       | `onError`                                            |
+| ----------------------------- | ----------------------------- | ---------------------------------------------------- |
+| `NEW_PLAYER_TASK`             | `processCreateNewPlayerTask`  |                                                      |
+| `START_RESEARCH_TASK`         | `processStartResearchTask`    | next research of the queue (no resources)            |
+| `FINISH_RESEARCH_TASK`        | `processFinishResearchTask`   |                                                      |
+| `START_BUILD_UNITS_TASK_TYPE` | `processStartBuildUnitsTask`  | next units of the build queue (resources, amount...) |
+| `FINISH_BUILD_UNITS_TASK`     | `processFinishBuildUnitsTask` |                                                      |
+| `START_FLEET_UNITS_TASK`      | `processStartFleetTask`       | `FLEET_ERROR_MESSAGE` to the player                  |
+| `FINISH_FLEET_UNITS_TASK`     | `processFinishFleetTask`      |                                                      |
 
-\* Defined as parallel, but the engine loop processes them sequentially.
+All the tasks are processed one by one (each one sees the changes of the previous ones).
+
+### Consistency: locks and transactions
+
+- **One engine cycle per universe.** `universeRepository.acquireProcessingLock` takes the universe
+  with an atomic `findOneAndUpdate` (`isProcessingInProgress`, `processingLockId`,
+  `processingLockExpiresAt`). A slow cycle or a second engine replica skips a locked universe.
+  The lock is renewed after every processed second and released at the end; an expired lock
+  (the engine crashed) can be taken again after `PROCESSING_LOCK_DURATION` (60 seconds).
+- **One transaction per task** (`configuration/runInTransaction.ts`). The handler changes and the
+  task status are committed together or not at all: a failure never leaves units removed without
+  a fleet, and a task is never processed twice (the status is only updated if the task is still
+  `PENDING`, `taskRepository.updatePendingTaskStatus`).
+- Transactions require MongoDB as a **replica set** (docker-compose runs a single node replica
+  set, the tests use `MongoMemoryReplSet`, MongoDB Atlas clusters are replica sets).
+- Mongoose `transactionAsyncLocalStorage` passes the session to every query and save of the
+  handler automatically: the repositories do not receive a session.
+- Rules for handlers: queries and saves are **sequential** (no `Promise.all` inside a
+  transaction); never write and then throw (the writes are rolled back: use `onError` for the
+  side effects of a failed task); a transaction can be retried (write conflicts), so the handler
+  must read everything it needs from the database.
 
 ### Validation responsibilities
 
@@ -96,7 +120,7 @@ the task) and must be checked against the database.
 
 | Model         | Collection      | Notes                                                                  |
 | ------------- | --------------- | ---------------------------------------------------------------------- |
-| `Universe`    | universes       | `lastProcessedTime`, `isProcessingInProgress`                          |
+| `Universe`    | universes       | `lastProcessedTime`, processing lock (`isProcessingInProgress`...)     |
 | `Planet`      | planets         | coordinates, owner, resources, build lines (`unitBuild`), `exploredBy` |
 | `Player`      | players         | user, race (ref), planets (refs), perks, researches (+ active, queue)  |
 | `Race`        | races           | game content (refs to researches and units)                            |
@@ -109,6 +133,12 @@ the task) and must be checked against the database.
 | `Point`       | points          | points earned by researches and units                                  |
 | `User`        | users (auth db) | auth microservice                                                      |
 
+- Indexes are declared in the schemas (`Schema.index`) and created by Mongoose when the services
+  start (Task, Fleet, PlayerUnits, Planet, Player, Message).
+- Connection: `MONGO_URI` (e.g. MongoDB Atlas) or the docker-compose MongoDB built from
+  `MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_HOST` and `MONGO_PORT`
+  (`game-engine/src/configuration/getMongoUri.ts`). The services exit if the database is not
+  available.
 - Game content (races, researches, units, planets, universe) is created by the migrations in
   `game-engine/src/migrations` (migrate-mongo, executed when the engine container starts).
 - The repositories populate the references (`.populate`) and return Mongoose documents. The API

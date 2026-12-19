@@ -98,8 +98,10 @@ Copy the relevant items into the pull request description.
 ### Concurrency and timing
 
 - [ ] Two identical requests at the same time (double click, scripts) can not spend the same
-      resources/units twice: the engine processes the start tasks sequentially; keep the new
-      handlers sequential when they spend shared resources.
+      resources/units twice: the engine processes the tasks one by one, each one in a
+      transaction, and only one engine cycle processes a universe at a time (universe lock).
+- [ ] A failure in the middle of a handler leaves no partial changes (transaction): there is a
+      test that forces an error after the first write.
 - [ ] Scheduled tasks do not reserve anything: they are validated at execution time.
 - [ ] Durations are computed by the engine; the client can not shorten them.
 
@@ -132,8 +134,6 @@ Every feature includes tests that try to break it, for example:
 Found while writing this document. Each one should be fixed in its own pull request; remove it
 from the list when fixed.
 
-| Severity | Issue                                                                                                                                                                    |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| High     | Engine concurrency (see `tech-debt.md`): a universe could be processed twice at the same time, which could apply the same task twice (double spending, duplicated units) |
-| Medium   | No transactions: a failure in the middle of a handler can leave inconsistent data (e.g. units removed without a fleet)                                                   |
-| Low      | Sessions last 7 days and can not be revoked (no refresh token / logout on the server)                                                                                    |
+| Severity | Issue                                                                                 |
+| -------- | ------------------------------------------------------------------------------------- |
+| Low      | Sessions last 7 days and can not be revoked (no refresh token / logout on the server) |

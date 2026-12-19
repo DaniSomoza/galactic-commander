@@ -50,6 +50,10 @@ applies the changes (often creating the next task, like `FINISH_*`). See
   valid _yet_ (e.g. a fleet with a probe that is still being built).
 - When a task fails, the player must be able to see why (task `errorDetails` and, for fleets, a
   `FLEET_ERROR_MESSAGE` in the inbox through the `onError` task handler).
+- **Consistency**: each task is processed in a MongoDB transaction (handler changes + task
+  status) and each universe is locked while it is processed. Handlers use sequential queries and
+  saves (no `Promise.all`) and never save before throwing: the side effects of a failed task go
+  to `onError`. See [docs/architecture.md](docs/architecture.md#consistency-locks-and-transactions).
 
 ## Commands
 
@@ -66,7 +70,8 @@ docker-compose build && docker-compose up   # whole game locally (copy .env.exam
 
 - `game-api-microservice` imports `game-engine/dist/...`: **build the game-engine before**
   type checking or testing the API (`yarn workspace game-engine build`).
-- Backend tests use `mongodb-memory-server` (a real `mongod` in memory). In a sandbox without
+- Backend tests use `mongodb-memory-server` (a real `mongod` in memory; the engine tests use a
+  replica set because of the transactions). In a sandbox without
   internet access to `fastdl.mongodb.org`, point it to a local binary:
   `MONGOMS_SYSTEM_BINARY=/path/to/mongod yarn workspace game-engine test`.
 - Frontend checks: `cd packages/frontend && npx tsc -b && npx vitest run && npx eslint src`

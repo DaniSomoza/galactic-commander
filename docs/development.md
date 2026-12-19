@@ -32,7 +32,8 @@ yarn build
 
 - The backend tests use `mongodb-memory-server`, which downloads a `mongod` binary from
   `fastdl.mongodb.org` the first time. Without access to it, use a local binary:
-  `MONGOMS_SYSTEM_BINARY=/path/to/mongod`.
+  `MONGOMS_SYSTEM_BINARY=/path/to/mongod`. The engine tests run a single node replica set
+  (`MongoMemoryReplSet`) because the engine uses transactions.
 - Every test starts with a fresh database (`src/test/testSetup.ts`): the test universe, two
   planets, the production researches and races, the mocked units (`test/mocks/unitMocks.ts`)
   and a pirate player (`PLAYER_TEST_1_PIRATE`) with the principal planet `1:1:1:1`.
@@ -67,9 +68,13 @@ cd packages/frontend && npx tsc -b && npx eslint src
 2. A factory in `engine/tasks/utils/create*Task.ts` and a `create*Task` in
    `repositories/taskRepository.ts`.
 3. Handler `engine/tasks/process*Task.ts`: load everything from the database, validate the game
-   state (throw `GameEngineError`), apply the changes and return the saved documents.
-4. Register it in `engine/tasks/taskHandlers.ts` (priority, `processTasksInParallel`, optional
-   `onError`) and add the step in `engine/processTasks.ts` (respect the order: finish before start).
+   state (throw `GameEngineError`), apply the changes and return the saved documents. The handler
+   runs in a transaction: sequential queries and saves (no `Promise.all`), and never save before
+   throwing (side effects of a failed task go to an `onError` handler). See
+   [architecture.md](architecture.md#consistency-locks-and-transactions).
+4. Register it in `engine/tasks/taskHandlers.ts` (priority, optional `onError`) and add the step
+   in `engine/processTasks.ts` (respect the order: finish before start). Test the rollback: a
+   failure in the middle of the handler must not leave partial changes.
 5. API: route + controller (Joi) + service (static validations, `checkExecuteTaskAt`) and mirror
    the types in `game-api-microservice/src/types/Task.ts`.
 6. Tests in the engine and in the API.

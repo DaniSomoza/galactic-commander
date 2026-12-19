@@ -6,61 +6,53 @@ should be its own pull request (propose it first). Remove the item when it is fi
 
 ## High priority (correctness and robustness)
 
-1. **Engine concurrency.** `gameEngine` runs every second with `setInterval` and starts
-   `processUniverse` without waiting (`forEach`). The `isProcessingInProgress` flag is read and
-   written without atomicity: a slow cycle or two engine replicas can process the same tasks twice.
-   Fix: take the universe with an atomic `findOneAndUpdate` and a loop that waits for the previous
-   cycle.
-2. **No transactions.** Handlers save several documents with `Promise.all`; a failure leaves the
-   game in an inconsistent state (e.g. units removed from the planet but no fleet). Use MongoDB
-   transactions (requires a replica set).
-3. **Missing indexes.** Only `Message.playerId` has an index. Add indexes for the frequent queries:
-   `Task (status, universeId, executeTaskAt, type)`, `Fleet (playerId, isFinished)`,
-   `PlayerUnits (player, planet)`, `Planet (universeId, coordinates)`.
-4. **Expensive populates.** `playerRepository` populates deeply in every query, executed many
-   times per engine cycle.
+1. **Expensive populates.** `playerRepository` populates deeply in every query, executed many
+   times per engine cycle. Inside a transaction every query is a round trip to the database: fewer
+   queries per task is the main performance improvement left for the engine.
 
 ## Architecture
 
-5. **Cross-package imports.** The API imports `game-engine/dist/...` and `game-engine/models/...`;
+2. **Cross-package imports.** The API imports `game-engine/dist/...` and `game-engine/models/...`;
    the frontend imports `game-engine/src/...` and `game-api-microservice/src/...`. No package has
-   a public API. Proposal: a `shared` package with the types and the pure game functions.
-6. **Duplicated types.** Engine types (`IPlanet`, `IUnit`...) and API types (`PlanetType`,
+   a public API. Proposal: a `shared` package with the types and the pure game functions (and
+   `getMongoUri`, copied in the auth microservice).
+3. **Duplicated types.** Engine types (`IPlanet`, `IUnit`...) and API types (`PlanetType`,
    `UnitType`...) are maintained by hand. Derive the API types (`Omit`/`Pick`) or generate them.
-7. **Task type registry.** `TaskData<T>` is a chain of conditional types, `cleanTaskDataFields`
+4. **Task type registry.** `TaskData<T>` is a chain of conditional types, `cleanTaskDataFields`
    distinguishes types with `'field' in data` and `processTasks` hardcodes every step. A registry
-   `type → { schema, handler, priority, parallel, onError }` would scale better for battles and
+   `type → { schema, handler, priority, onError }` would scale better for battles and
    new fleet types.
-8. **Repeated code in the API.** Every service looks for the universe and the player; every
+5. **Repeated code in the API.** Every service looks for the universe and the player; every
    controller repeats the JWT + try/catch block. Use a Fastify `preHandler` for the session, a
    `setErrorHandler` and a helper to load the player.
-9. **Error codes are strings** shared by engine, API, frontend and tests. Fleet errors already
-   have constants (`engine/errors/fleetErrors.ts`); do the same for the other domains.
+6. **Error codes are strings** shared by engine, API, frontend and tests. Fleet, research and
+   build units errors already have constants (`engine/errors/`); do the same for the other domains.
    `GameEngineError` and the API `AppError` are unrelated classes.
-10. **Task creation is duplicated** (`TODO: implement createBaseTask helper function`).
+7. **Task creation is duplicated** (`TODO: implement createBaseTask helper function`).
 
 ## Frontend
 
-11. **Server state handled by hand** (polling, callbacks, `loadPlayer()` everywhere). React Query
-    or SWR would simplify the contexts and the polling.
-12. **Big components with duplicated JSX** (e.g. the galaxy/sector/system selectors of
-    `GameGalaxiesPage`). Some texts are not translated yet.
-13. Missing features in the UI: scheduling researches and unit builds (the "Schedule" buttons are
+8. **Server state handled by hand** (polling, callbacks, `loadPlayer()` everywhere). React Query
+   or SWR would simplify the contexts and the polling.
+9. **Big components with duplicated JSX** (e.g. the galaxy/sector/system selectors of
+   `GameGalaxiesPage`). Some texts are not translated yet.
+10. Missing features in the UI: scheduling researches and unit builds (the "Schedule" buttons are
     stubs), the tasks page (pending/scheduled tasks), ranking, resources, specials and alliance
     pages.
 
 ## Tooling and infrastructure
 
-14. `yarn lint:check` only checks `.ts` files: the frontend `.tsx` files are not linted in CI.
-15. The base `tsconfig.json` is the generated default with everything commented; consider
+11. `yarn lint:check` only checks `.ts` files: the frontend `.tsx` files are not linted in CI.
+    Besides, the globs are not quoted (`packages/**/*.ts`): the shell expands them without `**`
+    support, so most of the backend files are not checked either (quote them to let eslint and
+    prettier expand them).
+12. The base `tsconfig.json` is the generated default with everything commented; consider
     `noUncheckedIndexedAccess` and `noImplicitReturns`.
-16. `docker-compose.yml`: `mongo:latest` (the tests use 7.0) and the `mongo_data` volume is
-    declared but not mounted (the data is lost when the container is recreated).
-17. Each service Dockerfile builds the whole monorepo (4 full builds).
-18. The email transport is hardcoded to Gmail SMTP (`lib/email.ts`) and send errors are only
+13. Each service Dockerfile builds the whole monorepo (4 full builds).
+14. The email transport is hardcoded to Gmail SMTP (`lib/email.ts`) and send errors are only
     logged. Make the SMTP host/port configurable and use a local SMTP catcher (Mailpit) in
     development.
-19. Logging: the engine uses `console.log`; a structured logger (pino, already used by Fastify)
+15. Logging: the engine uses `console.log`; a structured logger (pino, already used by Fastify)
     would help to debug the engine cycles.
 
 ## Game rules not implemented (known gaps)
