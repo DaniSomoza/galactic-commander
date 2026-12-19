@@ -4,8 +4,8 @@
   "main": "index.js",
   "license": "MIT",
   "scripts": {
-    "migrate:up": "node --require dotenv/config ../../node_modules/migrate-mongo/bin/migrate-mongo.js up",
-    "migrate:status": "node --require dotenv/config ../../node_modules/migrate-mongo/bin/migrate-mongo.js status",
+    "migrate:up": "node ../../node_modules/migrate-mongo/bin/migrate-mongo.js up",
+    "migrate:status": "node ../../node_modules/migrate-mongo/bin/migrate-mongo.js status",
     "migrate": "yarn migrate:up && yarn migrate:status",
     "clean": "rimraf dist && rimraf tsconfig.tsbuildinfo",
     "prebuild": "yarn clean",

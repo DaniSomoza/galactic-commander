@@ -1,5 +1,13 @@
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-require('dotenv').config({ path: '../../.env' })
+const { existsSync } = require('node:fs')
+const { resolve } = require('node:path')
+
+// local development: load the .env file of the monorepo root (native Node.js API, it does not
+// override the variables already defined). In Docker the variables come from the environment
+const envFile = resolve(__dirname, '../../.env')
+
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile)
+}
 
 const { MONGO_USERNAME, MONGO_PASSWORD, MONGO_PORT, MONGO_GAME_DB } = process.env
 
