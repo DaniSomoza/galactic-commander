@@ -28,15 +28,24 @@ game engine when their time arrives, even if the player is offline.
 - There are 7 races (`assets/races`). Only the **pirates** have researches and units today; the
   other races only have their base values and bonus:
 
-| Race     | Tags                            | Bonus / particularities                                     |
-| -------- | ------------------------------- | ----------------------------------------------------------- |
-| Pirates  | Aggressive, Raiders             | +20% fleet capture, +10% troops attack                      |
-| Cyborgs  | Aggressive, Colonizer, Explorer | +3 simultaneous fleets, 6 planets allowed                   |
-| Elders   | Aggressive, Scientist           | +20% research speed, 150 fleet energy, 50 troops population |
-| Fotox    | Aggressive, Colonizer           | +20% hull regeneration (organic ships), 5 planets allowed   |
-| Ghosts   | Aggressive, Stealth             | invisible fleets, 150 fleet energy, 50 troops population    |
-| Humans   | Colonizer                       | 5 planets allowed, 15 troops population                     |
-| Saurians | Aggressive, Stealth             | 15 troops population                                        |
+| Race     | Tags                            | Fleet energy | Troops population | Planets allowed | Bonus / particularities                   |
+| -------- | ------------------------------- | ------------ | ----------------- | --------------- | ----------------------------------------- |
+| Pirates  | Aggressive, Raiders             | 100          | 10                | 4               | +20% fleet capture, +10% troops attack    |
+| Cyborgs  | Aggressive, Colonizer, Explorer | 100          | 10                | 6               | +3 simultaneous fleets                    |
+| Elders   | Aggressive, Scientist           | 150          | 50                | 4               | +20% research speed                       |
+| Fotox    | Aggressive, Colonizer           | 100          | 10                | 5               | +20% hull regeneration (organic ships)    |
+| Ghosts   | Aggressive, Stealth             | 150          | 50                | 4               | invisible fleets (`STEALTH_FLEETS_BONUS`) |
+| Humans   | Colonizer                       | 100          | 15                | 5               | none yet                                  |
+| Saurians | Aggressive, Stealth             | 100          | 15                | 4               | none yet                                  |
+
+- **Fleet energy** and **troops population** are the base values (level 0 of the energy and
+  population researches). They limit the spaceships and troops the player can have and grow
+  with those researches (`engine/units/calculateMaxEnergy.ts`,
+  `engine/units/calculateMaxPopulation.ts`) and with the `FLEET_ENERGY_BONUS` /
+  `TROOPS_POPULATION_BONUS` bonuses.
+- **Planets allowed** is the maximum number of planets of the player (`maxPlanetsAllowed`, plus
+  `EXTRA_PLANETS_BONUS`; colonization is not implemented yet).
+- All the races start with `10.000` resources in the principal planet.
 
 ## Resources
 
