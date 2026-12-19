@@ -19,7 +19,7 @@ races, special units, heroes and special planets that give bonuses to the player
 research technologies, build troops/spaceships/defenses on their planets and send fleets
 (currently: explore planets) across a galaxy of planets.
 
-It is a TypeScript monorepo (Yarn 1 workspaces, Node 20) with 4 packages:
+It is a TypeScript monorepo (Yarn 1 workspaces, Node 24 LTS, see `.nvmrc`) with 4 packages:
 
 | Package                          | What it is                                                                                                               |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -69,6 +69,9 @@ docker-compose build && docker-compose up   # whole game locally (copy .env.exam
 - Backend tests use `mongodb-memory-server` (a real `mongod` in memory). In a sandbox without
   internet access to `fastdl.mongodb.org`, point it to a local binary:
   `MONGOMS_SYSTEM_BINARY=/path/to/mongod yarn workspace game-engine test`.
+- **Node.js >= 24.10** is required (`.nvmrc`, `engines`): the `.env` file is loaded with the native
+  `process.loadEnvFile` (no dotenv) and the auth and game API tests run Jest with
+  `--experimental-vm-modules` (set in their `test` scripts) to load ESM-only dependencies.
 - Frontend checks: `cd packages/frontend && npx tsc -b && npx vitest run && npx eslint src`
   (the root `lint:check` does not include `.tsx` files).
 

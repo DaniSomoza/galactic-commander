@@ -28,7 +28,13 @@ function Header() {
         <ServerTimeLabel />
 
         {sessionToken && (
-          <Stack spacing={1} direction="row" alignItems={'center'}>
+          <Stack
+            spacing={1}
+            direction="row"
+            sx={{
+              alignItems: 'center'
+            }}
+          >
             <Tooltip title={translate('HEADER_NOTIFICATIONS_TOOLTIP')} arrow>
               <IconButton
                 size="medium"
@@ -81,7 +87,14 @@ function Header() {
             </Tooltip>
 
             {sessionToken && (
-              <Stack flexGrow={1} direction={'row'} spacing={2} paddingLeft={2}>
+              <Stack
+                direction={'row'}
+                spacing={2}
+                sx={{
+                  flexGrow: 1,
+                  paddingLeft: 2
+                }}
+              >
                 {user ? (
                   <Tooltip title={`Logged as ${user.username}`} arrow>
                     <IconButton size="medium" aria-label="show 4 new mails" color="inherit">

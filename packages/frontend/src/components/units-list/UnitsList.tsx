@@ -48,7 +48,13 @@ function UnitsList({ unitType }: UnitsListProp) {
 
   return (
     <>
-      <Stack direction={'column'} gap={2} marginTop={1}>
+      <Stack
+        direction={'column'}
+        sx={{
+          gap: 2,
+          marginTop: 1
+        }}
+      >
         {units
           .filter((unit) => unit.type === unitType)
           .map((unit) => {
@@ -74,14 +80,25 @@ function UnitsList({ unitType }: UnitsListProp) {
 
                     {/* Unit bonus Part */}
                     {Object.keys(unit.bonus).length > 0 && (
-                      <Box padding={1} paddingBottom={0}>
+                      <Box
+                        sx={{
+                          padding: 1,
+                          paddingBottom: 0
+                        }}
+                      >
                         <UnitBonus bonus={unit.bonus} />
                       </Box>
                     )}
                   </Box>
 
                   {/* stats Part */}
-                  <Stack alignItems={'flex-start'} gap={1} padding={1}>
+                  <Stack
+                    sx={{
+                      alignItems: 'flex-start',
+                      gap: 1,
+                      padding: 1
+                    }}
+                  >
                     <UnitStats unit={unit} player={player} />
 
                     <UnitRequirements unitRequirements={unitRequirements} unitName={unit.name} />
@@ -89,9 +106,18 @@ function UnitsList({ unitType }: UnitsListProp) {
                 </Stack>
 
                 {/* description Part */}
-                <Box padding={1}>
+                <Box
+                  sx={{
+                    padding: 1
+                  }}
+                >
                   <Paper variant="outlined">
-                    <Typography padding={1} fontSize={13}>
+                    <Typography
+                      sx={{
+                        padding: 1,
+                        fontSize: 13
+                      }}
+                    >
                       {translate(unit.description)}
                     </Typography>
                   </Paper>
@@ -99,13 +125,15 @@ function UnitsList({ unitType }: UnitsListProp) {
 
                 {/* action buttons Part */}
                 <Stack
-                  flexGrow={1}
                   direction={'row'}
-                  justifyContent={'flex-end'}
-                  alignItems={'flex-end'}
-                  gap={1}
-                  padding={1}
-                  paddingTop={0}
+                  sx={{
+                    flexGrow: 1,
+                    justifyContent: 'flex-end',
+                    alignItems: 'flex-end',
+                    gap: 1,
+                    padding: 1,
+                    paddingTop: 0
+                  }}
                 >
                   <Button variant="outlined" size="small">
                     {translate('GAME_BUILD_UNITS_PAGE_BUILD_UNITS_SCHEDULE_BUTTON')}

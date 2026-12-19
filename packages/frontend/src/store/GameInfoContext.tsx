@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { createContext, useContext, useEffect, useState } from 'react'
 
 import { RaceType } from 'game-api-microservice/src/types/Race'

@@ -36,12 +36,14 @@ function PlayerPerksSection({ playerPerks, isLoading }: PlayerPerksSectionProps)
   return (
     <Paper variant="outlined">
       <Stack
-        flexWrap={'wrap'}
         direction={'row'}
-        gap={1}
-        paddingTop={1}
-        paddingBottom={1}
-        justifyContent={'center'}
+        sx={{
+          flexWrap: 'wrap',
+          gap: 1,
+          paddingTop: 1,
+          paddingBottom: 1,
+          justifyContent: 'center'
+        }}
       >
         {Object.keys(bonusTypes).map((bono) => (
           <Bonus

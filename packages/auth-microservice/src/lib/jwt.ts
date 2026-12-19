@@ -1,4 +1,4 @@
-import jsonwebtoken from 'jsonwebtoken'
+import jsonwebtoken, { SignOptions } from 'jsonwebtoken'
 
 import UnauthorizedError from '../errors/Unauthorized'
 import { UserType } from '../types/User'
@@ -18,9 +18,11 @@ export function getJWTSecret(): string {
 }
 
 export function createJWT(payload: UserType) {
-  return jsonwebtoken.sign(payload, getJWTSecret(), {
-    expiresIn: process.env.JWT_EXPIRATION_TIME || DEFAULT_JWT_EXPIRATION_TIME
-  })
+  // e.g. '7d', '12h' (see the ms package format)
+  const expiresIn = (process.env.JWT_EXPIRATION_TIME ||
+    DEFAULT_JWT_EXPIRATION_TIME) as SignOptions['expiresIn']
+
+  return jsonwebtoken.sign(payload, getJWTSecret(), { expiresIn })
 }
 
 export function verifyJWT(token: string): UserType {

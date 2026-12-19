@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
 import { MessageType } from 'game-api-microservice/src/types/Message'

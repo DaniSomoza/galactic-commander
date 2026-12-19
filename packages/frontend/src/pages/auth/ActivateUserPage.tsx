@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router'
 import Container from '@mui/material/Container'
 import CircularProgress from '@mui/material/CircularProgress'
 import Typography from '@mui/material/Typography'
@@ -37,7 +37,13 @@ function ActivateUserPage() {
 
   return (
     <Container component="main" maxWidth="xs" disableGutters>
-      <Box component="section" marginTop={4} textAlign="center">
+      <Box
+        component="section"
+        sx={{
+          marginTop: 4,
+          textAlign: 'center'
+        }}
+      >
         <CircularProgress />
 
         <Typography>Activating your account...</Typography>

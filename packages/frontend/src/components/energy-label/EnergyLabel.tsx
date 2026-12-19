@@ -30,16 +30,24 @@ function EnergyLabel() {
         }
         arrow
       >
-        <Stack direction={'row'} padding={0.5} alignItems={'center'}>
+        <Stack
+          direction={'row'}
+          sx={{
+            padding: 0.5,
+            alignItems: 'center'
+          }}
+        >
           <BoltRoundedIcon fontSize="small" />
 
           <Typography
             variant="body1"
-            fontSize={12}
-            padding={0.4}
-            overflow={'hidden'}
-            textOverflow="ellipsis"
-            textAlign="center"
+            sx={{
+              fontSize: 12,
+              padding: 0.4,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              textAlign: 'center'
+            }}
           >
             {player ? (
               `${formatNumber(calculateCurrentPlayerEnergy(player, player.units, player.fleets), true)} / ${formatNumber(

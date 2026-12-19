@@ -69,11 +69,30 @@ function GameMessagesPage() {
   }
 
   return (
-    <Stack direction={'row'} gap={1} alignItems={'flex-start'}>
+    <Stack
+      direction={'row'}
+      sx={{
+        gap: 1,
+        alignItems: 'flex-start'
+      }}
+    >
       {/* Inbox */}
       <Paper variant="outlined" sx={{ width: 260, flexShrink: 0 }}>
-        <Stack direction={'row'} alignItems={'center'} padding={1} paddingLeft={2}>
-          <Typography variant="subtitle1" component="h2" flexGrow={1}>
+        <Stack
+          direction={'row'}
+          sx={{
+            alignItems: 'center',
+            padding: 1,
+            paddingLeft: 2
+          }}
+        >
+          <Typography
+            variant="subtitle1"
+            component="h2"
+            sx={{
+              flexGrow: 1
+            }}
+          >
             {translate('MESSAGES_INBOX_TITLE')} ({unreadMessages})
           </Typography>
 
@@ -93,7 +112,12 @@ function GameMessagesPage() {
 
         <Divider />
 
-        <Box maxHeight={'70vh'} overflow={'auto'}>
+        <Box
+          sx={{
+            maxHeight: '70vh',
+            overflow: 'auto'
+          }}
+        >
           <MessagesInbox
             messages={messages}
             selectedMessageId={selectedMessageId}
@@ -104,10 +128,21 @@ function GameMessagesPage() {
 
       {/* Selected message */}
       <Paper variant="outlined" sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Box padding={2} position={'relative'}>
+        <Box
+          sx={{
+            padding: 2,
+            position: 'relative'
+          }}
+        >
           {selectedMessage ? (
             <>
-              <Box position={'absolute'} top={8} right={8}>
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: 8,
+                  right: 8
+                }}
+              >
                 <Tooltip title={translate('MESSAGES_DELETE_MESSAGE')}>
                   <span>
                     <IconButton
@@ -131,7 +166,13 @@ function GameMessagesPage() {
               )}
             </>
           ) : (
-            <Typography variant="body2" color="text.secondary" textAlign={'center'}>
+            <Typography
+              variant="body2"
+              sx={{
+                color: 'text.secondary',
+                textAlign: 'center'
+              }}
+            >
               {translate('MESSAGES_SELECT_MESSAGE')}
             </Typography>
           )}

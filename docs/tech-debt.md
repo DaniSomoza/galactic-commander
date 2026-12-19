@@ -51,10 +51,16 @@ should be its own pull request (propose it first). Remove the item when it is fi
 
 ## Tooling and infrastructure
 
+- `yarn audit`: the remaining known vulnerabilities (moderate) are in `glob`/`minimatch`, pinned by
+  the latest `jest` and `nyc` (test tooling only, not in the runtime images).
+
 14. `yarn lint:check` only checks `.ts` files: the frontend `.tsx` files are not linted in CI.
+    The new React Compiler rules of `eslint-plugin-react-hooks` 7 (`set-state-in-effect`,
+    `purity`) are warnings until the effects that set state and the `Date.now()` calls during
+    render are refactored.
 15. The base `tsconfig.json` is the generated default with everything commented; consider
     `noUncheckedIndexedAccess` and `noImplicitReturns`.
-16. `docker-compose.yml`: `mongo:latest` (the tests use 7.0) and the `mongo_data` volume is
+16. `docker-compose.yml`: `mongo:latest` (not pinned) and the `mongo_data` volume is
     declared but not mounted (the data is lost when the container is recreated).
 17. Each service Dockerfile builds the whole monorepo (4 full builds).
 18. The email transport is hardcoded to Gmail SMTP (`lib/email.ts`) and send errors are only

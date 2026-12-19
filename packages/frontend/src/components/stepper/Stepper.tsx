@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { useState } from 'react'
 import Box from '@mui/material/Box'
 import StepperMUI from '@mui/material/Stepper'
@@ -39,7 +40,11 @@ function Stepper({ steps, onFinish }: StepperProps) {
   const isFirstStep = activeStep === 0
 
   return (
-    <Box padding={2}>
+    <Box
+      sx={{
+        padding: 2
+      }}
+    >
       <StepperMUI activeStep={activeStep} alternativeLabel>
         {steps.map((step) => (
           <Step key={step.label}>
@@ -49,12 +54,22 @@ function Stepper({ steps, onFinish }: StepperProps) {
       </StepperMUI>
 
       {/* Active step content */}
-      <Box padding={2} paddingTop={4}>
+      <Box
+        sx={{
+          padding: 2,
+          paddingTop: 4
+        }}
+      >
         {steps[activeStep].content}
       </Box>
 
       {/* Button section */}
-      <Stack direction="row" justifyContent="flex-end">
+      <Stack
+        direction="row"
+        sx={{
+          justifyContent: 'flex-end'
+        }}
+      >
         {!isFirstStep && <Button onClick={onPreviousStep}>Back</Button>}
 
         {isLastStep ? (

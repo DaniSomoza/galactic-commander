@@ -14,8 +14,18 @@ function Loader({ isLoading, loadingText }: LoaderProps) {
   }
 
   return (
-    <Box padding={6}>
-      <Stack justifyContent="center" spacing={2} alignItems="center">
+    <Box
+      sx={{
+        padding: 6
+      }}
+    >
+      <Stack
+        spacing={2}
+        sx={{
+          justifyContent: 'center',
+          alignItems: 'center'
+        }}
+      >
         <CircularProgress />
         {loadingText && <Typography>{loadingText}</Typography>}
       </Stack>

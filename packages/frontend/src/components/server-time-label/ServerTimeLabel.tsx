@@ -27,13 +27,15 @@ function ServerTimeLabel() {
       <Tooltip title={translate('HEADER_SERVER_TIME_TOOLTIP')} arrow>
         <Typography
           variant="body1"
-          fontSize={12}
-          padding={0.4}
-          paddingLeft={0.8}
-          paddingRight={0.8}
-          overflow={'hidden'}
-          textOverflow="ellipsis"
-          textAlign="center"
+          sx={{
+            fontSize: 12,
+            padding: 0.4,
+            paddingLeft: 0.8,
+            paddingRight: 0.8,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            textAlign: 'center'
+          }}
         >
           {formatTimestamp(serverTime)}
         </Typography>

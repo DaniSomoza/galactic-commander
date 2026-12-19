@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { createContext, useCallback, useContext } from 'react'
 import { PaletteMode, ThemeProvider as MUIThemeProvider, createTheme, Theme } from '@mui/material'
 import CssBaseline from '@mui/material/CssBaseline'

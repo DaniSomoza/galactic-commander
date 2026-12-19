@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import Drawer from '@mui/material/Drawer'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
@@ -201,10 +201,12 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
             <Paper variant="outlined">
               <Typography
                 variant="caption"
-                fontSize={12}
-                padding={0.4}
-                paddingLeft={0.8}
-                paddingRight={0.8}
+                sx={{
+                  fontSize: 12,
+                  padding: 0.4,
+                  paddingLeft: 0.8,
+                  paddingRight: 0.8
+                }}
               >
                 v0.0.1
               </Typography>

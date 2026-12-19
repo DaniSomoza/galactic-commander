@@ -13,7 +13,11 @@ function GameDashboardPage() {
   // TODO: create computed bonuses
 
   return (
-    <Stack gap={2}>
+    <Stack
+      sx={{
+        gap: 2
+      }}
+    >
       {/* TODO: INCLUDE HERE THE RESEARCH QUEUE */}
 
       <PlayerPerksSection playerPerks={player?.perks} isLoading={isPlayerLoading} />

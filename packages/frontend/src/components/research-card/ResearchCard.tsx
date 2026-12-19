@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
@@ -38,7 +39,12 @@ function ResearchCard({
   return (
     <Box sx={{ position: 'relative' }}>
       <Paper variant={disableBorder ? 'elevation' : 'outlined'}>
-        <Stack justifyContent="center" alignItems="center">
+        <Stack
+          sx={{
+            justifyContent: 'center',
+            alignItems: 'center'
+          }}
+        >
           <Image
             src={getImage(research.name)}
             alt={translate(research.name)}
@@ -50,21 +56,30 @@ function ResearchCard({
           {/* Research name */}
           {showNameLabel && (
             <Box
-              position={'absolute'}
-              top={20}
-              maxWidth={width}
-              sx={{ transform: 'translate(0, -50%)' }}
+              sx={{
+                position: 'absolute',
+                top: 20,
+                maxWidth: width,
+                transform: 'translate(0, -50%)'
+              }}
             >
               <Paper variant="outlined">
                 <Stack
                   direction={'row'}
-                  gap={0.5}
-                  padding={0.4}
-                  paddingLeft={0.6}
-                  paddingRight={0.8}
-                  alignItems={'center'}
+                  sx={{
+                    gap: 0.5,
+                    padding: 0.4,
+                    paddingLeft: 0.6,
+                    paddingRight: 0.8,
+                    alignItems: 'center'
+                  }}
                 >
-                  <Typography variant="body1" fontSize={13}>
+                  <Typography
+                    variant="body1"
+                    sx={{
+                      fontSize: 13
+                    }}
+                  >
                     {translate(research.name)}
                   </Typography>
                 </Stack>
@@ -73,19 +88,30 @@ function ResearchCard({
           )}
 
           {/* Research level */}
-          <Box position={'absolute'} right={0} bottom={0} padding={1}>
+          <Box
+            sx={{
+              position: 'absolute',
+              right: 0,
+              bottom: 0,
+              padding: 1
+            }}
+          >
             <Paper variant="outlined">
               <Stack
-                padding={0.3}
-                paddingLeft={0.6}
                 direction={'row'}
-                justifyContent="center"
-                alignItems="center"
+                sx={{
+                  padding: 0.3,
+                  paddingLeft: 0.6,
+                  justifyContent: 'center',
+                  alignItems: 'center'
+                }}
               >
                 <Typography
                   variant="body1"
-                  fontSize={14}
                   color={nextLevel ? orange[600] : 'textPrimary'}
+                  sx={{
+                    fontSize: 14
+                  }}
                 >
                   {currentLevel}
                 </Typography>
@@ -94,7 +120,13 @@ function ResearchCard({
                   <>
                     <ArrowRightAltRoundedIcon fontSize="small" />
 
-                    <Typography variant="body1" fontSize={14} color={green[600]}>
+                    <Typography
+                      variant="body1"
+                      color={green[600]}
+                      sx={{
+                        fontSize: 14
+                      }}
+                    >
                       {nextLevel}
                     </Typography>
                   </>

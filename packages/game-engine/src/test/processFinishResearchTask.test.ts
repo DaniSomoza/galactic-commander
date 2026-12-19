@@ -755,7 +755,7 @@ describe('process finish research task', () => {
       type: FINISH_RESEARCH_TASK_TYPE,
       universeId,
       data: {
-        playerId: player?.id,
+        playerId: player!._id.toString(),
         // invalid researchId
         researchId: new mongoose.Types.ObjectId().toString(),
         researchDuration,

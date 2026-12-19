@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 function usePolling(logic: () => void, customIntervalTime = 1_000) {
-  const [intervalId, setIntervalId] = useState<NodeJS.Timeout>()
+  const [intervalId, setIntervalId] = useState<ReturnType<typeof setInterval>>()
 
   useEffect(() => {
     logic()

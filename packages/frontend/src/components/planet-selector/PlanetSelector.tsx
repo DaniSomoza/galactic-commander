@@ -35,7 +35,13 @@ function PlanetSelector() {
         onChange={handleChange}
         input={<SelectorInput id="select-planet-input" />}
         renderValue={() => (
-          <Stack direction={'row'} spacing={1} alignItems="center">
+          <Stack
+            direction={'row'}
+            spacing={1}
+            sx={{
+              alignItems: 'center'
+            }}
+          >
             {selectedPlanet ? (
               <Image
                 src={selectedPlanet.imgUrl}
@@ -50,11 +56,13 @@ function PlanetSelector() {
             <Paper variant="outlined" style={{ marginRight: '4px' }}>
               <Typography
                 variant="body1"
-                fontSize={12}
-                fontWeight={500}
-                padding={0.1}
-                paddingLeft={0.8}
-                paddingRight={0.8}
+                sx={{
+                  fontSize: 12,
+                  fontWeight: 500,
+                  padding: 0.1,
+                  paddingLeft: 0.8,
+                  paddingRight: 0.8
+                }}
               >
                 {selectedPlanet ? (
                   formatCoordinatesLabel(selectedPlanet.coordinates)
