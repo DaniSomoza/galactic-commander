@@ -1,0 +1,124 @@
+# AGENTS.md
+
+Context and rules for AI coding agents (and humans) working on this repository.
+Read this file first. The details live in [`docs/`](docs/):
+
+| Document                                     | Read it when                                                     |
+| -------------------------------------------- | ---------------------------------------------------------------- |
+| [docs/game.md](docs/game.md)                 | you need to understand the game rules and its concepts           |
+| [docs/architecture.md](docs/architecture.md) | you touch the engine, the task system, the API or the data       |
+| [docs/development.md](docs/development.md)   | you add a feature: step by step recipes and testing guide        |
+| [docs/tech-debt.md](docs/tech-debt.md)       | before refactoring: known issues and the agreed priorities       |
+| [docs/roadmap.md](docs/roadmap.md)           | you design a feature: project status and where the game is going |
+| [docs/security.md](docs/security.md)         | **always**: security checklist of every feature                  |
+
+## What is this project
+
+**Galactic Commander** is a browser based space strategy game (in the spirit of OGame) with
+races, special units, heroes and special planets that give bonuses to the players. Players
+research technologies, build troops/spaceships/defenses on their planets and send fleets
+(currently: explore planets) across a galaxy of planets.
+
+It is a TypeScript monorepo (Yarn 1 workspaces, Node 20) with 4 packages:
+
+| Package                          | What it is                                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `packages/game-engine`           | Game rules, Mongoose models, repositories, migrations and the **engine loop** that processes the game tasks every second |
+| `packages/game-api-microservice` | Fastify REST API of the game. It only **creates tasks** and reads data                                                   |
+| `packages/auth-microservice`     | Fastify REST API for users: register, email activation, login (JWT)                                                      |
+| `packages/frontend`              | React 18 + Vite + MUI SPA (translations in English and Spanish)                                                          |
+
+All the services share one MongoDB. `docker-compose.yml` runs everything locally.
+
+## The core idea: everything is a task
+
+The API never changes the game state directly. It validates the request and creates a **task**
+(`START_RESEARCH_TASK`, `START_BUILD_UNITS_TASK_TYPE`, `START_FLEET_UNITS_TASK`...) with an
+optional `executeTaskAt` (scheduled tasks). The **game engine** processes the pending tasks
+second by second, in a fixed priority order, validates the game state at that moment and
+applies the changes (often creating the next task, like `FINISH_*`). See
+[docs/architecture.md](docs/architecture.md).
+
+**Validation rule** (agreed, apply it to every feature):
+
+- The **API** validates only what does not depend on the game state at execution time: request
+  shape (Joi), that universe/player/planets/units exist, fixed rules (e.g. an explore fleet is
+  a single probe without resources) and that `executeTaskAt` is in the future
+  (`utils/checkExecuteTaskAt.ts`).
+- The **engine** validates the game state when the task is executed: resources, units in the
+  planet, fleet slots, active builds, requirements... A player can schedule a task that is not
+  valid _yet_ (e.g. a fleet with a probe that is still being built).
+- When a task fails, the player must be able to see why (task `errorDetails` and, for fleets, a
+  `FLEET_ERROR_MESSAGE` in the inbox through the `onError` task handler).
+
+## Commands
+
+Run from the repository root unless stated otherwise.
+
+```bash
+yarn install                 # install all the workspaces
+yarn build                   # build in order: game-engine -> auth -> game-api -> frontend
+yarn test                    # all the tests (jest in the backend, vitest in the frontend)
+yarn lint:check              # eslint + prettier (backend .ts files)
+yarn start:frontend          # Vite dev server (uses the .env VITE_* variables)
+docker-compose build && docker-compose up   # whole game locally (copy .env.example to .env)
+```
+
+- `game-api-microservice` imports `game-engine/dist/...`: **build the game-engine before**
+  type checking or testing the API (`yarn workspace game-engine build`).
+- Backend tests use `mongodb-memory-server` (a real `mongod` in memory). In a sandbox without
+  internet access to `fastdl.mongodb.org`, point it to a local binary:
+  `MONGOMS_SYSTEM_BINARY=/path/to/mongod yarn workspace game-engine test`.
+- Frontend checks: `cd packages/frontend && npx tsc -b && npx vitest run && npx eslint src`
+  (the root `lint:check` does not include `.tsx` files).
+
+## Rules
+
+1. **Keep the task architecture**: no game state changes in the API; new mechanics are new task
+   types (or new fleet types) processed by the engine. Follow the validation rule above.
+2. **Pure functions for game formulas** in `game-engine/src/engine/<domain>/` (one function per
+   file, default export). They are reused by the frontend, so they must not touch the database.
+3. **Every new feature has tests**: engine handlers (`game-engine/src/test`), API endpoints
+   (`game-api-microservice/src/test`) and frontend components (`frontend/src/test`).
+4. **Translations**: every user visible text uses `translate('KEY')` and the key is added to
+   **both** `frontend/src/translations/english.json` and `spanish.json`. Game content names are
+   translation keys too (`PIRATES_RACE_NAME`, `SPACESHIP_PIRATE_CRUISER_NAME`...).
+5. **API responses go through the `clean*Fields` utils** (`game-api-microservice/src/utils`):
+   never return Mongoose documents. Never return data the player should not see (e.g. the
+   resources of other players' planets, invisible units).
+6. **Code style**: Prettier (`printWidth` 100, no semicolons, single quotes, no trailing commas),
+   ESLint, TypeScript `strict`. Run prettier only on the files you change (some existing files
+   are not formatted yet and reformatting them adds noise to the PR).
+7. **Game content is code + migrations**: races, researches and units live in
+   `game-engine/src/assets` and are inserted by `game-engine/src/migrations`. Changing an asset
+   does not update an existing database: add a migration when needed.
+8. **Errors**: the engine throws `GameEngineError` (the message is stored in the task
+   `errorDetails`); the API throws the `auth-microservice/dist/errors/*` errors
+   (`NotFoundError`, `BadRequestError`, `ConflictError`...) and controllers use
+   `handleErrorResponse`.
+9. **Security checklist**: every feature goes through [docs/security.md](docs/security.md)
+   (authentication, ownership, input validation, game state integrity, fog of war, concurrency
+   and negative tests). The pull request says which items apply and how they are covered.
+10. Do not add features or refactors that were not requested; propose them instead
+    ([docs/tech-debt.md](docs/tech-debt.md) lists the known ones).
+11. Never commit secrets (`.env`) and do not rewrite the git history of shared branches.
+
+## Where things are
+
+```
+packages/game-engine/src/
+  assets/          races, researches and units (game content)
+  engine/          game logic: tasks handlers (tasks/), fleets/, units/, research/, resources/,
+                   bonus/, messages/, errors/; processTasks.ts is the engine loop core
+  models/          Mongoose schemas          repositories/  data access
+  types/           domain types (ITask, IPlayer, IPlanet, IUnit, IFleet, IMessage...)
+  migrations/      migrate-mongo migrations (run when the engine starts)
+  test/            jest tests, mocks/ and helpers/
+packages/game-api-microservice/src/
+  routes/ -> controllers/ (Joi + JWT) -> services/ -> game-engine repositories
+  types/           API response types (also imported by the frontend)
+  utils/           clean*Fields (response DTOs), checkExecuteTaskAt
+packages/auth-microservice/src/      users, JWT (lib/jwt.ts), errors/ shared with the game API
+packages/frontend/src/
+  pages/ components/ store/ (React contexts) endpoints/ (axios) hooks/ utils/ translations/
+```
