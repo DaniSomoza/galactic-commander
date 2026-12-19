@@ -2,7 +2,7 @@
 
 ## Setup
 
-Requirements: Node.js 24 LTS (>= 24.9, see `.nvmrc`), Yarn 1 and Docker.
+Requirements: Node.js 24 LTS (>= 24.10, see `.nvmrc`), Yarn 1 and Docker.
 
 ```bash
 cp .env.example .env

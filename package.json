@@ -10,7 +10,7 @@
     "packages/*"
   ],
   "engines": {
-    "node": ">=24.9.0"
+    "node": ">=24.10.0"
   },
   "scripts": {
     "build": "yarn workspace game-engine build && yarn workspace auth-microservice build && yarn workspace game-api-microservice build && yarn workspace frontend build",
@@ -50,8 +50,5 @@
     "reporter": [
       "lcov"
     ]
-  },
-  "dependencies": {
-    "dotenv": "^18.0.10"
   }
 }
