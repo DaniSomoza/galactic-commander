@@ -32,7 +32,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
   const fromPlanet = await planetRepository.findPlanetById(task.data.fromPlanetId)
   const toPlanet = await planetRepository.findPlanetById(task.data.toPlanetId)
 
-  if (!player) {
+  if (!player || player.universeId !== task.universeId) {
     throw new GameEngineError(FLEET_ERRORS.INVALID_PLAYER)
   }
 

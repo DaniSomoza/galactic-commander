@@ -17,7 +17,7 @@ async function createFleetErrorMessage(
 
   const player = await playerRepository.findPlayerById(playerId)
 
-  if (!player) {
+  if (!player || player.universeId !== task.universeId) {
     return null
   }
 

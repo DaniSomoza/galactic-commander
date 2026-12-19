@@ -24,6 +24,7 @@ const TaskSchema: Schema = new Schema(
 )
 
 // pending tasks of the engine loop (taskRepository.getPendingTasks and getPendingTasksByType)
+TaskSchema.index({ universeId: 1, status: 1, executeTaskAt: 1 })
 TaskSchema.index({ universeId: 1, status: 1, type: 1, executeTaskAt: 1 })
 
 export interface ITaskDocument extends ITask<TaskType>, Document {

@@ -5,8 +5,9 @@ async function findPlanetById(planetId: string) {
   return PlanetModel.findById(planetId).exec()
 }
 
-async function findAvailablePrincipalPlanets() {
+async function findAvailablePrincipalPlanets(universeId: string) {
   return PlanetModel.find({
+    universeId,
     isSpecial: false,
     isPrincipal: false,
     isExplored: false,

@@ -36,7 +36,7 @@ async function acquireProcessingLock(
       $or: [
         { isProcessingInProgress: false },
         { processingLockExpiresAt: null },
-        { processingLockExpiresAt: { $lt: now } }
+        { processingLockExpiresAt: { $lte: now } }
       ]
     },
     {
@@ -46,8 +46,25 @@ async function acquireProcessingLock(
         processingLockExpiresAt: now + lockDuration
       }
     },
-    { new: true }
+    { returnDocument: 'after' }
   ).exec()
+}
+
+// A conditional write in the same transaction fences out a previous owner. A read alone
+// could see a stale snapshot. Increment the version even for two writes in the same millisecond.
+async function guardProcessingLock(
+  universeId: mongoose.Types.ObjectId,
+  lockId: string,
+  duration: number
+) {
+  const now = Date.now()
+  const { matchedCount } = await UniverseModel.updateOne(
+    { _id: universeId, processingLockId: lockId, processingLockExpiresAt: { $gt: now } },
+    { $inc: { __v: 1 }, $set: { processingLockExpiresAt: now + duration } }
+  ).exec()
+  if (!matchedCount) {
+    throw new Error(`processing lock lost for universe ${universeId.toString()}`)
+  }
 }
 
 // Stores the last processed second and extends the lock. Returns false if the lock is not owned
@@ -94,6 +111,7 @@ const universeRepository = {
   findUniverseByName,
   updateLastProcessedTime,
   acquireProcessingLock,
+  guardProcessingLock,
   renewProcessingLock,
   releaseProcessingLock
 }

@@ -1,3 +1,4 @@
+import getTaskModel from '../models/TaskModel'
 import fleetRepository from '../repositories/fleetRepository'
 import messageRepository from '../repositories/messageRepository'
 import planetRepository from '../repositories/planetRepository'
@@ -9,6 +10,7 @@ import pirates from '../assets/races/pirates'
 import { AVAILABLE_PLANET_TEST_1, PRINCIPAL_PLANET_TEST_1 } from './mocks/planetMocks'
 import { EXPLORATION_REPORT_MESSAGE_TYPE, ExplorationReportMessageData } from '../types/IMessage'
 import {
+  ERROR_TASK_STATUS,
   FINISH_FLEET_TASK_TYPE,
   FinishFleetTaskData,
   PENDING_TASK_STATUS,
@@ -71,6 +73,23 @@ async function createPlanetOwner(context: FleetTestContext) {
 
 describe('process finish fleet task', () => {
   describe('explore fleets', () => {
+    it('rejects a second finish task for the same flight without creating another return', async () => {
+      const context = await getFleetTestContext()
+      const { fleet, finishFleetTask } = await startExploreFleet(context)
+      const duplicate = await getTaskModel().create({
+        ...finishFleetTask.toObject(),
+        executeTaskAt: fleet.arriveAt - 1000,
+        _id: undefined
+      })
+      await processTestTasks([duplicate], context.universe)
+      expect((await taskRepository.findTaskById(duplicate._id))!.status).toBe(ERROR_TASK_STATUS)
+      expect((await fleetRepository.findFleetById(fleet._id.toString()))!.isFinished).toBe(false)
+      await processTestTasks([finishFleetTask], context.universe)
+      const active = await fleetRepository.findFleetsByPlayerId(context.player._id.toString())
+      expect(active).toHaveLength(1)
+      expect(active[0].isReturning).toBe(true)
+    })
+
     it('process a valid explore fleet arrival', async () => {
       const context = await getFleetTestContext()
       const { universe, player, fromPlanet, toPlanet } = context

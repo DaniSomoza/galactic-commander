@@ -54,7 +54,7 @@ should be its own pull request (propose it first). Remove the item when it is fi
 14. The email transport is hardcoded to Gmail SMTP (`lib/email.ts`) and send errors are only
     logged. Make the SMTP host/port configurable and use a local SMTP catcher (Mailpit) in
     development.
-12. Logging: the engine uses `console.log`; a structured logger (pino, already used by Fastify)
+15. Logging: the engine uses `console.log`; a structured logger (pino, already used by Fastify)
     would help to debug the engine cycles.
 
 ## Game rules not implemented (known gaps)

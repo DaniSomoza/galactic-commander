@@ -17,7 +17,9 @@ async function processCreateNewPlayerTask(
   second: number
 ): Promise<Document[]> {
   // get all the required data from DB (sequential queries: the task runs in a transaction)
-  const availablePrincipalPlanets = await planetRepository.findAvailablePrincipalPlanets()
+  const availablePrincipalPlanets = await planetRepository.findAvailablePrincipalPlanets(
+    task.universeId
+  )
   const race = await raceRepository.findRaceById(task.data.raceId)
   const universe = await universeRepository.findUniverseById(task.universeId)
   const playerAlreadyExists = await playerRepository.findPlayerByUsername(

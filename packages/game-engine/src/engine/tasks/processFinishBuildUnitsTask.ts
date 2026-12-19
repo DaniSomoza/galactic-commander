@@ -23,7 +23,7 @@ async function processFinishBuildUnitsTask(
   // get all the required data from DB
   const player = await playerRepository.findPlayerById(task.data.playerId)
 
-  if (!player) {
+  if (!player || player.universeId !== task.universeId) {
     throw new GameEngineError('invalid player')
   }
 
@@ -39,6 +39,22 @@ async function processFinishBuildUnitsTask(
 
   if (!unit) {
     throw new GameEngineError('invalid unit')
+  }
+
+  const buildUnitsType: Record<UnitTypes, keyof IPlanet['unitBuild']> = {
+    TROOP: 'troops',
+    SPACESHIP: 'spaceships',
+    DEFENSE: 'defenses'
+  }
+
+  const active = planet.unitBuild[buildUnitsType[unit.type]].activeBuild
+  if (
+    active?.taskId !== task._id.toString() ||
+    active.unitId !== task.data.build.unitId ||
+    active.amount !== task.data.build.amount ||
+    active.resourceCost !== task.data.build.resourceCost
+  ) {
+    throw new GameEngineError('invalid active build')
   }
 
   const playerUnitsInThePlanet = await playerUnitsRepository.findPlayerUnitsInThePlanet(
@@ -99,12 +115,6 @@ async function processFinishBuildUnitsTask(
   }
 
   const points = new PointModel(point)
-
-  const buildUnitsType: Record<UnitTypes, keyof IPlanet['unitBuild']> = {
-    TROOP: 'troops',
-    SPACESHIP: 'spaceships',
-    DEFENSE: 'defenses'
-  }
 
   planet.unitBuild[buildUnitsType[unit.type]].activeBuild = undefined
 

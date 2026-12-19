@@ -232,20 +232,70 @@ describe('universe processing lock', () => {
     expect((await taskRepository.findTaskById(task._id))!.status).toBe(PROCESSED_TASK_STATUS)
   })
 
-  it('stops processing the universe if the lock was taken by another engine cycle', async () => {
-    const { testUniverse } = await createTestTask()
-    jest.spyOn(console, 'error').mockImplementation(() => {})
-
-    // the lock expires while the task is processed and another engine cycle takes it
-    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = jest.fn(async () => {
-      await UniverseModel.updateOne(
-        { _id: testUniverse._id },
-        { processingLockId: 'other-engine-cycle' }
-      )
+  it('runs a newly scheduled overdue task before later work in the same cycle', async () => {
+    const { testUniverse, task } = await createTestTask()
+    const model = getTaskModel<NewPlayerTaskType>()
+    const scheduled = (executeTaskAt: number) =>
+      model.create({
+        ...createFakeTask(testUniverse._id.toString()),
+        executeTaskAt
+      })
+    await scheduled(3000)
+    const seconds: number[] = []
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = async (current, second) => {
+      seconds.push(second)
+      if (current._id.equals(task._id)) await scheduled(2000)
       return []
+    }
+
+    await processUniverse(testUniverse)
+    expect(seconds).toEqual([1000, 2000, 3000])
+    expect(await model.countDocuments({ status: PROCESSED_TASK_STATUS })).toBe(3)
+  })
+
+  it('includes tasks due exactly now and excludes future tasks', async () => {
+    const { testUniverse, task } = await createTestTask()
+    task.executeTaskAt = 2000
+    await task.save()
+    expect(await taskRepository.getPendingTasks(testUniverse._id, 1000)).toHaveLength(0)
+    expect(await taskRepository.getPendingTasks(testUniverse._id, 2000)).toHaveLength(1)
+  })
+
+  it('retries a failed status write without recording a game error', async () => {
+    const { testUniverse, task } = await createTestTask()
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = jest.fn()
+    jest
+      .spyOn(taskRepository, 'updatePendingTaskStatus')
+      .mockRejectedValueOnce(new Error('database unavailable'))
+    await processUniverse(testUniverse)
+    const pending = await taskRepository.findTaskById(task._id)
+    expect(pending!.status).toBe(PENDING_TASK_STATUS)
+    expect(pending!.history).toHaveLength(1)
+    expect(pending!.errorDetails).toBeNull()
+
+    await processUniverse(testUniverse)
+    const processed = await taskRepository.findTaskById(task._id)
+    expect(processed!.status).toBe(PROCESSED_TASK_STATUS)
+    expect(processed!.history).toHaveLength(2)
+  })
+
+  it('stops processing the universe if the lock was taken by another engine cycle', async () => {
+    const { testUniverse, task } = await createTestTask()
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    const handler = jest.fn()
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = handler
+    // Take over outside the worker transaction, after selection and before the first write.
+    const getPending = taskRepository.getPendingTasks
+    jest.spyOn(taskRepository, 'getPendingTasks').mockImplementationOnce(async (id, second) => {
+      const tasks = await getPending(id, second)
+      await UniverseModel.updateOne({ _id: id }, { processingLockId: 'other-engine-cycle' })
+      return tasks
     })
 
     await processUniverse(testUniverse)
+    expect(handler).not.toHaveBeenCalled()
+    expect((await taskRepository.findTaskById(task._id))!.status).toBe(PENDING_TASK_STATUS)
 
     // the lock of the other engine cycle is not released
     const universe = await universeRepository.findUniverseById(testUniverse._id.toString())

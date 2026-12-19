@@ -16,7 +16,7 @@ async function processFinishResearchTask(
   // get all the required data from DB
   const player = await playerRepository.findPlayerById(task.data.playerId)
 
-  if (!player) {
+  if (!player || player.universeId !== task.universeId) {
     throw new GameEngineError('invalid player')
   }
 
@@ -24,7 +24,11 @@ async function processFinishResearchTask(
     (research) => research._id.toString() === task.data.researchId
   )
 
-  if (!research) {
+  if (
+    !research ||
+    player.researches.activeResearch?.taskId !== task._id.toString() ||
+    !player.researches.activeResearch.research._id.equals(research._id)
+  ) {
     throw new GameEngineError('invalid research')
   }
 

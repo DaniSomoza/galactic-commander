@@ -36,7 +36,11 @@ possible), a `history` and `errorDetails`.
 2. Every second (`engine/startEngineLoop.ts`: a cycle never starts before the previous one has
    finished), `engine/processUniverse.ts` **locks the universe atomically** (see
    [Consistency](#consistency-locks-and-transactions)), takes its pending tasks
-   (`executeTaskAt <= now` or null) and `engine/processTasks.ts` groups them by second.
+   (`executeTaskAt <= now` or null) and processes the earliest due second first. After each
+   batch it looks up the next due second again. For example, a start at 10:00 that creates a
+   finish at 10:02 must run that finish before a pending start at 10:05, even after downtime.
+   The cutoff stays fixed for the cycle. After 100 batches, the next cycle resumes from the
+   last completed batch. Tasks of the same type and second run in ascending `_id` order.
 3. For each second, in this **fixed order**:
 
    - step 0: resource production of the planets of the players involved
@@ -52,11 +56,13 @@ possible), a `history` and `errorDetails`.
 4. The handler of the task type (`engine/tasks/taskHandlers.ts`) validates the game state and
    applies the changes, usually creating the next task (`START_*` → `FINISH_*` with
    `executeTaskAt = second + duration`).
-5. `processTask` runs the handler and stores `PROCESSED` **in the same transaction**. If the
-   handler fails, all its changes are rolled back and `ERROR` is stored with the `errorDetails`
-   (the message of the thrown `GameEngineError`), in a new transaction together with the changes
-   of the optional `onError` handler of the task type (notify the player, continue a queue). An
-   error in `onError` never prevents the task from being saved as `ERROR`.
+5. `processTask` commits the handler changes and `PROCESSED` together. Only a
+   `GameEngineError` represents a game rule rejection. The engine rolls back the handler,
+   then commits `ERROR`, the game error message and any `onError` work (notification or queue
+   continuation) together. Unexpected failures, including failed status writes and failed
+   error handlers, stop the cycle for that universe. The next cycle reads the pending tasks
+   again. Investigate repeated failures in the engine logs, as they can delay later tasks.
+   A finish task must match the active research, build or flight by task ID.
 
 ```
 API ──creates──► START_FLEET (PENDING, executeTaskAt?)
@@ -91,8 +97,12 @@ All the tasks are processed one by one (each one sees the changes of the previou
 - **One engine cycle per universe.** `universeRepository.acquireProcessingLock` takes the universe
   with an atomic `findOneAndUpdate` (`isProcessingInProgress`, `processingLockId`,
   `processingLockExpiresAt`). A slow cycle or a second engine replica skips a locked universe.
-  The lock is renewed after every processed second and released at the end; an expired lock
-  (the engine crashed) can be taken again after `PROCESSING_LOCK_DURATION` (60 seconds).
+  Each task, error handler and resource production transaction first writes the universe
+  conditionally on the lock ID and expiry. This prevents a stale worker from committing after
+  takeover. The engine also renews the lock at each completed second and releases it at the
+  end. A crashed worker's lock expires after 60 seconds.
+- **Production** runs once per involved player before the handlers, in a separate transaction
+  for that player's colonies. A retry skips planets already updated through that second.
 - **One transaction per task** (`configuration/runInTransaction.ts`). The handler changes and the
   task status are committed together or not at all: a failure never leaves units removed without
   a fleet, and a task is never processed twice (the status is only updated if the task is still

@@ -21,14 +21,13 @@ async function processFinishFleetTask(
   task: ITaskTypeDocument<FinishFleetTaskType>,
   second: number
 ) {
-  // TODO: USE PROMISE ALL ???
   // get all the required data from DB
   const player = await playerRepository.findPlayerById(task.data.playerId)
   const fromPlanet = await planetRepository.findPlanetById(task.data.fromPlanetId)
   const toPlanet = await planetRepository.findPlanetById(task.data.toPlanetId)
   const fleet = await fleetRepository.findFleetById(task.data.fleetId)
 
-  if (!player) {
+  if (!player || player.universeId !== task.universeId) {
     throw new GameEngineError('invalid player')
   }
 
@@ -44,7 +43,17 @@ async function processFinishFleetTask(
     throw new GameEngineError('invalid planet')
   }
 
-  if (!fleet) {
+  if (
+    !fleet ||
+    fleet.isFinished ||
+    fleet.taskId !== task._id.toString() ||
+    fleet.playerId !== task.data.playerId ||
+    fleet.isReturning !== task.data.isReturning ||
+    fromPlanet.universeId !== task.universeId ||
+    toPlanet.universeId !== task.universeId ||
+    !fleet.fromPlanet._id.equals(fromPlanet._id) ||
+    !fleet.toPlanet._id.equals(toPlanet._id)
+  ) {
     throw new GameEngineError('invalid fleet')
   }
 

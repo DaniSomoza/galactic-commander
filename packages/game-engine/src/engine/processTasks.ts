@@ -22,8 +22,7 @@ import playerRepository from '../repositories/playerRepository'
 import universeRepository from '../repositories/universeRepository'
 import runInTransaction from '../configuration/runInTransaction'
 import groupTasksBySeconds from '../helpers/groupTasksBySeconds'
-import { IPlanetDocument } from '../models/PlanetModel'
-import { IPlayerDocument } from '../models/PlayerModel'
+import GameEngineError from './errors/GameEngineError'
 import { IUniverseDocument } from '../models/UniverseModel'
 import { ITaskDocument, ITaskTypeDocument } from '../models/TaskModel'
 import { TASK_HANDLER, TaskErrorHandler, TaskHandler } from './tasks/taskHandlers'
@@ -43,23 +42,35 @@ async function processTasks(
 ) {
   const tasksGroupedBySeconds = groupTasksBySeconds(tasks, universe)
 
+  const transact: Transaction = (work) =>
+    runInTransaction(async () => {
+      if (processingLockId) {
+        await universeRepository.guardProcessingLock(
+          universe._id,
+          processingLockId,
+          PROCESSING_LOCK_DURATION
+        )
+      }
+      await work()
+    })
+
   // TODO: include tasksGroupedBySeconds to push directly the new tasks
   for (const { tasks, second } of tasksGroupedBySeconds) {
     // 0.- Calculate player resources
-    await processResourceProduction(tasks, second)
+    await processResourceProduction(tasks, second, transact, universe._id.toString())
 
     // 1.- New player Tasks
     const newPlayerTasks = tasks.filter((task) => task.type === NEW_PLAYER_TASK_TYPE)
 
     const newPlayerTaskHandler = TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler
 
-    await processTasksSequentially(newPlayerTasks, newPlayerTaskHandler, second)
+    await processTasksSequentially(newPlayerTasks, newPlayerTaskHandler, second, transact)
 
     // 2.- Finish Research Tasks
     const finishResearchTaskHandler = TASK_HANDLER[FINISH_RESEARCH_TASK_TYPE].handler
 
     const finishResearchTasks = tasks.filter((task) => task.type === FINISH_RESEARCH_TASK_TYPE)
-    await processTasksSequentially(finishResearchTasks, finishResearchTaskHandler, second)
+    await processTasksSequentially(finishResearchTasks, finishResearchTaskHandler, second, transact)
 
     // 3.- Start Research Tasks
     const startResearchTaskHandler = TASK_HANDLER[START_RESEARCH_TASK_TYPE].handler
@@ -70,13 +81,18 @@ async function processTasks(
       second,
       START_RESEARCH_TASK_TYPE
     )
-    await processTasksSequentially(startResearchTasks, startResearchTaskHandler, second)
+    await processTasksSequentially(startResearchTasks, startResearchTaskHandler, second, transact)
 
     // 4.- Finish Build Units Tasks
     const finishBuildUnitsTaskHandler = TASK_HANDLER[FINISH_BUILD_UNITS_TASK_TYPE].handler
 
     const finishBuildUnitsTasks = tasks.filter((task) => task.type === FINISH_BUILD_UNITS_TASK_TYPE)
-    await processTasksSequentially(finishBuildUnitsTasks, finishBuildUnitsTaskHandler, second)
+    await processTasksSequentially(
+      finishBuildUnitsTasks,
+      finishBuildUnitsTaskHandler,
+      second,
+      transact
+    )
 
     // 5.- Start Build Units Tasks
     const startBuildUnitsTaskHandler = TASK_HANDLER[START_BUILD_UNITS_TASK_TYPE].handler
@@ -86,7 +102,12 @@ async function processTasks(
       second,
       START_BUILD_UNITS_TASK_TYPE
     )
-    await processTasksSequentially(startBuildUnitsTasks, startBuildUnitsTaskHandler, second)
+    await processTasksSequentially(
+      startBuildUnitsTasks,
+      startBuildUnitsTaskHandler,
+      second,
+      transact
+    )
 
     // 6.- Finish Fleets Tasks
     const finishFleetTaskHandler = TASK_HANDLER[FINISH_FLEET_TASK_TYPE].handler
@@ -97,7 +118,7 @@ async function processTasks(
       FINISH_FLEET_TASK_TYPE
     )
 
-    await processTasksSequentially(finishFleetTasks, finishFleetTaskHandler, second)
+    await processTasksSequentially(finishFleetTasks, finishFleetTaskHandler, second, transact)
 
     // 7.- Start Fleets Tasks
     const startFleetTaskHandler = TASK_HANDLER[START_FLEET_TASK_TYPE].handler
@@ -107,7 +128,7 @@ async function processTasks(
       second,
       START_FLEET_TASK_TYPE
     )
-    await processTasksSequentially(startFleetTasks, startFleetTaskHandler, second)
+    await processTasksSequentially(startFleetTasks, startFleetTaskHandler, second, transact)
 
     // update universe
     await updateLastProcessedTime(universe, second, processingLockId)
@@ -115,6 +136,8 @@ async function processTasks(
 }
 
 export default processTasks
+
+type Transaction = (work: () => Promise<void>) => Promise<void>
 
 async function updateLastProcessedTime(
   universe: IUniverseDocument,
@@ -146,10 +169,11 @@ async function updateLastProcessedTime(
 async function processTasksSequentially<Type extends TaskType>(
   tasks: ITaskDocument[],
   handler: TaskHandler<Type>,
-  second: number
+  second: number,
+  transact: Transaction
 ) {
   for (const task of tasks) {
-    await processTask(task, handler, second)
+    await processTask(task, handler, second, transact)
   }
 }
 
@@ -158,16 +182,17 @@ class TaskAlreadyProcessedError extends Error {}
 
 // The handler changes and the PROCESSED status are committed in the same transaction: if anything
 // fails, nothing is applied (no units removed without a fleet, no task processed twice...).
-// If the handler fails, the ERROR status is stored in a new transaction (see processTaskError).
+// Only game rule errors are recorded as ERROR in a new transaction.
 async function processTask<Type extends TaskType>(
   task: ITaskDocument,
   handler: TaskHandler<Type>,
-  second: number
+  second: number,
+  transact: Transaction
 ) {
   const startTime = new Date().getTime()
 
   try {
-    await runInTransaction(async () => {
+    await transact(async () => {
       await handler(task as ITaskTypeDocument<Type>, second)
       await setTaskStatus(task, PROCESSED_TASK_STATUS, null, second, startTime)
     })
@@ -177,46 +202,24 @@ async function processTask<Type extends TaskType>(
       return
     }
 
-    await processTaskError(task, getErrorDetails(error), second, startTime)
-  }
-}
-
-// Stores the ERROR status together with the changes of the optional error handler of the task
-// type (example: notify the player or continue with the next element of a queue).
-// An error in the error handler never prevents the task from being saved as ERROR.
-async function processTaskError(
-  task: ITaskDocument,
-  errorDetails: string,
-  second: number,
-  startTime: number
-) {
-  const errorHandler = TASK_HANDLER[task.type].onError as TaskErrorHandler<TaskType> | undefined
-
-  try {
-    await runInTransaction(async () => {
-      if (errorHandler) {
-        await errorHandler(task, errorDetails, second)
-      }
-      await setTaskStatus(task, ERROR_TASK_STATUS, errorDetails, second, startTime)
-    })
-  } catch (error) {
-    if (error instanceof TaskAlreadyProcessedError) {
-      console.warn(`task ${task._id.toString()} skipped: it is not pending anymore`)
-      return
-    }
-
-    if (!errorHandler) {
+    // A failed write or an uncertain commit is not a game rule violation. Let the cycle
+    // stop and reload pending tasks instead of exposing database errors to the player.
+    if (!(error instanceof GameEngineError)) {
       throw error
     }
 
-    console.error(`error processing the task error handler ${task._id.toString()}`, error)
-
-    // the changes of the error handler were rolled back, we only store the ERROR status
-    await setTaskStatus(task, ERROR_TASK_STATUS, errorDetails, second, startTime).catch((error) => {
-      if (!(error instanceof TaskAlreadyProcessedError)) {
-        throw error
+    const errorHandler = TASK_HANDLER[task.type].onError as TaskErrorHandler<TaskType> | undefined
+    try {
+      await transact(async () => {
+        await errorHandler?.(task, error.message, second)
+        await setTaskStatus(task, ERROR_TASK_STATUS, error.message, second, startTime)
+      })
+    } catch (failure) {
+      // Never discard a queue continuation or notification by saving ERROR on its own.
+      if (!(failure instanceof TaskAlreadyProcessedError)) {
+        throw failure
       }
-    })
+    }
   }
 }
 
@@ -239,62 +242,41 @@ async function setTaskStatus(
   }
 }
 
-// TODO: create a task.error as an object (message, details, extraData)
-function getErrorDetails(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
+// Production precedes the handlers. A retry of the same second must not pay twice or
+// move a planet clock backwards. Keep each player's reads and writes in one transaction.
 async function processResourceProduction(
   tasks: ITaskTypeDocument<TaskType>[],
-  second: number
-): Promise<IPlanetDocument[]> {
-  const planets: {
-    planet: IPlanetDocument
-    owner: IPlayerDocument
-  }[] = []
-
-  // TODO: implement targetPlanet feature
-  // for FLEETS from planet and to planet
-  for (const task of tasks) {
-    // calculate all player planet production
-    if (isPlayerTaskData(task.data)) {
-      const player = await playerRepository.findPlayerById(task.data.playerId)
-
-      if (player) {
-        const playerPlanets = player.planets.colonies
-
-        playerPlanets.forEach((playerPlanet) => {
-          const isAlreadyIncluded = planets.some(({ planet }) =>
-            planet._id.equals(playerPlanet._id)
-          )
-
-          if (!isAlreadyIncluded) {
-            planets.push({
-              planet: playerPlanet,
-              owner: player
-            })
-          }
-        })
-      }
+  second: number,
+  transact: Transaction,
+  universeId: string
+) {
+  const players = new Set<string>()
+  for (const { data } of tasks) {
+    if (isPlayerTaskData(data)) {
+      players.add(data.playerId)
     }
   }
 
-  return Promise.all(
-    planets.map(({ planet, owner }) => {
-      const ownerResourceProductionBonus = computedBonus(owner.perks, 'RESOURCE_PRODUCTION_BONUS')
+  for (const playerId of players) {
+    await transact(async () => {
+      const player = await playerRepository.findPlayerById(playerId)
+      if (!player || player.universeId !== universeId) return
 
-      planet.resources = calculateResourceProduction(
-        second,
-        planet.resources,
-        planet.lastResourceProductionTime,
-        planet.resourceQuality,
-        ownerResourceProductionBonus
-      )
-      planet.lastResourceProductionTime = second
-
-      return planet.save()
+      const bonus = computedBonus(player.perks, 'RESOURCE_PRODUCTION_BONUS')
+      for (const planet of player.planets.colonies) {
+        if (second <= planet.lastResourceProductionTime) continue
+        planet.resources = calculateResourceProduction(
+          second,
+          planet.resources,
+          planet.lastResourceProductionTime,
+          planet.resourceQuality,
+          bonus
+        )
+        planet.lastResourceProductionTime = second
+        await planet.save()
+      }
     })
-  )
+  }
 }
 
 function isPlayerTaskData(

@@ -21,7 +21,7 @@ async function processStartResearchTask(
   // get all the required data from DB
   const player = await playerRepository.findPlayerById(task.data.playerId)
 
-  if (!player) {
+  if (!player || player.universeId !== task.universeId) {
     throw new GameEngineError(RESEARCH_ERRORS.INVALID_PLAYER)
   }
 

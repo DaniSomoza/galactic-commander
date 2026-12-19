@@ -131,7 +131,9 @@ export async function restoreTestDatabase() {
   await taskModel.deleteMany({})
 }
 
-beforeAll(connectToTestDatabase)
+// Starting a replica set, electing a primary and building indexes can exceed Jest's
+// default hook timeout on a busy CI worker. Keep the normal timeout for individual tests.
+beforeAll(connectToTestDatabase, 60_000)
 
 beforeEach(mockTestGameDatabase)
 

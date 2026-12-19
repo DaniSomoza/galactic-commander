@@ -23,6 +23,7 @@ import PIRATE_FLEET_ATTACK_RESEARCH from '../assets/researches/pirates/pirate-fl
 import {
   ERROR_TASK_STATUS,
   FINISH_FLEET_TASK_TYPE,
+  FINISH_BUILD_UNITS_TASK_TYPE,
   ITask,
   NEW_PLAYER_TASK_TYPE,
   NewPlayerTaskType,
@@ -55,6 +56,49 @@ describe('engine transactions', () => {
   })
 
   describe('task handlers', () => {
+    it('only considers available home planets in the locked universe', async () => {
+      const { universe, toPlanet } = await getFleetTestContext()
+      const other = await PlanetModel.create({
+        ...toPlanet.toObject(),
+        _id: undefined,
+        universeId: 'other'
+      })
+      const candidates = await planetRepository.findAvailablePrincipalPlanets(
+        universe._id.toString()
+      )
+      expect(candidates.map((p) => p._id)).toContainEqual(toPlanet._id)
+      expect(candidates.map((p) => p._id)).not.toContainEqual(other._id)
+    })
+
+    it('only credits units for the finish task linked to the active build', async () => {
+      const { universe, player, fromPlanet } = await getFleetTestContext()
+      const probe = (await unitRepository.findUnits()).find(
+        (u) => u.name === testRaceProbeUnit.name
+      )!
+      const start = await taskRepository.createStartBuildUnitsTask(
+        createStartBuildUnitsTask(
+          universe._id.toString(),
+          player._id.toString(),
+          fromPlanet._id.toString(),
+          probe._id.toString(),
+          1
+        )
+      )
+      await processTestTasks([start], universe)
+      const model = getTaskModel()
+      const finish = (await model.findOne({ type: FINISH_BUILD_UNITS_TASK_TYPE }))!
+      expect(finish).toBeTruthy()
+      const duplicate = await model.create({ ...finish.toObject(), _id: undefined })
+      await processTestTasks([duplicate, finish], universe)
+      expect((await taskRepository.findTaskById(duplicate._id))!.status).toBe(ERROR_TASK_STATUS)
+      expect((await taskRepository.findTaskById(finish._id))!.status).toBe(PROCESSED_TASK_STATUS)
+      const inventory = await playerUnitsRepository.findPlayerUnitsInThePlanet(
+        player._id.toString(),
+        fromPlanet._id.toString()
+      )
+      expect(inventory!.units[0].amount).toBe(1)
+    })
+
     it('rolls back the changes of a handler that fails after writing', async () => {
       const universe = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
 
@@ -92,12 +136,11 @@ describe('engine transactions', () => {
         .spyOn(FleetModel.prototype, 'save')
         .mockRejectedValueOnce(new Error('test fleet save error'))
 
-      await processTestTasks([task], universe)
+      await expect(processTestTasks([task], universe)).rejects.toThrow('test fleet save error')
 
-      const processedTask = await taskRepository.findTaskById(task._id)
-
-      expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
-      expect(processedTask!.errorDetails).toBe('test fleet save error')
+      const pending = await taskRepository.findTaskById(task._id)
+      expect(pending!.status).toBe(PENDING_TASK_STATUS)
+      expect(pending!.errorDetails).toBeNull()
 
       // the units are still in the planet
       const unitsInThePlanet = await playerUnitsRepository.findPlayerUnitsInThePlanet(
@@ -110,10 +153,16 @@ describe('engine transactions', () => {
       expect(await fleetRepository.findFleetsByPlayerId(player._id.toString())).toHaveLength(0)
       expect(await getTaskModel().countDocuments({ type: FINISH_FLEET_TASK_TYPE })).toBe(0)
 
-      // the player is notified (error handler)
-      const messages = await MessageModel.find({ playerId: player._id.toString() })
-      expect(messages).toHaveLength(1)
-      expect(messages[0].type).toBe(FLEET_ERROR_MESSAGE_TYPE)
+      expect(await MessageModel.countDocuments({})).toBe(0)
+      await processTestTasks([task], universe)
+      expect((await taskRepository.findTaskById(task._id))!.status).toBe(PROCESSED_TASK_STATUS)
+      expect(await fleetRepository.findFleetsByPlayerId(player._id.toString())).toHaveLength(1)
+      expect(await getTaskModel().countDocuments({ type: FINISH_FLEET_TASK_TYPE })).toBe(1)
+      const remaining = await playerUnitsRepository.findPlayerUnitsInThePlanet(
+        player._id.toString(),
+        fromPlanet._id.toString()
+      )
+      expect(remaining!.units[0].amount).toBe(2)
     })
 
     it('rolls back the changes of a task that is not pending anymore', async () => {
@@ -174,31 +223,32 @@ describe('engine transactions', () => {
       expect(await MessageModel.countDocuments({})).toBe(0)
     })
 
-    it('stores the task error if the error handler fails, without its changes', async () => {
+    it('retries a failed error handler without losing or duplicating its message', async () => {
       const universe = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
 
+      let fail = true
       TASK_HANDLER[NEW_PLAYER_TASK_TYPE] = {
         ...originalNewPlayerHandler,
         handler: async () => {
           throw new GameEngineError('test invalid task')
         },
         onError: async () => {
-          await MessageModel.create(createTestMessage(universe._id.toString()))
-          throw new Error('test error handler error')
+          const message = await MessageModel.create(createTestMessage(universe._id.toString()))
+          if (fail) throw new Error('test error handler error')
+          return message
         }
       }
-
-      jest.spyOn(console, 'error').mockImplementation(() => {})
-
       const task = await createNewPlayerTestTask(universe._id.toString())
+      await expect(processTasks([task], universe)).rejects.toThrow('test error handler error')
+      expect((await taskRepository.findTaskById(task._id))!.status).toBe(PENDING_TASK_STATUS)
+      expect(await MessageModel.countDocuments({})).toBe(0)
 
+      fail = false
       await processTasks([task], universe)
-
       const processedTask = await taskRepository.findTaskById(task._id)
-
       expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
       expect(processedTask!.errorDetails).toBe('test invalid task')
-      expect(await MessageModel.countDocuments({})).toBe(0)
+      expect(await MessageModel.countDocuments({})).toBe(1)
     })
 
     it('processes the tasks of the same second one by one', async () => {
@@ -428,7 +478,7 @@ function createTestMessage(universeId: string) {
   return {
     playerId: 'test-player',
     universeId,
-    type: FLEET_ERROR_MESSAGE_TYPE,
+    type: FLEET_ERROR_MESSAGE_TYPE as typeof FLEET_ERROR_MESSAGE_TYPE,
     isRead: false,
     createdAt: 0,
     data: {}

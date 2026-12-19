@@ -27,6 +27,10 @@ import calculateMaxPopulation from '../engine/units/calculateMaxPopulation'
 import calculateMaxEnergy from '../engine/units/calculateMaxEnergy'
 
 describe('process new player creation Task', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
   it('process a new valid player (pirates race)', async () => {
     const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
     const universeId = universe!._id.toString()
@@ -69,11 +73,6 @@ describe('process new player creation Task', () => {
     const principalPlanet = await planetRepository.findPlanetByCoordinates(
       AVAILABLE_PLANET_TEST_1.coordinates
     )
-
-    // we need to mock findAvailablePrincipalPlanets to return always the same mocked planet
-    jest
-      .spyOn(planetRepository, 'findAvailablePrincipalPlanets')
-      .mockResolvedValue([principalPlanet!])
 
     expect(task!.status).toBe(PENDING_TASK_STATUS)
     expect(task!.isCancellable).toBe(false)
@@ -209,7 +208,6 @@ describe('process new player creation Task', () => {
     const task = await taskRepository.findNewPlayerTaskByUsername(newPlayerUsername, universe!._id)
     const player = await playerRepository.findPlayerByUsername(newPlayerUsername, universeId)
 
-    // we need to mock findAvailablePrincipalPlanets to return always the same mocked planet
     jest.spyOn(planetRepository, 'findAvailablePrincipalPlanets').mockResolvedValue([])
 
     expect(task!.status).toBe(PENDING_TASK_STATUS)
@@ -282,11 +280,6 @@ describe('process new player creation Task', () => {
     const principalPlanet = await planetRepository.findPlanetByCoordinates(
       AVAILABLE_PLANET_TEST_1.coordinates
     )
-
-    // we need to mock findAvailablePrincipalPlanets to return always the same mocked planet
-    jest
-      .spyOn(planetRepository, 'findAvailablePrincipalPlanets')
-      .mockResolvedValue([principalPlanet!])
 
     expect(task!.status).toBe(PENDING_TASK_STATUS)
     expect(task!.isCancellable).toBe(false)
@@ -367,11 +360,6 @@ describe('process new player creation Task', () => {
     const principalPlanet = await planetRepository.findPlanetByCoordinates(
       AVAILABLE_PLANET_TEST_1.coordinates
     )
-
-    // we need to mock findAvailablePrincipalPlanets to return always the same mocked planet
-    jest
-      .spyOn(planetRepository, 'findAvailablePrincipalPlanets')
-      .mockResolvedValue([principalPlanet!])
 
     expect(task!.status).toBe(PENDING_TASK_STATUS)
     expect(task!.isCancellable).toBe(false)

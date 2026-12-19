@@ -35,7 +35,7 @@ async function processStartBuildUnitsTaskError(
 
   const player = await playerRepository.findPlayerById(task.data.playerId)
 
-  if (!player) {
+  if (!player || player.universeId !== task.universeId) {
     return
   }
 

@@ -15,14 +15,35 @@ import {
   TaskType
 } from '../types/ITask'
 
+// Null sorts first in MongoDB. Immediate tasks belong to the last processed second.
+async function getNextPendingSecond(
+  universeId: mongoose.Types.ObjectId,
+  cutoff: number,
+  lastProcessedTime: number
+) {
+  const first = await getTaskModel()
+    .findOne({
+      universeId: universeId.toString(),
+      status: PENDING_TASK_STATUS,
+      $or: [{ executeTaskAt: { $lte: cutoff } }, { executeTaskAt: null }]
+    })
+    .sort({ executeTaskAt: 1 })
+    .select('executeTaskAt')
+    .lean()
+    .exec()
+
+  return first ? (first.executeTaskAt ?? lastProcessedTime) : null
+}
+
 async function getPendingTasks(universeId: mongoose.Types.ObjectId, second: number) {
   const taskModel = getTaskModel<TaskType>()
   return taskModel
     .find({
       status: PENDING_TASK_STATUS,
       universeId: universeId.toString(),
-      $or: [{ executeTaskAt: { $lt: second } }, { executeTaskAt: null }]
+      $or: [{ executeTaskAt: { $lte: second } }, { executeTaskAt: null }]
     })
+    .sort({ _id: 1 })
     .exec()
 }
 
@@ -37,8 +58,9 @@ async function getPendingTasksByType(
       status: PENDING_TASK_STATUS,
       universeId: universeId.toString(),
       type,
-      $or: [{ executeTaskAt: { $lt: second } }, { executeTaskAt: null }, { executeTaskAt: second }]
+      $or: [{ executeTaskAt: { $lte: second } }, { executeTaskAt: null }]
     })
+    .sort({ _id: 1 })
     .exec()
 }
 
@@ -120,6 +142,7 @@ const taskRepository = {
   createStartFleetTask,
   createStartResearchTask,
   createStartBuildUnitsTask,
+  getNextPendingSecond,
   getPendingTasks,
   getPendingTasksByType,
   updatePendingTaskStatus,

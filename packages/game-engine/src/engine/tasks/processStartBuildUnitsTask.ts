@@ -29,7 +29,7 @@ async function processStartBuildUnitsTask(
   // get all the required data from DB
   const player = await playerRepository.findPlayerById(task.data.playerId)
 
-  if (!player) {
+  if (!player || player.universeId !== task.universeId) {
     throw new GameEngineError(BUILD_UNITS_ERRORS.INVALID_PLAYER)
   }
 

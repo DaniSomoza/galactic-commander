@@ -87,8 +87,9 @@ describe('process finish research task', () => {
 
       await player?.save()
 
-      // we process the task here
-      await processTasks([task!], universe!)
+      const duplicate = await taskModel.create(finishResearchTask)
+      await processTasks([duplicate, task], universe!)
+      expect((await taskRepository.findTaskById(duplicate._id))!.status).toBe(ERROR_TASK_STATUS)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -615,6 +616,13 @@ describe('process finish research task', () => {
 
       const taskModel = getTaskModel<FinishResearchTaskType>()
       const firstTask = await taskModel.create(level1FinishResearchTask)
+      player!.researches.activeResearch = {
+        research: research!,
+        level: 1,
+        executeTaskAt: Date.now() + researchDuration,
+        taskId: firstTask._id.toString()
+      }
+      await player!.save()
 
       // we process the task here
       await processTasks([firstTask!], universe!)
