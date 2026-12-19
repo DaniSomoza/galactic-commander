@@ -24,17 +24,25 @@ function FleetsLabel() {
         title={translate('GAME_PLAYER_STATS_FLEETS_TOOLTIP', currentPlayerFleets, maxPlayerFleets)}
         arrow
       >
-        <Stack direction={'row'} padding={0.5} alignItems={'center'}>
+        <Stack
+          direction={'row'}
+          sx={{
+            padding: 0.5,
+            alignItems: 'center'
+          }}
+        >
           <FlightTakeoffRoundedIcon fontSize="small" color={color} />
 
           <Typography
             variant="body1"
-            fontSize={12}
-            padding={0.4}
-            overflow={'hidden'}
-            textOverflow="ellipsis"
-            textAlign="center"
             color={color}
+            sx={{
+              fontSize: 12,
+              padding: 0.4,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              textAlign: 'center'
+            }}
           >
             {player ? fleetsLabel : <Skeleton variant="text" width={32} />}
           </Typography>

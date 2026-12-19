@@ -56,7 +56,14 @@ function ActiveUnitsBuild({ activeBuild, activeBuildCountdown }: ActiveUnitsBuil
     <Paper variant="outlined">
       <UnitCard disableBorder unit={unit} amount={activeBuild.amount} isAvailable>
         {/* unit build countdown */}
-        <Box position={'absolute'} left={0} bottom={0} padding={1}>
+        <Box
+          sx={{
+            position: 'absolute',
+            left: 0,
+            bottom: 0,
+            padding: 1
+          }}
+        >
           <Paper variant="outlined">
             <Tooltip
               title={translate(
@@ -67,14 +74,22 @@ function ActiveUnitsBuild({ activeBuild, activeBuildCountdown }: ActiveUnitsBuil
             >
               <Stack
                 direction={'row'}
-                gap={0.5}
-                padding={0.4}
-                paddingLeft={0.6}
-                paddingRight={0.8}
-                alignItems={'center'}
+                sx={{
+                  gap: 0.5,
+                  padding: 0.4,
+                  paddingLeft: 0.6,
+                  paddingRight: 0.8,
+                  alignItems: 'center'
+                }}
               >
                 <AlarmIcon fontSize="small" />
-                <Typography fontSize={12}>{formatTimer(activeBuildCountdown)}</Typography>
+                <Typography
+                  sx={{
+                    fontSize: 12
+                  }}
+                >
+                  {formatTimer(activeBuildCountdown)}
+                </Typography>
               </Stack>
             </Tooltip>
           </Paper>

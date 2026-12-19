@@ -65,14 +65,32 @@ function UnitStats({ unit, player }: UnitStatsProps) {
 
   return (
     <Paper variant="outlined">
-      <Stack direction={'row'} gap={1}>
+      <Stack
+        direction={'row'}
+        sx={{
+          gap: 1
+        }}
+      >
         <List sx={{ display: 'flex', flexDirection: 'column', gap: 1, flexGrow: 1 }}>
           {/* Attack */}
           <ListItem disablePadding>
             <Tooltip title={translate('ATTACK_UNIT_TOOLTIP', attack, unit.stats.attack)} arrow>
-              <Stack direction={'row'} gap={1} paddingLeft={1} alignItems={'center'}>
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 1,
+                  paddingLeft: 1,
+                  alignItems: 'center'
+                }}
+              >
                 <GpsFixedIcon fontSize="small" />
-                <Typography fontSize={12}>{formatNumber(attack, true)}</Typography>
+                <Typography
+                  sx={{
+                    fontSize: 12
+                  }}
+                >
+                  {formatNumber(attack, true)}
+                </Typography>
               </Stack>
             </Tooltip>
           </ListItem>
@@ -80,9 +98,22 @@ function UnitStats({ unit, player }: UnitStatsProps) {
           {/* Health */}
           <ListItem disablePadding>
             <Tooltip title={translate('HEALTH_UNIT_TOOLTIP', health, unit.stats.health)} arrow>
-              <Stack direction={'row'} gap={1} paddingLeft={1} alignItems={'center'}>
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 1,
+                  paddingLeft: 1,
+                  alignItems: 'center'
+                }}
+              >
                 <FavoriteIcon fontSize="small" />
-                <Typography fontSize={12}>{formatNumber(health, true)}</Typography>
+                <Typography
+                  sx={{
+                    fontSize: 12
+                  }}
+                >
+                  {formatNumber(health, true)}
+                </Typography>
               </Stack>
             </Tooltip>
           </ListItem>
@@ -90,9 +121,21 @@ function UnitStats({ unit, player }: UnitStatsProps) {
           {/* Shield */}
           <ListItem disablePadding>
             <Tooltip title={translate('SHIELD_UNIT_TOOLTIP', shield, unit.stats.shield)} arrow>
-              <Stack direction={'row'} gap={1} paddingLeft={1} alignItems={'center'}>
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 1,
+                  paddingLeft: 1,
+                  alignItems: 'center'
+                }}
+              >
                 <ShieldIcon fontSize="small" color={unit.stats.shield ? 'action' : 'disabled'} />
-                <Typography fontSize={12} color={unit.stats.shield ? 'action' : '#ffffff4d'}>
+                <Typography
+                  color={unit.stats.shield ? 'action' : '#ffffff4d'}
+                  sx={{
+                    fontSize: 12
+                  }}
+                >
                   {formatNumber(shield, true)}
                 </Typography>
               </Stack>
@@ -102,14 +145,23 @@ function UnitStats({ unit, player }: UnitStatsProps) {
           {/* Speed */}
           <ListItem disablePadding>
             <Tooltip title={translate('SPEED_UNIT_TOOLTIP', speed, unit.stats.speed)} arrow>
-              <Stack direction={'row'} gap={1} paddingLeft={1} alignItems={'center'}>
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 1,
+                  paddingLeft: 1,
+                  alignItems: 'center'
+                }}
+              >
                 <SpeedIcon
                   fontSize="small"
                   color={unit.type === 'SPACESHIP' ? 'inherit' : 'disabled'}
                 />
                 <Typography
-                  fontSize={12}
                   color={unit.type === 'SPACESHIP' && unit.stats.speed ? 'action' : '#ffffff4d'}
+                  sx={{
+                    fontSize: 12
+                  }}
                 >
                   {formatNumber(speed, true)}
                 </Typography>
@@ -129,14 +181,23 @@ function UnitStats({ unit, player }: UnitStatsProps) {
           {/* Cargo */}
           <ListItem disablePadding>
             <Tooltip title={translate('CARGO_UNIT_TOOLTIP', cargo, unit.stats.cargo)} arrow>
-              <Stack direction={'row'} gap={1} paddingRight={1} alignItems={'center'}>
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 1,
+                  paddingRight: 1,
+                  alignItems: 'center'
+                }}
+              >
                 <InventoryIcon
                   fontSize="small"
                   color={unit.type === 'SPACESHIP' && unit.stats.cargo ? 'action' : 'disabled'}
                 />
                 <Typography
-                  fontSize={12}
                   color={unit.type === 'SPACESHIP' && unit.stats.cargo ? 'action' : '#ffffff4d'}
+                  sx={{
+                    fontSize: 12
+                  }}
                 >
                   {formatNumber(cargo, true)}
                 </Typography>
@@ -154,19 +215,28 @@ function UnitStats({ unit, player }: UnitStatsProps) {
               )}
               arrow
             >
-              <Stack direction={'row'} gap={1} paddingRight={1} alignItems={'center'}>
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 1,
+                  paddingRight: 1,
+                  alignItems: 'center'
+                }}
+              >
                 {unit.stats.starFighterCapacity ? (
                   <AirplanemodeActiveIcon fontSize="small" />
                 ) : (
                   <AirplanemodeInactiveIcon fontSize="small" color={'disabled'} />
                 )}
                 <Typography
-                  fontSize={12}
                   color={
                     unit.type === 'SPACESHIP' && unit.stats.starFighterCapacity
                       ? 'action'
                       : '#ffffff4d'
                   }
+                  sx={{
+                    fontSize: 12
+                  }}
                 >
                   {formatNumber(unit.stats.starFighterCapacity, true)}
                 </Typography>
@@ -180,7 +250,14 @@ function UnitStats({ unit, player }: UnitStatsProps) {
               title={translate('TROOPS_CAPACITY_UNIT_TOOLTIP', unit.stats.troopsCapacity)}
               arrow
             >
-              <Stack direction={'row'} gap={1} paddingRight={1} alignItems={'center'}>
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 1,
+                  paddingRight: 1,
+                  alignItems: 'center'
+                }}
+              >
                 <AirlineSeatReclineNormalIcon
                   fontSize="small"
                   color={
@@ -188,10 +265,12 @@ function UnitStats({ unit, player }: UnitStatsProps) {
                   }
                 />
                 <Typography
-                  fontSize={12}
                   color={
                     unit.type === 'SPACESHIP' && unit.stats.troopsCapacity ? 'action' : '#ffffff4d'
                   }
+                  sx={{
+                    fontSize: 12
+                  }}
                 >
                   {formatNumber(unit.stats.troopsCapacity, true)}
                 </Typography>
@@ -256,7 +335,14 @@ function UnitStats({ unit, player }: UnitStatsProps) {
         {unit.isHero && (
           <ListItem disablePadding sx={{ width: 'auto' }}>
             <Tooltip title={translate('UNIT_HERO_TOOLTIP')} arrow>
-              <Stack direction={'row'} gap={0.5} alignItems={'center'} paddingRight={1}>
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 0.5,
+                  alignItems: 'center',
+                  paddingRight: 1
+                }}
+              >
                 <StarsIcon fontSize="small" color="info" />
               </Stack>
             </Tooltip>
@@ -266,9 +352,20 @@ function UnitStats({ unit, player }: UnitStatsProps) {
         {/* Population cost */}
         <ListItem disablePadding sx={{ width: 'auto' }}>
           <Tooltip title={translate('TROOP_UNIT_POPULATION_COST_TOOLTIP')} arrow>
-            <Stack direction={'row'} gap={0.5} alignItems={'center'}>
+            <Stack
+              direction={'row'}
+              sx={{
+                gap: 0.5,
+                alignItems: 'center'
+              }}
+            >
               <GroupIcon fontSize="small" color={unit.type == 'TROOP' ? 'action' : 'disabled'} />
-              <Typography fontSize={12} color={unit.type == 'TROOP' ? 'action' : '#ffffff4d'}>
+              <Typography
+                color={unit.type == 'TROOP' ? 'action' : '#ffffff4d'}
+                sx={{
+                  fontSize: 12
+                }}
+              >
                 {unit.type == 'TROOP' ? 1 : 0}
               </Typography>
             </Stack>
@@ -278,9 +375,21 @@ function UnitStats({ unit, player }: UnitStatsProps) {
         {/* Energy cost */}
         <ListItem disablePadding sx={{ width: 'auto' }}>
           <Tooltip title={translate('TROOP_UNIT_ENERGY_COST_TOOLTIP')} arrow>
-            <Stack direction={'row'} gap={0.5} paddingLeft={1} alignItems={'center'}>
+            <Stack
+              direction={'row'}
+              sx={{
+                gap: 0.5,
+                paddingLeft: 1,
+                alignItems: 'center'
+              }}
+            >
               <BoltRoundedIcon fontSize="small" color={unit.energyCost ? 'action' : 'disabled'} />
-              <Typography fontSize={12} color={unit.energyCost ? 'action' : '#ffffff4d'}>
+              <Typography
+                color={unit.energyCost ? 'action' : '#ffffff4d'}
+                sx={{
+                  fontSize: 12
+                }}
+              >
                 {formatNumber(unit.energyCost, true)}
               </Typography>
             </Stack>
@@ -290,9 +399,22 @@ function UnitStats({ unit, player }: UnitStatsProps) {
         {/* Resource cost */}
         <ListItem disablePadding sx={{ width: 'auto' }}>
           <Tooltip title={translate('TROOP_UNIT_RESOURCES_COST_TOOLTIP')} arrow>
-            <Stack direction={'row'} gap={0.5} paddingLeft={1} alignItems={'center'}>
+            <Stack
+              direction={'row'}
+              sx={{
+                gap: 0.5,
+                paddingLeft: 1,
+                alignItems: 'center'
+              }}
+            >
               <DiamondIcon fontSize="small" />
-              <Typography fontSize={12}>{formatNumber(unit.resourceCost, true)}</Typography>
+              <Typography
+                sx={{
+                  fontSize: 12
+                }}
+              >
+                {formatNumber(unit.resourceCost, true)}
+              </Typography>
             </Stack>
           </Tooltip>
         </ListItem>
@@ -300,9 +422,22 @@ function UnitStats({ unit, player }: UnitStatsProps) {
         {/* Time */}
         <ListItem disablePadding sx={{ width: 'auto' }}>
           <Tooltip title={translate('TROOP_UNIT_TIME_COST_TOOLTIP')} arrow>
-            <Stack direction={'row'} gap={0.5} paddingLeft={1} alignItems={'center'}>
+            <Stack
+              direction={'row'}
+              sx={{
+                gap: 0.5,
+                paddingLeft: 1,
+                alignItems: 'center'
+              }}
+            >
               <AlarmIcon fontSize="small" />
-              <Typography fontSize={12}>{formatTimer(buildUnitDuration)}</Typography>
+              <Typography
+                sx={{
+                  fontSize: 12
+                }}
+              >
+                {formatTimer(buildUnitDuration)}
+              </Typography>
             </Stack>
           </Tooltip>
         </ListItem>

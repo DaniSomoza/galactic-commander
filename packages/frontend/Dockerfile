@@ -1,5 +1,5 @@
 # Stage 1: Build
-FROM node:20 as builder
+FROM node:24 AS builder
 
 WORKDIR /usr/app
 

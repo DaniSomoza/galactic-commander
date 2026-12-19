@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
 import { UserType, LoginResponseType } from 'auth-microservice/src/types/User'

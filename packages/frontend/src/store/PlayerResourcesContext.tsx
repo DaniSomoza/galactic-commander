@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { createContext, useContext, useCallback, useState } from 'react'
 
 import computedBonus from 'game-engine/src/engine/bonus/computedBonus'

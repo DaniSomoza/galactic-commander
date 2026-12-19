@@ -33,16 +33,24 @@ function PopulationLabel() {
         }
         arrow
       >
-        <Stack direction={'row'} padding={0.5} alignItems={'center'}>
+        <Stack
+          direction={'row'}
+          sx={{
+            padding: 0.5,
+            alignItems: 'center'
+          }}
+        >
           <GroupIcon fontSize="small" />
 
           <Typography
             variant="body1"
-            fontSize={12}
-            padding={0.4}
-            overflow={'hidden'}
-            textOverflow="ellipsis"
-            textAlign="center"
+            sx={{
+              fontSize: 12,
+              padding: 0.4,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              textAlign: 'center'
+            }}
           >
             {player ? (
               `${formatNumber(calculateCurrentPlayerPopulation(player, player.units, player.fleets), true)} / ${formatNumber(

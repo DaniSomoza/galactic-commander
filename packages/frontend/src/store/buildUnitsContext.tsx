@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { createContext, useCallback, useContext, useState, useMemo } from 'react'
 
 import { PlanetType } from 'game-api-microservice/src/types/Planet'

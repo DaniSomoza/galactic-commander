@@ -59,7 +59,14 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
   return (
     <Accordion>
       <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-        <Stack gap={1} direction={'row'} alignItems={'center'} flexGrow={1}>
+        <Stack
+          direction={'row'}
+          sx={{
+            gap: 1,
+            alignItems: 'center',
+            flexGrow: 1
+          }}
+        >
           <RocketLaunchIcon />
 
           {isInvisible ? (
@@ -85,9 +92,23 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
           />
 
           <Paper variant="outlined">
-            <Stack direction={'row'} alignItems={'center'} gap={0.5} padding={0.5} paddingRight={1}>
+            <Stack
+              direction={'row'}
+              sx={{
+                alignItems: 'center',
+                gap: 0.5,
+                padding: 0.5,
+                paddingRight: 1
+              }}
+            >
               <AlarmIcon fontSize="small" />
-              <Typography variant="body1" fontSize={12} textAlign={'center'}>
+              <Typography
+                variant="body1"
+                sx={{
+                  fontSize: 12,
+                  textAlign: 'center'
+                }}
+              >
                 {formatTimer(fleetCountdown)}
                 {/* TODO: tooltip {formatTimestamp(fleet.travel?.arriveAt || 0)} */}
               </Typography>
@@ -100,7 +121,12 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
 
       <AccordionDetails>
         {/* TODO: implement fleet details */}
-        <Stack direction={'row'} gap={1}>
+        <Stack
+          direction={'row'}
+          sx={{
+            gap: 1
+          }}
+        >
           {fleet.units.map(({ unit, amount }) => (
             <UnitCard
               key={unit.name}
@@ -124,7 +150,14 @@ function FleetTypeLabel({ fleetType = '' }: { fleetType?: string }) {
 
   return (
     <Paper variant="outlined">
-      <Typography variant="body1" fontSize={12} textAlign={'center'} padding={0.5}>
+      <Typography
+        variant="body1"
+        sx={{
+          fontSize: 12,
+          textAlign: 'center',
+          padding: 0.5
+        }}
+      >
         {translate(fleetType)}
       </Typography>
     </Paper>
@@ -150,17 +183,49 @@ function AmountOfUnitsLabel({ fleetUnits }: { fleetUnits: FleetUnitsType[] }) {
 
   return (
     <Paper variant="outlined">
-      <Stack direction={'row'} alignItems={'center'} gap={1} padding={0.5} paddingRight={1}>
-        <Stack direction={'row'} alignItems={'center'} gap={0.5}>
+      <Stack
+        direction={'row'}
+        sx={{
+          alignItems: 'center',
+          gap: 1,
+          padding: 0.5,
+          paddingRight: 1
+        }}
+      >
+        <Stack
+          direction={'row'}
+          sx={{
+            alignItems: 'center',
+            gap: 0.5
+          }}
+        >
           <RocketIcon fontSize="small" />
-          <Typography variant="body1" fontSize={12} textAlign={'center'}>
+          <Typography
+            variant="body1"
+            sx={{
+              fontSize: 12,
+              textAlign: 'center'
+            }}
+          >
             {spaceships}
           </Typography>
         </Stack>
 
-        <Stack direction={'row'} alignItems={'center'} gap={0.5}>
+        <Stack
+          direction={'row'}
+          sx={{
+            alignItems: 'center',
+            gap: 0.5
+          }}
+        >
           <GroupIcon fontSize="small" />
-          <Typography variant="body1" fontSize={12} textAlign={'center'}>
+          <Typography
+            variant="body1"
+            sx={{
+              fontSize: 12,
+              textAlign: 'center'
+            }}
+          >
             {troops}
           </Typography>
         </Stack>
@@ -177,7 +242,15 @@ type FleetPlanetsLabelProps = {
 
 function FleetPlanetsLabel({ fromPlanet, toPlanet, isReturning }: FleetPlanetsLabelProps) {
   return (
-    <Stack direction={'row'} gap={1} flexGrow={1} justifyContent={'center'} alignItems={'center'}>
+    <Stack
+      direction={'row'}
+      sx={{
+        gap: 1,
+        flexGrow: 1,
+        justifyContent: 'center',
+        alignItems: 'center'
+      }}
+    >
       {isReturning ? (
         <>
           <Tooltip arrow title={formatCoordinatesLabel(toPlanet.coordinates)}>

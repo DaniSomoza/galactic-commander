@@ -4,7 +4,7 @@ import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import TextField from '@mui/material/TextField'
-import Grid from '@mui/material/Grid2'
+import Grid from '@mui/material/Grid'
 import Link from '@mui/material/Link'
 import Button from '@mui/material/Button'
 
@@ -35,10 +35,19 @@ function RegisterPage() {
 
   return (
     <Container component="main" maxWidth="xs" disableGutters>
-      <Box component="section" marginTop={4}>
+      <Box
+        component="section"
+        sx={{
+          marginTop: 4
+        }}
+      >
         <Paper variant="outlined">
           {!showCheckYourEmail ? (
-            <Box padding={2}>
+            <Box
+              sx={{
+                padding: 2
+              }}
+            >
               <Typography component="h1" variant="h5">
                 Sign up
               </Typography>
@@ -87,7 +96,12 @@ function RegisterPage() {
                 <Button type="submit" fullWidth variant="contained" sx={{ mt: 3, mb: 2 }}>
                   Register
                 </Button>
-                <Grid container justifyContent="flex-end">
+                <Grid
+                  container
+                  sx={{
+                    justifyContent: 'flex-end'
+                  }}
+                >
                   <Grid>
                     <Typography>
                       Already have an account?{' '}
@@ -100,7 +114,12 @@ function RegisterPage() {
               </Box>
             </Box>
           ) : (
-            <Box padding={2} textAlign="center">
+            <Box
+              sx={{
+                padding: 2,
+                textAlign: 'center'
+              }}
+            >
               <Typography component="h1" variant="h5" gutterBottom>
                 Check your email!
               </Typography>

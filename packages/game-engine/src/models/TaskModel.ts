@@ -34,6 +34,9 @@ export interface ITaskTypeDocument<Type extends TaskType> extends ITask<Type>, D
 }
 
 export default function getTaskModel<Type extends TaskType>() {
-  const TaskModel: Model<ITask<Type>> = mongoose.model<ITask<Type>>('Task', TaskSchema)
+  const TaskModel: Model<ITaskTypeDocument<Type>> = mongoose.model<ITaskTypeDocument<Type>>(
+    'Task',
+    TaskSchema
+  )
   return TaskModel
 }

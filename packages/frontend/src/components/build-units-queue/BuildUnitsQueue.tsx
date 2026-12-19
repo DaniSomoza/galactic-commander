@@ -48,14 +48,28 @@ function BuildUnitsQueue({ unitType }: BuildUnitsQueueProps) {
   return (
     <Paper variant="outlined">
       {showQueue ? (
-        <Stack direction={'row'} gap={1} padding={1} sx={{ overflowX: 'auto' }}>
+        <Stack
+          direction={'row'}
+          sx={{
+            gap: 1,
+            padding: 1,
+            overflowX: 'auto'
+          }}
+        >
           {queue.map(({ unitName, amount }, index) => {
             const unit = units.find((unit) => unit.name === unitName)
 
             const showNextArrow = index < queue.length - 1
 
             return (
-              <Stack key={index} alignItems={'center'} direction={'row'} gap={1}>
+              <Stack
+                key={index}
+                direction={'row'}
+                sx={{
+                  alignItems: 'center',
+                  gap: 1
+                }}
+              >
                 <QueueItem index={index} unit={unit!} amount={amount} player={player} />
 
                 {showNextArrow && <ArrowRightAltRoundedIcon sx={{ transform: 'rotate(180deg)' }} />}
@@ -64,9 +78,22 @@ function BuildUnitsQueue({ unitType }: BuildUnitsQueueProps) {
           })}
         </Stack>
       ) : (
-        <Stack direction={'row'} justifyContent={'center'} gap={1} padding={4}>
+        <Stack
+          direction={'row'}
+          sx={{
+            justifyContent: 'center',
+            gap: 1,
+            padding: 4
+          }}
+        >
           <Tooltip title={translate('BUILD_UNITS_QUEUE_EMPTY_TOOLTIP')} arrow>
-            <Typography fontSize={12}>{translate('BUILD_UNITS_QUEUE_EMPTY')}</Typography>
+            <Typography
+              sx={{
+                fontSize: 12
+              }}
+            >
+              {translate('BUILD_UNITS_QUEUE_EMPTY')}
+            </Typography>
           </Tooltip>
         </Stack>
       )}
@@ -108,10 +135,23 @@ function QueueItem({ unit, amount, player, index }: QueueItemProps) {
         onMouseEnter={() => setShowRemoveButton(true)}
         onMouseLeave={() => setShowRemoveButton(false)}
       >
-        <UnitCard showNameLabel={false} unit={unit} amount={amount} height={128} width={128} isAvailable>
+        <UnitCard
+          showNameLabel={false}
+          unit={unit}
+          amount={amount}
+          height={128}
+          width={128}
+          isAvailable
+        >
           <>
             {/* Countdown */}
-            <Box position={'absolute'} top={20} sx={{ transform: 'translate(0, -50%)' }}>
+            <Box
+              sx={{
+                position: 'absolute',
+                top: 20,
+                transform: 'translate(0, -50%)'
+              }}
+            >
               <Paper variant="outlined">
                 <Tooltip
                   title={translate(
@@ -122,14 +162,22 @@ function QueueItem({ unit, amount, player, index }: QueueItemProps) {
                 >
                   <Stack
                     direction={'row'}
-                    gap={0.5}
-                    padding={0.4}
-                    paddingLeft={0.6}
-                    paddingRight={0.8}
-                    alignItems={'center'}
+                    sx={{
+                      gap: 0.5,
+                      padding: 0.4,
+                      paddingLeft: 0.6,
+                      paddingRight: 0.8,
+                      alignItems: 'center'
+                    }}
                   >
                     <AlarmIcon fontSize="small" />
-                    <Typography fontSize={12}>{formatTimer(countdown)}</Typography>
+                    <Typography
+                      sx={{
+                        fontSize: 12
+                      }}
+                    >
+                      {formatTimer(countdown)}
+                    </Typography>
                   </Stack>
                 </Tooltip>
               </Paper>
@@ -137,7 +185,13 @@ function QueueItem({ unit, amount, player, index }: QueueItemProps) {
 
             {/* remove item from the queue */}
             {showRemoveButton && (
-              <Box position={'absolute'} top={0} right={0}>
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: 0,
+                  right: 0
+                }}
+              >
                 <Tooltip
                   title={translate('BUILD_UNITS_QUEUE_REMOVE_ITEM_TOOLTIP')}
                   arrow
@@ -157,15 +211,24 @@ function QueueItem({ unit, amount, player, index }: QueueItemProps) {
             )}
 
             {/* position in the queue */}
-            <Box position={'absolute'} left={0} bottom={0} padding={1}>
+            <Box
+              sx={{
+                position: 'absolute',
+                left: 0,
+                bottom: 0,
+                padding: 1
+              }}
+            >
               <Paper variant="outlined">
                 <Typography
                   variant="body1"
-                  fontSize={12}
-                  fontWeight={500}
-                  padding={0.3}
-                  paddingLeft={0.6}
-                  paddingRight={0.6}
+                  sx={{
+                    fontSize: 12,
+                    fontWeight: 500,
+                    padding: 0.3,
+                    paddingLeft: 0.6,
+                    paddingRight: 0.6
+                  }}
                 >
                   {index + 1}º
                 </Typography>

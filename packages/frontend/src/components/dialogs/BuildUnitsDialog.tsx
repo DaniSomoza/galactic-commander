@@ -172,7 +172,13 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
 
       <DialogContent dividers>
         <Paper>
-          <Stack padding={1} direction={'row'} justifyContent={'center'}>
+          <Stack
+            direction={'row'}
+            sx={{
+              padding: 1,
+              justifyContent: 'center'
+            }}
+          >
             <UnitCard
               height={230}
               width={230}
@@ -184,13 +190,34 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
         </Paper>
 
         <Paper sx={{ marginTop: 1, padding: 1 }}>
-          <Typography fontSize={14}>{translate(unitToBuild.description)}</Typography>
+          <Typography
+            sx={{
+              fontSize: 14
+            }}
+          >
+            {translate(unitToBuild.description)}
+          </Typography>
         </Paper>
 
         <Paper sx={{ marginTop: 1 }}>
-          <Stack direction={'row'} gap={1} padding={1} justifyContent={'center'}>
-            <Box flexBasis={'50%'}>
-              <Stack gap={1}>
+          <Stack
+            direction={'row'}
+            sx={{
+              gap: 1,
+              padding: 1,
+              justifyContent: 'center'
+            }}
+          >
+            <Box
+              sx={{
+                flexBasis: '50%'
+              }}
+            >
+              <Stack
+                sx={{
+                  gap: 1
+                }}
+              >
                 {/* Requirements Part */}
                 <UnitRequirements unitRequirements={unitRequirements} unitName={unitToBuild.name} />
 
@@ -200,7 +227,11 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
             </Box>
 
             {/* Stats Part */}
-            <Box flexBasis={'50%'}>
+            <Box
+              sx={{
+                flexBasis: '50%'
+              }}
+            >
               <UnitStats unit={unitToBuild} player={player!} />
             </Box>
           </Stack>
@@ -209,11 +240,31 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
         {/* TODO: ADD TOOLTIP */}
         {/* TODO: ADD 25% button... */}
 
-        <Box minHeight={120} marginTop={1}>
+        <Box
+          sx={{
+            minHeight: 120,
+            marginTop: 1
+          }}
+        >
           <Paper sx={{ padding: 1 }}>
-            <Stack direction={'row'} justifyContent={'space-between'} gap={1}>
-              <Box flexBasis={'50%'}>
-                <Box paddingBottom={0} paddingTop={2}>
+            <Stack
+              direction={'row'}
+              sx={{
+                justifyContent: 'space-between',
+                gap: 1
+              }}
+            >
+              <Box
+                sx={{
+                  flexBasis: '50%'
+                }}
+              >
+                <Box
+                  sx={{
+                    paddingBottom: 0,
+                    paddingTop: 2
+                  }}
+                >
                   <TextField
                     label={'Amount of units to build'}
                     helperText={showErrorLabel ? error : ''}
@@ -236,7 +287,13 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
                       input: {
                         startAdornment: (
                           <InputAdornment position="start">
-                            <Stack direction={'row'} gap={0.5} alignItems={'center'}>
+                            <Stack
+                              direction={'row'}
+                              sx={{
+                                gap: 0.5,
+                                alignItems: 'center'
+                              }}
+                            >
                               {unitToBuild.isHero && <StarsIcon color="info" />}
                               <UnitIconComponent fontSize="small" />
                             </Stack>
@@ -274,14 +331,35 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
                 </Box>
               </Box>
 
-              <Box flexBasis={'50%'}>
-                <Stack direction={'row'} justifyContent={'center'} gap={0.5}>
-                  <Stack flexBasis={'50%'} gap={0.5}>
+              <Box
+                sx={{
+                  flexBasis: '50%'
+                }}
+              >
+                <Stack
+                  direction={'row'}
+                  sx={{
+                    justifyContent: 'center',
+                    gap: 0.5
+                  }}
+                >
+                  <Stack
+                    sx={{
+                      flexBasis: '50%',
+                      gap: 0.5
+                    }}
+                  >
                     <Paper
                       variant="outlined"
                       sx={{ borderColor: isValidPopulation ? undefined : theme.palette.error.main }}
                     >
-                      <Stack direction={'row'} padding={0.5} alignItems={'center'}>
+                      <Stack
+                        direction={'row'}
+                        sx={{
+                          padding: 0.5,
+                          alignItems: 'center'
+                        }}
+                      >
                         <GroupIcon
                           fontSize="small"
                           color={isValidPopulation ? 'inherit' : 'error'}
@@ -289,12 +367,14 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
 
                         <Typography
                           variant="body1"
-                          fontSize={12}
-                          padding={0.4}
-                          overflow={'hidden'}
-                          textOverflow="ellipsis"
-                          textAlign="center"
                           color={isValidPopulation ? 'textPrimary' : 'error'}
+                          sx={{
+                            fontSize: 12,
+                            padding: 0.4,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            textAlign: 'center'
+                          }}
                         >
                           {calculateCurrentPlayerPopulation(
                             player!,
@@ -310,7 +390,13 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
                       variant="outlined"
                       sx={{ borderColor: isValidEnergy ? undefined : theme.palette.error.main }}
                     >
-                      <Stack direction={'row'} padding={0.5} alignItems={'center'}>
+                      <Stack
+                        direction={'row'}
+                        sx={{
+                          padding: 0.5,
+                          alignItems: 'center'
+                        }}
+                      >
                         <BoltRoundedIcon
                           fontSize="small"
                           color={isValidEnergy ? 'inherit' : 'error'}
@@ -318,12 +404,14 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
 
                         <Typography
                           variant="body1"
-                          fontSize={12}
-                          padding={0.4}
-                          overflow={'hidden'}
-                          textOverflow="ellipsis"
-                          textAlign="center"
                           color={isValidEnergy ? 'textPrimary' : 'error'}
+                          sx={{
+                            fontSize: 12,
+                            padding: 0.4,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            textAlign: 'center'
+                          }}
                         >
                           {calculateCurrentPlayerEnergy(player!, player!.units, player!.fleets) +
                             amount * unitToBuild.energyCost}{' '}
@@ -333,7 +421,12 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
                     </Paper>
                   </Stack>
 
-                  <Stack flexBasis={'50%'} gap={0.5}>
+                  <Stack
+                    sx={{
+                      flexBasis: '50%',
+                      gap: 0.5
+                    }}
+                  >
                     <Paper variant="outlined">
                       <Tooltip
                         title={translate(
@@ -342,16 +435,24 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
                         )}
                         arrow
                       >
-                        <Stack direction={'row'} padding={0.5} alignItems={'center'}>
+                        <Stack
+                          direction={'row'}
+                          sx={{
+                            padding: 0.5,
+                            alignItems: 'center'
+                          }}
+                        >
                           <AlarmIcon fontSize="small" />
 
                           <Typography
                             variant="body1"
-                            fontSize={12}
-                            padding={0.4}
-                            overflow={'hidden'}
-                            textOverflow="ellipsis"
-                            textAlign="center"
+                            sx={{
+                              fontSize: 12,
+                              padding: 0.4,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              textAlign: 'center'
+                            }}
                           >
                             {formatTimer(buildUnitDuration * amount)}
                           </Typography>
@@ -372,7 +473,13 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
                           borderColor: hasEnoughResources ? undefined : theme.palette.error.main
                         }}
                       >
-                        <Stack direction={'row'} padding={0.5} alignItems={'center'}>
+                        <Stack
+                          direction={'row'}
+                          sx={{
+                            padding: 0.5,
+                            alignItems: 'center'
+                          }}
+                        >
                           <DiamondIcon
                             fontSize="small"
                             color={hasEnoughResources ? 'inherit' : 'error'}
@@ -380,12 +487,14 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
 
                           <Typography
                             variant="body1"
-                            fontSize={12}
-                            padding={0.4}
-                            overflow={'hidden'}
-                            textOverflow="ellipsis"
-                            textAlign="center"
                             color={hasEnoughResources ? 'textPrimary' : 'error'}
+                            sx={{
+                              fontSize: 12,
+                              padding: 0.4,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              textAlign: 'center'
+                            }}
                           >
                             {formatNumber(unitToBuild.resourceCost * amount, true)}
                           </Typography>

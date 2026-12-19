@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import Stack from '@mui/material/Stack'
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
@@ -30,7 +31,12 @@ function BonusLabel({ bono, bonus, customValue }: BonusLabelProps) {
         variant="outlined"
         sx={{ paddingTop: 0.5, paddingBottom: 0.5, paddingLeft: 1, paddingRight: 1 }}
       >
-        <Typography fontSize={13} color="success">
+        <Typography
+          color="success"
+          sx={{
+            fontSize: 13
+          }}
+        >
           {translate(bono, value)}
         </Typography>
       </Paper>
@@ -61,9 +67,21 @@ function BonusToolTip({ children, bono, value }: BonusToolTipProps) {
         <Box>
           <Box>{translate(`${bono}_TOOLTIP`, value)}</Box>
 
-          <Stack padding={1} direction={'row'} gap={1} justifyContent={'center'}>
+          <Stack
+            direction={'row'}
+            sx={{
+              padding: 1,
+              gap: 1,
+              justifyContent: 'center'
+            }}
+          >
             {sources?.map(({ sourceName, bonus }) => (
-              <Box key={sourceName} position={'relative'}>
+              <Box
+                key={sourceName}
+                sx={{
+                  position: 'relative'
+                }}
+              >
                 <Paper variant="outlined">
                   <Stack>
                     <Image
@@ -77,16 +95,19 @@ function BonusToolTip({ children, bono, value }: BonusToolTipProps) {
                 </Paper>
 
                 <Box
-                  position={'absolute'}
-                  top={'50%'}
-                  left={'50%'}
-                  sx={{ transform: 'translate(-50%, -50%)' }}
+                  sx={{
+                    position: 'absolute',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)'
+                  }}
                 >
                   <Typography
-                    fontSize={18}
                     color={Number(value) > 0 ? 'success' : 'error'}
-                    textAlign={'center'}
                     sx={{
+                      fontSize: 18,
+                      textAlign: 'center',
+
                       textShadow:
                         '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, -1px 0px 0 #000, 1px 0px 0 #000, 0px -1px 0 #000, 0px 1px 0 #000;'
                     }}

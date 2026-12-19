@@ -18,7 +18,13 @@ function GameSettingsPage() {
 
   return (
     <div>
-      <Stack spacing={1} mt={3} padding={1}>
+      <Stack
+        spacing={1}
+        sx={{
+          mt: 3,
+          padding: 1
+        }}
+      >
         <Typography variant="body1" color={grey[600]} gutterBottom>
           General Settings
         </Typography>
@@ -45,7 +51,14 @@ function GameSettingsPage() {
         </Stack>
       </Stack>
 
-      <Stack spacing={1} marginTop={2} alignItems={'flex-start'} padding={1}>
+      <Stack
+        spacing={1}
+        sx={{
+          marginTop: 2,
+          alignItems: 'flex-start',
+          padding: 1
+        }}
+      >
         <Typography variant="body1" color={grey[600]} gutterBottom>
           User Settings
         </Typography>

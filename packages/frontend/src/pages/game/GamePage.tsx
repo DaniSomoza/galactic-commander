@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, useNavigate } from 'react-router'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Container from '@mui/material/Container'
@@ -71,15 +71,27 @@ function GamePage() {
       <GameNavigationBar drawerWidth={drawerWidth} />
 
       {/* Player game stats */}
-      <Box paddingLeft={`${drawerWidth}px`} maxWidth={'880px'} margin={'0 auto'}>
-        <Box padding={2}>
+      <Box
+        sx={{
+          paddingLeft: `${drawerWidth}px`,
+          maxWidth: '880px',
+          margin: '0 auto'
+        }}
+      >
+        <Box
+          sx={{
+            padding: 2
+          }}
+        >
           <Stack direction="column" spacing={2}>
             <Stack
               direction="row"
               spacing={2}
               component="section"
-              justifyContent={'flex-end'}
-              alignItems={'flex-end'}
+              sx={{
+                justifyContent: 'flex-end',
+                alignItems: 'flex-end'
+              }}
             >
               <PlanetSelector />
 

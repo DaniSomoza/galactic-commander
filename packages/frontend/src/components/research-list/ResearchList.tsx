@@ -59,7 +59,13 @@ function ResearchList() {
   }
 
   return (
-    <Stack direction={'column'} gap={2} marginTop={1}>
+    <Stack
+      direction={'column'}
+      sx={{
+        gap: 2,
+        marginTop: 1
+      }}
+    >
       {player.race.researches.map((research) => {
         const playerResearch = researched.find(
           (playerResearch) => playerResearch.research.name === research.name
@@ -99,7 +105,14 @@ function ResearchList() {
                   width={230}
                 >
                   {/* Research duration */}
-                  <Box position={'absolute'} left={0} bottom={0} padding={1}>
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      left: 0,
+                      bottom: 0,
+                      padding: 1
+                    }}
+                  >
                     <Paper variant="outlined">
                       <Tooltip
                         title={translate(
@@ -110,14 +123,22 @@ function ResearchList() {
                       >
                         <Stack
                           direction={'row'}
-                          gap={0.5}
-                          padding={0.4}
-                          paddingLeft={0.6}
-                          paddingRight={0.8}
-                          alignItems={'center'}
+                          sx={{
+                            gap: 0.5,
+                            padding: 0.4,
+                            paddingLeft: 0.6,
+                            paddingRight: 0.8,
+                            alignItems: 'center'
+                          }}
                         >
                           <AlarmIcon fontSize="small" />
-                          <Typography fontSize={13}>{formatTimer(researchDuration)}</Typography>
+                          <Typography
+                            sx={{
+                              fontSize: 13
+                            }}
+                          >
+                            {formatTimer(researchDuration)}
+                          </Typography>
                         </Stack>
                       </Tooltip>
                     </Paper>
@@ -126,13 +147,29 @@ function ResearchList() {
               </Box>
 
               {/* Text Part */}
-              <Stack padding={1.5} flexGrow={1} gap={1}>
+              <Stack
+                sx={{
+                  padding: 1.5,
+                  flexGrow: 1,
+                  gap: 1
+                }}
+              >
                 <Typography variant="body2">{translate(research.description)}</Typography>
 
-                <Stack alignItems={'flex-start'}>
+                <Stack
+                  sx={{
+                    alignItems: 'flex-start'
+                  }}
+                >
                   {/* Research bonus */}
                   <Paper>
-                    <Stack gap={0.5} padding={0.5} alignItems={'center'}>
+                    <Stack
+                      sx={{
+                        gap: 0.5,
+                        padding: 0.5,
+                        alignItems: 'center'
+                      }}
+                    >
                       {Object.keys(research.bonus).map((bono) => (
                         <BonusLabel key={bono} bono={bono} bonus={research.bonus} />
                       ))}
@@ -163,14 +200,21 @@ function ResearchList() {
                 </Stack>
 
                 <Stack
-                  flexGrow={1}
                   direction={'row'}
-                  justifyContent={'flex-end'}
-                  alignItems={'flex-end'}
-                  gap={1}
+                  sx={{
+                    flexGrow: 1,
+                    justifyContent: 'flex-end',
+                    alignItems: 'flex-end',
+                    gap: 1
+                  }}
                 >
                   {/* Research resource cost */}
-                  <Box flexGrow={1} display={'flex'}>
+                  <Box
+                    sx={{
+                      flexGrow: 1,
+                      display: 'flex'
+                    }}
+                  >
                     <Tooltip
                       title={translate('RESEARCH_RESOURCE_COST', formatNumber(resourceCost, true))}
                       arrow
@@ -183,10 +227,12 @@ function ResearchList() {
                       >
                         <Stack
                           direction={'row'}
-                          gap={0.5}
-                          padding={0.5}
-                          paddingRight={1}
-                          alignItems={'center'}
+                          sx={{
+                            gap: 0.5,
+                            padding: 0.5,
+                            paddingRight: 1,
+                            alignItems: 'center'
+                          }}
                         >
                           <DiamondIcon
                             fontSize="small"
@@ -195,11 +241,13 @@ function ResearchList() {
 
                           <Typography
                             variant="body1"
-                            fontSize={12}
-                            overflow={'hidden'}
-                            textOverflow="ellipsis"
-                            textAlign="center"
                             color={hasEnoughResources ? 'textPrimary' : 'error'}
+                            sx={{
+                              fontSize: 12,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              textAlign: 'center'
+                            }}
                           >
                             {formatNumber(resourceCost, true)}
                           </Typography>

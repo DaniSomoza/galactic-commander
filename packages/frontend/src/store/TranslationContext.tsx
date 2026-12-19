@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { createContext, useCallback, useContext } from 'react'
 
 import useLocalStorageState from '../hooks/useLocalStorageState'

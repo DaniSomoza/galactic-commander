@@ -1,3 +1,4 @@
+import os from 'os'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import mongoose from 'mongoose'
 
@@ -31,7 +32,7 @@ export async function connectToTestDatabase() {
     replSet: { count: 1, storageEngine: 'wiredTiger' }
   })
   const mongoUri = mongoTestDB.getUri()
-  await mongoose.connect(mongoUri)
+  await mongoose.connect(mongoUri, { runtimeAdapters: { os } })
   // create the collections and indexes before the tests (they can not be created in parallel
   // with a transaction)
   await mongoose.connection.syncIndexes()

@@ -44,7 +44,14 @@ function Bonus({ size = 'small', bono, bonusValue, isLoading, sources = [] }: Bo
               {translate(`${bono}_TOOLTIP`, bonusLabel)}
 
               {showSources && (
-                <Stack direction={'row'} gap={1} justifyContent="center" alignItems="center">
+                <Stack
+                  direction={'row'}
+                  sx={{
+                    gap: 1,
+                    justifyContent: 'center',
+                    alignItems: 'center'
+                  }}
+                >
                   {sources.map((source) => (
                     <BonusSourceImage key={source.sourceName} source={source} bono={bono} />
                   ))}
@@ -54,7 +61,12 @@ function Bonus({ size = 'small', bono, bonusValue, isLoading, sources = [] }: Bo
           }
           arrow
         >
-          <Stack justifyContent="flex-end" alignItems="center">
+          <Stack
+            sx={{
+              justifyContent: 'flex-end',
+              alignItems: 'center'
+            }}
+          >
             <Image
               src={bonusImg}
               disabled={!isDisabled(bono, bonusValue as number) || isLoading}
@@ -65,19 +77,24 @@ function Bonus({ size = 'small', bono, bonusValue, isLoading, sources = [] }: Bo
             />
 
             {showBonusLabel && (
-              <Box position={'absolute'}>
+              <Box
+                sx={{
+                  position: 'absolute'
+                }}
+              >
                 <Typography
                   variant="h5"
                   component={'p'}
-                  padding={'0 4px'}
                   color={getBonusLabelColor(bono, bonusValue as number)}
-                  fontSize={fontSizes[size]}
-                  fontWeight={fontWeights[size]}
                   sx={{
+                    padding: '0 4px',
+                    fontSize: fontSizes[size],
+                    fontWeight: fontWeights[size],
+                    textAlign: 'center',
+
                     textShadow:
                       '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, -1px 0px 0 #000, 1px 0px 0 #000, 0px -1px 0 #000, 0px 1px 0 #000;'
                   }}
-                  textAlign={'center'}
                 >
                   {bonusLabel}
                 </Typography>
@@ -202,7 +219,12 @@ function BonusSourceImage({ source, bono }: BonusSourceImage) {
   return (
     <Paper variant="outlined">
       <Box sx={{ position: 'relative' }}>
-        <Stack justifyContent="flex-end" alignItems="center">
+        <Stack
+          sx={{
+            justifyContent: 'flex-end',
+            alignItems: 'center'
+          }}
+        >
           <Image
             src={getBonusSourceImg(source.type, source.sourceName, player)}
             alt={`bonus source ${bonusLabel} from ${source.sourceName}`}
@@ -212,15 +234,20 @@ function BonusSourceImage({ source, bono }: BonusSourceImage) {
           />
 
           {bonusLabel && (
-            <Box position={'absolute'}>
+            <Box
+              sx={{
+                position: 'absolute'
+              }}
+            >
               <Typography
-                padding={'0 4px'}
                 color={getBonusLabelColor(bono, bonusValue)}
                 sx={{
+                  padding: '0 4px',
+                  textAlign: 'center',
+
                   textShadow:
                     '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, -1px 0px 0 #000, 1px 0px 0 #000, 0px -1px 0 #000, 0px 1px 0 #000;'
                 }}
-                textAlign={'center'}
               >
                 {bonusLabel}
               </Typography>

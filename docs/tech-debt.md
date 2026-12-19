@@ -41,17 +41,20 @@ should be its own pull request (propose it first). Remove the item when it is fi
 
 ## Tooling and infrastructure
 
+- `yarn audit`: the remaining known vulnerabilities (moderate) are in `glob`/`minimatch`, pinned by
+  the latest `jest` and `nyc` (test tooling only, not in the runtime images).
+
 11. `yarn lint:check` only checks `.ts` files: the frontend `.tsx` files are not linted in CI.
-    Besides, the globs are not quoted (`packages/**/*.ts`): the shell expands them without `**`
-    support, so most of the backend files are not checked either (quote them to let eslint and
-    prettier expand them).
+    The new React Compiler rules of `eslint-plugin-react-hooks` 7 (`set-state-in-effect`,
+    `purity`) are warnings until the effects that set state and the `Date.now()` calls during
+    render are refactored.
 12. The base `tsconfig.json` is the generated default with everything commented; consider
     `noUncheckedIndexedAccess` and `noImplicitReturns`.
 13. Each service Dockerfile builds the whole monorepo (4 full builds).
 14. The email transport is hardcoded to Gmail SMTP (`lib/email.ts`) and send errors are only
     logged. Make the SMTP host/port configurable and use a local SMTP catcher (Mailpit) in
     development.
-15. Logging: the engine uses `console.log`; a structured logger (pino, already used by Fastify)
+12. Logging: the engine uses `console.log`; a structured logger (pino, already used by Fastify)
     would help to debug the engine cycles.
 
 ## Game rules not implemented (known gaps)

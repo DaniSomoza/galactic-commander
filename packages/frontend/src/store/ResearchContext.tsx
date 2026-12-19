@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 
 import { PlayerType } from 'game-api-microservice/src/types/Player'

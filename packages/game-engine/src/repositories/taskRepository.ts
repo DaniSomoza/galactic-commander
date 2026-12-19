@@ -11,6 +11,7 @@ import {
   StartBuildUnitsTaskType,
   StartFleetTaskType,
   StartResearchTaskType,
+  TaskStatus,
   TaskType
 } from '../types/ITask'
 
@@ -19,7 +20,7 @@ async function getPendingTasks(universeId: mongoose.Types.ObjectId, second: numb
   return taskModel
     .find({
       status: PENDING_TASK_STATUS,
-      universeId,
+      universeId: universeId.toString(),
       $or: [{ executeTaskAt: { $lt: second } }, { executeTaskAt: null }]
     })
     .exec()
@@ -34,7 +35,7 @@ async function getPendingTasksByType(
   return taskModel
     .find({
       status: PENDING_TASK_STATUS,
-      universeId,
+      universeId: universeId.toString(),
       type,
       $or: [{ executeTaskAt: { $lt: second } }, { executeTaskAt: null }, { executeTaskAt: second }]
     })
@@ -97,13 +98,13 @@ async function createStartFleetTask(taskData: ITask<StartFleetTaskType>) {
 async function findNewPlayerTaskByUsername(
   username: string,
   universeId: mongoose.Types.ObjectId,
-  status = PENDING_TASK_STATUS
+  status: TaskStatus = PENDING_TASK_STATUS
 ) {
   const NewPlayerTaskModel = getTaskModel<NewPlayerTaskType>()
   return NewPlayerTaskModel.findOne({
     type: NEW_PLAYER_TASK_TYPE,
     'data.username': username,
-    universeId,
+    universeId: universeId.toString(),
     status
   }).exec()
 }

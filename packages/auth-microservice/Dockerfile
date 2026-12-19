@@ -1,5 +1,5 @@
 # Stage 1: Build
-FROM node:20 as builder
+FROM node:24 AS builder
 
 WORKDIR /usr/app
 
@@ -10,7 +10,7 @@ RUN yarn install --frozen-lockfile
 RUN yarn build
 
 # Stage 2: Auth Image
-FROM node:20-slim
+FROM node:24-slim
 
 WORKDIR /app
 

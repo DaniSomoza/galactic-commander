@@ -25,7 +25,14 @@ function MessagesInbox({ messages, selectedMessageId, onSelectMessage }: Message
 
   if (messages.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary" textAlign={'center'} padding={2}>
+      <Typography
+        variant="body2"
+        sx={{
+          color: 'text.secondary',
+          textAlign: 'center',
+          padding: 2
+        }}
+      >
         {translate('MESSAGES_EMPTY_INBOX')}
       </Typography>
     )
@@ -49,9 +56,13 @@ function MessagesInbox({ messages, selectedMessageId, onSelectMessage }: Message
           <ListItemText
             primary={getMessageTitle(message, translate)}
             secondary={formatTimestamp(message.createdAt)}
-            primaryTypographyProps={{
-              fontWeight: message.isRead ? 400 : 700,
-              fontSize: 14
+            slotProps={{
+              primary: {
+                sx: {
+                  fontWeight: message.isRead ? 400 : 700,
+                  fontSize: 14
+                }
+              }
             }}
           />
         </ListItemButton>
