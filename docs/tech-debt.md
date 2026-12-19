@@ -1,6 +1,7 @@
 # Known issues and technical debt
 
-Prioritized list of known problems. Do not fix them as a side effect of other work: each item
+Prioritized list of known problems (the security issues are listed in
+[security.md](security.md#known-security-issues)). Do not fix them as a side effect of other work: each item
 should be its own pull request (propose it first). Remove the item when it is fixed.
 
 ## High priority (correctness and robustness)

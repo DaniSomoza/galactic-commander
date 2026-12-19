@@ -9,6 +9,7 @@ This is the repository of the Galactic Commander Game monorepo.
 - Development guide (setup, testing and recipes): [docs/development.md](docs/development.md)
 - Known issues and technical debt: [docs/tech-debt.md](docs/tech-debt.md)
 - Roadmap with the current status and design direction: [docs/roadmap.md](docs/roadmap.md)
+- Security rules and checklist for every feature: [docs/security.md](docs/security.md)
 - Instructions for AI coding agents: [AGENTS.md](AGENTS.md)
 
 ## Run the project locally

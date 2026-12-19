@@ -10,6 +10,7 @@ Read this file first. The details live in [`docs/`](docs/):
 | [docs/development.md](docs/development.md)   | you add a feature: step by step recipes and testing guide        |
 | [docs/tech-debt.md](docs/tech-debt.md)       | before refactoring: known issues and the agreed priorities       |
 | [docs/roadmap.md](docs/roadmap.md)           | you design a feature: project status and where the game is going |
+| [docs/security.md](docs/security.md)         | **always**: security checklist of every feature                  |
 
 ## What is this project
 
@@ -95,9 +96,12 @@ docker-compose build && docker-compose up   # whole game locally (copy .env.exam
    `errorDetails`); the API throws the `auth-microservice/dist/errors/*` errors
    (`NotFoundError`, `BadRequestError`, `ConflictError`...) and controllers use
    `handleErrorResponse`.
-9. Do not add features or refactors that were not requested; propose them instead
-   ([docs/tech-debt.md](docs/tech-debt.md) lists the known ones).
-10. Never commit secrets (`.env`) and do not rewrite the git history of shared branches.
+9. **Security checklist**: every feature goes through [docs/security.md](docs/security.md)
+   (authentication, ownership, input validation, game state integrity, fog of war, concurrency
+   and negative tests). The pull request says which items apply and how they are covered.
+10. Do not add features or refactors that were not requested; propose them instead
+    ([docs/tech-debt.md](docs/tech-debt.md) lists the known ones).
+11. Never commit secrets (`.env`) and do not rewrite the git history of shared branches.
 
 ## Where things are
 

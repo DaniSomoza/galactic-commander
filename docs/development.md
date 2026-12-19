@@ -116,5 +116,7 @@ lines) and use `translate('KEY', ...args)`.
 ## Git and pull requests
 
 - One feature per pull request, with tests. Describe what changed and what was not verified.
+- Include the [security checklist](security.md#feature-checklist) items that apply and the
+  negative tests that cover them.
 - Keep the commits focused; do not mix refactors of unrelated code with features.
 - The CI (`.github/workflows`) runs the linter and the tests (with coverage) on every pull request.
