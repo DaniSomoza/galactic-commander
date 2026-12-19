@@ -67,21 +67,26 @@ export async function createStartFleetTestTask(
   { universe, player, fromPlanet, toPlanet }: FleetTestContext,
   fleetUnits: { unitName: string; amount: number }[],
   fleetType: FleetTypes = 'EXPLORE_FLEET_TYPE',
-  resources = 0
+  resources = 0,
+  executeTaskAt?: number
 ) {
   const allUnits = await unitRepository.findUnits()
 
-  const startFleetTask = createStartFleetTask(universe._id.toString(), {
-    playerId: player._id.toString(),
-    fromPlanetId: fromPlanet._id.toString(),
-    toPlanetId: toPlanet._id.toString(),
-    units: fleetUnits.map(({ unitName, amount }) => ({
-      unit: allUnits.find((unit) => unit.name === unitName)!.toObject(),
-      amount
-    })),
-    resources,
-    fleetType
-  })
+  const startFleetTask = createStartFleetTask(
+    universe._id.toString(),
+    {
+      playerId: player._id.toString(),
+      fromPlanetId: fromPlanet._id.toString(),
+      toPlanetId: toPlanet._id.toString(),
+      units: fleetUnits.map(({ unitName, amount }) => ({
+        unit: allUnits.find((unit) => unit.name === unitName)!.toObject(),
+        amount
+      })),
+      resources,
+      fleetType
+    },
+    executeTaskAt
+  )
 
   const taskModel = getTaskModel<StartFleetTaskType>()
   return taskModel.create(startFleetTask)

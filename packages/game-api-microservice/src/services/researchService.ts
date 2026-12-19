@@ -5,11 +5,11 @@ import fleetRepository from 'game-engine/dist/repositories/fleetRepository'
 import playerUnitsRepository from 'game-engine/dist/repositories/playerUnitsRepository'
 import createStartResearchTask from 'game-engine/dist/engine/tasks/utils/createStartResearchTask'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
-import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
 
 import cleanPlayerFields from '../utils/cleanPlayerFields'
 import { startResearchResponseType, updateResearchQueueResponseType } from '../types/Research'
 import cleanTaskFields from '../utils/cleanTaskFields'
+import checkExecuteTaskAt from '../utils/checkExecuteTaskAt'
 
 type ResearchData = {
   username: string
@@ -44,9 +44,7 @@ async function startResearch({
     throw new NotFoundError('invalid research', { researchName })
   }
 
-  if (executeTaskAt && executeTaskAt < new Date().getTime()) {
-    throw new BadRequestError('invalid schedule', { executeTaskAt })
-  }
+  checkExecuteTaskAt(executeTaskAt)
 
   const startResearchTask = createStartResearchTask(
     universeId,

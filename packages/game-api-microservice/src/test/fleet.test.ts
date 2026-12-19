@@ -12,6 +12,7 @@ import {
 } from 'game-engine/dist/test/mocks/unitMocks'
 import taskRepository from 'game-engine/dist/repositories/taskRepository'
 import FleetModel from 'game-engine/dist/models/FleetModel'
+import getSecond from 'game-engine/dist/helpers/getSecond'
 import {
   PENDING_TASK_STATUS,
   START_FLEET_TASK_TYPE,
@@ -99,25 +100,44 @@ describe('explore planet fleet', () => {
     expect(JSON.parse(response.body).error).toEqual('invalid planet')
   })
 
-  it('returns error if the player has no units in the planet', async () => {
+  it('creates the task even if the player has no units in the planet (validated by the engine)', async () => {
     const response = await explorePlanetRequest(validExploreData)
 
-    expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
-    expect(JSON.parse(response.body).error).toEqual('invalid units in the planet')
+    expect(response.statusCode).toEqual(StatusCodes.CREATED)
+    expect(JSON.parse(response.body).task.status).toEqual(PENDING_TASK_STATUS)
   })
 
-  it('returns error if the player has not enough units in the planet', async () => {
-    await addTestUnitsToPlanet(PRINCIPAL_PLANET_TEST_1.coordinates, [
-      { unitName: testRaceProbeUnit.name, amount: 1 }
-    ])
+  it('creates a scheduled explore planet task', async () => {
+    const executeTaskAt = new Date().getTime() + 60_000
 
+    const response = await explorePlanetRequest({ ...validExploreData, executeTaskAt })
+
+    expect(response.statusCode).toEqual(StatusCodes.CREATED)
+
+    const { task: taskCreated } = JSON.parse(response.body)
+
+    expect(taskCreated.status).toEqual(PENDING_TASK_STATUS)
+    expect(taskCreated.executeTaskAt).toEqual(getSecond(executeTaskAt))
+  })
+
+  it('returns error if the task is scheduled in the past', async () => {
     const response = await explorePlanetRequest({
       ...validExploreData,
-      fleetUnits: [{ unitName: testRaceProbeUnit.name, amount: 2 }]
+      executeTaskAt: new Date().getTime() - 60_000
     })
 
     expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
-    expect(JSON.parse(response.body).error).toEqual('invalid units in the planet')
+    expect(JSON.parse(response.body).error).toEqual('invalid schedule')
+  })
+
+  it('returns error if the unit does not exist', async () => {
+    const response = await explorePlanetRequest({
+      ...validExploreData,
+      fleetUnits: [{ unitName: 'INVALID_UNIT_NAME', amount: 1 }]
+    })
+
+    expect(response.statusCode).toEqual(StatusCodes.NOT_FOUND)
+    expect(JSON.parse(response.body).error).toEqual('invalid unit')
   })
 
   it('returns error if the fleet contains non probe units', async () => {
@@ -163,7 +183,7 @@ describe('explore planet fleet', () => {
     expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
   })
 
-  it('returns error if the player has no fleet slots available', async () => {
+  it('creates the task even if the player has no fleet slots available (validated by the engine)', async () => {
     await addTestUnitsToPlanet(PRINCIPAL_PLANET_TEST_1.coordinates, [
       { unitName: testRaceProbeUnit.name, amount: 2 }
     ])
@@ -187,8 +207,7 @@ describe('explore planet fleet', () => {
 
     const response = await explorePlanetRequest(validExploreData)
 
-    expect(response.statusCode).toEqual(StatusCodes.CONFLICT)
-    expect(JSON.parse(response.body).error).toEqual('invalid amount of active fleets')
+    expect(response.statusCode).toEqual(StatusCodes.CREATED)
   })
 
   it('returns error for invalid universe', async () => {

@@ -9,7 +9,10 @@ import {
 import { testRaceSpaceshipUnit } from 'game-engine/dist/test/mocks/unitMocks'
 import MessageModel from 'game-engine/dist/models/MessageModel'
 import messageRepository from 'game-engine/dist/repositories/messageRepository'
-import { EXPLORATION_REPORT_MESSAGE_TYPE } from 'game-engine/dist/types/IMessage'
+import {
+  EXPLORATION_REPORT_MESSAGE_TYPE,
+  FLEET_ERROR_MESSAGE_TYPE
+} from 'game-engine/dist/types/IMessage'
 
 import { testServer } from './helpers/testServer'
 import { getTestAuthHeader, getTestPlayer } from './helpers/testData'
@@ -87,6 +90,53 @@ describe('messages', () => {
     expect(messages[0].data.units[0].invisibleUnits).toEqual(2)
     expect(messages[1].messageId).toEqual(oldMessage._id.toString())
     expect(messages[1].isRead).toEqual(true)
+  })
+
+  it('returns the fleet error messages', async () => {
+    const { player, universe } = await getTestPlayer()
+
+    const taskId = new mongoose.Types.ObjectId().toString()
+
+    await MessageModel.create({
+      playerId: player._id.toString(),
+      universeId: universe._id.toString(),
+      type: FLEET_ERROR_MESSAGE_TYPE,
+      isRead: false,
+      createdAt: 5_000,
+      data: {
+        taskId,
+        fleetType: 'EXPLORE_FLEET_TYPE',
+        fromPlanetCoordinates: PRINCIPAL_PLANET_TEST_1.coordinates,
+        toPlanetCoordinates: AVAILABLE_PLANET_TEST_1.coordinates,
+        units: [{ unitName: 'SPACESHIP_PIRATE_RECON_DRONE_NAME', amount: 1 }],
+        resources: 0,
+        errorDetails: 'invalid units in the planet',
+        failedAt: 5_000
+      }
+    })
+
+    const response = await testServer.server.inject({
+      method: 'GET',
+      url: `/messages?universeName=${UNIVERSE_TEST_MOCK.name}`,
+      headers: { authorization: getTestAuthHeader() }
+    })
+
+    expect(response.statusCode).toEqual(StatusCodes.OK)
+
+    const { messages, unreadMessages } = JSON.parse(response.body)
+
+    expect(unreadMessages).toEqual(1)
+    expect(messages[0].type).toEqual(FLEET_ERROR_MESSAGE_TYPE)
+    expect(messages[0].data).toEqual({
+      taskId,
+      fleetType: 'EXPLORE_FLEET_TYPE',
+      fromPlanetCoordinates: PRINCIPAL_PLANET_TEST_1.coordinates,
+      toPlanetCoordinates: AVAILABLE_PLANET_TEST_1.coordinates,
+      units: [{ unitName: 'SPACESHIP_PIRATE_RECON_DRONE_NAME', amount: 1 }],
+      resources: 0,
+      errorDetails: 'invalid units in the planet',
+      failedAt: 5_000
+    })
   })
 
   it('returns a validation error without universeName', async () => {

@@ -1,3 +1,4 @@
+import { FleetTypes } from './Fleets'
 import { PlanetCoordinatesType } from './Planet'
 import { SpecialType } from './Special'
 import { UnitType } from './Unit'
@@ -46,19 +47,43 @@ export type ExplorationReportMessageDataType = {
   exploredAt: number
 }
 
-export type MessageTypes = ExplorationReportMessageType
+export const FLEET_ERROR_MESSAGE_TYPE = 'FLEET_ERROR_MESSAGE'
+export type FleetErrorMessageType = typeof FLEET_ERROR_MESSAGE_TYPE
+
+export type FleetErrorMessageDataType = {
+  taskId: string
+  fleetType: FleetTypes
+  fromPlanetCoordinates: PlanetCoordinatesType | null
+  toPlanetCoordinates: PlanetCoordinatesType | null
+  units: {
+    unitName: string
+    amount: number
+  }[]
+  resources: number
+  errorDetails: string
+  failedAt: number
+}
+
+export type MessageTypes = ExplorationReportMessageType | FleetErrorMessageType
 
 export type MessageDataType<T extends MessageTypes> = T extends ExplorationReportMessageType
   ? ExplorationReportMessageDataType
-  : never
+  : T extends FleetErrorMessageType
+    ? FleetErrorMessageDataType
+    : never
 
-export type MessageType<T extends MessageTypes = MessageTypes> = {
+type BaseMessageType<T extends MessageTypes> = {
   messageId: string
   type: T
   data: MessageDataType<T>
   isRead: boolean
   createdAt: number
 }
+
+// discriminated union: message.type narrows message.data
+export type MessageType<T extends MessageTypes = MessageTypes> = T extends MessageTypes
+  ? BaseMessageType<T>
+  : never
 
 export type getMessagesResponseType = {
   messages: MessageType[]

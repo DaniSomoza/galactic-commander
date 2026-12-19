@@ -24,6 +24,8 @@ type messagesContextValue = {
   deleteMessages: (messageIds: string[]) => Promise<void>
 }
 
+const MESSAGES_POLLING_INTERVAL = 30_000 // 30 seconds
+
 const messagesContext = createContext<messagesContextValue>(initialContext)
 
 function useMessages() {
@@ -89,6 +91,22 @@ function MessagesProvider({ children }: MessagesProviderProps) {
       loadMessages()
     }
   }, [hasPlayer, player, loadMessages])
+
+  // scheduled tasks can fail at any moment (example: a scheduled fleet without units),
+  // so new messages are checked periodically
+  useEffect(() => {
+    if (!hasPlayer) {
+      return
+    }
+
+    const intervalId = setInterval(() => {
+      loadMessages().catch(() => {
+        // ignore network errors, the messages will be loaded again in the next interval
+      })
+    }, MESSAGES_POLLING_INTERVAL)
+
+    return () => clearInterval(intervalId)
+  }, [hasPlayer, loadMessages])
 
   const value = {
     messages,

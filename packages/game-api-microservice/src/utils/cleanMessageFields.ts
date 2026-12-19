@@ -1,22 +1,67 @@
 import { IMessageDocument } from 'game-engine/dist/models/MessageModel'
-import { ExplorationReportMessageData } from 'game-engine/dist/types/IMessage'
+import {
+  EXPLORATION_REPORT_MESSAGE_TYPE,
+  ExplorationReportMessageData,
+  FLEET_ERROR_MESSAGE_TYPE,
+  FleetErrorMessageData
+} from 'game-engine/dist/types/IMessage'
 
-import { MessageType, ExplorationReportMessageDataType } from '../types/Message'
+import {
+  MessageType,
+  ExplorationReportMessageDataType,
+  FleetErrorMessageDataType
+} from '../types/Message'
 import cleanUnitFields from './cleanUnitFields'
 
 function cleanMessageFields(message: IMessageDocument): MessageType {
-  const { _id, type, data, isRead, createdAt } = message
+  const { _id, type, isRead, createdAt } = message
 
-  return {
+  const baseMessage = {
     messageId: _id.toString(),
-    type,
-    data: cleanExplorationReportData(data),
     isRead,
     createdAt
+  }
+
+  if (type === FLEET_ERROR_MESSAGE_TYPE) {
+    return {
+      ...baseMessage,
+      type,
+      data: cleanFleetErrorData(message.data as FleetErrorMessageData)
+    }
+  }
+
+  return {
+    ...baseMessage,
+    type: EXPLORATION_REPORT_MESSAGE_TYPE,
+    data: cleanExplorationReportData(message.data as ExplorationReportMessageData)
   }
 }
 
 export default cleanMessageFields
+
+function cleanFleetErrorData(data: FleetErrorMessageData): FleetErrorMessageDataType {
+  const {
+    taskId,
+    fleetType,
+    fromPlanetCoordinates,
+    toPlanetCoordinates,
+    units,
+    resources,
+    errorDetails,
+    failedAt
+  } = data
+
+  return {
+    taskId,
+    fleetType,
+    fromPlanetCoordinates,
+    toPlanetCoordinates,
+    units: units.map(({ unitName, amount }) => ({ unitName, amount })),
+    resources,
+    errorDetails,
+    failedAt
+  }
+}
 
 function cleanExplorationReportData(
   data: ExplorationReportMessageData

@@ -32,7 +32,8 @@ type fleetContextValue = {
       amount: number
     }[],
     fromPlanetCoordinates: PlanetCoordinatesType,
-    toPlanetCoordinates: PlanetCoordinatesType
+    toPlanetCoordinates: PlanetCoordinatesType,
+    executeTaskAt?: number
   ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
 }
 
@@ -93,17 +94,24 @@ function FleetProvider({ children }: FleetProviderProps) {
         amount: number
       }[],
       fromPlanetCoordinates: PlanetCoordinatesType,
-      toPlanetCoordinates: PlanetCoordinatesType
+      toPlanetCoordinates: PlanetCoordinatesType,
+      executeTaskAt?: number
     ) => {
       const response = await fleetsEndpoints.explorePlanetFleet(
         fleetUnits,
         fromPlanetCoordinates,
         toPlanetCoordinates,
-        universeName
-        // executeTaskAt
+        universeName,
+        executeTaskAt
       )
 
       const { task } = response.data
+
+      // scheduled tasks are validated and executed by the game engine later
+      if (executeTaskAt) {
+        return task
+      }
+
       const startedTask = (await waitTaskToStart(task.taskId)) as TaskType<'START_FLEET_UNITS_TASK'>
       await loadPlayer()
       return startedTask

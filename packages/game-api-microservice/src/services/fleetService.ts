@@ -5,17 +5,13 @@ import planetRepository from 'game-engine/dist/repositories/planetRepository'
 import unitRepository from 'game-engine/dist/repositories/unitRepository'
 import taskRepository from 'game-engine/dist/repositories/taskRepository'
 import { FleetTypes } from 'game-engine/dist/types/IFleet'
-import playerUnitsRepository from 'game-engine/dist/repositories/playerUnitsRepository'
-import fleetRepository from 'game-engine/dist/repositories/fleetRepository'
-import isValidFleetUnits from 'game-engine/dist/engine/fleets/isValidFleetUnits'
 import isValidExploreFleet from 'game-engine/dist/engine/fleets/isValidExploreFleet'
-import hasFleetSlotsAvailable from 'game-engine/dist/engine/fleets/hasFleetSlotsAvailable'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
-import ConflictError from 'auth-microservice/dist/errors/ConflictError'
 
 import { PlanetCoordinatesType } from '../types/Planet'
 import cleanTaskFields from '../utils/cleanTaskFields'
+import checkExecuteTaskAt from '../utils/checkExecuteTaskAt'
 
 type explorePlanetServiceData = {
   username: string
@@ -73,27 +69,11 @@ async function explorePlanet({
     throw new BadRequestError('invalid planet', { fromPlanetCoordinates, toPlanetCoordinates })
   }
 
-  // the final validation is performed in the game engine, here we validate the request to provide
-  // a quick feedback to the player
-  const playerId = player._id.toString()
+  checkExecuteTaskAt(executeTaskAt)
 
-  const playerUnitsInThePlanet = await playerUnitsRepository.findPlayerUnitsInThePlanet(
-    playerId,
-    fromPlanet._id.toString()
-  )
-
-  if (!playerUnitsInThePlanet || !isValidFleetUnits(fleetUnits, playerUnitsInThePlanet.units)) {
-    throw new BadRequestError('invalid units in the planet', { fleetUnits, fromPlanetCoordinates })
-  }
-
-  const activePlayerFleets = await fleetRepository.findFleetsByPlayerId(playerId)
-
-  if (!hasFleetSlotsAvailable(player, activePlayerFleets.length)) {
-    throw new ConflictError('invalid amount of active fleets', {
-      activeFleets: activePlayerFleets.length
-    })
-  }
-
+  // only the request is validated here (planets, units and fleet type rules). The game state
+  // (units in the planet, fleet slots...) is validated by the game engine when the task is executed,
+  // so players can schedule fleets with units that are not built yet
   const units = await unitRepository.findUnits()
 
   const fleetUnitsWithIds = fleetUnits.map(({ unitName, amount }) => {
@@ -114,7 +94,7 @@ async function explorePlanet({
   }
 
   const fleetData = {
-    playerId,
+    playerId: player._id.toString(),
     fromPlanetId: fromPlanet._id.toString(),
     toPlanetId: toPlanet._id.toString(),
     units: fleetUnitsWithIds,

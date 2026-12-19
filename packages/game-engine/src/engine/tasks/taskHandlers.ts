@@ -18,6 +18,7 @@ import processStartBuildUnitsTask from './processStartBuildUnitsTask'
 import processFinishBuildUnitsTask from './processFinishBuildUnitsTask'
 import processStartFleetTask from './processStartFleetTask'
 import processFinishFleetTask from './processFinishFleetTask'
+import processStartFleetTaskError from './processStartFleetTaskError'
 
 type taskPriority = {
   [Type in TaskType]: number
@@ -76,9 +77,17 @@ export type TaskHandler<Type extends TaskType> = (
   second: number
 ) => Promise<Document[]>
 
+// optional handler executed when a task fails (example: notify the player)
+export type TaskErrorHandler<Type extends TaskType> = (
+  task: ITaskTypeDocument<Type>,
+  errorDetails: string,
+  second: number
+) => Promise<unknown>
+
 type TaskHandlerType = {
   [Type in TaskType]: {
     handler: TaskHandler<Type>
+    onError?: TaskErrorHandler<Type>
     priority: taskPriority[Type]
     processTasksInParallel: boolean
   }
@@ -118,6 +127,7 @@ export const TASK_HANDLER: TaskHandlerType = {
   [START_FLEET_TASK_TYPE]: {
     processTasksInParallel: false,
     handler: processStartFleetTask,
+    onError: processStartFleetTaskError,
     priority: TASK_PRIORITY[START_FLEET_TASK_TYPE]
   }
 }

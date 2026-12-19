@@ -7,6 +7,7 @@ import { UnitType } from 'game-api-microservice/src/types/Unit'
 import { TranslationsProvider } from '../store/TranslationContext'
 import ExplorationReport from '../components/exploration-report/ExplorationReport'
 import MessagesInbox from '../components/messages-inbox/MessagesInbox'
+import FleetErrorMessage from '../components/fleet-error-message/FleetErrorMessage'
 
 const testUnit: UnitType = {
   name: 'SPACESHIP_PIRATE_CRUISER_NAME',
@@ -43,7 +44,7 @@ function createTestMessage(
   messageId: string,
   isRead: boolean,
   options: { withOwner?: boolean; withUnits?: boolean; invisibleUnits?: number } = {}
-): MessageType {
+): MessageType<'EXPLORATION_REPORT_MESSAGE'> {
   return {
     messageId,
     type: 'EXPLORATION_REPORT_MESSAGE',
@@ -160,5 +161,49 @@ describe('messages inbox', () => {
     fireEvent.click(items[1])
 
     expect(onSelectMessage).toHaveBeenCalledWith(messages[1])
+  })
+})
+
+describe('fleet error message', () => {
+  const fleetErrorMessage: MessageType<'FLEET_ERROR_MESSAGE'> = {
+    messageId: '3',
+    type: 'FLEET_ERROR_MESSAGE',
+    isRead: false,
+    createdAt: new Date(2024, 0, 1, 10, 0, 0).getTime(),
+    data: {
+      taskId: 'task_id',
+      fleetType: 'EXPLORE_FLEET_TYPE',
+      fromPlanetCoordinates: { galaxy: 1, sector: 1, system: 1, planet: 1 },
+      toPlanetCoordinates: { galaxy: 1, sector: 2, system: 3, planet: 4 },
+      units: [{ unitName: 'SPACESHIP_PIRATE_RECON_DRONE_NAME', amount: 1 }],
+      resources: 0,
+      errorDetails: 'invalid units in the planet',
+      failedAt: new Date(2024, 0, 1, 10, 0, 0).getTime()
+    }
+  }
+
+  it('shows the translated fleet error', () => {
+    render(
+      <TranslationsProvider>
+        <FleetErrorMessage fleetError={fleetErrorMessage.data} />
+      </TranslationsProvider>
+    )
+
+    expect(
+      screen.getByText('Tu flota (Explorar planeta) al planeta 1:2:3:4 no pudo partir')
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Motivo: no había unidades suficientes en el planeta de origen')
+    ).toBeInTheDocument()
+  })
+
+  it('shows the fleet error title in the inbox', () => {
+    render(
+      <TranslationsProvider>
+        <MessagesInbox messages={[fleetErrorMessage]} onSelectMessage={vi.fn()} />
+      </TranslationsProvider>
+    )
+
+    expect(screen.getByText('La flota a 1:2:3:4 no pudo partir')).toBeInTheDocument()
   })
 })

@@ -17,18 +17,18 @@ import { StartBuildUnitsData, updateBuildUnitsQueueData } from '../types/Unit'
 
 const buildUnitsValidationSchema = Joi.object<StartBuildUnitsData>({
   unitName: Joi.string().required(),
-  amount: Joi.number().required(),
+  amount: Joi.number().integer().min(1).required(),
 
   planetCoordinates: Joi.object({
     galaxy: Joi.number().integer().min(1).max(GALAXIES).required(),
     sector: Joi.number().integer().min(1).max(SECTORS_PER_GALAXIES).required(),
     system: Joi.number().integer().min(1).max(SYSTEM_PER_SECTORS).required(),
     planet: Joi.number().integer().min(1).max(PLANETS_PER_SYSTEM).required()
-  }),
+  }).required(),
 
   universeName: Joi.string().required(),
 
-  executeTaskAt: Joi.number().optional()
+  executeTaskAt: Joi.number().integer().optional()
 })
 
 async function startBuildUnits(request: FastifyRequest, response: FastifyReply) {
@@ -74,7 +74,7 @@ const updateBuildUnitsQueueValidationSchema = Joi.object<updateBuildUnitsQueueDa
     sector: Joi.number().integer().min(1).max(SECTORS_PER_GALAXIES).required(),
     system: Joi.number().integer().min(1).max(SYSTEM_PER_SECTORS).required(),
     planet: Joi.number().integer().min(1).max(PLANETS_PER_SYSTEM).required()
-  }),
+  }).required(),
 
   unitType: Joi.string().valid('TROOP', 'SPACESHIP', 'DEFENSE').required(),
   universeName: Joi.string().required()

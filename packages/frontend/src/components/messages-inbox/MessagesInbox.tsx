@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography'
 import Badge from '@mui/material/Badge'
 import TravelExploreIcon from '@mui/icons-material/TravelExplore'
 import EmailIcon from '@mui/icons-material/Email'
+import ReportProblemIcon from '@mui/icons-material/ReportProblem'
 
 import { MessageType } from 'game-api-microservice/src/types/Message'
 
@@ -41,11 +42,7 @@ function MessagesInbox({ messages, selectedMessageId, onSelectMessage }: Message
         >
           <ListItemIcon>
             <Badge color="primary" variant="dot" invisible={message.isRead}>
-              {message.type === 'EXPLORATION_REPORT_MESSAGE' ? (
-                <TravelExploreIcon />
-              ) : (
-                <EmailIcon />
-              )}
+              <MessageIcon message={message} />
             </Badge>
           </ListItemIcon>
 
@@ -76,5 +73,25 @@ function getMessageTitle(
     )
   }
 
-  return translate(message.type)
+  if (message.type === 'FLEET_ERROR_MESSAGE') {
+    const { toPlanetCoordinates } = message.data
+    return translate(
+      'FLEET_ERROR_INBOX_TITLE',
+      toPlanetCoordinates ? formatCoordinatesLabel(toPlanetCoordinates) : '?'
+    )
+  }
+
+  return translate((message as MessageType).type)
+}
+
+function MessageIcon({ message }: { message: MessageType }) {
+  if (message.type === 'EXPLORATION_REPORT_MESSAGE') {
+    return <TravelExploreIcon />
+  }
+
+  if (message.type === 'FLEET_ERROR_MESSAGE') {
+    return <ReportProblemIcon color="error" />
+  }
+
+  return <EmailIcon />
 }

@@ -47,10 +47,16 @@ const selectedPlanet = {
   coordinates: { galaxy: 1, sector: 1, system: 1, planet: 1 }
 }
 
-function mockContexts({ probes = 3, currentPlayerFleets = 0, explorePlanetFleet = vi.fn() } = {}) {
+function mockContexts({
+  probes = 3,
+  currentPlayerFleets = 0,
+  raceProbes = true,
+  explorePlanetFleet = vi.fn()
+} = {}) {
   ;(usePlayer as Mock).mockReturnValue({
     player: { perks: [] },
-    selectedPlanet
+    selectedPlanet,
+    units: raceProbes ? [probeUnit] : []
   })
   ;(useFleet as Mock).mockReturnValue({
     explorePlanetFleet,
@@ -62,17 +68,30 @@ function mockContexts({ probes = 3, currentPlayerFleets = 0, explorePlanetFleet 
   return explorePlanetFleet
 }
 
+const TARGET_COORDINATES = { galaxy: 1, sector: 1, system: 1, planet: 2 }
+
 function renderDialog(onExplorePlanet = vi.fn(), onClose = vi.fn()) {
   render(
     <TranslationsProvider>
       <ExplorePlanetDialog
         isOpen
         onClose={onClose}
-        initialCoordinates={{ galaxy: 1, sector: 1, system: 1, planet: 2 }}
+        initialCoordinates={TARGET_COORDINATES}
         onExplorePlanet={onExplorePlanet}
       />
     </TranslationsProvider>
   )
+}
+
+function toDateTimeLocal(timestamp: number): string {
+  const date = new Date(timestamp)
+  const pad = (value: number) => value.toString().padStart(2, '0')
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function getSendButton() {
+  return screen.getByText('Enviar sonda').closest('button')
 }
 
 describe('explore planet dialog', () => {
@@ -95,7 +114,8 @@ describe('explore planet dialog', () => {
     expect(explorePlanetFleet).toHaveBeenCalledWith(
       [{ unitName: probeUnit.name, amount: 1 }],
       selectedPlanet.coordinates,
-      { galaxy: 1, sector: 1, system: 1, planet: 2 }
+      TARGET_COORDINATES,
+      undefined
     )
     expect(onExplorePlanet).toHaveBeenCalledWith({
       severity: 'success',
@@ -103,24 +123,39 @@ describe('explore planet dialog', () => {
     })
   })
 
-  it('disables the send button without probes in the planet', () => {
+  it('shows a warning (but allows to send the fleet) without probes in the planet', () => {
     mockContexts({ probes: 0 })
 
     renderDialog()
 
-    expect(screen.getByText('Enviar sonda').closest('button')).toBeDisabled()
-    expect(screen.getAllByText('No hay sondas disponibles en este planeta').length).toBeGreaterThan(
-      0
-    )
+    expect(getSendButton()).toBeEnabled()
+    expect(
+      screen.getByText(
+        'Ahora mismo no tienes sondas de este tipo en este planeta: la exploración fallará'
+      )
+    ).toBeInTheDocument()
   })
 
-  it('disables the send button without fleet slots available', () => {
+  it('shows a warning (but allows to send the fleet) without fleet slots available', () => {
     mockContexts({ currentPlayerFleets: 1 })
 
     renderDialog()
 
-    expect(screen.getByText('Enviar sonda').closest('button')).toBeDisabled()
-    expect(screen.getByText('No hay flotas disponibles (1 / 1)')).toBeInTheDocument()
+    expect(getSendButton()).toBeEnabled()
+    expect(
+      screen.getByText('Ahora mismo no tienes flotas disponibles (1 / 1): la exploración fallará')
+    ).toBeInTheDocument()
+  })
+
+  it('disables the send button if the race has no exploration units', () => {
+    mockContexts({ probes: 0, raceProbes: false })
+
+    renderDialog()
+
+    expect(getSendButton()).toBeDisabled()
+    expect(screen.getAllByText('Tu raza no tiene unidades de exploración').length).toBeGreaterThan(
+      0
+    )
   })
 
   it('disables the send button for the origin planet', () => {
@@ -130,11 +165,67 @@ describe('explore planet dialog', () => {
 
     fireEvent.change(screen.getByLabelText('Planeta'), { target: { value: '1' } })
 
-    expect(screen.getByText('Enviar sonda').closest('button')).toBeDisabled()
+    expect(getSendButton()).toBeDisabled()
     expect(screen.getByText('No puedes explorar el planeta de origen')).toBeInTheDocument()
   })
 
-  it('shows the error if the probe could not be sent', async () => {
+  it('schedules the exploration even without probes in the planet', async () => {
+    const explorePlanetFleet = mockContexts({ probes: 0 })
+    explorePlanetFleet.mockResolvedValue({ status: 'PENDING', errorDetails: null })
+
+    const onExplorePlanet = vi.fn()
+    const onClose = vi.fn()
+
+    renderDialog(onExplorePlanet, onClose)
+
+    fireEvent.click(screen.getByLabelText('Programar'))
+
+    const scheduleDate = toDateTimeLocal(Date.now() + 60 * 60 * 1_000)
+
+    fireEvent.change(screen.getByLabelText('Fecha de ejecución'), {
+      target: { value: scheduleDate }
+    })
+
+    expect(
+      screen.getByText(
+        'Ahora mismo no tienes sondas de este tipo en este planeta. Si no las tienes en el momento de la ejecución, la exploración fallará'
+      )
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Programar exploración'))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+
+    const executeTaskAt = new Date(scheduleDate).getTime()
+
+    expect(explorePlanetFleet).toHaveBeenCalledWith(
+      [{ unitName: probeUnit.name, amount: 1 }],
+      selectedPlanet.coordinates,
+      TARGET_COORDINATES,
+      executeTaskAt
+    )
+    expect(onExplorePlanet).toHaveBeenCalledWith({
+      severity: 'success',
+      message: expect.stringContaining('Exploración del planeta 1:1:1:2 programada para el')
+    })
+  })
+
+  it('disables the schedule button for past dates', () => {
+    mockContexts()
+
+    renderDialog()
+
+    fireEvent.click(screen.getByLabelText('Programar'))
+
+    fireEvent.change(screen.getByLabelText('Fecha de ejecución'), {
+      target: { value: toDateTimeLocal(Date.now() - 60 * 60 * 1_000) }
+    })
+
+    expect(screen.getByText('Programar exploración').closest('button')).toBeDisabled()
+    expect(screen.getByText('La fecha de ejecución debe ser futura')).toBeInTheDocument()
+  })
+
+  it('shows the translated error if the probe could not be sent', async () => {
     const explorePlanetFleet = mockContexts()
     explorePlanetFleet.mockResolvedValue({
       status: 'ERROR',
@@ -149,7 +240,7 @@ describe('explore planet dialog', () => {
 
     expect(
       await screen.findByText(
-        'No se pudo enviar la sonda al planeta 1:1:1:2: invalid amount of active fleets'
+        'No se pudo enviar la sonda al planeta 1:1:1:2: no había flotas disponibles'
       )
     ).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()

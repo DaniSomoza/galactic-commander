@@ -41,7 +41,7 @@ const explorePlanetFleetValidationSchema = Joi.object<ExplorePlanetData>({
     .min(1)
     .required(),
 
-  executeTaskAt: Joi.number().optional()
+  executeTaskAt: Joi.number().integer().optional()
 })
 
 async function explorePlanet(request: FastifyRequest, response: FastifyReply) {

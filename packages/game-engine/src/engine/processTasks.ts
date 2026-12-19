@@ -26,7 +26,7 @@ import { IPlanetDocument } from '../models/PlanetModel'
 import { IPlayerDocument } from '../models/PlayerModel'
 import { IUniverseDocument } from '../models/UniverseModel'
 import { ITaskDocument, ITaskTypeDocument } from '../models/TaskModel'
-import { TASK_HANDLER, TaskHandler } from './tasks/taskHandlers'
+import { TASK_HANDLER, TaskErrorHandler, TaskHandler } from './tasks/taskHandlers'
 import calculateResourceProduction from './resources/calculateResourceProduction'
 import computedBonus from './bonus/computedBonus'
 import GameEngineError from './errors/GameEngineError'
@@ -155,6 +155,8 @@ async function setTaskAsProcessed<Type extends TaskType>(
 
     task.status = ERROR_TASK_STATUS
     task.history.push({ taskStatus: ERROR_TASK_STATUS, updatedAt: new Date().getTime() })
+
+    await processTaskError(task, second)
   }
 
   task.isCancellable = false
@@ -162,6 +164,22 @@ async function setTaskAsProcessed<Type extends TaskType>(
   const endTime = new Date().getTime()
   task.processingDuration = endTime - startTime
   return task.save()
+}
+
+// executes the optional error handler of the task (example: notify the player).
+// An error here never prevents the task from being saved
+async function processTaskError(task: ITaskDocument, second: number) {
+  const errorHandler = TASK_HANDLER[task.type].onError as TaskErrorHandler<TaskType> | undefined
+
+  if (!errorHandler) {
+    return
+  }
+
+  try {
+    await errorHandler(task, task.errorDetails || '', second)
+  } catch (error) {
+    console.error(`error processing the task error handler ${task._id.toString()}`, error)
+  }
 }
 
 async function processResourceProduction(

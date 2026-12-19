@@ -4,6 +4,10 @@ import fleetRepository from '../repositories/fleetRepository'
 import playerUnitsRepository from '../repositories/playerUnitsRepository'
 import taskRepository from '../repositories/taskRepository'
 import PlayerModel from '../models/PlayerModel'
+import MessageModel from '../models/MessageModel'
+import { AVAILABLE_PLANET_TEST_1, PRINCIPAL_PLANET_TEST_1 } from './mocks/planetMocks'
+import messageRepository from '../repositories/messageRepository'
+import { FLEET_ERROR_MESSAGE_TYPE, FleetErrorMessageData } from '../types/IMessage'
 import {
   ERROR_TASK_STATUS,
   FINISH_FLEET_TASK_TYPE,
@@ -382,6 +386,161 @@ describe('process start fleet task', () => {
 
       expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
       expect(processedTask!.errorDetails).toBe('invalid player')
+    })
+  })
+
+  describe('fleet errors', () => {
+    it('sends a message to the player if the fleet could not depart', async () => {
+      const context = await getFleetTestContext()
+      const { universe, player } = context
+
+      const task = await createStartFleetTestTask(context, [
+        { unitName: testRaceProbeUnit.name, amount: 1 }
+      ])
+
+      await processTestTasks([task], universe)
+
+      const processedTask = await getProcessedTask(task._id)
+      expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
+
+      const messages = await messageRepository.findMessagesByPlayerId(player._id.toString())
+
+      expect(messages).toHaveLength(1)
+
+      const [fleetErrorMessage] = messages
+
+      expect(fleetErrorMessage.type).toBe(FLEET_ERROR_MESSAGE_TYPE)
+      expect(fleetErrorMessage.isRead).toBe(false)
+      expect(fleetErrorMessage.createdAt).toBe(universe.lastProcessedTime)
+
+      const messageData = fleetErrorMessage.data as FleetErrorMessageData
+
+      expect(messageData.taskId).toBe(task._id.toString())
+      expect(messageData.fleetType).toBe('EXPLORE_FLEET_TYPE')
+      expect(messageData.errorDetails).toBe('invalid units in the planet')
+      expect(messageData.fromPlanetCoordinates).toEqual(PRINCIPAL_PLANET_TEST_1.coordinates)
+      expect(messageData.toPlanetCoordinates).toEqual(AVAILABLE_PLANET_TEST_1.coordinates)
+      expect(messageData.units).toEqual([{ unitName: testRaceProbeUnit.name, amount: 1 }])
+      expect(messageData.resources).toBe(0)
+      expect(messageData.failedAt).toBe(universe.lastProcessedTime)
+    })
+
+    it('does not send messages for valid fleets', async () => {
+      const context = await getFleetTestContext()
+
+      await addUnitsToPlanet(context.player, context.fromPlanet, [
+        { unitName: testRaceProbeUnit.name, amount: 1 }
+      ])
+
+      const task = await createStartFleetTestTask(context, [
+        { unitName: testRaceProbeUnit.name, amount: 1 }
+      ])
+
+      await processTestTasks([task], context.universe)
+
+      const messages = await messageRepository.findMessagesByPlayerId(context.player._id.toString())
+      expect(messages).toHaveLength(0)
+    })
+
+    it('does not send messages if the player is not valid', async () => {
+      const context = await getFleetTestContext()
+
+      const invalidPlayer = new PlayerModel({ _id: new mongoose.Types.ObjectId() })
+
+      const task = await createStartFleetTestTask({ ...context, player: invalidPlayer }, [
+        { unitName: testRaceProbeUnit.name, amount: 1 }
+      ])
+
+      await processTestTasks([task], context.universe)
+
+      expect((await getProcessedTask(task._id))!.status).toBe(ERROR_TASK_STATUS)
+      expect(await MessageModel.countDocuments({})).toBe(0)
+    })
+  })
+
+  describe('scheduled fleets', () => {
+    it('processes a scheduled fleet with the units available at the execution time', async () => {
+      const context = await getFleetTestContext()
+      const { universe, player, fromPlanet } = context
+
+      const executeTaskAt = universe.lastProcessedTime + 30_000
+
+      // no units in the planet when the task is created
+      const task = await createStartFleetTestTask(
+        context,
+        [{ unitName: testRaceProbeUnit.name, amount: 1 }],
+        'EXPLORE_FLEET_TYPE',
+        0,
+        executeTaskAt
+      )
+
+      // the probe is built before the execution time
+      await addUnitsToPlanet(player, fromPlanet, [{ unitName: testRaceProbeUnit.name, amount: 1 }])
+
+      await processTestTasks([task], universe)
+
+      const processedTask = await getProcessedTask(task._id)
+
+      expect(processedTask!.status).toBe(PROCESSED_TASK_STATUS)
+      expect(processedTask!.processedAt).toBe(executeTaskAt)
+
+      const [fleet] = await fleetRepository.findFleetsByPlayerId(player._id.toString())
+      expect(fleet.startedAt).toBe(executeTaskAt)
+    })
+
+    it('the scheduled fleets do not reserve units', async () => {
+      const context = await getFleetTestContext()
+      const { universe, player, fromPlanet } = context
+
+      await PlayerModel.updateOne(
+        { _id: player._id },
+        {
+          $push: {
+            perks: {
+              bonus: { MAX_FLEETS_ALLOWED_BONUS: 1 },
+              sourceId: 'test',
+              sourceName: 'test',
+              type: 'Research'
+            }
+          }
+        }
+      )
+
+      // only one probe in the planet
+      await addUnitsToPlanet(player, fromPlanet, [{ unitName: testRaceProbeUnit.name, amount: 1 }])
+
+      const executeTaskAt = universe.lastProcessedTime + 30_000
+
+      const firstTask = await createStartFleetTestTask(
+        context,
+        [{ unitName: testRaceProbeUnit.name, amount: 1 }],
+        'EXPLORE_FLEET_TYPE',
+        0,
+        executeTaskAt
+      )
+      const secondTask = await createStartFleetTestTask(
+        context,
+        [{ unitName: testRaceProbeUnit.name, amount: 1 }],
+        'EXPLORE_FLEET_TYPE',
+        0,
+        executeTaskAt
+      )
+
+      await processTestTasks([firstTask, secondTask], universe)
+
+      expect((await getProcessedTask(firstTask._id))!.status).toBe(PROCESSED_TASK_STATUS)
+
+      const failedTask = await getProcessedTask(secondTask._id)
+      expect(failedTask!.status).toBe(ERROR_TASK_STATUS)
+      expect(failedTask!.errorDetails).toBe('invalid units in the planet')
+
+      const [fleetErrorMessage] = await messageRepository.findMessagesByPlayerId(
+        player._id.toString()
+      )
+      expect(fleetErrorMessage.type).toBe(FLEET_ERROR_MESSAGE_TYPE)
+      expect((fleetErrorMessage.data as FleetErrorMessageData).taskId).toBe(
+        secondTask._id.toString()
+      )
     })
   })
 })

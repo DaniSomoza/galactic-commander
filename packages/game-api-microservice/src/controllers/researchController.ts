@@ -12,7 +12,7 @@ import { StartResearchData, updateResearchQueueData } from '../types/Research'
 const researchValidationSchema = Joi.object<StartResearchData>({
   researchName: Joi.string().required(),
   universeName: Joi.string().required(),
-  executeTaskAt: Joi.number().optional()
+  executeTaskAt: Joi.number().integer().optional()
 })
 
 async function startResearch(request: FastifyRequest, response: FastifyReply) {

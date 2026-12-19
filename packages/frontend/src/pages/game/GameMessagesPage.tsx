@@ -16,6 +16,7 @@ import { useTranslations } from '../../store/TranslationContext'
 import Loader from '../../components/loader/Loader'
 import MessagesInbox from '../../components/messages-inbox/MessagesInbox'
 import ExplorationReport from '../../components/exploration-report/ExplorationReport'
+import FleetErrorMessage from '../../components/fleet-error-message/FleetErrorMessage'
 
 function GameMessagesPage() {
   const { translate } = useTranslations()
@@ -123,6 +124,10 @@ function GameMessagesPage() {
 
               {selectedMessage.type === 'EXPLORATION_REPORT_MESSAGE' && (
                 <ExplorationReport report={selectedMessage.data} />
+              )}
+
+              {selectedMessage.type === 'FLEET_ERROR_MESSAGE' && (
+                <FleetErrorMessage fleetError={selectedMessage.data} />
               )}
             </>
           ) : (

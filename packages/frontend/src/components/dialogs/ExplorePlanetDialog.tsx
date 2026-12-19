@@ -11,6 +11,8 @@ import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
 import Alert from '@mui/material/Alert'
+import Switch from '@mui/material/Switch'
+import FormControlLabel from '@mui/material/FormControlLabel'
 import CircularProgress from '@mui/material/CircularProgress'
 import CloseIcon from '@mui/icons-material/Close'
 import AlarmIcon from '@mui/icons-material/Alarm'
@@ -60,6 +62,16 @@ const COORDINATE_LABELS: Record<CoordinateKey, string> = {
   planet: 'PLANET_SELECTOR_LABEL'
 }
 
+const DEFAULT_SCHEDULE_DELAY = 5 * 60 * 1_000 // 5 minutes
+
+// datetime-local input format (local time): YYYY-MM-DDTHH:mm
+function getDefaultScheduleDate(): string {
+  const date = new Date(Date.now() + DEFAULT_SCHEDULE_DELAY)
+  const pad = (value: number) => value.toString().padStart(2, '0')
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 function isValidCoordinates(coordinates: PlanetCoordinatesType): boolean {
   return COORDINATE_KEYS.every((key) => {
     const value = coordinates[key]
@@ -77,7 +89,7 @@ function ExplorePlanetDialog({
   const { player, selectedPlanet } = usePlayer()
   const {
     explorePlanet,
-    probesInThePlanet,
+    probeOptions,
     hasFleetSlotsAvailable,
     currentPlayerFleets,
     maxPlayerFleets
@@ -90,6 +102,8 @@ function ExplorePlanetDialog({
   const [selectedProbeName, setSelectedProbeName] = useState<string>()
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState<string>()
+  const [isScheduled, setIsScheduled] = useState(false)
+  const [scheduleDate, setScheduleDate] = useState(getDefaultScheduleDate)
 
   // reset the dialog state every time it is opened
   useEffect(() => {
@@ -99,21 +113,26 @@ function ExplorePlanetDialog({
           selectedPlanet?.coordinates || { galaxy: 1, sector: 1, system: 1, planet: 1 }
       )
       setError(undefined)
+      setIsScheduled(false)
+      setScheduleDate(getDefaultScheduleDate())
     }
   }, [isOpen, initialCoordinates, selectedPlanet])
 
-  // select the first probe available by default
+  // select by default the first probe present in the planet (or the first probe of the player)
   useEffect(() => {
-    const isSelectedProbeAvailable = probesInThePlanet.some(
-      ({ unit }) => unit.name === selectedProbeName
-    )
+    const isValidSelectedProbe = probeOptions.some(({ unit }) => unit.name === selectedProbeName)
 
-    if (!isSelectedProbeAvailable) {
-      setSelectedProbeName(probesInThePlanet[0]?.unit.name)
+    if (!isValidSelectedProbe) {
+      const defaultProbe = probeOptions.find(({ amount }) => amount > 0) || probeOptions[0]
+      setSelectedProbeName(defaultProbe?.unit.name)
     }
-  }, [probesInThePlanet, selectedProbeName])
+  }, [probeOptions, selectedProbeName])
 
-  const selectedProbe = probesInThePlanet.find(({ unit }) => unit.name === selectedProbeName)
+  const selectedProbe = probeOptions.find(({ unit }) => unit.name === selectedProbeName)
+
+  const executeTaskAt = isScheduled ? new Date(scheduleDate).getTime() : undefined
+  const isValidSchedule =
+    !isScheduled || (!!executeTaskAt && !Number.isNaN(executeTaskAt) && executeTaskAt > Date.now())
 
   const hasValidCoordinates = isValidCoordinates(coordinates)
   const isOriginPlanet = !!selectedPlanet && isPlanetCoordinates(selectedPlanet, coordinates)
@@ -128,15 +147,38 @@ function ExplorePlanetDialog({
         )
       : 0
 
-  const validationError = !hasFleetSlotsAvailable
-    ? translate('EXPLORE_PLANET_NO_FLEETS_AVAILABLE', currentPlayerFleets, maxPlayerFleets)
-    : probesInThePlanet.length === 0
-      ? translate('EXPLORE_PLANET_NO_PROBES_AVAILABLE')
+  // errors: the request is not valid
+  const validationError =
+    probeOptions.length === 0
+      ? translate('EXPLORE_PLANET_NO_PROBE_UNITS')
       : !hasValidCoordinates
         ? translate('EXPLORE_PLANET_INVALID_COORDINATES')
         : isOriginPlanet
           ? translate('EXPLORE_PLANET_ORIGIN_PLANET')
-          : undefined
+          : !isValidSchedule
+            ? translate('EXPLORE_PLANET_INVALID_SCHEDULE')
+            : undefined
+
+  // warnings: the game state is validated by the game engine when the task is executed,
+  // so the player can send (or schedule) the fleet anyway
+  const warnings = [
+    selectedProbe && selectedProbe.amount === 0
+      ? translate(
+          isScheduled
+            ? 'EXPLORE_PLANET_SCHEDULED_NO_PROBES_WARNING'
+            : 'EXPLORE_PLANET_NO_PROBES_WARNING'
+        )
+      : undefined,
+    !hasFleetSlotsAvailable
+      ? translate(
+          isScheduled
+            ? 'EXPLORE_PLANET_SCHEDULED_NO_FLEETS_WARNING'
+            : 'EXPLORE_PLANET_NO_FLEETS_WARNING',
+          currentPlayerFleets,
+          maxPlayerFleets
+        )
+      : undefined
+  ].filter((warning): warning is string => !!warning)
 
   const isSendDisabled = !!validationError || !selectedProbe || isSending
 
@@ -152,7 +194,7 @@ function ExplorePlanetDialog({
     setIsSending(true)
     setError(undefined)
 
-    const result = await explorePlanet(selectedProbe.unit.name, coordinates)
+    const result = await explorePlanet(selectedProbe.unit.name, coordinates, executeTaskAt)
 
     setIsSending(false)
 
@@ -218,13 +260,13 @@ function ExplorePlanetDialog({
               {translate('EXPLORE_PLANET_DIALOG_SELECT_PROBE')}
             </Typography>
 
-            {probesInThePlanet.length === 0 ? (
+            {probeOptions.length === 0 ? (
               <Typography variant="body2" color="text.secondary">
-                {translate('EXPLORE_PLANET_NO_PROBES_AVAILABLE')}
+                {translate('EXPLORE_PLANET_NO_PROBE_UNITS')}
               </Typography>
             ) : (
               <Stack direction={'row'} gap={1} flexWrap={'wrap'}>
-                {probesInThePlanet.map(({ unit, amount }) => {
+                {probeOptions.map(({ unit, amount }) => {
                   const isSelected = unit.name === selectedProbeName
 
                   return (
@@ -241,7 +283,13 @@ function ExplorePlanetDialog({
                         borderColor: isSelected ? theme.palette.primary.main : 'transparent'
                       })}
                     >
-                      <UnitCard unit={unit} amount={amount} height={120} width={120} isAvailable />
+                      <UnitCard
+                        unit={unit}
+                        amount={amount}
+                        height={120}
+                        width={120}
+                        isAvailable={amount > 0}
+                      />
                     </Paper>
                   )
                 })}
@@ -250,6 +298,30 @@ function ExplorePlanetDialog({
           </Box>
 
           <Alert severity="info">{translate('EXPLORE_PLANET_DIALOG_RULES')}</Alert>
+
+          {/* schedule the exploration */}
+          <Stack direction={'row'} gap={2} alignItems={'center'}>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={isScheduled}
+                  onChange={(event) => setIsScheduled(event.target.checked)}
+                />
+              }
+              label={translate('EXPLORE_PLANET_DIALOG_SCHEDULE')}
+            />
+
+            {isScheduled && (
+              <TextField
+                label={translate('EXPLORE_PLANET_DIALOG_SCHEDULE_DATE')}
+                type="datetime-local"
+                size="small"
+                value={scheduleDate}
+                onChange={(event) => setScheduleDate(event.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+            )}
+          </Stack>
 
           {/* fleet duration */}
           {fleetDuration > 0 && (
@@ -264,7 +336,13 @@ function ExplorePlanetDialog({
             </Stack>
           )}
 
-          {validationError && <Alert severity="warning">{validationError}</Alert>}
+          {warnings.map((warning) => (
+            <Alert key={warning} severity="warning">
+              {warning}
+            </Alert>
+          ))}
+
+          {validationError && <Alert severity="error">{validationError}</Alert>}
 
           {error && <Alert severity="error">{error}</Alert>}
         </Stack>
@@ -279,7 +357,11 @@ function ExplorePlanetDialog({
             isSending ? <CircularProgress size={16} color="inherit" /> : <TravelExploreIcon />
           }
         >
-          {translate('EXPLORE_PLANET_DIALOG_SEND_BUTTON')}
+          {translate(
+            isScheduled
+              ? 'EXPLORE_PLANET_DIALOG_SCHEDULE_BUTTON'
+              : 'EXPLORE_PLANET_DIALOG_SEND_BUTTON'
+          )}
         </Button>
       </DialogActions>
     </Dialog>

@@ -1,3 +1,4 @@
+import { FleetTypes } from './IFleet'
 import { IPlanetCoordinates } from './IPlanet'
 import { ISpecial } from './ISpecial'
 import { IUnit } from './IUnit'
@@ -49,11 +50,31 @@ export type ExplorationReportMessageData = {
   exploredAt: number
 }
 
-export type MessageType = ExplorationReportMessageType
+export const FLEET_ERROR_MESSAGE_TYPE = 'FLEET_ERROR_MESSAGE'
+export type FleetErrorMessageType = typeof FLEET_ERROR_MESSAGE_TYPE
+
+// sent to the player when a fleet could not depart (example: no units available in the planet)
+export type FleetErrorMessageData = {
+  taskId: string
+  fleetType: FleetTypes
+  fromPlanetCoordinates: IPlanetCoordinates | null
+  toPlanetCoordinates: IPlanetCoordinates | null
+  units: {
+    unitName: string
+    amount: number
+  }[]
+  resources: number
+  errorDetails: string
+  failedAt: number
+}
+
+export type MessageType = ExplorationReportMessageType | FleetErrorMessageType
 
 export type MessageData<T extends MessageType> = T extends ExplorationReportMessageType
   ? ExplorationReportMessageData
-  : never
+  : T extends FleetErrorMessageType
+    ? FleetErrorMessageData
+    : never
 
 export interface IMessage<Type extends MessageType> {
   playerId: string
