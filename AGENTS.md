@@ -82,6 +82,8 @@ docker-compose build && docker-compose up   # whole game locally (copy .env.exam
 
 ## Rules
 
+Follow [Git and pull requests](docs/development.md#git-and-pull-requests) for every feature.
+
 1. **Keep the task architecture**: no game state changes in the API; new mechanics are new task
    types (or new fleet types) processed by the engine. Follow the validation rule above.
 2. **Pure functions for game formulas** in `game-engine/src/engine/<domain>/` (one function per

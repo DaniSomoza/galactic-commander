@@ -123,6 +123,11 @@ lines) and use `translate('KEY', ...args)`.
 
 ## Git and pull requests
 
+- Start each feature on a new branch from `main` and open a pull request against `main`.
+  If it depends on an unmerged change, branch from and target that change's branch instead.
+- When asked to update an existing PR directly, use its head branch. Push follow-up commits
+  there and wait for the repository owner to review and merge. Never merge on the owner's behalf.
+
 - One feature per pull request, with tests. Describe what changed and what was not verified.
 - Include the [security checklist](security.md#feature-checklist) items that apply and the
   negative tests that cover them.
