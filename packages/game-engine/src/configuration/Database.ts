@@ -1,16 +1,18 @@
 import mongoose from 'mongoose'
 
-const { MONGO_USERNAME, MONGO_PASSWORD, MONGO_PORT, MONGO_GAME_DB } = process.env
+import getMongoUri from './getMongoUri'
 
+const { MONGO_GAME_DB } = process.env
+
+// throws if the database is not available: the engine must not run without it
 const connectToDatabase = async () => {
   try {
-    const connectionString = `mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:${MONGO_PORT}/${MONGO_GAME_DB}?authSource=admin`
-
-    await mongoose.connect(connectionString)
+    await mongoose.connect(getMongoUri(), { dbName: MONGO_GAME_DB })
 
     console.log('Successfully connected to the game MongoDB database.')
   } catch (error) {
     console.error('Failed to connect to the game MongoDB database: ', error)
+    throw error
   }
 }
 

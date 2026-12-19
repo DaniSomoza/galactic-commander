@@ -1,11 +1,16 @@
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 require('dotenv').config({ path: '../../.env' })
 
-const { MONGO_USERNAME, MONGO_PASSWORD, MONGO_PORT, MONGO_GAME_DB } = process.env
+// the migrations run from the built code (see migrationsDir)
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const getMongoUri = require('./dist/configuration/getMongoUri').default
+
+const { MONGO_GAME_DB } = process.env
 
 const config = {
   mongodb: {
-    url: `mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:${MONGO_PORT}`,
+    // MONGO_URI or the local docker-compose MongoDB (see src/configuration/getMongoUri.ts)
+    url: getMongoUri(),
     databaseName: MONGO_GAME_DB
   },
 

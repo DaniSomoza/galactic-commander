@@ -10,7 +10,8 @@ services:
     env_file:
       - .env
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
 
   game-api-microservice:
     build:
@@ -21,7 +22,8 @@ services:
     env_file:
       - .env
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
 
   game-engine:
     build:
@@ -30,7 +32,8 @@ services:
     env_file:
       - .env
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
 
   frontend:
     build:
@@ -39,14 +42,37 @@ services:
     ports:
       - "${FRONTEND_PORT}:80"
 
+  # single node replica set: required by the MongoDB transactions of the game engine.
+  # With authentication, the replica set members authenticate each other with a key file
+  # (generated in the container). The healthcheck initiates the replica set the first time.
   mongo:
-    image: mongo:latest
+    image: mongo:7.0
     ports:
       - "${MONGO_PORT}:27017"
-    command: ["--quiet"]
+    entrypoint:
+      - bash
+      - -c
+      - |
+        if [ ! -f /data/keyfile ]; then head -c 756 /dev/urandom | base64 > /data/keyfile; fi
+        chmod 400 /data/keyfile && chown 999:999 /data/keyfile
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile --bind_ip_all --quiet
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD"
+          --authenticationDatabase admin --eval "try { rs.status() } catch (error) {
+          rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }
+          if (!db.hello().isWritablePrimary) { quit(1) }"
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
 
 volumes:
   mongo_data:
