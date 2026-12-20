@@ -251,3 +251,33 @@ it('removes just one image and keeps the remaining quantities and capacity', () 
   expect(quantity('Ship')).toHaveValue(2)
   expect(screen.getByText('Tropas 0 / 8')).toBeInTheDocument()
 })
+
+it('keeps the colony as origin when choosing a destination thumbnail', async () => {
+  deployFleet.mockResolvedValue({ status: 'PROCESSED' })
+  const { station, submit } = openProbeFleet()
+  fireEvent.click(screen.getByRole('button', { name: 'Destino Station · 1:2:1:1' }))
+  fireEvent.change(quantity('Probe'), { target: { value: '2' } })
+  fireEvent.click(submit)
+  await waitFor(() =>
+    expect(deployFleet).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        fromPlanetCoordinates: origin.coordinates,
+        toPlanetCoordinates: station.coordinates,
+        fleetUnits: [{ unitName: 'Probe', amount: 2 }]
+      })
+    )
+  )
+})
+it('lists unavailable missions without allowing invalid orders', () => {
+  openProbeFleet(true, true)
+  fireEvent.mouseDown(screen.getByRole('combobox'))
+  expect(screen.getByRole('option', { name: /Espionaje/ })).toHaveAttribute('aria-disabled', 'true')
+  expect(screen.getByRole('option', { name: /Transportar/ })).toHaveAttribute(
+    'aria-disabled',
+    'true'
+  )
+  expect(screen.getByRole('option', { name: 'Desplegar' })).not.toHaveAttribute(
+    'aria-disabled',
+    'true'
+  )
+})

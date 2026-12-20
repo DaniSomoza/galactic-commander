@@ -1,5 +1,4 @@
 import { ButtonBase } from '@mui/material'
-import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import { FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
 import UnitCard from '../unit-card/UnitCard'
 import { useTranslations } from '../../store/TranslationContext'
@@ -24,18 +23,6 @@ export default function FleetUnitTile({ unit, amount, selected, onClick, disable
       }}
     >
       <UnitCard unit={unit} amount={amount} height={120} width={120} isAvailable={amount > 0} />
-      {selected && (
-        <CheckCircleIcon
-          color="primary"
-          sx={{
-            position: 'absolute',
-            bottom: 8,
-            left: 8,
-            bgcolor: 'background.paper',
-            borderRadius: '50%'
-          }}
-        />
-      )}
     </ButtonBase>
   )
 }
