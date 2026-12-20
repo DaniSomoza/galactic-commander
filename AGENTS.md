@@ -97,8 +97,8 @@ Follow [Git and pull requests](docs/development.md#git-and-pull-requests) for ev
    resources of other players' planets, invisible units).
 6. **[Code style](docs/code-style.md)** Always use braces for every branch and loop, even for a
    single statement. Use Prettier (`printWidth` 100, no semicolons, single quotes, no trailing commas),
-   ESLint, TypeScript `strict`. Run prettier only on the files you change (some existing files
-   are not formatted yet and reformatting them adds noise to the PR).
+   ESLint, TypeScript `strict`. Every file of the repository is formatted with Prettier and
+   `yarn lint:check` checks all of them (code, configuration and documentation).
 7. **Game content is code + migrations**: races, researches and units live in
    `game-engine/src/assets` and are inserted by `game-engine/src/migrations`. Changing an asset
    does not update an existing database: add a migration when needed.

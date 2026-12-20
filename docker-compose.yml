@@ -1,4 +1,4 @@
-version: "3.8"
+version: '3.8'
 
 services:
   auth-microservice:
@@ -6,7 +6,7 @@ services:
       context: ./
       dockerfile: packages/auth-microservice/Dockerfile
     ports:
-      - "${AUTH_SERVICE_PORT}:3000"
+      - '${AUTH_SERVICE_PORT}:3000'
     env_file:
       - .env
     depends_on:
@@ -18,7 +18,7 @@ services:
       context: ./
       dockerfile: packages/game-api-microservice/Dockerfile
     ports:
-      - "${GAME_API_SERVICE_PORT}:3000"
+      - '${GAME_API_SERVICE_PORT}:3000'
     env_file:
       - .env
     depends_on:
@@ -40,7 +40,7 @@ services:
       context: ./
       dockerfile: packages/frontend/Dockerfile
     ports:
-      - "${FRONTEND_PORT}:80"
+      - '${FRONTEND_PORT}:80'
 
   # single node replica set: required by the MongoDB transactions of the game engine.
   # With authentication, the replica set members authenticate each other with a key file
@@ -48,7 +48,7 @@ services:
   mongo:
     image: mongo:7.0
     ports:
-      - "${MONGO_PORT}:27017"
+      - '${MONGO_PORT}:27017'
     entrypoint:
       - bash
       - -c

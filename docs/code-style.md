@@ -34,5 +34,6 @@ Use strict TypeScript and the repository's Prettier settings. Use two spaces, si
 quotes, a print width of 100, no trailing commas and no optional semicolons.
 
 Run `yarn lint:check` from the repository root. Both ESLint configurations enforce
-`curly` with the `all` option. To fix a specific file, run `yarn eslint --fix <file>`
+`curly` with the `all` option, and `prettier --check .` checks the format of every file of the
+repository (code, configuration and documentation; the `.gitignore` files are skipped). To fix a specific file, run `yarn eslint --fix <file>`
 and then `yarn prettier --write <file>`. Review the diff before committing.

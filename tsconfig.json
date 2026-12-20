@@ -104,7 +104,10 @@
     /* Completeness */
     // "skipDefaultLibCheck": true,                      /* Skip type checking .d.ts files that are included with TypeScript. */
     "skipLibCheck": true /* Skip type checking all .d.ts files. */,
-    "types": ["node", "jest"] /* TypeScript 6 does not include the @types packages automatically. */,
+    "types": [
+      "node",
+      "jest"
+    ] /* TypeScript 6 does not include the @types packages automatically. */,
     "paths": {
       "auth-microservice/*": ["./packages/auth-microservice/src/*"],
       "frontend/*": ["./packages/frontend/src/*"],
