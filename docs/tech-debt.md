@@ -34,11 +34,11 @@ should be its own pull request (propose it first). Remove the item when it is fi
 
 ## Architecture
 
-- **The API changes the game state in the queue endpoints.** `researchService.updateResearchQueue`
-  and `buildUnitsService` (build units queue) replace and shift the queues and save the player or
-  the planet directly, outside the engine lock and transactions (against rule 1 of `AGENTS.md`).
-  They can overwrite a queue that the engine is consuming at the same time. Proposal: queue
-  update tasks processed by the engine.
+- **Late retries of queue edits.** Research and unit queue updates still run in the API
+  outside the engine lock, now in transactions. Once the queued start has been processed,
+  a repeated submission is indistinguishable from intentionally ordering another batch or
+  level. A stale full-list edit can also replace a newer list. If stronger guarantees are
+  needed, consider request IDs for retries and queue revisions for stale edits.
 
 - **Cross-package imports.** The API imports `game-engine/dist/...`;
   the frontend imports `game-engine/src/...` and `game-api-microservice/src/...`. No package has

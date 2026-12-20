@@ -1,3 +1,4 @@
+import runInTransaction from 'game-engine/dist/infrastructure/mongodb/runInTransaction'
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
@@ -18,10 +19,12 @@ type ResearchData = {
   executeTaskAt?: number
 }
 
-async function startResearch(
-  { username, researchName, universeName, executeTaskAt }: ResearchData,
-  fromQueue = false
-): Promise<startResearchResponseType> {
+async function startResearch({
+  username,
+  researchName,
+  universeName,
+  executeTaskAt
+}: ResearchData): Promise<startResearchResponseType> {
   const universe = await universeRepository.findUniverseByName(universeName)
 
   if (!universe) {
@@ -51,10 +54,6 @@ async function startResearch(
     executeTaskAt
   )
 
-  if (fromQueue) {
-    startResearchTask.fromQueue = true
-  }
-
   const newTask = await taskRepository.createStartResearchTask(startResearchTask)
 
   return { task: cleanTaskFields(newTask) }
@@ -79,40 +78,48 @@ async function updateResearchQueue({
 
   const universeId = universe._id.toString()
 
-  const player = await playerRepository.findPlayerByUsername(username, universeId)
+  const player = await runInTransaction(async () => {
+    const player = await playerRepository.findPlayerByUsername(username, universeId)
 
-  if (!player) {
-    throw new NotFoundError('invalid player', { username, universeName })
-  }
-
-  const isValidQueue = researchQueue.every((researchName) =>
-    player.race.researches.some((research) => research.name === researchName)
-  )
-
-  if (!isValidQueue) {
-    throw new NotFoundError('invalid research queue', { researchQueue })
-  }
-
-  // update player research queue
-  player.researches.queue = researchQueue
-
-  if (!player.researches.activeResearch) {
-    // if no research is active, just start the first research in the queue
-    const nextResearchName = player.researches.queue.shift()
-    if (nextResearchName) {
-      await startResearch(
-        {
-          username,
-          researchName: nextResearchName,
-          universeName
-        },
-        true
-      )
+    if (!player) {
+      throw new NotFoundError('invalid player', { username, universeName })
     }
-  }
 
-  await player.save()
+    const isValidQueue = researchQueue.every((researchName) =>
+      player.race.researches.some((research) => research.name === researchName)
+    )
 
+    if (!isValidQueue) {
+      throw new NotFoundError('invalid research queue', { researchQueue })
+    }
+
+    const playerId = player._id.toString()
+    const slot = player.researches
+    const pending = slot.activeResearch
+      ? null
+      : await taskRepository.lockPendingResearchStart(universeId, playerId)
+    const [head, ...tail] = researchQueue
+    const research = player.race.researches.find((item) => item.name === head)
+    if (
+      pending &&
+      pending.data.researchId === research?._id.toString() &&
+      tail.length === slot.queue.length &&
+      tail.every((name, i) => name === slot.queue[i])
+    ) {
+      return player
+    }
+    if (!slot.activeResearch && !pending && research) {
+      const start = createStartResearchTask(universeId, playerId, research._id.toString())
+      await taskRepository.createStartResearchTask({ ...start, fromQueue: true })
+      slot.queue = tail
+    } else {
+      slot.queue = researchQueue
+    }
+    // Force a write even when removing the head leaves the same stored queue.
+    player.increment()
+    await player.save()
+    return player
+  })
   const fleets = await fleetRepository.findFleetsByPlayerId(player._id.toString())
   const playerUnits = await playerUnitsRepository.findPlayerUnits(player._id.toString())
 

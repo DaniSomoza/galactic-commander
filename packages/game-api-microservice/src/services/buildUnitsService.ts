@@ -1,3 +1,6 @@
+import runInTransaction from 'game-engine/dist/infrastructure/mongodb/runInTransaction'
+import isPlanetCoordinates from 'game-engine/dist/domain/planets/isPlanetCoordinates'
+import { buildUnitsType } from 'game-engine/dist/domain/units/buildQueues'
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
@@ -24,10 +27,14 @@ type BuildUnitsData = {
   planetCoordinates: PlanetCoordinatesType
 }
 
-async function startBuildUnits(
-  { username, unitName, amount, universeName, planetCoordinates, executeTaskAt }: BuildUnitsData,
-  fromQueue = false
-): Promise<startResearchResponseType> {
+async function startBuildUnits({
+  username,
+  unitName,
+  amount,
+  universeName,
+  planetCoordinates,
+  executeTaskAt
+}: BuildUnitsData): Promise<startResearchResponseType> {
   const universe = await universeRepository.findUniverseByName(universeName)
 
   if (!universe) {
@@ -82,10 +89,6 @@ async function startBuildUnits(
     executeTaskAt
   )
 
-  if (fromQueue) {
-    startBuildUnitTask.fromQueue = true
-  }
-
   const newTask = await taskRepository.createStartBuildUnitsTask(startBuildUnitTask)
 
   return { task: cleanTaskFields(newTask) }
@@ -117,71 +120,80 @@ async function updateBuildUnitsQueue({
 
   const universeId = universe._id.toString()
 
-  const player = await playerRepository.findPlayerByUsername(username, universeId)
+  const player = await runInTransaction(async () => {
+    const player = await playerRepository.findPlayerByUsername(username, universeId)
 
-  if (!player) {
-    throw new NotFoundError('invalid player', { username, universeName })
-  }
-
-  const planet = await planetRepository.findPlanetByCoordinates(planetCoordinates, universeId)
-
-  if (!planet) {
-    throw new NotFoundError('invalid planet', {
-      username,
-      planetCoordinates
-    })
-  }
-
-  const isValidPlanetOwner = planet.ownerId === player._id.toString()
-
-  if (!isValidPlanetOwner) {
-    throw new ConflictError('invalid planet owner', {
-      username,
-      planetCoordinates
-    })
-  }
-
-  const isValidQueue = buildUnitsQueue.every(({ unitName }) => {
-    const raceUnit = player.race.units.find((unit) => unit.name === unitName)
-    const planetUnit = planet.units.find((unit) => unit.name === unitName)
-
-    const unit = raceUnit || planetUnit
-
-    return !!unit && unitType === unit.type
-  })
-
-  if (!isValidQueue) {
-    throw new NotFoundError('invalid build units queue', { buildUnitsQueue })
-  }
-
-  // update planet build units queue
-  const path: Record<UnitTypes, 'troops' | 'spaceships' | 'defenses'> = {
-    TROOP: 'troops',
-    SPACESHIP: 'spaceships',
-    DEFENSE: 'defenses'
-  }
-
-  planet.unitBuild[path[unitType]].queue = buildUnitsQueue
-
-  if (!planet.unitBuild[path[unitType]].activeBuild) {
-    // if no build is active, just start building the first unit in the queue
-    const nextBuildUnits = planet.unitBuild[path[unitType]].queue.shift()
-    if (nextBuildUnits) {
-      await startBuildUnits(
-        {
-          username,
-          unitName: nextBuildUnits.unitName,
-          amount: nextBuildUnits.amount,
-          planetCoordinates,
-          universeName
-        },
-        true
-      )
+    if (!player) {
+      throw new NotFoundError('invalid player', { username, universeName })
     }
-  }
 
-  await planet.save()
+    const planet = player.planets.colonies.find((planet) =>
+      isPlanetCoordinates(planet, planetCoordinates)
+    )
+    if (!planet || planet.universeId !== universeId) {
+      throw new NotFoundError('invalid planet', {
+        username,
+        planetCoordinates
+      })
+    }
 
+    const isValidPlanetOwner = planet.ownerId === player._id.toString()
+
+    if (!isValidPlanetOwner) {
+      throw new ConflictError('invalid planet owner', {
+        username,
+        planetCoordinates
+      })
+    }
+
+    const units = [...player.race.units, ...planet.units].filter((unit) => unit.type === unitType)
+    if (!buildUnitsQueue.every((item) => units.some((unit) => unit.name === item.unitName))) {
+      throw new NotFoundError('invalid build units queue', { buildUnitsQueue })
+    }
+    const slot = planet.unitBuild[buildUnitsType[unitType]]
+    const playerId = player._id.toString()
+    const planetId = planet._id.toString()
+    const pending = slot.activeBuild
+      ? null
+      : await taskRepository.lockPendingBuildStart(
+          universeId,
+          playerId,
+          planetId,
+          units.map((unit) => unit._id.toString())
+        )
+    const [head, ...tail] = buildUnitsQueue
+    const unit = units.find((unit) => unit.name === head?.unitName)
+    if (
+      pending &&
+      unit &&
+      pending.data.build.unitId === unit._id.toString() &&
+      pending.data.build.amount === head.amount &&
+      tail.length === slot.queue.length &&
+      tail.every(
+        ({ unitName, amount }, i) =>
+          unitName === slot.queue[i].unitName && amount === slot.queue[i].amount
+      )
+    ) {
+      return player
+    }
+    if (!slot.activeBuild && !pending && unit) {
+      const start = createStartBuildUnitsTask(
+        universeId,
+        playerId,
+        planetId,
+        unit._id.toString(),
+        head.amount
+      )
+      await taskRepository.createStartBuildUnitsTask({ ...start, fromQueue: true })
+      slot.queue = tail
+    } else {
+      slot.queue = buildUnitsQueue
+    }
+    // Even a single-item queue can end up empty again. Force a write so concurrent edits conflict.
+    planet.increment()
+    await planet.save()
+    return player
+  })
   const fleets = await fleetRepository.findFleetsByPlayerId(player._id.toString())
   const playerUnits = await playerUnitsRepository.findPlayerUnits(player._id.toString())
 

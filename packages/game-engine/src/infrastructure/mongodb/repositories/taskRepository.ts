@@ -8,6 +8,8 @@ import {
   NewPlayerTaskType,
   PENDING_TASK_STATUS,
   PROCESSED_TASK_STATUS,
+  START_BUILD_UNITS_TASK_TYPE,
+  START_RESEARCH_TASK_TYPE,
   StartBuildUnitsTaskType,
   StartFleetTaskType,
   StartResearchTaskType,
@@ -125,7 +127,44 @@ async function findTaskById<Type extends TaskType>(taskId: mongoose.Types.Object
   return NewPlayerTaskModel.findById(taskId).exec()
 }
 
+// Serialize a tail edit with completion of the pending start, even if a rejection
+// finds no next item and only writes the task. Never change its payload or status.
+function lockPendingResearchStart(universeId: string, playerId: string) {
+  return getTaskModel<StartResearchTaskType>().findOneAndUpdate(
+    {
+      universeId,
+      status: PENDING_TASK_STATUS,
+      type: START_RESEARCH_TASK_TYPE,
+      fromQueue: true,
+      'data.playerId': playerId
+    },
+    { $inc: { __v: 1 } }
+  )
+}
+
+function lockPendingBuildStart(
+  universeId: string,
+  playerId: string,
+  planetId: string,
+  unitIds: string[]
+) {
+  return getTaskModel<StartBuildUnitsTaskType>().findOneAndUpdate(
+    {
+      universeId,
+      status: PENDING_TASK_STATUS,
+      type: START_BUILD_UNITS_TASK_TYPE,
+      fromQueue: true,
+      'data.playerId': playerId,
+      'data.planetId': planetId,
+      'data.build.unitId': { $in: unitIds }
+    },
+    { $inc: { __v: 1 } }
+  )
+}
+
 const taskRepository = {
+  lockPendingResearchStart,
+  lockPendingBuildStart,
   findTaskById,
   createPlayerTask: saveTask<NewPlayerTaskType>,
   createStartFleetTask: saveTask<StartFleetTaskType>,

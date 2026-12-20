@@ -114,8 +114,15 @@ identified by their parent task ID. A direct player order has neither marker.
 If another order occupies the slot first, the losing queued start commits its error and
 restores the item to the front of the same queue in one transaction. Builds keep their
 original amount, planet and unit category. The active operation's finish resumes the queue.
-Direct orders that encounter a busy slot are rejected without changing the queue. Concurrent
-queue edits through the API remain a separate [known issue](tech-debt.md).
+Direct orders that encounter a busy slot are rejected without changing the queue.
+
+The API saves the waiting queue and creates its first start in one transaction. While that
+start is pending, resubmitting the same head and waiting list is a retry. Other edits
+replace only the waiting list. Repeated entries within a submission keep their order.
+The transaction increments the existing MongoDB version keys on the queue owner when saving
+and on a pending start when found. This makes concurrent writes conflict even when the
+waiting list stays empty or the engine rejects the start without writing the owner.
+See [late retries](tech-debt.md) for the limits of this check.
 
 Before scheduling a finish, the engine checks the calculated duration and timestamp.
 Non-finite or negative durations and unsafe timestamps are domain errors. Fractional build
