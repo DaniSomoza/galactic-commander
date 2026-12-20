@@ -32,7 +32,7 @@ const flight = {
     .unique('unit.name')
     .required(),
   resources: value,
-  fleetType: Joi.string().valid('EXPLORE_FLEET_TYPE').required(),
+  fleetType: Joi.string().valid('EXPLORE_FLEET_TYPE', 'DEPLOY_FLEET_TYPE').required(),
   allUnitsInThePlanet: Joi.boolean(),
   allResourcesInThePlanet: Joi.boolean()
 }

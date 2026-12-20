@@ -1,3 +1,4 @@
+import getDefaultScheduleDate from '../../utils/getDefaultScheduleDate'
 import { useEffect, useState } from 'react'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
@@ -7,7 +8,7 @@ import DialogActions from '@mui/material/DialogActions'
 import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import Stack from '@mui/material/Stack'
-import Paper from '@mui/material/Paper'
+
 import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
 import Alert from '@mui/material/Alert'
@@ -19,12 +20,9 @@ import AlarmIcon from '@mui/icons-material/Alarm'
 import TravelExploreIcon from '@mui/icons-material/TravelExplore'
 
 import { PlanetCoordinatesType } from 'game-api-microservice/src/types/Planet'
-import {
-  GALAXIES,
-  PLANETS_PER_SYSTEM,
-  SECTORS_PER_GALAXIES,
-  SYSTEM_PER_SECTORS
-} from 'game-engine/src/domain/types/IPlanet'
+import FleetCoordinates from './FleetCoordinates'
+import { isValidCoordinates } from '../../utils/fleetCoordinates'
+import FleetUnitTile from './FleetUnitTile'
 import getFleetDuration from 'game-engine/src/domain/fleets/getFleetDuration'
 import isPlanetCoordinates from 'game-engine/src/domain/planets/isPlanetCoordinates'
 import { EXPLORE_FLEET_UNITS_AMOUNT } from 'game-engine/src/domain/fleets/isValidExploreFleet'
@@ -35,48 +33,12 @@ import useExplorePlanet, { ExplorePlanetResult } from '../../hooks/useExplorePla
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import formatTimer from '../../utils/formatTimer'
 import millisToSeconds from '../../utils/millisToSeconds'
-import UnitCard from '../unit-card/UnitCard'
 
 type ExplorePlanetDialogProps = {
   isOpen: boolean
   onClose: () => void
   initialCoordinates?: PlanetCoordinatesType
   onExplorePlanet?: (result: ExplorePlanetResult) => void
-}
-
-type CoordinateKey = keyof PlanetCoordinatesType
-
-const MAX_COORDINATES: Record<CoordinateKey, number> = {
-  galaxy: GALAXIES,
-  sector: SECTORS_PER_GALAXIES,
-  system: SYSTEM_PER_SECTORS,
-  planet: PLANETS_PER_SYSTEM
-}
-
-const COORDINATE_KEYS: CoordinateKey[] = ['galaxy', 'sector', 'system', 'planet']
-
-const COORDINATE_LABELS: Record<CoordinateKey, string> = {
-  galaxy: 'GALAXY_SELECTOR_LABEL',
-  sector: 'SECTOR_SELECTOR_LABEL',
-  system: 'SYSTEM_SELECTOR_LABEL',
-  planet: 'PLANET_SELECTOR_LABEL'
-}
-
-const DEFAULT_SCHEDULE_DELAY = 5 * 60 * 1_000 // 5 minutes
-
-// datetime-local input format (local time): YYYY-MM-DDTHH:mm
-function getDefaultScheduleDate(): string {
-  const date = new Date(Date.now() + DEFAULT_SCHEDULE_DELAY)
-  const pad = (value: number) => value.toString().padStart(2, '0')
-
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-function isValidCoordinates(coordinates: PlanetCoordinatesType): boolean {
-  return COORDINATE_KEYS.every((key) => {
-    const value = coordinates[key]
-    return Number.isInteger(value) && value >= 1 && value <= MAX_COORDINATES[key]
-  })
 }
 
 function ExplorePlanetDialog({
@@ -184,10 +146,6 @@ function ExplorePlanetDialog({
 
   const isSendDisabled = !!validationError || !selectedProbe || isSending
 
-  function updateCoordinate(key: CoordinateKey, value: string) {
-    setCoordinates((coordinates) => ({ ...coordinates, [key]: Number(value) }))
-  }
-
   async function sendExploreFleet() {
     if (!selectedProbe) {
       return
@@ -250,26 +208,7 @@ function ExplorePlanetDialog({
             </Typography>
           )}
 
-          {/* target planet coordinates */}
-          <Stack
-            direction={'row'}
-            sx={{
-              gap: 1
-            }}
-          >
-            {COORDINATE_KEYS.map((key) => (
-              <TextField
-                key={key}
-                label={translate(COORDINATE_LABELS[key])}
-                type="number"
-                size="small"
-                value={coordinates[key] || ''}
-                onChange={(event) => updateCoordinate(key, event.target.value)}
-                slotProps={{ htmlInput: { min: 1, max: MAX_COORDINATES[key] } }}
-              />
-            ))}
-          </Stack>
-
+          <FleetCoordinates coordinates={coordinates} onChange={setCoordinates} />
           {/* probe selector (only one unit is allowed) */}
           <Box>
             <Typography
@@ -302,27 +241,13 @@ function ExplorePlanetDialog({
                   const isSelected = unit.name === selectedProbeName
 
                   return (
-                    <Paper
+                    <FleetUnitTile
                       key={unit.name}
-                      variant="outlined"
-                      role="button"
-                      aria-pressed={isSelected}
-                      aria-label={translate(unit.name)}
+                      unit={unit}
+                      amount={amount}
+                      selected={isSelected}
                       onClick={() => setSelectedProbeName(unit.name)}
-                      sx={(theme) => ({
-                        cursor: 'pointer',
-                        borderWidth: 2,
-                        borderColor: isSelected ? theme.palette.primary.main : 'transparent'
-                      })}
-                    >
-                      <UnitCard
-                        unit={unit}
-                        amount={amount}
-                        height={120}
-                        width={120}
-                        isAvailable={amount > 0}
-                      />
-                    </Paper>
+                    />
                   )
                 })}
               </Stack>

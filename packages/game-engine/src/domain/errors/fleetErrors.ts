@@ -2,6 +2,7 @@
 const FLEET_ERRORS = {
   INVALID_FLEET_DURATION: 'invalid fleet duration',
   INVALID_FLEET_SPEED: 'invalid fleet speed',
+  UNEXPLORED_DESTINATION: 'unexplored destination',
   INVALID_PLAYER: 'invalid player',
   INVALID_FROM_PLANET: 'invalid from planet',
   INVALID_TO_PLANET: 'invalid to planet',
@@ -11,6 +12,7 @@ const FLEET_ERRORS = {
   INVALID_UNITS_IN_THE_PLANET: 'invalid units in the planet',
   INVALID_EXPLORE_FLEET_UNITS: 'invalid explore fleet units',
   INVALID_EXPLORE_FLEET_RESOURCES: 'invalid explore fleet resources',
+  INVALID_AMOUNT_OF_STAR_FIGHTERS: 'insufficient fighter capacity',
   INVALID_AMOUNT_OF_TROOPS: 'invalid amount of troops in the fleet',
   INVALID_RESOURCES: 'invalid resources',
   INVALID_FLEET_RESOURCES_CAPACITY: 'invalid fleet resources capacity',

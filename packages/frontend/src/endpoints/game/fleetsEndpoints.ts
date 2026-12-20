@@ -1,7 +1,13 @@
 import { AxiosResponse } from 'axios'
 
-import { explorePlanetFleetResponseType } from 'game-api-microservice/src/types/Fleets'
-import { EXPLORE_PLANET_FLEET_PATH } from 'game-api-microservice/src/routes/constants'
+import {
+  DeployFleetData,
+  explorePlanetFleetResponseType
+} from 'game-api-microservice/src/types/Fleets'
+import {
+  DEPLOY_FLEET_PATH,
+  EXPLORE_PLANET_FLEET_PATH
+} from 'game-api-microservice/src/routes/constants'
 import { PlanetCoordinatesType } from 'game-api-microservice/src/types/Planet'
 
 import Api from '../Api'
@@ -28,5 +34,12 @@ export async function explorePlanetFleet(
   return await Api.post<explorePlanetFleetResponseType, typeof payload>(
     explorePlanetFleetEndpoint,
     payload
+  )
+}
+
+export function deployFleet(data: DeployFleetData) {
+  return Api.post<explorePlanetFleetResponseType, DeployFleetData>(
+    `${gameBaseEndpoint}${DEPLOY_FLEET_PATH}`,
+    data
   )
 }

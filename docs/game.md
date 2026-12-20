@@ -104,18 +104,58 @@ A fleet is a group of units (and optionally resources) that travels from a plane
 - **Speed and duration**: the fleet moves at the speed of its slowest spaceship (star fighters
   carried by carriers do not count), increased by `FLEET_SPEED_BONUS`. The distance depends on the
   coordinates (`domain/fleets/getFleetDistance.ts`).
-- A fleet needs at least one spaceship and can not include defenses. Troops need troops capacity
-  and resources need cargo capacity.
+- A fleet needs at least one spaceship and cannot include defenses. Only non-fighter ships
+  provide fighter berths and troop seats. The slowest fighters board first. Remaining fighters
+  fly at their own speed and count toward the fleet minimum. Fighters can travel alone, but
+  every zero-speed fighter needs a berth. Troop and cargo limits remain strict. Resource cargo
+  includes each selected spaceship's cargo stat, including fighters.
 - Fleets can be **scheduled** (`executeTaskAt`): the units, slots and resources are checked when
   the fleet departs, not when it is scheduled (scheduling does not reserve anything). If the fleet
   can not depart, the player receives a fleet error message.
 
 Fleet types (`domain/types/IFleet.ts`):
 
-| Fleet type                                                                                    | Status      | Rules                                                                                                                                    |
-| --------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Explore planet                                                                                | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
-| Deploy, transport, collect resources, colonize, attack, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
+| Fleet type                                                                            | Status      | Rules                                                                                                                                    |
+| ------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Explore planet                                                                        | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
+| Deploy units                                                                          | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
+| Transport, collect resources, colonize, attack, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
+
+## Sending a fleet
+
+In Galaxies, each planet card offers **Quick exploration** above **Send fleet**.
+Quick exploration sends one probe from the selected colony. **Send fleet** uses that colony
+as the initial origin. Both planet rows include the home planet, every colony, and
+any other planet with stationed units. The destination row excludes the origin.
+Changing the origin clears the manifest and cargo. Selecting the destination as
+the new origin swaps the two planets. Manual coordinates also show a target preview.
+
+An unexplored destination only allows one probe from a colony. On explored planets,
+click ship and troop images to build a fleet. Each selection starts at one. Edit the
+quantity below each selected card or click the image again to remove it.
+**Select all units** includes every mobile unit at the origin. **Max** fills one
+unit type or loads the smaller of the available stock and fleet cargo limit.
+If troops exceed the available seats, reduce their count before sending.
+Review the route, travel time, unit breakdown and resource total before departure. Counts,
+cargo capacity and passenger limits update together. Pick an available mission and
+optionally schedule departure. Planned missions remain disabled.
+One probe from a colony with no cargo can explore. On an explored destination, choose
+**Deploy** to leave that probe there instead. Mixed fleets and remote origins can only deploy. The dialog shows the available
+units, fighter berths, troop seats, cargo limit and flight duration. The cargo limit includes the player's
+`FLEET_CARGO_BONUS` and is rounded down to whole resources.
+
+- For deployment, the sender must have explored the destination. Another player's exploration does not count.
+- Ships and troops remain under the sender's command on arrival. They join that player's
+  existing garrison. The planet keeps its owner. No battle, conquest or automatic return occurs.
+- Resources are delivered to the planet, including when another player owns it. You can load
+  resources at your colonies and at explored, uninhabited planets where you have ships.
+  The entire local balance is shared, including resources deposited by other players.
+  A new deployment can take up to the smaller of the remaining balance and fleet capacity.
+  If another player owns the origin at departure, your ships can only leave empty of resources.
+- Galaxies lists your units outside your colonies across all systems. Click their coordinates
+  to locate them. **Move units** opens the same dialog with the garrison as origin and
+  the home planet as destination. Edit the destination coordinates to send the selection
+  elsewhere. Changing the destination keeps the selection and cargo.
 
 ## Exploration reports
 

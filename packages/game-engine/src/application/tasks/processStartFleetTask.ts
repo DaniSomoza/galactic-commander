@@ -1,10 +1,8 @@
+import canLoadResources from '../../domain/fleets/canLoadResources'
 import completionTime from '../../domain/tasks/completionTime'
 import planFleet from '../../domain/fleets/planFleet'
-import { createTask, ParentTask } from './taskFactory'
+import { createTask } from './taskFactory'
 import FleetModel from '../../infrastructure/mongodb/models/FleetModel'
-import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
-import { FlightPlayer } from '../../infrastructure/mongodb/repositories/playerRepository'
-import { IPlayerUnitsDocument } from '../../infrastructure/mongodb/models/PlayerUnitsModel'
 import getTaskModel, { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
@@ -13,7 +11,6 @@ import playerUnitsRepository from '../../infrastructure/mongodb/repositories/pla
 import {
   FINISH_FLEET_TASK_TYPE,
   FinishFleetTaskType,
-  ITask,
   StartFleetTaskType
 } from '../../domain/types/ITask'
 import GameEngineError from '../../domain/errors/GameEngineError'
@@ -31,7 +28,8 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('INVALID_PLAYER')
   }
 
-  if (!fromPlanet || fromPlanet.ownerId !== task.data.playerId) {
+  const deploying = task.data.fleetType === 'DEPLOY_FLEET_TYPE'
+  if (!fromPlanet || (!deploying && fromPlanet.ownerId !== task.data.playerId)) {
     throw new GameEngineError('INVALID_FROM_PLANET')
   }
 
@@ -50,6 +48,10 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('INVALID_UNIVERSE')
   }
 
+  if (deploying && !toPlanet.exploredBy.includes(task.data.playerId)) {
+    throw new GameEngineError('UNEXPLORED_DESTINATION')
+  }
+
   // check fleet slots (returning fleets are also included)
   const activeFleetCount = await fleetRepository.countActive(player._id.toString())
 
@@ -66,51 +68,21 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('INVALID_UNITS_IN_THE_PLANET')
   }
 
-  const fleetUnits = planFleet(task.data, playerUnitsInThePlanet.units, fromPlanet.resources)
-  if (task.data.fleetType === 'EXPLORE_FLEET_TYPE') {
-    return processStartExploreFleetTask({
-      parent: task,
-      player,
-      fromPlanet,
-      toPlanet,
-      taskData: { ...task.data, units: fleetUnits },
-      second,
-      playerUnitsInThePlanet
-    })
-  }
+  // Recheck ownership at departure, including for scheduled orders.
+  const availableResources = canLoadResources(fromPlanet, task.data.playerId)
+    ? fromPlanet.resources
+    : 0
+  const taskData = task.data
+  const units = planFleet(taskData, playerUnitsInThePlanet.units, availableResources, player.perks)
 
-  throw new GameEngineError('FLEET_TYPE_NOT_IMPLEMENTED')
-}
-
-export default processStartFleetTask
-
-type StartExploreFleetType = {
-  parent: ParentTask
-  player: FlightPlayer
-  fromPlanet: IPlanetDocument
-  toPlanet: IPlanetDocument
-  taskData: ITask<'START_FLEET_UNITS_TASK'>['data']
-  second: number
-  playerUnitsInThePlanet: IPlayerUnitsDocument
-}
-
-async function processStartExploreFleetTask({
-  parent,
-  player,
-  fromPlanet,
-  toPlanet,
-  taskData,
-  second,
-  playerUnitsInThePlanet
-}: StartExploreFleetType) {
-  const fleetDuration = getFleetDuration(fromPlanet, toPlanet, taskData.units, player)
+  const fleetDuration = getFleetDuration(fromPlanet, toPlanet, units, player)
   if (fleetDuration === null) {
     throw new GameEngineError('INVALID_FLEET_SPEED')
   }
   const executeTaskAt = completionTime(second, fleetDuration, 'INVALID_FLEET_DURATION')
 
   // update planet units
-  taskData.units.forEach((fleetUnit) => {
+  units.forEach((fleetUnit) => {
     const planetUnit = playerUnitsInThePlanet.units.find(
       ({ unit }) => unit.name === fleetUnit.unit.name
     )
@@ -123,7 +95,7 @@ async function processStartExploreFleetTask({
 
   const newPlayerFleet = new FleetModel({
     playerId: player._id.toString(),
-    units: taskData.units,
+    units,
     isReturning: false,
     isFinished: false,
     fromPlanet,
@@ -132,7 +104,7 @@ async function processStartExploreFleetTask({
     arriveAt: executeTaskAt,
     duration: fleetDuration,
     fleetType: taskData.fleetType,
-    resources: 0
+    resources: taskData.resources
   })
 
   const finishFleetTask = createTask({
@@ -142,8 +114,8 @@ async function processStartExploreFleetTask({
       playerId: player._id.toString(),
       fromPlanetId: fromPlanet._id.toString(),
       toPlanetId: toPlanet._id.toString(),
-      units: taskData.units.map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount })),
-      resources: 0,
+      units: units.map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount })),
+      resources: taskData.resources,
       fleetType: taskData.fleetType,
       allUnitsInThePlanet: false,
       allResourcesInThePlanet: false,
@@ -151,7 +123,7 @@ async function processStartExploreFleetTask({
       arriveAt: executeTaskAt,
       fleetId: newPlayerFleet._id.toString()
     },
-    parent,
+    parent: task,
     isCancellable: true,
     executeTaskAt
   })
@@ -161,8 +133,14 @@ async function processStartExploreFleetTask({
   newPlayerFleet.taskId = newTask._id.toString()
 
   // sequential saves: the task is processed in a transaction (see processTasks)
+  if (taskData.resources > 0) {
+    fromPlanet.resources -= taskData.resources
+    await fromPlanet.save()
+  }
   await newTask.save()
   await playerUnitsInThePlanet.save()
   await newPlayerFleet.save()
   return [newTask]
 }
+
+export default processStartFleetTask

@@ -1,7 +1,7 @@
 import type { JSX } from 'react'
 import { createContext, useCallback, useContext, useMemo } from 'react'
 
-import { FleetType, FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
+import { DeployFleetData, FleetType, FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
 import { PlanetCoordinatesType } from 'game-api-microservice/src/types/Planet'
 import { TaskType } from 'game-api-microservice/src/types/Task'
 import isPlanetCoordinates from 'game-engine/src/domain/planets/isPlanetCoordinates'
@@ -17,7 +17,7 @@ const initialContext = {
   maxPlayerFleets: 0,
   currentPlayerFleets: 0,
   unitsInThePlanet: [],
-  fleetsInThePlanet: [],
+  deployFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   explorePlanetFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>)
 }
 
@@ -26,7 +26,9 @@ type fleetContextValue = {
   maxPlayerFleets: number
   currentPlayerFleets: number
   unitsInThePlanet: FleetUnitsType[]
-  fleetsInThePlanet: FleetType[]
+  deployFleet: (
+    order: Omit<DeployFleetData, 'universeName'>
+  ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
   explorePlanetFleet: (
     fleetUnits: {
       unitName: string
@@ -60,20 +62,6 @@ function FleetProvider({ children }: FleetProviderProps) {
 
   const fleets = useMemo(() => player?.fleets || [], [player])
 
-  const fleetsInThePlanet = useMemo(() => {
-    if (!selectedPlanet || !player) {
-      return []
-    }
-
-    const playerFleets = player.fleets.filter(
-      (playerFleet) =>
-        isPlanetCoordinates(playerFleet.toPlanet, selectedPlanet?.coordinates) ||
-        isPlanetCoordinates(playerFleet.fromPlanet, selectedPlanet?.coordinates)
-    )
-
-    return playerFleets
-  }, [player, selectedPlanet])
-
   const unitsInThePlanet = useMemo(() => {
     if (!selectedPlanet || !player) {
       return []
@@ -87,6 +75,18 @@ function FleetProvider({ children }: FleetProviderProps) {
   }, [player, selectedPlanet])
 
   const universeName = selectedUniverse?.name || ''
+
+  async function deployFleet(order: Omit<DeployFleetData, 'universeName'>) {
+    const {
+      data: { task }
+    } = await fleetsEndpoints.deployFleet({ ...order, universeName })
+    if (order.executeTaskAt) {
+      return task
+    }
+    const result = (await waitTaskToStart(task.taskId)) as TaskType<'START_FLEET_UNITS_TASK'>
+    await loadPlayer()
+    return result
+  }
 
   const explorePlanetFleet = useCallback(
     async (
@@ -129,8 +129,8 @@ function FleetProvider({ children }: FleetProviderProps) {
     currentPlayerFleets,
 
     unitsInThePlanet,
-    fleetsInThePlanet,
 
+    deployFleet,
     explorePlanetFleet
   }
 
