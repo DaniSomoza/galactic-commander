@@ -1,7 +1,11 @@
-import { ITaskDocument } from 'game-engine/infrastructure/mongodb/models/TaskModel'
+import {
+  ITaskDocument,
+  ITaskTypeDocument
+} from 'game-engine/infrastructure/mongodb/models/TaskModel'
 
 import { StartBuildUnitsTaskData, TaskType, TaskTypesTypes } from '../types/Task'
 
+function cleanTaskFields<T extends TaskTypesTypes>(task: ITaskTypeDocument<T>): TaskType<T>
 function cleanTaskFields(task: ITaskDocument): TaskType<TaskTypesTypes> {
   const {
     _id,
@@ -35,6 +39,9 @@ function cleanTaskFields(task: ITaskDocument): TaskType<TaskTypesTypes> {
 export default cleanTaskFields
 
 function cleanTaskDataFields(taskData: ITaskDocument['data']): TaskType<TaskTypesTypes>['data'] {
+  if ('queue' in taskData) {
+    return taskData
+  }
   // NewPlayerTaskType
   if ('username' in taskData) {
     const { username, email, raceId } = taskData

@@ -1,3 +1,4 @@
+import type { TaskPayloads } from 'game-engine/dist/domain/types/ITask'
 import { FleetTypes, FleetUnitsType } from './Fleets'
 import { UnitTypes } from './Unit'
 
@@ -91,7 +92,9 @@ export type FinishFleetTaskData = {
   fleetId: string
 }
 
+type QueueTask = 'UPDATE_RESEARCH_QUEUE' | 'UPDATE_BUILD_UNITS_QUEUE'
 export type TaskTypesTypes =
+  | QueueTask
   | NewPlayerTaskType
   | StartResearchTaskType
   | FinishResearchTaskType
@@ -100,21 +103,23 @@ export type TaskTypesTypes =
   | StartFleetTaskType
   | FinishFleetTaskType
 
-export type TaskData<T extends TaskTypesTypes> = T extends NewPlayerTaskType
-  ? NewPlayerTaskData
-  : T extends StartResearchTaskType
-    ? StartResearchTaskData
-    : T extends FinishResearchTaskType
-      ? FinishResearchTaskData
-      : T extends StartBuildUnitsTaskType
-        ? StartBuildUnitsTaskData
-        : T extends FinishBuildUnitsTaskType
-          ? FinishBuildUnitsTaskData
-          : T extends StartFleetTaskType
-            ? StartFleetTaskData
-            : T extends FinishFleetTaskType
-              ? FinishFleetTaskData
-              : never
+export type TaskData<T extends TaskTypesTypes> = T extends QueueTask
+  ? TaskPayloads[T]
+  : T extends NewPlayerTaskType
+    ? NewPlayerTaskData
+    : T extends StartResearchTaskType
+      ? StartResearchTaskData
+      : T extends FinishResearchTaskType
+        ? FinishResearchTaskData
+        : T extends StartBuildUnitsTaskType
+          ? StartBuildUnitsTaskData
+          : T extends FinishBuildUnitsTaskType
+            ? FinishBuildUnitsTaskData
+            : T extends StartFleetTaskType
+              ? StartFleetTaskData
+              : T extends FinishFleetTaskType
+                ? FinishFleetTaskData
+                : never
 
 export type HistoryStatusItemType = {
   taskStatus: TaskStatus

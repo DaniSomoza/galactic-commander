@@ -1,7 +1,7 @@
 // session tokens of the tests (the services do not work without a JWT secret)
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret'
 
-import { MongoMemoryServer } from 'mongodb-memory-server'
+import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import os from 'os'
 import mongoose from 'mongoose'
 
@@ -28,14 +28,15 @@ import PlayerUnitsModel from 'game-engine/dist/infrastructure/mongodb/models/Pla
 import MessageModel from 'game-engine/dist/infrastructure/mongodb/models/MessageModel'
 
 // initialize database
-let mongoTestDB = new MongoMemoryServer()
+let mongoTestDB: MongoMemoryReplSet
 
 export async function connectToTestDatabase() {
-  mongoTestDB = await MongoMemoryServer.create()
-  const mongoUri = await mongoTestDB.getUri()
+  mongoTestDB = await MongoMemoryReplSet.create({ replSet: { count: 1 } })
+  const mongoUri = mongoTestDB.getUri()
   // the MongoDB driver loads the os module with a dynamic import(), not supported by the Jest
   // sandbox (CommonJS) without --experimental-vm-modules: we provide it explicitly
   await mongoose.connect(mongoUri, { runtimeAdapters: { os } })
+  await mongoose.connection.syncIndexes()
 }
 
 export async function disconnectToTestDatabase() {
@@ -113,6 +114,7 @@ export async function mockTestGameDatabase() {
 
   // update player principal planet
   principalPlanet.ownerId = player1Pirate._id.toString()
+  principalPlanet.exploredBy = [player1Pirate._id.toString()]
   await principalPlanet.save()
   await universe.save()
   await player1Pirate.save()

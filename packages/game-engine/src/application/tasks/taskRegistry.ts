@@ -1,3 +1,4 @@
+import { updateResearchQueue, updateBuildUnitsQueue } from './updateQueues'
 import GameEngineError from '../../domain/errors/GameEngineError'
 
 import { ITaskTypeDocument, ITaskDocument } from '../../infrastructure/mongodb/models/TaskModel'
@@ -6,6 +7,8 @@ import processFinishResearchTask from './processFinishResearchTask'
 import processStartResearchTask from './processStartResearchTask'
 import {
   TaskType,
+  UPDATE_RESEARCH_QUEUE,
+  UPDATE_BUILD_UNITS_QUEUE,
   NEW_PLAYER_TASK_TYPE,
   START_RESEARCH_TASK_TYPE,
   FINISH_RESEARCH_TASK_TYPE,
@@ -45,6 +48,9 @@ type TaskHandlerType = {
 
 // The tasks are processed one by one, each one in its own transaction (see processTasks)
 export const TASK_HANDLER: TaskHandlerType = {
+  // Apply edits before a finish can consume the waiting list in this second.
+  [UPDATE_RESEARCH_QUEUE]: { handler: updateResearchQueue, priority: 15 },
+  [UPDATE_BUILD_UNITS_QUEUE]: { handler: updateBuildUnitsQueue, priority: 35 },
   [NEW_PLAYER_TASK_TYPE]: {
     handler: processCreateNewPlayerTask,
     priority: 10

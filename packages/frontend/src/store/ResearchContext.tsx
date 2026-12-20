@@ -102,7 +102,10 @@ function ResearchProvider({ children }: ResearchProviderProps) {
   const updateResearchQueue = useCallback(
     async (researchName: string) => {
       const newPlayerQueue = [...researchQueue, researchName]
-      await updateResearchQueueEndpoint(newPlayerQueue, selectedUniverse!.name)
+      const {
+        data: { task }
+      } = await updateResearchQueueEndpoint(newPlayerQueue, selectedUniverse!.name)
+      await waitTaskToFinish(task.taskId)
       await loadPlayer()
     },
     [researchQueue, selectedUniverse, loadPlayer]
@@ -111,7 +114,10 @@ function ResearchProvider({ children }: ResearchProviderProps) {
   const removeResearchFromQueue = useCallback(
     async (index: number) => {
       const newPlayerQueue = [...researchQueue.slice(0, index), ...researchQueue.slice(index + 1)]
-      await updateResearchQueueEndpoint(newPlayerQueue, selectedUniverse!.name)
+      const {
+        data: { task }
+      } = await updateResearchQueueEndpoint(newPlayerQueue, selectedUniverse!.name)
+      await waitTaskToFinish(task.taskId)
       await loadPlayer()
     },
     [researchQueue, selectedUniverse, loadPlayer]
@@ -121,8 +127,6 @@ function ResearchProvider({ children }: ResearchProviderProps) {
   // TODO: create cancelResearch
 
   // TODO: create reorderResearch Queue
-
-  // TODO: include HERE the research QUEUE
 
   const value = {
     activeResearch,

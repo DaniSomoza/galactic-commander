@@ -34,7 +34,7 @@ yarn build
 
 - The backend tests use `mongodb-memory-server`, which downloads a `mongod` binary from
   `fastdl.mongodb.org` the first time. Without access to it, use a local binary:
-  `MONGOMS_SYSTEM_BINARY=/path/to/mongod`. The engine tests run a single node replica set
+  `MONGOMS_SYSTEM_BINARY=/path/to/mongod`. The engine and game API tests run a single node replica set
   (`MongoMemoryReplSet`) because the engine uses transactions.
 - Every test starts with a fresh database (`src/test/testSetup.ts`): the test universe, two
   planets, the production researches and races, the mocked units (`test/mocks/unitMocks.ts`)

@@ -1,39 +1,159 @@
+import processTasks from 'game-engine/dist/application/engine/processTasks'
+import playerService from '../services/playerService'
+import taskService from '../services/taskService'
+import Player from 'game-engine/dist/infrastructure/mongodb/models/PlayerModel'
+import Planet from 'game-engine/dist/infrastructure/mongodb/models/PlanetModel'
+import PlayerUnits from 'game-engine/dist/infrastructure/mongodb/models/PlayerUnitsModel'
+import Universe from 'game-engine/dist/infrastructure/mongodb/models/UniverseModel'
 import getTaskModel from 'game-engine/dist/infrastructure/mongodb/models/TaskModel'
-import {
-  START_RESEARCH_TASK_TYPE,
-  START_BUILD_UNITS_TASK_TYPE
-} from 'game-engine/dist/domain/types/ITask'
+import { FINISH_BUILD_UNITS_TASK_TYPE } from 'game-engine/dist/domain/types/ITask'
 import { PLAYER_TEST_1_PIRATE } from 'game-engine/dist/test/mocks/playerMocks'
 import { PRINCIPAL_PLANET_TEST_1 } from 'game-engine/dist/test/mocks/planetMocks'
-import { testRaceProbeUnit } from 'game-engine/dist/test/mocks/unitMocks'
+import { testRaceProbeUnit, testRaceDefenseUnit } from 'game-engine/dist/test/mocks/unitMocks'
 import UNIVERSE_TEST_MOCK from 'game-engine/dist/test/mocks/universeMocks'
-import research from 'game-engine/dist/assets/researches/pirates/pirate-fleet-attack-research'
+import attack from 'game-engine/dist/assets/researches/pirates/pirate-fleet-attack-research'
+import hull from 'game-engine/dist/assets/researches/pirates/pirate-fleet-hull-research'
 import researchService from '../services/researchService'
 import buildUnitsService from '../services/buildUnitsService'
 
-it('distinguishes starts from idle queues from direct player commands', async () => {
-  const account = {
-    username: PLAYER_TEST_1_PIRATE.user.username,
-    universeName: UNIVERSE_TEST_MOCK.name
-  }
-  const planetCoordinates = PRINCIPAL_PLANET_TEST_1.coordinates
-  const build = { unitName: testRaceProbeUnit.name, amount: 2 }
-
-  await researchService.updateResearchQueue({ ...account, researchQueue: [research.name] })
-  await buildUnitsService.updateBuildUnitsQueue({
+const account = {
+  username: PLAYER_TEST_1_PIRATE.user.username,
+  universeName: UNIVERSE_TEST_MOCK.name
+}
+const planetCoordinates = PRINCIPAL_PLANET_TEST_1.coordinates
+const tasks = getTaskModel()
+const research = (...researchQueue: string[]) =>
+  researchService.updateResearchQueue({ ...account, researchQueue })
+const build = (...amounts: number[]) =>
+  buildUnitsService.updateBuildUnitsQueue({
     ...account,
     planetCoordinates,
     unitType: 'SPACESHIP',
-    buildUnitsQueue: [build]
+    buildUnitsQueue: amounts.map((amount) => ({ unitName: testRaceProbeUnit.name, amount }))
   })
-  await researchService.startResearch({ ...account, researchName: research.name })
-  await buildUnitsService.startBuildUnits({ ...account, planetCoordinates, ...build })
+async function step(count = 1) {
+  const first = await tasks.findOne({ status: 'PENDING' }).sort({ executeTaskAt: 1 })
+  const pending = await tasks
+    .find({ status: 'PENDING', executeTaskAt: first?.executeTaskAt })
+    .sort({ _id: 1 })
+  expect(pending).toHaveLength(count)
+  await processTasks(pending, (await Universe.findOne())!)
+}
 
-  for (const type of [START_RESEARCH_TASK_TYPE, START_BUILD_UNITS_TASK_TYPE] as const) {
-    const tasks = await getTaskModel().find({ type }).sort({ _id: 1 })
-    expect(tasks).toHaveLength(2)
-    expect(tasks[0].fromQueue).toBe(true)
-    expect(tasks[0].parentTaskId).toBeNull()
-    expect(tasks[1].fromQueue).toBeFalsy()
-  }
+it('charges each batch once after concurrent and sequential retries', async () => {
+  await Promise.all([build(1, 2), build(1, 2)])
+  await build(1, 2)
+  await step(3)
+  await step()
+  await step()
+  expect(await tasks.countDocuments({ status: 'PENDING' })).toBe(0)
+  const finishes = await getTaskModel<typeof FINISH_BUILD_UNITS_TASK_TYPE>()
+    .find({ type: FINISH_BUILD_UNITS_TASK_TYPE })
+    .sort({ _id: 1 })
+  expect(finishes.map((task) => task.data.build.resourceCost)).toEqual([100, 200])
+  expect((await PlayerUnits.findOne())!.units[0].amount).toBe(3)
+})
+
+it('preserves deliberate repeated levels while ignoring duplicate queue submissions', async () => {
+  const submit = () => research(attack.name, attack.name, hull.name)
+  await Promise.all([submit(), submit()])
+  await submit()
+  await step(3)
+  const state = (await Player.findOne())!.researches
+  expect(state.activeResearch?.level).toBe(1)
+  expect(state.queue).toEqual([attack.name, hull.name])
+  await step()
+  expect((await Player.findOne())!.researches.activeResearch?.level).toBe(2)
+  await step()
+  await step()
+  expect(await tasks.countDocuments({ status: 'PENDING' })).toBe(0)
+})
+
+it('serializes single-item starts even when the stored tail is empty and accepts later edits', async () => {
+  await Promise.all([research(attack.name), research(attack.name)])
+  await research(hull.name)
+  await step(3)
+  expect((await Player.findOne())!.researches.queue).toEqual([hull.name])
+  await research(attack.name)
+  await step()
+  await step()
+  expect((await Player.findOne())!.researches.activeResearch?.level).toBe(2)
+})
+
+it('allows different build categories to start independently', async () => {
+  await Promise.all([build(1), build(1)])
+  await buildUnitsService.updateBuildUnitsQueue({
+    ...account,
+    planetCoordinates,
+    unitType: 'DEFENSE',
+    buildUnitsQueue: [{ unitName: testRaceDefenseUnit.name, amount: 1 }]
+  })
+  await step(3)
+  expect(await tasks.countDocuments({ status: 'PENDING' })).toBe(2)
+})
+
+const read = () => playerService.getPlayer(account.username, account.universeName)
+
+it('exposes pending work on reload, then active orders and editable waiting lists', async () => {
+  const { task } = await research(attack.name, hull.name)
+  await build(1, 2)
+  expect((await taskService.getTask(account.username, task.taskId)).task.status).toBe('PENDING')
+  const before = await read()
+  expect(before.pendingQueueWork).toBe(true)
+  expect(before.player.researches.queue).toEqual([])
+  expect(before.player.planets.principal.unitBuild.spaceships.queue).toEqual([])
+  await step(2)
+  const { pendingQueueWork, player } = await read()
+  expect(pendingQueueWork).toBe(false)
+  expect(player.researches.activeResearch?.research.name).toBe(attack.name)
+  expect(player.researches.queue).toEqual([hull.name])
+  const ships = player.planets.principal.unitBuild.spaceships
+  expect(ships.activeBuild).toMatchObject({ unitName: testRaceProbeUnit.name, amount: 1 })
+  expect(ships.queue).toMatchObject([{ unitName: testRaceProbeUnit.name, amount: 2 }])
+  await research()
+  await build()
+  await step(2)
+  const updated = (await read()).player
+  expect(updated.researches.queue).toEqual([])
+  expect(updated.researches.activeResearch?.taskId).toBe(player.researches.activeResearch?.taskId)
+  expect(updated.planets.principal.unitBuild.spaceships.queue).toEqual([])
+  expect(updated.planets.principal.unitBuild.spaceships.activeBuild?.taskId).toBe(
+    ships.activeBuild?.taskId
+  )
+})
+
+it('rejects a stale planet owner before modifying the queue', async () => {
+  const { task } = await build(1, 2)
+  await Planet.updateOne({ coordinates: planetCoordinates }, { ownerId: null })
+  await step()
+  expect((await tasks.findById(task.taskId))?.errorCode).toBe('INVALID_PLANET_OWNER')
+  expect(await tasks.countDocuments({ status: 'PENDING' })).toBe(0)
+})
+
+it('resumes a queued research after a direct order takes the slot', async () => {
+  await researchService.startResearch({ ...account, researchName: hull.name })
+  await research(attack.name)
+  await research(attack.name)
+  const pending = await tasks.find({ status: 'PENDING' })
+  expect(pending).toHaveLength(3)
+  await processTasks(pending, (await Universe.findOne())!)
+  expect((await Player.findOne())!.researches.queue).toEqual([attack.name])
+  await step()
+  await step()
+  expect(await tasks.countDocuments({ status: 'PENDING' })).toBe(0)
+  expect((await Player.findOne())!.researches.researched).toHaveLength(2)
+})
+
+it('continues past an unaffordable batch and releases the slot after completion', async () => {
+  await Planet.updateOne({ coordinates: planetCoordinates }, { resources: 120 })
+  await build(2, 1)
+  await build(2, 1)
+  await step(2)
+  expect((await read()).pendingQueueWork).toBe(true)
+  expect(await tasks.countDocuments({ errorCode: 'NO_RESOURCES_AVAILABLE' })).toBe(1)
+  await step()
+  await step()
+  expect((await PlayerUnits.findOne())!.units[0].amount).toBe(1)
+  await build(1)
+  expect(await tasks.countDocuments({ status: 'PENDING' })).toBe(1)
 })

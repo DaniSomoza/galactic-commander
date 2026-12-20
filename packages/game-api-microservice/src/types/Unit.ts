@@ -1,6 +1,6 @@
 import { IBonus } from 'game-engine/dist/domain/types/IBonus'
 
-import { PlayerResearchType, PlayerType } from './Player'
+import { PlayerResearchType } from './Player'
 import { SpecialType } from './Special'
 import { PlanetCoordinatesType } from './Planet'
 import { StartBuildUnitsTaskType, TaskType } from './Task'
@@ -117,4 +117,4 @@ export type updateBuildUnitsQueueData = {
 }
 
 export type startBuildUnitsResponseType = { task: TaskType<StartBuildUnitsTaskType> }
-export type updateBuildUnitsQueueResponseType = { player: PlayerType }
+export type updateBuildUnitsQueueResponseType = { task: TaskType<'UPDATE_BUILD_UNITS_QUEUE'> }

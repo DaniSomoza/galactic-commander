@@ -12,10 +12,10 @@ import {
 import usePolling from './usePolling'
 import { getTask as getTaskEndpoint } from '../endpoints/game/taskEndpoints'
 
-function useTaskTracking<T extends TaskTypesTypes>(taskId?: string, customIntervalTime = 1_000) {
-  const [task, setTask] = useState<TaskType<T>>()
+function useTaskTracking(taskId?: string, customIntervalTime = 1_000) {
+  const [task, setTask] = useState<TaskType<TaskTypesTypes>>()
 
-  const getTask = useCallback(async (taskId: string): Promise<TaskType<T>> => {
+  const getTask = useCallback(async (taskId: string): Promise<TaskType<TaskTypesTypes>> => {
     const response = await getTaskEndpoint(taskId)
     const { task } = response.data
 

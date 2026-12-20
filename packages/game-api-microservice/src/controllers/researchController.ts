@@ -43,7 +43,7 @@ async function startResearch(request: FastifyRequest, response: FastifyReply) {
 const updateResearchQueueValidationSchema = Joi.object<updateResearchQueueData>({
   researchQueue: Joi.array().items(Joi.string()).required(),
   universeName: Joi.string().required()
-})
+}).strict()
 
 async function updateResearchQueue(request: FastifyRequest, response: FastifyReply) {
   try {
@@ -55,13 +55,13 @@ async function updateResearchQueue(request: FastifyRequest, response: FastifyRep
 
     const { username } = checkSessionToken(jwtToken)
 
-    const player = await researchService.updateResearchQueue({
+    const result = await researchService.updateResearchQueue({
       username,
       researchQueue,
       universeName
     })
 
-    response.code(StatusCodes.OK).send(player)
+    response.code(StatusCodes.OK).send(result)
   } catch (error) {
     const { code, body } = handleErrorResponse(error)
 
