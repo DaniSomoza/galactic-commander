@@ -15,7 +15,7 @@ vi.mock('../store/PlayerResourcesContext', () => ({
 
 const origin = { name: 'Base', coordinates: { galaxy: 1, sector: 1, system: 1, planet: 1 } }
 const target = { isExplored: true, coordinates: { ...origin.coordinates, planet: 2 } } as PlanetType
-function open(own = true, neutral = false) {
+function open(own = true, neutral = false, fighterSpeed = 0) {
   const player = {
     planets: { principal: origin, colonies: own ? [origin] : [] },
     perks: [],
@@ -47,7 +47,12 @@ function open(own = true, neutral = false) {
                     name: 'Fighter',
                     type: 'SPACESHIP',
                     subtype: 'STAR_FIGHTER',
-                    stats: { speed: 0, cargo: 0, troopsCapacity: 0, starFighterCapacity: 0 }
+                    stats: {
+                      speed: fighterSpeed,
+                      cargo: 0,
+                      troopsCapacity: 0,
+                      starFighterCapacity: 0
+                    }
                   }
                 }
               ]
@@ -114,7 +119,7 @@ it('requires a future departure when scheduling a deployment', async () => {
   await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.stringContaining('programado')))
 })
 
-it('limits pickups to neutral stock and requires one berth per fighter', () => {
+it('limits pickups to neutral stock and requires one berth per immobile fighter', () => {
   open(false, true)
   const [ship, fighter, , cargo] = screen.getAllByRole('spinbutton')
   const submit = screen.getByRole('button', { name: 'Desplegar' })
@@ -126,4 +131,16 @@ it('limits pickups to neutral stock and requires one berth per fighter', () => {
   expect(submit).toBeDisabled()
   fireEvent.change(cargo, { target: { value: '12' } })
   expect(submit).toBeEnabled()
+})
+
+it('allows autonomous fighters alone and with partially available berths', () => {
+  open(false, true, 50)
+  const [ship, fighter] = screen.getAllByRole('spinbutton')
+  const submit = screen.getByRole('button', { name: 'Desplegar' })
+  fireEvent.change(fighter, { target: { value: '3' } })
+  expect(submit).toBeEnabled()
+  expect(screen.getByText(/3 en vuelo autónomo/)).toBeInTheDocument()
+  fireEvent.change(ship, { target: { value: '1' } })
+  expect(submit).toBeEnabled()
+  expect(screen.getByText(/1 en vuelo autónomo/)).toBeInTheDocument()
 })

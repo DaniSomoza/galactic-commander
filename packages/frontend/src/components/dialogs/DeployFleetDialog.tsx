@@ -18,8 +18,7 @@ import {
 } from '@mui/material'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 import { PlayerType } from 'game-api-microservice/src/types/Player'
-import getAmountOfStarFighters from 'game-engine/src/domain/fleets/getAmountOfStarFighters'
-import getFleetStarFighterCapacity from 'game-engine/src/domain/fleets/getFleetStarFighterCapacity'
+import getFighterTravel from 'game-engine/src/domain/fleets/getFighterTravel'
 import getFleetDuration from 'game-engine/src/domain/fleets/getFleetDuration'
 import getFleetResourceCapacity from 'game-engine/src/domain/fleets/getFleetResourceCapacity'
 import getFleetTroopsCapacity from 'game-engine/src/domain/fleets/getFleetTroopsCapacity'
@@ -84,8 +83,8 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
     ? (resources[label(home.coordinates)] ?? Math.floor(home.resources))
     : Math.floor(source?.planet.resources ?? 0)
   const load = Number(cargo)
-  const fighters = getAmountOfStarFighters(selected)
-  const berths = getFleetStarFighterCapacity(selected)
+  const { carried, capacity: berths, flying, slowestSpeed } = getFighterTravel(selected)
+  const stranded = slowestSpeed !== null && slowestSpeed <= 0
   const troops = getAmountOfTroops(selected)
   const seats = getFleetTroopsCapacity(selected)
   const capacity = getFleetResourceCapacity(selected, player.perks)
@@ -109,7 +108,7 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
     (full && !scheduled) ||
     invalid ||
     duration === null ||
-    fighters > berths ||
+    stranded ||
     troops > seats ||
     quantityError(cargo, cargoLimit)
   async function send() {
@@ -218,8 +217,9 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
                 helperText={canLoad ? t('DEPLOY_AVAILABLE', stock) : t('DEPLOY_FOREIGN')}
               />
               <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2 }}>
-                <Typography color={fighters > berths ? 'error' : 'text.primary'}>
-                  {t('DEPLOY_FIGHTERS')} {fighters} / {berths}
+                <Typography color={stranded ? 'error' : 'text.primary'}>
+                  {t('DEPLOY_FIGHTERS')} {carried} / {berths}
+                  {flying > 0 && !stranded && ' · ' + t('DEPLOY_FLYING', flying)}
                 </Typography>
                 <Typography color={troops > seats ? 'error' : 'text.primary'}>
                   {t('NAV_BAR_TROOPS')} {troops} / {seats}
@@ -262,10 +262,10 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
                 </Alert>
               )}
               {!hasShip && <Typography variant="body2">{t('DEPLOY_PICK_SHIP')}</Typography>}
-              {fighters > berths && (
+              {stranded && (
                 <Alert severity="error">{t('FLEET_ERROR_INVALID_AMOUNT_OF_STAR_FIGHTERS')}</Alert>
               )}
-              {hasShip && fighters <= berths && duration === null && (
+              {hasShip && !stranded && duration === null && (
                 <Alert severity="error">{t('FLEET_ERROR_INVALID_FLEET_SPEED')}</Alert>
               )}
               {error && <Alert severity="error">{error}</Alert>}

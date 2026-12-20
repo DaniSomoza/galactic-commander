@@ -104,10 +104,11 @@ A fleet is a group of units (and optionally resources) that travels from a plane
 - **Speed and duration**: the fleet moves at the speed of its slowest spaceship (star fighters
   carried by carriers do not count), increased by `FLEET_SPEED_BONUS`. The distance depends on the
   coordinates (`domain/fleets/getFleetDistance.ts`).
-- A fleet needs at least one non-fighter ship and cannot include defenses. Every current
-  fighter requires one berth, even when its speed is positive. Only non-fighter ships provide
-  berths and troop seats. Filling the last berth does not change travel speed. Resource cargo
-  is separate and includes each selected spaceship's cargo stat, including fighters.
+- A fleet needs at least one spaceship and cannot include defenses. Only non-fighter ships
+  provide fighter berths and troop seats. The slowest fighters board first. Remaining fighters
+  fly at their own speed and count toward the fleet minimum. Fighters can travel alone, but
+  every zero-speed fighter needs a berth. Troop and cargo limits remain strict. Resource cargo
+  includes each selected spaceship's cargo stat, including fighters.
 - Fleets can be **scheduled** (`executeTaskAt`): the units, slots and resources are checked when
   the fleet departs, not when it is scheduled (scheduling does not reserve anything). If the fleet
   can not depart, the player receives a fleet error message.

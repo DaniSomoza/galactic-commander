@@ -1,3 +1,4 @@
+import getBaseFleetSpeed from '../domain/fleets/getBaseFleetSpeed'
 import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
 import PlayerUnitsModel from '../infrastructure/mongodb/models/PlayerUnitsModel'
 import UnitModel from '../infrastructure/mongodb/models/UnitModel'
@@ -197,33 +198,59 @@ it('rejects a scheduled pickup when another player has colonized the origin', as
 })
 
 it.each([
-  { fleet: [fighters], error: 'INVALID_AMOUNT_OF_STAR_FIGHTERS' },
-  { fleet: [ships, fighters], error: 'INVALID_AMOUNT_OF_STAR_FIGHTERS' },
+  { fleet: [fighters], error: null, duration: 1400000 },
+  { fleet: [ships, fighters], error: null, duration: 1400000 },
+  { fleet: [ships, fighters], speed: 0, error: 'INVALID_AMOUNT_OF_STAR_FIGHTERS' },
   {
     fleet: [{ ...ships, amount: 1 }, { ...fighters, amount: 2 }, troops],
     error: 'INVALID_AMOUNT_OF_TROOPS'
   },
   { fleet: [ships, { ...fighters, amount: 4 }, troops], error: null }
-])('checks carrier berths and troop seats independently for $fleet', async ({ fleet, error }) => {
-  const ctx = await setup(true, true)
-  await UnitModel.updateOne({ name: ships.unitName }, { 'stats.starFighterCapacity': 2 })
-  // A fighter cannot supply its own berth or carry troops, even with bad catalog data.
-  await UnitModel.updateOne(
-    { name: fighters.unitName },
-    {
-      subtype: 'STAR_FIGHTER',
-      'stats.speed': 50,
-      'stats.starFighterCapacity': 999,
-      'stats.troopsCapacity': 999
+])(
+  'checks carrier berths and troop seats independently for $fleet',
+  async ({ fleet, error, speed = 50, duration = 35000 }) => {
+    const ctx = await setup(true, true)
+    await UnitModel.updateOne({ name: ships.unitName }, { 'stats.starFighterCapacity': 2 })
+    // A fighter cannot supply its own berth or carry troops, even with bad catalog data.
+    await UnitModel.updateOne(
+      { name: fighters.unitName },
+      {
+        subtype: 'STAR_FIGHTER',
+        'stats.speed': speed,
+        'stats.starFighterCapacity': 999,
+        'stats.troopsCapacity': 999
+      }
+    )
+    const task = await createStartFleetTestTask(ctx, fleet, 'DEPLOY_FLEET_TYPE')
+    await processTestTasks([task], ctx.universe)
+    const flights = await fleetRepository.findFleetsByPlayerId(ctx.player._id.toString())
+    if (error) {
+      expect((await tasks.findById(task._id))!.errorCode).toBe(error)
+      expect(flights).toHaveLength(0)
+    } else {
+      expect(flights[0].duration).toBe(duration)
     }
-  )
-  const task = await createStartFleetTestTask(ctx, fleet, 'DEPLOY_FLEET_TYPE')
-  await processTestTasks([task], ctx.universe)
-  const flights = await fleetRepository.findFleetsByPlayerId(ctx.player._id.toString())
-  if (error) {
-    expect((await tasks.findById(task._id))!.errorCode).toBe(error)
-    expect(flights).toHaveLength(0)
-  } else {
-    expect(flights[0].duration).toBe(35000)
   }
+)
+
+it('boards the slowest groups first regardless of selection order', () => {
+  const carrier = {
+    unit: {
+      ...testRaceSpaceshipUnit,
+      stats: { ...testRaceSpaceshipUnit.stats, starFighterCapacity: 3 }
+    },
+    amount: 1
+  }
+  const group = (speed: number, amount: number) => ({
+    unit: {
+      ...testRaceProbeUnit,
+      subtype: 'STAR_FIGHTER' as const,
+      stats: { ...testRaceProbeUnit.stats, speed }
+    },
+    amount
+  })
+  const fleet = [group(50, 2), carrier, group(0, 1), group(45, 2)]
+  expect(getBaseFleetSpeed(fleet)).toBe(50)
+  expect(getBaseFleetSpeed([...fleet].reverse())).toBe(50)
+  expect(getBaseFleetSpeed([...fleet, group(0, 1)])).toBe(45)
 })
