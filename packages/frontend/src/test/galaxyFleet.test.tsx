@@ -10,7 +10,17 @@ const home = {
 }
 const away = { ...home, name: 'Station', coordinates: { ...home.coordinates, sector: 2 } }
 const target = { ...home, name: 'Target', coordinates: { ...home.coordinates, planet: 3 } }
-const units = [{ amount: 1, unit: { type: 'SPACESHIP', name: 'Probe', subtype: 'PROBE' } }]
+const units = [
+  {
+    amount: 1,
+    unit: {
+      type: 'SPACESHIP',
+      name: 'Probe',
+      subtype: 'PROBE',
+      stats: { speed: 5000, cargo: 0, troopsCapacity: 0, starFighterCapacity: 0 }
+    }
+  }
+]
 vi.mock('../store/PlayerContext', () => ({
   usePlayer: () => ({
     selectedPlanet: home,
@@ -63,14 +73,22 @@ it.each([true, false])(
     expect(buttons).toHaveLength(2)
     expect(buttons[0]).toHaveAccessibleName('Explorar planeta 1:1:1:3')
     expect(buttons[1]).toHaveAccessibleName('Enviar flota al planeta 1:1:1:3')
-    fireEvent.click(screen.getByRole('button', { name: 'Mover unidades' }))
-    fireEvent.click(
-      returning ? screen.getByRole('button', { name: 'Volver al planeta principal' }) : buttons[1]
-    )
+    fireEvent.click(returning ? screen.getByRole('button', { name: 'Mover unidades' }) : buttons[1])
     const dialog = within(screen.getByRole('dialog'))
-    expect(dialog.getByText(/Station · 1:2:1:1/)).toBeInTheDocument()
     expect(
-      dialog.getByText('Enviar flota al planeta ' + (returning ? '1:1:1:1' : '1:1:1:3'))
+      dialog.getByText(returning ? /Planeta de origen: Station/ : /Planeta de origen: Base/)
     ).toBeInTheDocument()
+    fireEvent.click(dialog.getByAltText('Probe'))
+    expect(dialog.getByRole('spinbutton', { name: 'Probe' })).toHaveValue(1)
+    if (returning) {
+      fireEvent.change(dialog.getByRole('spinbutton', { name: 'Planeta' }), {
+        target: { value: '3' }
+      })
+      expect(dialog.getByRole('button', { name: 'Enviar flota' })).toBeDisabled()
+      await dialog.findByText('Desplegar')
+      expect(dialog.getByRole('button', { name: 'Enviar flota' })).toBeEnabled()
+      expect(dialog.getByRole('spinbutton', { name: 'Probe' })).toHaveValue(1)
+    }
+    expect(dialog.getByText('Enviar flota al planeta 1:1:1:3')).toBeInTheDocument()
   }
 )

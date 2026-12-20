@@ -38,8 +38,7 @@ import useExplorePlanet, { ExplorePlanetResult } from '../../hooks/useExplorePla
 function GameGalaxiesPage() {
   const { translate } = useTranslations()
   const { player, isPlayerLoading, selectedPlanet } = usePlayer()
-  const [fleetTarget, setFleetTarget] = useState<PlanetType>()
-  const [movingFrom, setMovingFrom] = useState<string>()
+  const [order, setOrder] = useState<{ target: PlanetType; origin: string }>()
   const { fleets } = useFleet()
   const { selectedUniverse } = useGameInfo()
 
@@ -116,33 +115,21 @@ function GameGalaxiesPage() {
               </Typography>
               <Button
                 size="small"
-                variant={
-                  movingFrom === formatCoordinatesLabel(planet.coordinates)
-                    ? 'contained'
-                    : 'outlined'
-                }
+                variant="outlined"
                 disabled={
                   !units.some(({ unit, amount }) => unit.type === 'SPACESHIP' && amount > 0)
                 }
-                onClick={() => setMovingFrom(formatCoordinatesLabel(planet.coordinates))}
+                onClick={() =>
+                  setOrder({
+                    origin: formatCoordinatesLabel(planet.coordinates),
+                    target: player.planets.principal
+                  })
+                }
               >
                 {translate('FLEET_MOVE')}
               </Button>
             </Stack>
           ))}
-          {movingFrom && (
-            <Alert severity="info" sx={{ mt: 1 }}>
-              {translate('FLEET_PICK_TARGET', movingFrom)}
-              <Stack direction="row">
-                <Button onClick={() => setFleetTarget(player.planets.principal)}>
-                  {translate('FLEET_HOME')}
-                </Button>
-                <Button onClick={() => setMovingFrom(undefined)}>
-                  {translate('FLEET_CANCEL')}
-                </Button>
-              </Stack>
-            </Alert>
-          )}
         </Paper>
       )}
       <Paper variant="outlined">
@@ -434,8 +421,13 @@ function GameGalaxiesPage() {
                               <IconButton
                                 aria-label={translate('SEND_FLEET_TO_PLANET_BUTTON', planetLabel)}
                                 size="small"
-                                disabled={movingFrom === planetLabel}
-                                onClick={() => setFleetTarget(planet)}
+
+                                onClick={() =>
+                                  setOrder({
+                                    origin: formatCoordinatesLabel(selectedPlanet.coordinates),
+                                    target: planet
+                                  })
+                                }
                               >
                                 <RocketLaunchIcon fontSize="inherit" />
                               </IconButton>
@@ -457,15 +449,15 @@ function GameGalaxiesPage() {
         })}
       </Stack>
 
-      {fleetTarget && (
+      {order && (
         <SendFleetDialog
-          target={fleetTarget}
-          initialOrigin={movingFrom ?? formatCoordinatesLabel(selectedPlanet.coordinates)}
+          target={order.target}
+          universeName={universeName}
+          initialOrigin={order.origin}
           player={player}
-          onClose={() => setFleetTarget(undefined)}
+          onClose={() => setOrder(undefined)}
           onSent={(message) => {
-            setMovingFrom(undefined)
-            setFleetTarget(undefined)
+            setOrder(undefined)
             setExplorePlanetResult({ severity: 'success', message })
           }}
         />

@@ -16,6 +16,13 @@ vi.mock('../store/PlayerResourcesContext', () => ({
 
 const origin = { name: 'Base', coordinates: { galaxy: 1, sector: 1, system: 1, planet: 1 } }
 const target = { isExplored: true, coordinates: { ...origin.coordinates, planet: 2 } } as PlanetType
+function quantity(name: string) {
+  return screen.getByRole('spinbutton', { name })
+}
+function pick(name: string) {
+  fireEvent.click(screen.getByAltText(name))
+  return quantity(name)
+}
 function open(own = true, neutral = false, fighterSpeed = 0) {
   const player = {
     planets: { principal: origin, colonies: own ? [origin] : [] },
@@ -74,11 +81,13 @@ function open(own = true, neutral = false, fighterSpeed = 0) {
 it('checks seats, cargo and stock before sending a mixed deployment', async () => {
   deployFleet.mockResolvedValue({ status: 'PROCESSED' })
   const sent = open()
-  const [ships, troops, resources] = screen.getAllByRole('spinbutton')
-  expect(screen.getAllByRole('spinbutton')).toHaveLength(3)
   const submit = screen.getByRole('button', { name: 'Enviar flota' })
   expect(submit).toBeDisabled()
-  fireEvent.change(ships, { target: { value: '1' } })
+  expect(screen.queryByRole('spinbutton', { name: 'Ship' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Defense' })).not.toBeInTheDocument()
+  const ships = pick('Ship')
+  const troops = pick('Troop')
+  const resources = quantity('Recursos')
   fireEvent.change(troops, { target: { value: '6' } })
   expect(submit).toBeDisabled()
   fireEvent.change(ships, { target: { value: '2' } })
@@ -105,7 +114,7 @@ it('disables loading resources from a foreign garrison', () => {
 it('requires a future departure when scheduling a deployment', async () => {
   deployFleet.mockResolvedValue({ status: 'PENDING' })
   const sent = open()
-  fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '1' } })
+  pick('Ship')
   fireEvent.click(screen.getByLabelText('Programar'))
   const date = screen.getByLabelText('Fecha de ejecución')
   const submit = screen.getByRole('button', { name: 'Enviar flota' })
@@ -122,7 +131,9 @@ it('requires a future departure when scheduling a deployment', async () => {
 
 it('limits pickups to neutral stock and requires one berth per immobile fighter', () => {
   open(false, true)
-  const [ship, fighter, , cargo] = screen.getAllByRole('spinbutton')
+  const ship = pick('Ship'),
+    fighter = pick('Fighter'),
+    cargo = quantity('Recursos')
   const submit = screen.getByRole('button', { name: 'Enviar flota' })
   fireEvent.change(ship, { target: { value: '1' } })
   fireEvent.change(fighter, { target: { value: '3' } })
@@ -136,12 +147,12 @@ it('limits pickups to neutral stock and requires one berth per immobile fighter'
 
 it('allows autonomous fighters alone and with partially available berths', () => {
   open(false, true, 50)
-  const [ship, fighter] = screen.getAllByRole('spinbutton')
+  const fighter = pick('Fighter')
   const submit = screen.getByRole('button', { name: 'Enviar flota' })
   fireEvent.change(fighter, { target: { value: '3' } })
   expect(submit).toBeEnabled()
   expect(screen.getByText(/3 en vuelo autónomo/)).toBeInTheDocument()
-  fireEvent.change(ship, { target: { value: '1' } })
+  pick('Ship')
   expect(submit).toBeEnabled()
   expect(screen.getByText(/1 en vuelo autónomo/)).toBeInTheDocument()
 })
@@ -179,8 +190,8 @@ function openProbeFleet(explored = true, remote = false) {
       />
     </TranslationsProvider>
   )
-  const [probe, ship] = screen.getAllByRole('spinbutton')
-  fireEvent.change(probe, { target: { value: '1' } })
+  pick('Probe')
+  const ship = screen.getByRole('button', { name: 'Cruiser' })
   return { ship, station, submit: screen.getByRole('button', { name: 'Enviar flota' }) }
 }
 
@@ -188,9 +199,9 @@ it('only sends one probe to an unexplored destination', async () => {
   explorePlanetFleet.mockResolvedValue({ status: 'PROCESSED' })
   const { ship, submit } = openProbeFleet(false)
   expect(screen.getByText('Explorar planeta')).toBeInTheDocument()
-  fireEvent.change(ship, { target: { value: '1' } })
+  fireEvent.click(ship)
   expect(submit).toBeDisabled()
-  fireEvent.change(ship, { target: { value: '0' } })
+  fireEvent.click(ship)
   fireEvent.click(submit)
   await waitFor(() =>
     expect(explorePlanetFleet).toHaveBeenCalledWith(
@@ -205,9 +216,9 @@ it('only sends one probe to an unexplored destination', async () => {
 it('offers both missions for a probe and switches to deployment for a mixed fleet', () => {
   const { ship } = openProbeFleet()
   expect(screen.getByText('Explorar planeta')).toBeInTheDocument()
-  fireEvent.change(ship, { target: { value: '1' } })
+  fireEvent.click(ship)
   expect(screen.getByText('Desplegar')).toBeInTheDocument()
-  fireEvent.change(ship, { target: { value: '0' } })
+  fireEvent.click(ship)
   fireEvent.mouseDown(screen.getByText('Explorar planeta'))
   fireEvent.click(screen.getByRole('option', { name: 'Desplegar' }))
   expect(screen.getByRole('spinbutton', { name: 'Recursos' })).toBeEnabled()
@@ -227,4 +238,16 @@ it('moves a single probe from the chosen remote garrison without exploring', asy
       })
     )
   )
+})
+
+it('removes just one image and keeps the remaining quantities and capacity', () => {
+  open()
+  const ship = pick('Ship')
+  fireEvent.change(ship, { target: { value: '2' } })
+  pick('Troop')
+  expect(screen.getByText('Tropas 1 / 8')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Quitar Troop' }))
+  expect(screen.queryByRole('spinbutton', { name: 'Troop' })).not.toBeInTheDocument()
+  expect(quantity('Ship')).toHaveValue(2)
+  expect(screen.getByText('Tropas 0 / 8')).toBeInTheDocument()
 })

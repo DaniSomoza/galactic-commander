@@ -124,8 +124,10 @@ Fleet types (`domain/types/IFleet.ts`):
 ## Sending a fleet
 
 In Galaxies, each planet card offers **Quick exploration** above **Send fleet**.
-Quick exploration sends one probe from the selected colony. In **Send fleet**, choose
-the origin and unit quantities, then select a mission and optionally schedule departure.
+Quick exploration sends one probe from the selected colony. In **Send fleet**, click
+the images of ships and troops to add them to the fleet. Each selection starts at one.
+Edit quantities in the list below the images. Click an image again to remove that type.
+Choose a mission and optionally schedule departure.
 One probe from a colony with no cargo can explore. On an explored destination, choose
 **Deploy** to leave that probe there instead. Mixed fleets and remote origins can only deploy. The dialog shows the available
 units, fighter berths, troop seats, cargo limit and flight duration. The cargo limit includes the player's
@@ -140,8 +142,9 @@ units, fighter berths, troop seats, cargo limit and flight duration. The cargo l
   A new deployment can take up to the smaller of the remaining balance and fleet capacity.
   If another player owns the origin at departure, your ships can only leave empty of resources.
 - Galaxies lists your units outside your colonies across all systems. Click their coordinates
-  to locate them. Choose **Move units** on a garrison, then **Return to home planet** or
-  **Send fleet** on another destination card. The dialog preselects the garrison as origin.
+  to locate them. **Move units** opens the same dialog with the garrison as origin and
+  the home planet as destination. Edit the destination coordinates to send the selection
+  elsewhere. Changing the origin clears the selection and cargo.
 
 ## Exploration reports
 
