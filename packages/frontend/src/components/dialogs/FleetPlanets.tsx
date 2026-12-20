@@ -18,8 +18,8 @@ function PlanetThumbnail({ planet }: { planet: PlanetType }) {
         src={planet.imgUrl}
         alt={planet.name}
         sx={{
-          width: '100%',
-          aspectRatio: '1',
+          width: 120,
+          height: 120,
           objectFit: 'cover',
           display: 'block',
           borderRadius: 1
@@ -66,7 +66,7 @@ export default function FleetPlanets({ planets, selected, role, disabled, onSele
             onClick={() => onSelect(planet)}
             sx={{
               flexDirection: 'column',
-              flex: '0 0 106px',
+              flex: '0 0 124px',
               minWidth: 0,
 
               justifyContent: 'flex-start',

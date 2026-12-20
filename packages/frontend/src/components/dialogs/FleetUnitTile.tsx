@@ -22,7 +22,7 @@ export default function FleetUnitTile({ unit, amount, selected, onClick, disable
         '&.Mui-focusVisible': { outline: '2px solid', outlineOffset: 2 }
       }}
     >
-      <UnitCard unit={unit} amount={amount} height={120} width={120} isAvailable={amount > 0} />
+      <UnitCard unit={unit} amount={amount} height={140} width={140} isAvailable={amount > 0} />
     </ButtonBase>
   )
 }

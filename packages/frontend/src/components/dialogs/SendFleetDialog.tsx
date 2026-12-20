@@ -1,3 +1,5 @@
+import FleetMaxButton from './FleetMaxButton'
+import FleetPlanetsLabel from '../active-fleet/FleetPlanetsLabel'
 import FleetPlanets from './FleetPlanets'
 import FleetCoordinates from './FleetCoordinates'
 import FleetUnitTile from './FleetUnitTile'
@@ -167,6 +169,10 @@ export default function SendFleetDialog({
     setResolved(undefined)
     setError('')
   }
+  function selectAll() {
+    setError('')
+    setAmounts(Object.fromEntries(available.map(({ unit, amount }) => [unit.name, String(amount)])))
+  }
   function toggle(name: string) {
     setError('')
     setAmounts((previous) => {
@@ -210,7 +216,7 @@ export default function SendFleetDialog({
     !probeOnly &&
     (chosen.length !== Object.keys(amounts).length ||
       chosen.some(({ unit, amount }) => !validFleetAmount(amounts[unit.name], amount)))
-  const cargoLimit = Math.min(stock, capacity)
+  const cargoLimit = canLoad ? Math.max(0, Math.floor(Math.min(stock, capacity))) : 0
   const full = currentPlayerFleets >= maxPlayerFleets
   const disabled =
     sending ||
@@ -303,6 +309,14 @@ export default function SendFleetDialog({
             />
           </FleetSection>
           <FleetSection title={t('FLEET_DEST_TITLE')}>
+            <Typography variant="body2" color="text.secondary">
+              {t('FLEET_MANUAL')}
+            </Typography>
+            <FleetCoordinates
+              coordinates={coordinates}
+              disabled={sending}
+              onChange={changeDestination}
+            />
             {(destinations.length > 0 || ready) && (
               <FleetPlanets
                 planets={
@@ -320,11 +334,6 @@ export default function SendFleetDialog({
                 }}
               />
             )}
-            <FleetCoordinates
-              coordinates={coordinates}
-              disabled={sending}
-              onChange={changeDestination}
-            />
             {valid &&
               destination !== origin &&
               !planet &&
@@ -349,9 +358,29 @@ export default function SendFleetDialog({
                   </Alert>
                 ) : (
                   <>
-                    <Typography variant="body2" color="text.secondary">
-                      {t(probeOnly ? 'EXPLORE_PLANET_DIALOG_SELECT_PROBE' : 'FLEET_SELECT_UNITS')}
-                    </Typography>
+                    <Stack
+                      direction="row"
+                      sx={{
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 1,
+                        flexWrap: 'wrap'
+                      }}
+                    >
+                      <Typography variant="body2" color="text.secondary">
+                        {t(probeOnly ? 'EXPLORE_PLANET_DIALOG_SELECT_PROBE' : 'FLEET_SELECT_UNITS')}
+                      </Typography>
+                      {!probeOnly && (
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          disabled={sending}
+                          onClick={selectAll}
+                        >
+                          {t('FLEET_ALL')}
+                        </Button>
+                      )}
+                    </Stack>
                     <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
                       {available.map(({ unit, amount }) => (
                         <FleetUnitTile
@@ -400,7 +429,18 @@ export default function SendFleetDialog({
                       placeholder="0"
                       onChange={(event) => setCargo(event.target.value)}
                       error={!validFleetAmount(cargo, cargoLimit, 0)}
-                      slotProps={{ htmlInput: { min: 0, max: cargoLimit, step: 1 } }}
+                      slotProps={{
+                        input: {
+                          startAdornment: (
+                            <FleetMaxButton
+                              name={t('NAV_BAR_RESOURCES')}
+                              disabled={!canLoad || exploring || sending || invalid}
+                              onClick={() => setCargo(String(cargoLimit))}
+                            />
+                          )
+                        },
+                        htmlInput: { min: 0, max: cargoLimit, step: 1 }
+                      }}
                       helperText={canLoad ? t('DEPLOY_AVAILABLE', stock) : t('DEPLOY_FOREIGN')}
                     />
                     <Stack
@@ -473,11 +513,6 @@ export default function SendFleetDialog({
               )}
               <Divider />
               <FleetSection title={t('FLEET_DEPARTURE')}>
-                {duration !== null && (
-                  <Typography>
-                    {t('EXPLORE_PLANET_DIALOG_DURATION', formatTimer(duration / 1000))}
-                  </Typography>
-                )}
                 <FormControlLabel
                   control={
                     <Switch
@@ -508,11 +543,51 @@ export default function SendFleetDialog({
                     {t('EXPLORE_PLANET_NO_FLEETS_AVAILABLE', currentPlayerFleets, maxPlayerFleets)}
                   </Alert>
                 )}
+                {troops > seats && (
+                  <Alert severity="error">{t('FLEET_ERROR_INVALID_AMOUNT_OF_TROOPS')}</Alert>
+                )}
                 {stranded && (
                   <Alert severity="error">{t('FLEET_ERROR_INVALID_AMOUNT_OF_STAR_FIGHTERS')}</Alert>
                 )}
                 {valid && origin !== destination && hasShip && !stranded && duration === null && (
                   <Alert severity="error">{t('FLEET_ERROR_INVALID_FLEET_SPEED')}</Alert>
+                )}
+                {source && planet && duration !== null && !invalid && (
+                  <Stack
+                    component="section"
+                    aria-label={t('FLEET_SUMMARY')}
+                    direction={{ xs: 'column', sm: 'row' }}
+                    sx={{
+                      gap: 2,
+                      alignItems: 'center',
+                      bgcolor: 'action.hover',
+                      borderRadius: 2,
+                      p: 2
+                    }}
+                  >
+                    <FleetPlanetsLabel
+                      fromPlanet={source.planet}
+                      toPlanet={planet}
+                      showCoordinates
+                    />
+                    <Stack spacing={0.5} sx={{ flex: 2, fontVariantNumeric: 'tabular-nums' }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                        {t('EXPLORE_PLANET_DIALOG_DURATION', formatTimer(duration / 1000))}
+                      </Typography>
+                      <Typography variant="body2">
+                        {t(
+                          'FLEET_TOTAL',
+                          selected.reduce((sum, item) => sum + item.amount, 0),
+                          load
+                        )}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {selected
+                          .map(({ amount, unit }) => amount + ' × ' + t(unit.name))
+                          .join(' · ')}
+                      </Typography>
+                    </Stack>
+                  </Stack>
                 )}
                 {error && <Alert severity="error">{error}</Alert>}
               </FleetSection>

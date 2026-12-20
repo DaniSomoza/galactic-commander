@@ -1,3 +1,4 @@
+import FleetMaxButton from './FleetMaxButton'
 import validFleetAmount from '../../utils/validFleetAmount'
 import { Stack, TextField, Typography, ButtonBase } from '@mui/material'
 import type { FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
@@ -20,7 +21,7 @@ export default function FleetSelection({ chosen, amounts, disabled, onRemove, on
         const value = amounts[unit.name]
         const valid = validFleetAmount(value, amount)
         return (
-          <Stack key={unit.name} spacing={1.5} sx={{ width: 126 }}>
+          <Stack key={unit.name} spacing={1.5} sx={{ width: 146 }}>
             <ButtonBase
               component="div"
               role="button"
@@ -38,8 +39,8 @@ export default function FleetSelection({ chosen, amounts, disabled, onRemove, on
               <UnitCard
                 unit={unit}
                 amount={Number.isSafeInteger(Number(value)) ? Math.max(0, Number(value)) : 0}
-                height={120}
-                width={120}
+                height={140}
+                width={140}
                 isAvailable={valid}
               />
             </ButtonBase>
@@ -51,6 +52,15 @@ export default function FleetSelection({ chosen, amounts, disabled, onRemove, on
               value={value}
               error={!valid}
               slotProps={{
+                input: {
+                  startAdornment: (
+                    <FleetMaxButton
+                      name={t(unit.name)}
+                      disabled={disabled}
+                      onClick={() => onAmount(unit.name, String(amount))}
+                    />
+                  )
+                },
                 htmlInput: { 'aria-label': t(unit.name), min: 1, max: amount, step: 1 }
               }}
               onChange={(event) => onAmount(unit.name, event.target.value)}
@@ -61,7 +71,8 @@ export default function FleetSelection({ chosen, amounts, disabled, onRemove, on
               }
               sx={{
                 '& .MuiFormHelperText-root': { mx: 0, textAlign: 'center' },
-                '& input': { textAlign: 'center' }
+                '& input': { textAlign: 'center', px: 0 },
+                '& .MuiInputBase-root': { pl: 0.5, pr: 0.5 }
               }}
             />
           </Stack>

@@ -1,3 +1,4 @@
+import FleetPlanetsLabel from './FleetPlanetsLabel'
 import { useEffect } from 'react'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -14,10 +15,8 @@ import RocketIcon from '@mui/icons-material/Rocket'
 import AlarmIcon from '@mui/icons-material/Alarm'
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 import VisibilityIcon from '@mui/icons-material/Visibility'
-import ArrowRightAltRoundedIcon from '@mui/icons-material/ArrowRightAltRounded'
 
 import { FleetType, FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
-import { PlanetType } from 'game-api-microservice/src/types/Planet'
 
 import { useTranslations } from '../../store/TranslationContext'
 import formatTimer from '../../utils/formatTimer'
@@ -25,8 +24,6 @@ import useCountdown from '../../hooks/useCountdown'
 import { usePlayer } from '../../store/PlayerContext'
 import waitTaskToFinish from '../../utils/waitTaskToFinish'
 import UnitCard from '../unit-card/UnitCard'
-import Image from '../image/Image'
-import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 
 type FleetProps = {
   fleet: FleetType
@@ -237,84 +234,5 @@ function AmountOfUnitsLabel({ fleetUnits }: { fleetUnits: FleetUnitsType[] }) {
         </Stack>
       </Stack>
     </Paper>
-  )
-}
-
-type FleetPlanetsLabelProps = {
-  fromPlanet: PlanetType
-  toPlanet: PlanetType
-  isReturning: boolean
-}
-
-function FleetPlanetsLabel({ fromPlanet, toPlanet, isReturning }: FleetPlanetsLabelProps) {
-  return (
-    <Stack
-      direction={'row'}
-      sx={{
-        gap: 1,
-        flexGrow: 1,
-        justifyContent: 'center',
-        alignItems: 'center'
-      }}
-    >
-      {isReturning ? (
-        <>
-          <Tooltip arrow title={formatCoordinatesLabel(toPlanet.coordinates)}>
-            <div>
-              <Image
-                src={toPlanet.imgUrl}
-                alt={toPlanet.name}
-                height={'36px'}
-                width={'36px'}
-                border
-              />
-            </div>
-          </Tooltip>
-
-          <ArrowRightAltRoundedIcon sx={{ transform: 'scaleX(-1)' }} />
-
-          {/* TODO: Create a more detailed planet label with the planet image name and de coordinates */}
-          <Tooltip arrow title={formatCoordinatesLabel(fromPlanet.coordinates)}>
-            <div>
-              <Image
-                src={fromPlanet.imgUrl}
-                alt={fromPlanet.name}
-                height={'36px'}
-                width={'36px'}
-                border
-              />
-            </div>
-          </Tooltip>
-        </>
-      ) : (
-        <>
-          <Tooltip arrow title={formatCoordinatesLabel(fromPlanet.coordinates)}>
-            <div>
-              <Image
-                src={fromPlanet.imgUrl}
-                alt={fromPlanet.name}
-                height={'36px'}
-                width={'36px'}
-                border
-              />
-            </div>
-          </Tooltip>
-
-          <ArrowRightAltRoundedIcon />
-
-          <Tooltip arrow title={formatCoordinatesLabel(toPlanet.coordinates)}>
-            <div>
-              <Image
-                src={toPlanet.imgUrl}
-                alt={toPlanet.name}
-                height={'36px'}
-                width={'36px'}
-                border
-              />
-            </div>
-          </Tooltip>
-        </>
-      )}
-    </Stack>
   )
 }

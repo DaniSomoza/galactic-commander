@@ -15,7 +15,7 @@ export default function FleetCoordinates({ coordinates, onChange, disabled }: Pr
       {COORDINATE_KEYS.map((key) => (
         <TextField
           key={key}
-          sx={{ flex: '1 1 92px' }}
+          sx={{ width: 92, '& input': { textAlign: 'center' } }}
           disabled={disabled}
           label={translate(COORDINATE_LABELS[key])}
           type="number"

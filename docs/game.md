@@ -132,7 +132,11 @@ the new origin swaps the two planets. Manual coordinates also show a target prev
 
 An unexplored destination only allows one probe from a colony. On explored planets,
 click ship and troop images to build a fleet. Each selection starts at one. Edit the
-quantity below each selected card or click the image again to remove it. Counts,
+quantity below each selected card or click the image again to remove it.
+**Select all units** includes every mobile unit at the origin. **Max** fills one
+unit type or loads the smaller of the available stock and fleet cargo limit.
+If troops exceed the available seats, reduce their count before sending.
+Review the route, travel time, unit breakdown and resource total before departure. Counts,
 cargo capacity and passenger limits update together. Pick an available mission and
 optionally schedule departure. Planned missions remain disabled.
 One probe from a colony with no cargo can explore. On an explored destination, choose
