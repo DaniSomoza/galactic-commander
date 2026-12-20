@@ -102,8 +102,9 @@ Follow [Git and pull requests](docs/development.md#git-and-pull-requests) for ev
 7. **Game content is code + migrations**: races, researches and units live in
    `game-engine/src/assets` and are inserted by `game-engine/src/migrations`. Changing an asset
    does not update an existing database: add a migration when needed.
-8. **Errors**: the engine throws `GameEngineError` (the message is stored in the task
-   `errorDetails`); the API throws the `auth-microservice/dist/errors/*` errors
+8. **Errors**: the engine throws `GameEngineError` with a code of the `gameErrors` catalog
+   (`domain/errors/`): the task stores it in `errorCode` and its message in `errorDetails`. Add new
+   codes to the domain error constants. The API throws the `auth-microservice/dist/errors/*` errors
    (`NotFoundError`, `BadRequestError`, `ConflictError`...) and controllers use
    `handleErrorResponse`.
 9. **Security checklist**: every feature goes through [docs/security.md](docs/security.md)

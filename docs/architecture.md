@@ -17,8 +17,9 @@
 /user/activate`, `POST /user/session` (login, returns a JWT), `GET /user`. Database `auth`.
 - **game-api-microservice** (Fastify): game endpoints (`/game`, `/player`, `/research`, `/units`,
   `/galaxy`, `/fleet/explorePlanet`, `/messages`, `/task`, see `src/routes/constants.ts`). It
-  validates the JWT with the auth library and **creates tasks**; it never changes the game state.
-  Database `game`.
+  validates the JWT with the auth library and **creates tasks**; it must not change the game
+  state (known exception: the research and build queue endpoints, see
+  [technical debt](tech-debt.md)). Database `game`.
 - **game-engine**: a Node process (`src/index.ts`) that runs `gameEngine()` every second. It also
   contains the shared game code: models, repositories, types, game formulas and migrations.
 - **frontend**: React 18 + Vite + MUI SPA, served by nginx in Docker
@@ -28,9 +29,13 @@
 
 A task (`domain/types/ITask.ts`, `infrastructure/mongodb/models/TaskModel.ts`) has a `type`, typed `data`, a `status`
 (`PENDING`, `PROCESSED`, `ERROR`, `CANCELLED`), an optional `executeTaskAt` (null = as soon as
-possible), a `history` and `errorDetails`.
+possible), a `history`, `errorCode` (a `GameErrorCode` of `domain/errors/GameEngineError.ts`)
+and `errorDetails` (its message). Tasks created by `application/tasks/taskFactory.ts` also have a
+`schemaVersion` (validated before dispatch), a `correlationId` shared by a whole chain and the
+`parentTaskId` of the task that created them (legacy tasks may not have these fields).
 
-The engine targets one universe. Pure decisions and payload contracts live in `domain`.
+Each engine cycle processes every universe in parallel, each one under its own lock (see
+[Consistency](#consistency-locks-and-transactions)). Pure decisions and payload contracts live in `domain`.
 `application` coordinates cycles, transactions and task chains. `infrastructure` provides
 MongoDB persistence, structured logs and metrics. The API and frontend still share code
 directly with the engine pending a separate package (see [technical debt](tech-debt.md)).
@@ -157,7 +162,8 @@ the task) and must be checked against the database.
 
 - Indexes are declared in the schemas (`Schema.index`) and created by Mongoose when the services
   start (Task, Fleet, PlayerUnits, Planet, Player, Message).
-- Connection (`configuration/Database.ts` of each service): `MONGO_URI` (e.g. MongoDB Atlas) or
+- Connection (`infrastructure/mongodb/Database.ts` in the engine, `configuration/Database.ts` in
+  the API and the auth service): `MONGO_URI` (e.g. MongoDB Atlas) or
   the docker-compose MongoDB (`MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_PORT`). The services
   exit if the database is not available.
 - Game content (races, researches, units, planets, universe) is created by the migrations in

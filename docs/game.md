@@ -115,7 +115,7 @@ Fleet types (`domain/types/IFleet.ts`):
 | Fleet type                                                                                    | Status      | Rules                                                                                                                                    |
 | --------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Explore planet                                                                                | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
-| Deploy, transport, collect resources, colonize, attack, conquer, pirate attack, counterattack | planned     | see the roadmap in the README                                                                                                            |
+| Deploy, transport, collect resources, colonize, attack, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
 
 ## Exploration reports
 

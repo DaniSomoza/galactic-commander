@@ -67,7 +67,7 @@ values of `FleetTypes` with their own rules and arrival logic, not new task type
 | Conquer                         | ⬜     | arrival + battle, the conquest is resolved after **24 hours** if units remain (`isUnderConquer`)       |
 | Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                                                    |
 | Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)                                        |
-| Automated scout / expedition ❓ | ⬜     | listed in the engine notes (`taskHandlers.ts`)                                                         |
+| Automated scout / expedition ❓ | ⬜     | not designed yet                                                                                       |
 | Invisible fleets                | ⬜     | `STEALTH_FLEETS_BONUS` (Ghosts) and detection bonus                                                    |
 | Intergalactic travel            | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`                                   |
 

@@ -110,7 +110,7 @@ cd packages/frontend && npx tsc -b && npx eslint src
 1. Path constant in `routes/constants.ts` (the frontend imports it too).
 2. Route → controller (Joi schema, JWT, `handleErrorResponse`) → service.
 3. Response types in `types/` and `clean*Fields` for the documents.
-4. Frontend endpoint in `src/endpoints/game/*Endpoints.ts`.
+4. Frontend endpoint in `src/endpoints/game/` (one file per domain, e.g. `fleetsEndpoints.ts`).
 
 ### New frontend text
 
