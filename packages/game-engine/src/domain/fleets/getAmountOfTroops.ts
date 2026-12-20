@@ -1,6 +1,6 @@
-import { IFleetUnits } from '../types/IFleet'
+import { IFleetUnitsStats } from '../types/IFleet'
 
-function getAmountOfTroops(units: IFleetUnits[]): number {
+function getAmountOfTroops(units: IFleetUnitsStats[]): number {
   return units.reduce((troops, { unit, amount }) => {
     if (unit.type === 'TROOP') {
       return amount + troops

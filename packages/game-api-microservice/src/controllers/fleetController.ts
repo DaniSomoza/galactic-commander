@@ -14,9 +14,9 @@ import {
 } from 'game-engine/dist/domain/types/IPlanet'
 
 import fleetService from '../services/fleetService'
-import { ExplorePlanetData } from '../types/Fleets'
+import { ExplorePlanetData, DeployFleetData, FleetTypes } from '../types/Fleets'
 
-const explorePlanetFleetValidationSchema = Joi.object<ExplorePlanetData>({
+const fleetFields = {
   universeName: Joi.string().required(),
   toPlanetCoordinates: Joi.object({
     galaxy: Joi.number().integer().min(1).max(GALAXIES).required(),
@@ -39,41 +39,43 @@ const explorePlanetFleetValidationSchema = Joi.object<ExplorePlanetData>({
       })
     )
     .min(1)
+    .unique('unitName')
     .required(),
 
   executeTaskAt: Joi.number().integer().optional()
-})
+}
 
-async function explorePlanet(request: FastifyRequest, response: FastifyReply) {
-  try {
-    await validateInputData(request.body, explorePlanetFleetValidationSchema)
+const exploreSchema = Joi.object<ExplorePlanetData>(fleetFields)
+const deploySchema = Joi.object<DeployFleetData>({
+  ...fleetFields,
+  resources: Joi.number().integer().min(0).required()
+}).strict()
 
-    const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
-
-    const { username } = checkSessionToken(jwtToken)
-
-    const { fromPlanetCoordinates, toPlanetCoordinates, universeName, fleetUnits, executeTaskAt } =
-      request.body as ExplorePlanetData
-
-    const newExplorePlanetTask = await fleetService.explorePlanet({
-      username,
-      universeName,
-      fromPlanetCoordinates,
-      toPlanetCoordinates,
-      fleetUnits,
-      executeTaskAt
-    })
-
-    response.code(StatusCodes.CREATED).send(newExplorePlanetTask)
-  } catch (error) {
-    const { code, body } = handleErrorResponse(error)
-
-    return response.code(code).send(body)
+function submitFleet(fleetType: FleetTypes) {
+  return async (request: FastifyRequest, response: FastifyReply) => {
+    try {
+      const data =
+        fleetType === 'DEPLOY_FLEET_TYPE'
+          ? await validateInputData(request.body as DeployFleetData, deploySchema)
+          : {
+              ...(await validateInputData(request.body as ExplorePlanetData, exploreSchema)),
+              resources: 0
+            }
+      const { username } = checkSessionToken(getJWTFromAuthHeader(request.headers.authorization))
+      const result = await fleetService.submitFleet({
+        ...data,
+        username,
+        fleetType
+      })
+      return response.code(StatusCodes.CREATED).send(result)
+    } catch (error) {
+      const { code, body } = handleErrorResponse(error)
+      return response.code(code).send(body)
+    }
   }
 }
 
-const fleetController = {
-  explorePlanet
+export default {
+  explorePlanet: submitFleet('EXPLORE_FLEET_TYPE'),
+  deploy: submitFleet('DEPLOY_FLEET_TYPE')
 }
-
-export default fleetController

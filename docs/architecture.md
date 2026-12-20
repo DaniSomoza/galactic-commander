@@ -16,7 +16,7 @@
 - **auth-microservice** (Fastify): `POST /user` (register + activation email), `POST
 /user/activate`, `POST /user/session` (login, returns a JWT), `GET /user`. Database `auth`.
 - **game-api-microservice** (Fastify): game endpoints (`/game`, `/player`, `/research`, `/units`,
-  `/galaxy`, `/fleet/explorePlanet`, `/messages`, `/task`, see `src/routes/constants.ts`). It
+  `/galaxy`, `/fleet/explorePlanet`, `/fleet/deploy`, `/messages`, `/task`, see `src/routes/constants.ts`). It
   validates the JWT with the auth library and **creates tasks**; it must not change the game
   state. Database `game`.
 - **game-engine**: a Node process (`src/index.ts`) that runs `gameEngine()` every second. It also
@@ -82,13 +82,21 @@ API ──creates──► START_FLEET (PENDING, executeTaskAt?)
                      ├── ERROR ──► onError: FLEET_ERROR_MESSAGE to the player
                      ▼
                Fleet (travelling) + FINISH_FLEET (executeTaskAt = arrival)
-                     │ engine: exploration report, planet explored
+                     ├── DEPLOY ──► merge sender’s garrison, deliver cargo, finish
+                     │ EXPLORE: exploration report, planet explored
                      ▼
                returning Fleet + FINISH_FLEET (isReturning)
                      │ engine: units back to the origin planet
                      ▼
                   fleet finished
 ```
+
+`POST /fleet/deploy` takes the same coordinates, unit names and positive quantities as
+exploration plus `resources` (non-negative integer) and optional `executeTaskAt`. The route
+sets `DEPLOY_FLEET_TYPE` and the JWT identifies the sender. The engine rechecks exploration,
+uses the sender's stationed units and debits cargo only at an owned or explored uninhabited origin. Landing reads
+the persisted fleet and updates the sender's `PlayerUnits`, the planet and the fleet in the
+finish transaction. The player endpoint lists only that player's garrisons.
 
 ### Handlers
 

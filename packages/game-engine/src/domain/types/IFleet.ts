@@ -14,7 +14,7 @@ export interface IFleetUnitsStats {
 
 export type ExploreFleetType = 'EXPLORE_FLEET_TYPE'
 
-export type FleetTypes = ExploreFleetType
+export type FleetTypes = ExploreFleetType | 'DEPLOY_FLEET_TYPE'
 
 export interface IFleet {
   playerId: string

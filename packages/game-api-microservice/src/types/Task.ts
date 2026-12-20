@@ -1,5 +1,5 @@
 import type { TaskPayloads } from 'game-engine/dist/domain/types/ITask'
-import { FleetType, FleetUnitsType } from './Fleets'
+import { FleetTypes, FleetUnitsType } from './Fleets'
 import { UnitTypes } from './Unit'
 
 export const PENDING_TASK_STATUS = 'PENDING'
@@ -71,7 +71,7 @@ export type StartFleetTaskData = {
   toPlanetId: string
   units: FleetUnitsType[]
   resources: number
-  fleetType: FleetType
+  fleetType: FleetTypes
   allUnitsInThePlanet?: boolean
   allResourcesInThePlanet?: boolean
 }
@@ -84,7 +84,7 @@ export type FinishFleetTaskData = {
   toPlanetId: string
   units: FleetUnitsType[]
   resources: number
-  fleetType: FleetType
+  fleetType: FleetTypes
   allUnitsInThePlanet?: boolean
   allResourcesInThePlanet?: boolean
   isReturning: boolean

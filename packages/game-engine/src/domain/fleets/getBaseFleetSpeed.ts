@@ -1,26 +1,14 @@
+import isTransportShip from './isTransportShip'
 import { IFleetUnitsStats } from '../types/IFleet'
-import getAmountOfStarFighters from './getAmountOfStarFighters'
-import getFleetStarFighterCapacity from './getFleetStarFighterCapacity'
+import getFighterTravel from './getFighterTravel'
 
 function getBaseFleetSpeed(units: IFleetUnitsStats[]): number {
-  const starFighterCapacity = getFleetStarFighterCapacity(units)
-  const amountOfStarFighters = getAmountOfStarFighters(units)
-
-  const spaceshipUnits = units.filter(({ unit }) => unit.type === 'SPACESHIP')
-
-  if (starFighterCapacity > amountOfStarFighters) {
-    const spaceshipUnitsWithoutStarFighters = spaceshipUnits.filter(
-      ({ unit }) => unit.subtype !== 'STAR_FIGHTER'
-    )
-
-    return spaceshipUnitsWithoutStarFighters.reduce((fleetSpeed, { unit }) => {
-      return fleetSpeed < unit.stats.speed ? fleetSpeed : unit.stats.speed
-    }, spaceshipUnitsWithoutStarFighters[0].unit.stats.speed)
+  const { slowestSpeed } = getFighterTravel(units)
+  const speeds = units.filter(isTransportShip).map(({ unit }) => unit.stats.speed)
+  if (slowestSpeed !== null) {
+    speeds.push(slowestSpeed)
   }
-
-  return spaceshipUnits.reduce((fleetSpeed, { unit }) => {
-    return fleetSpeed < unit.stats.speed ? fleetSpeed : unit.stats.speed
-  }, spaceshipUnits[0].unit.stats.speed)
+  return speeds.length ? Math.min(...speeds) : 0
 }
 
 export default getBaseFleetSpeed

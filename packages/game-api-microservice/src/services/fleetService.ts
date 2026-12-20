@@ -1,3 +1,5 @@
+import getTransportError from 'game-engine/dist/domain/fleets/getTransportError'
+import canLoadResources from 'game-engine/dist/domain/fleets/canLoadResources'
 import createStartFleetTask from 'game-engine/dist/application/tasks/factories/createStartFleetTask'
 import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
@@ -9,27 +11,22 @@ import isValidExploreFleet from 'game-engine/dist/domain/fleets/isValidExploreFl
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
 
-import { PlanetCoordinatesType } from '../types/Planet'
+import { DeployFleetData } from '../types/Fleets'
 import cleanTaskFields from '../utils/cleanTaskFields'
 import checkExecuteTaskAt from '../utils/checkExecuteTaskAt'
 
-type explorePlanetServiceData = {
-  username: string
-  fleetUnits: { unitName: string; amount: number }[]
-  universeName: string
-  fromPlanetCoordinates: PlanetCoordinatesType
-  toPlanetCoordinates: PlanetCoordinatesType
-  executeTaskAt?: number
-}
+type FleetOrder = DeployFleetData & { username: string; fleetType: FleetTypes }
 
-async function explorePlanet({
+async function submitFleet({
+  fleetType,
+  resources,
   username,
   fleetUnits,
   universeName,
   fromPlanetCoordinates,
   toPlanetCoordinates,
   executeTaskAt
-}: explorePlanetServiceData) {
+}: FleetOrder) {
   const universe = await universeRepository.findUniverseByName(universeName)
 
   if (!universe) {
@@ -69,6 +66,16 @@ async function explorePlanet({
     throw new BadRequestError('invalid planet', { fromPlanetCoordinates, toPlanetCoordinates })
   }
 
+  if (fleetType === 'DEPLOY_FLEET_TYPE') {
+    const playerId = player._id.toString()
+    if (!toPlanet.exploredBy.includes(playerId)) {
+      throw new BadRequestError('unexplored destination', {})
+    }
+    if (!canLoadResources(fromPlanet, playerId) && resources > 0) {
+      throw new BadRequestError('invalid resources', {})
+    }
+  }
+
   checkExecuteTaskAt(executeTaskAt)
 
   // only the request is validated here (planets, units and fleet type rules). The game state
@@ -89,8 +96,20 @@ async function explorePlanet({
     }
   })
 
-  if (!isValidExploreFleet(fleetUnitsWithIds)) {
+  if (
+    fleetType === 'DEPLOY_FLEET_TYPE' &&
+    (!fleetUnitsWithIds.some(({ unit }) => unit.type === 'SPACESHIP') ||
+      fleetUnitsWithIds.some(({ unit }) => unit.type === 'DEFENSE'))
+  ) {
+    throw new BadRequestError('invalid fleet units', {})
+  }
+  if (fleetType === 'EXPLORE_FLEET_TYPE' && !isValidExploreFleet(fleetUnitsWithIds)) {
     throw new BadRequestError('invalid explore fleet units', { fleetUnits })
+  }
+
+  const transportError = getTransportError(fleetUnitsWithIds)
+  if (transportError) {
+    throw new BadRequestError(transportError, {})
   }
 
   const fleetData = {
@@ -98,19 +117,15 @@ async function explorePlanet({
     fromPlanetId: fromPlanet._id.toString(),
     toPlanetId: toPlanet._id.toString(),
     units: fleetUnitsWithIds,
-    resources: 0,
-    fleetType: 'EXPLORE_FLEET_TYPE' as FleetTypes
+    resources,
+    fleetType
   }
 
-  const startFleeTask = createStartFleetTask(universeId, fleetData, executeTaskAt)
+  const startFleetTask = createStartFleetTask(universeId, fleetData, executeTaskAt)
 
-  const newTask = await taskRepository.createStartFleetTask(startFleeTask)
+  const newTask = await taskRepository.createStartFleetTask(startFleetTask)
 
   return { task: cleanTaskFields(newTask) }
 }
 
-const fleetService = {
-  explorePlanet
-}
-
-export default fleetService
+export default { submitFleet }
