@@ -75,7 +75,11 @@ it.each([true, false])(
     expect(buttons[1]).toHaveAccessibleName('Enviar flota al planeta 1:1:1:3')
     fireEvent.click(returning ? screen.getByRole('button', { name: 'Mover unidades' }) : buttons[1])
     const dialog = within(screen.getByRole('dialog'))
-    expect(dialog.getByText(returning ? 'Station' : 'Base')).toBeInTheDocument()
+    expect(
+      dialog.getByRole('button', {
+        name: returning ? 'Origen Station · 1:2:1:1' : 'Origen Base · 1:1:1:1'
+      })
+    ).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(dialog.getByAltText('Probe'))
     expect(dialog.getByRole('spinbutton', { name: 'Probe' })).toHaveValue(1)
     const shortcut = dialog.getByRole('button', {
@@ -101,6 +105,10 @@ it.each([true, false])(
       })
       expect(dialog.getByRole('button', { name: 'Enviar flota' })).toBeDisabled()
       await dialog.findByText('Desplegar')
+      expect(dialog.getByRole('button', { name: 'Destino Target · 1:1:1:3' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
       expect(dialog.getByRole('button', { name: 'Enviar flota' })).toBeEnabled()
       expect(dialog.getByRole('spinbutton', { name: 'Probe' })).toHaveValue(1)
     }

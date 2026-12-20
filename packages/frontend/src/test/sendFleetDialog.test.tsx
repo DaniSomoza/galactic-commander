@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 import type { PlayerType } from 'game-api-microservice/src/types/Player'
 import type { PlanetType } from 'game-api-microservice/src/types/Planet'
@@ -25,7 +25,7 @@ function pick(name: string) {
 }
 function open(own = true, neutral = false, fighterSpeed = 0) {
   const player = {
-    planets: { principal: origin, colonies: own ? [origin] : [] },
+    planets: { principal: own ? origin : target, colonies: own ? [origin] : [] },
     perks: [],
     units: [
       {
@@ -73,7 +73,13 @@ function open(own = true, neutral = false, fighterSpeed = 0) {
   const onSent = vi.fn()
   render(
     <TranslationsProvider>
-      <SendFleetDialog target={target} player={player} onClose={vi.fn()} onSent={onSent} />
+      <SendFleetDialog
+        initialOrigin="1:1:1:1"
+        target={target}
+        player={player}
+        onClose={vi.fn()}
+        onSent={onSent}
+      />
     </TranslationsProvider>
   )
   return onSent
@@ -172,7 +178,18 @@ function openProbeFleet(explored = true, remote = false) {
     { unit: { name: 'Cruiser', type: 'SPACESHIP', subtype: 'CRUISER', stats }, amount: 1 }
   ]
   const player = {
-    planets: { principal: origin, colonies: [origin] },
+    planets: {
+      principal: origin,
+      colonies: [
+        origin,
+        {
+          ...origin,
+          isExplored: true,
+          name: 'Empty',
+          coordinates: { ...origin.coordinates, sector: 3 }
+        }
+      ]
+    },
     perks: [],
     units: [
       { planet: origin, units },
@@ -190,18 +207,23 @@ function openProbeFleet(explored = true, remote = false) {
       />
     </TranslationsProvider>
   )
-  pick('Probe')
-  const ship = screen.getByRole('button', { name: 'Cruiser' })
-  return { ship, station, submit: screen.getByRole('button', { name: 'Enviar flota' }) }
+  fireEvent.click(screen.getByAltText('Probe'))
+  const ship = screen.queryByRole('button', { name: 'Cruiser' })!
+
+  return {
+    ship,
+    station,
+    submit: screen.getByRole('button', { name: explored ? 'Enviar flota' : 'Enviar sonda' })
+  }
 }
 
 it('only sends one probe to an unexplored destination', async () => {
   explorePlanetFleet.mockResolvedValue({ status: 'PROCESSED' })
-  const { ship, submit } = openProbeFleet(false)
-  expect(screen.getByText('Explorar planeta')).toBeInTheDocument()
-  fireEvent.click(ship)
-  expect(submit).toBeDisabled()
-  fireEvent.click(ship)
+  const { submit } = openProbeFleet(false)
+  expect(screen.queryByRole('button', { name: 'Cruiser' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  expect(screen.queryByRole('spinbutton', { name: 'Recursos' })).not.toBeInTheDocument()
+  expect(screen.getByText('Espionaje con sonda')).toBeInTheDocument()
   fireEvent.click(submit)
   await waitFor(() =>
     expect(explorePlanetFleet).toHaveBeenCalledWith(
@@ -280,4 +302,24 @@ it('lists unavailable missions without allowing invalid orders', () => {
     'aria-disabled',
     'true'
   )
+})
+
+it('lists empty colonies and resets quantities when switching origins', () => {
+  openProbeFleet()
+  expect(screen.getAllByRole('button', { name: 'Origen Base · 1:1:1:1' })).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'Destino Empty · 1:3:1:1' })).toBeEnabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Origen Empty · 1:3:1:1' }))
+  expect(screen.queryByRole('button', { name: 'Destino Empty · 1:3:1:1' })).not.toBeInTheDocument()
+  expect(screen.getByText('No hay unidades móviles en este planeta.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Origen Station · 1:2:1:1' }))
+  expect(screen.queryByRole('spinbutton', { name: 'Probe' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Probe' })).toHaveAttribute('aria-pressed', 'false')
+})
+it('updates the selected unit card and fleet cargo limit together', () => {
+  open()
+  fireEvent.change(pick('Ship'), { target: { value: '2' } })
+  const selected = within(screen.getByRole('region', { name: 'Unidades seleccionadas' }))
+  expect(selected.getByText('2')).toBeInTheDocument()
+  expect(selected.getByText('Recursos 0 / 100')).toBeInTheDocument()
+  expect(selected.getByAltText('Ship')).toHaveAttribute('width', '120px')
 })

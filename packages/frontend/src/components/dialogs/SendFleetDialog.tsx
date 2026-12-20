@@ -5,7 +5,9 @@ import { isValidCoordinates } from '../../utils/fleetCoordinates'
 import { getGalaxy } from '../../endpoints/game/galaxyEndpoints'
 import CloseIcon from '@mui/icons-material/Close'
 import { IconButton } from '@mui/material'
-import getImage from '../../utils/getImage'
+import FleetSection from './FleetSection'
+import validFleetAmount from '../../utils/validFleetAmount'
+import FleetSelection from './FleetSelection'
 import isValidExploreFleet from 'game-engine/src/domain/fleets/isValidExploreFleet'
 import { useEffect, useState } from 'react'
 import getDefaultScheduleDate from '../../utils/getDefaultScheduleDate'
@@ -72,17 +74,21 @@ export default function SendFleetDialog({
   const destination = label(coordinates)
   const [resolved, setResolved] = useState<PlanetType | null>()
   const valid = isValidCoordinates(coordinates)
-  const origin = initialOrigin ?? label(player.planets.principal.coordinates)
-  const destinations = player.units
-    .filter(
-      ({ planet, units }) =>
-        label(planet.coordinates) !== origin && units.some(({ amount }) => amount > 0)
-    )
-    .map(({ planet }) => planet)
-  const known =
-    destination === label(target.coordinates)
-      ? target
-      : destinations.find((p) => label(p.coordinates) === destination)
+  const [origin, setOrigin] = useState(initialOrigin ?? label(player.planets.principal.coordinates))
+  const colonies = [player.planets.principal, ...player.planets.colonies]
+  const fixed = new Map<string, PlanetType>()
+  for (const colony of colonies) {
+    fixed.set(label(colony.coordinates), colony)
+  }
+  for (const { planet, units } of player.units) {
+    const key = label(planet.coordinates)
+    if (!fixed.has(key) && units.some(({ amount }) => amount > 0)) {
+      fixed.set(key, planet)
+    }
+  }
+  const origins = [...fixed.values()]
+  const destinations = origins.filter((p) => label(p.coordinates) !== origin)
+  const known = destination === label(target.coordinates) ? target : fixed.get(destination)
   const planet =
     known ?? (resolved && label(resolved.coordinates) === destination ? resolved : undefined)
   useEffect(() => {
@@ -127,14 +133,36 @@ export default function SendFleetDialog({
   const [cargo, setCargo] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const source = player.units.find(
-    ({ planet, units }) =>
-      label(planet.coordinates) === origin &&
-      units.some(({ unit, amount }) => unit.type === 'SPACESHIP' && amount > 0)
-  )
+  const source = player.units.find(({ planet }) => label(planet.coordinates) === origin)
+  const home = colonies.find((p) => label(p.coordinates) === origin)
+  const ready = !!planet && valid && destination !== origin
+  const probeOnly = ready && !planet.isExplored
+  const [probe, setProbe] = useState('')
   const available =
-    source?.units.filter(({ unit, amount }) => unit.type !== 'DEFENSE' && amount > 0) ?? []
+    source?.units.filter(
+      ({ unit, amount }) =>
+        amount > 0 && unit.type !== 'DEFENSE' && (!probeOnly || unit.subtype === 'PROBE')
+    ) ?? []
+  function changeOrigin(next: PlanetType) {
+    const address = label(next.coordinates)
+    if (address === origin) {
+      return
+    }
+    if (address === destination) {
+      const previous = fixed.get(origin)
+      if (previous) {
+        changeDestination(previous.coordinates)
+      }
+    }
+    setOrigin(address)
+    setProbe('')
+    setAmounts({})
+    setCargo('')
+    setPreference('explore')
+    setError('')
+  }
   function changeDestination(next: PlanetType['coordinates']) {
+    setProbe('')
     setCoordinates(next)
     setResolved(undefined)
     setError('')
@@ -151,21 +179,18 @@ export default function SendFleetDialog({
       return next
     })
   }
-  const chosen = Object.keys(amounts).flatMap((name) =>
-    available.filter(({ unit }) => unit.name === name)
-  )
+  const chosen = probeOnly
+    ? available.filter(({ unit }) => unit.name === probe)
+    : Object.keys(amounts).flatMap((name) => available.filter(({ unit }) => unit.name === name))
   const selected = chosen
-    .map(({ unit }) => ({ unit, amount: Number(amounts[unit.name] || 0) }))
+    .map(({ unit }) => ({ unit, amount: probeOnly ? 1 : Number(amounts[unit.name]) }))
     .filter(({ amount }) => amount > 0)
-  const home = player.planets.colonies.find(
-    (p) => source && label(p.coordinates) === label(source.planet.coordinates)
-  )
   const neutral = source?.planet.isExplored && source.planet.ownerId === null
   const canLoad = !!home || neutral
   const stock = home
     ? (resources[label(home.coordinates)] ?? Math.floor(home.resources))
     : Math.floor(source?.planet.resources ?? 0)
-  const load = Number(cargo)
+  const load = probeOnly ? 0 : Number(cargo)
   const { carried, capacity: berths, flying, slowestSpeed } = getFighterTravel(selected)
   const stranded = slowestSpeed !== null && slowestSpeed <= 0
   const troops = getAmountOfTroops(selected)
@@ -181,24 +206,16 @@ export default function SendFleetDialog({
     source && hasShip && valid && origin !== destination
       ? getFleetDuration(source.planet, { coordinates }, selected, player)
       : null
-  function quantityError(value: string, max: number) {
-    const n = Number(value)
-    return !Number.isSafeInteger(n) || n < 0 || n > max
-  }
   const invalid =
-    chosen.length !== Object.keys(amounts).length ||
-    chosen.some(
-      ({ unit, amount }) =>
-        Number(amounts[unit.name]) < 1 || quantityError(amounts[unit.name], amount)
-    )
+    !probeOnly &&
+    (chosen.length !== Object.keys(amounts).length ||
+      chosen.some(({ unit, amount }) => !validFleetAmount(amounts[unit.name], amount)))
   const cargoLimit = Math.min(stock, capacity)
   const full = currentPlayerFleets >= maxPlayerFleets
   const disabled =
     sending ||
     !mission ||
-    !planet ||
-    !valid ||
-    origin === destination ||
+    !ready ||
     !source ||
     invalidDate ||
     (full && !scheduled) ||
@@ -206,7 +223,7 @@ export default function SendFleetDialog({
     duration === null ||
     stranded ||
     troops > seats ||
-    quantityError(cargo, cargoLimit)
+    !validFleetAmount(cargo, cargoLimit, 0)
   async function send() {
     if (disabled || !source) {
       return
@@ -253,7 +270,13 @@ export default function SendFleetDialog({
     <Dialog
       open
       fullWidth
-      maxWidth="sm"
+      sx={{
+        '& .MuiDialog-paper': {
+          m: { xs: 1, sm: 4 },
+          width: { xs: 'calc(100% - 16px)', sm: '100%' }
+        }
+      }}
+      maxWidth="md"
       onClose={sending ? undefined : onClose}
       aria-labelledby="send-title"
     >
@@ -268,231 +291,238 @@ export default function SendFleetDialog({
       >
         <CloseIcon />
       </IconButton>
-      <DialogContent dividers>
-        <Stack spacing={2}>
-          {!source ? (
-            <Alert severity="info">{t('DEPLOY_NO_ORIGIN')}</Alert>
-          ) : (
-            <>
+      <DialogContent dividers sx={{ p: 0 }}>
+        <Stack divider={<Divider />}>
+          <FleetSection title={t('FLEET_ORIGIN_TITLE')}>
+            <FleetPlanets
+              planets={origins}
+              role="origin"
+              selected={origin}
+              disabled={sending}
+              onSelect={changeOrigin}
+            />
+          </FleetSection>
+          <FleetSection title={t('FLEET_DEST_TITLE')}>
+            {(destinations.length > 0 || ready) && (
               <FleetPlanets
-                origin={source.planet}
-                destinations={destinations}
-                destination={destination}
+                planets={
+                  planet && ready && !fixed.has(destination)
+                    ? [planet, ...destinations]
+                    : destinations
+                }
+                role="destination"
+                selected={destination}
                 disabled={sending}
-                onSelect={(planet) => changeDestination(planet.coordinates)}
+                onSelect={(p) => {
+                  if (label(p.coordinates) !== destination) {
+                    changeDestination(p.coordinates)
+                  }
+                }}
               />
-              <FleetCoordinates
-                coordinates={coordinates}
-                disabled={sending}
-                onChange={changeDestination}
-              />
-              {valid &&
-                destination !== origin &&
-                !planet &&
-                (resolved === null || !universeName ? (
-                  <Alert severity="error">{t('FLEET_LOOKUP_FAILED')}</Alert>
+            )}
+            <FleetCoordinates
+              coordinates={coordinates}
+              disabled={sending}
+              onChange={changeDestination}
+            />
+            {valid &&
+              destination !== origin &&
+              !planet &&
+              (resolved === null || !universeName ? (
+                <Alert severity="error">{t('FLEET_LOOKUP_FAILED')}</Alert>
+              ) : (
+                <Typography role="status" variant="body2">
+                  {t('FLEET_CHECKING')}
+                </Typography>
+              ))}
+            {!valid && <Alert severity="warning">{t('EXPLORE_PLANET_INVALID_COORDINATES')}</Alert>}
+            {destination === origin && <Alert severity="warning">{t('FLEET_SAME_PLANET')}</Alert>}
+          </FleetSection>
+          {ready && (
+            <>
+              <FleetSection title={t(probeOnly ? 'FLEET_SPY' : 'FLEET_AVAILABLE')}>
+                {probeOnly && !home ? (
+                  <Alert severity="info">{t('FLEET_PROBE_COLONY')}</Alert>
+                ) : available.length === 0 ? (
+                  <Alert severity="info">
+                    {t(probeOnly ? 'EXPLORE_PLANET_NO_PROBES_AVAILABLE' : 'FLEET_EMPTY')}
+                  </Alert>
                 ) : (
-                  <Typography role="status" variant="body2">
-                    {t('FLEET_CHECKING')}
-                  </Typography>
-                ))}
-              {!valid && (
-                <Alert severity="warning">{t('EXPLORE_PLANET_INVALID_COORDINATES')}</Alert>
-              )}
-              {destination === origin && <Alert severity="warning">{t('FLEET_SAME_PLANET')}</Alert>}
-              <Typography variant="subtitle2">{t('FLEET_SELECT_UNITS')}</Typography>
-              <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-                {available.map(({ unit, amount }) => (
-                  <FleetUnitTile
-                    key={unit.name}
-                    unit={unit}
-                    amount={amount}
-                    selected={unit.name in amounts}
-                    disabled={sending}
-                    onClick={() => toggle(unit.name)}
-                  />
-                ))}
-              </Stack>
-              {chosen.length > 0 && (
-                <Stack spacing={1.5}>
-                  <Typography variant="subtitle2">{t('FLEET_SELECTED')}</Typography>
-                  {chosen.map(({ unit, amount }) => (
+                  <>
+                    <Typography variant="body2" color="text.secondary">
+                      {t(probeOnly ? 'EXPLORE_PLANET_DIALOG_SELECT_PROBE' : 'FLEET_SELECT_UNITS')}
+                    </Typography>
+                    <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+                      {available.map(({ unit, amount }) => (
+                        <FleetUnitTile
+                          key={unit.name}
+                          unit={unit}
+                          amount={amount}
+                          selected={probeOnly ? probe === unit.name : unit.name in amounts}
+                          disabled={sending}
+                          onClick={() => {
+                            if (probeOnly) {
+                              setProbe(unit.name === probe ? '' : unit.name)
+                              setError('')
+                            } else {
+                              toggle(unit.name)
+                            }
+                          }}
+                        />
+                      ))}
+                    </Stack>
+                  </>
+                )}
+              </FleetSection>
+              {!probeOnly && (
+                <>
+                  <Divider />
+                  <FleetSection title={t('FLEET_SELECTED')}>
+                    {chosen.length > 0 ? (
+                      <FleetSelection
+                        chosen={chosen}
+                        amounts={amounts}
+                        disabled={sending}
+                        onRemove={toggle}
+                        onAmount={(name, value) => setAmounts({ ...amounts, [name]: value })}
+                      />
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">
+                        {t('DEPLOY_PICK_SHIP')}
+                      </Typography>
+                    )}
+                    <TextField
+                      type="number"
+                      size="small"
+                      label={t('NAV_BAR_RESOURCES')}
+                      disabled={!canLoad || exploring || sending}
+                      value={cargo}
+                      placeholder="0"
+                      onChange={(event) => setCargo(event.target.value)}
+                      error={!validFleetAmount(cargo, cargoLimit, 0)}
+                      slotProps={{ htmlInput: { min: 0, max: cargoLimit, step: 1 } }}
+                      helperText={canLoad ? t('DEPLOY_AVAILABLE', stock) : t('DEPLOY_FOREIGN')}
+                    />
                     <Stack
-                      key={unit.name}
                       direction="row"
                       sx={{
-                        alignItems: 'center',
-                        gap: 1,
-                        display: 'grid',
-                        gridTemplateColumns: {
-                          xs: '80px minmax(0,1fr) auto',
-                          sm: '80px minmax(0,1fr) 100px auto'
-                        },
-                        '& > img': { gridRow: { xs: 'span 2', sm: 'auto' } },
-                        '& > button': { gridColumn: { xs: 3, sm: 4 }, gridRow: 1 },
-                        '& > .MuiTextField-root': { gridColumn: { xs: '2 / 4', sm: '3 / 4' } },
-                        borderBottom: 1,
-                        borderColor: 'divider',
-                        pb: 1
+                        flexWrap: 'wrap',
+                        gap: 2,
+                        p: 1.5,
+                        borderRadius: 1,
+                        bgcolor: 'action.hover',
+                        justifyContent: 'space-between',
+                        fontVariantNumeric: 'tabular-nums'
                       }}
                     >
-                      <img
-                        src={getImage(unit.name)}
-                        alt=""
-                        width={80}
-                        height={80}
-                        style={{ borderRadius: 8 }}
-                      />
-                      <Stack sx={{ minWidth: 0, flex: 1 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                          {t(unit.name)}
-                        </Typography>
-                        <Typography color="text.secondary" variant="caption">
-                          {t('DEPLOY_AVAILABLE', amount)}
-                        </Typography>
-                      </Stack>
-                      <TextField
-                        sx={{ width: '100%', '& input': { fontSize: 14, py: 0.75 } }}
-                        size="small"
-                        type="number"
-                        disabled={sending}
-                        label={t('FLEET_QUANTITY')}
-                        value={amounts[unit.name]}
-                        error={
-                          Number(amounts[unit.name]) < 1 ||
-                          quantityError(amounts[unit.name], amount)
-                        }
-                        slotProps={{
-                          htmlInput: { 'aria-label': t(unit.name), min: 1, max: amount, step: 1 }
-                        }}
-
-                        onChange={(event) =>
-                          setAmounts({ ...amounts, [unit.name]: event.target.value })
-                        }
-                      />
-                      <IconButton
-                        disabled={sending}
-                        aria-label={t('FLEET_REMOVE', t(unit.name))}
-                        onClick={() => toggle(unit.name)}
-                      >
-                        <CloseIcon />
-                      </IconButton>
+                      <Typography color={stranded ? 'error' : 'text.primary'}>
+                        {t('DEPLOY_FIGHTERS')} {carried} / {berths}
+                        {flying > 0 && !stranded && ' · ' + t('DEPLOY_FLYING', flying)}
+                      </Typography>
+                      <Typography color={troops > seats ? 'error' : 'text.primary'}>
+                        {t('NAV_BAR_TROOPS')} {troops} / {seats}
+                      </Typography>
+                      <Typography color={load > capacity ? 'error' : 'text.primary'}>
+                        {t('NAV_BAR_RESOURCES')} {load} / {capacity}
+                      </Typography>
                     </Stack>
-                  ))}
-                </Stack>
+                  </FleetSection>
+                  <Divider />
+                  <FleetSection title={t('FLEET_MISSION')}>
+                    <TextField
+                      select
+                      label={t('FLEET_MISSION')}
+                      disabled={sending}
+                      value={mission}
+                      onChange={(event) => {
+                        setPreference(event.target.value === 'explore' ? 'explore' : 'deploy')
+                        setError('')
+                      }}
+                    >
+                      <MenuItem disabled={!canExplore} value="explore">
+                        <span>{t('EXPLORE_FLEET_TYPE')}</span>
+                        <Typography variant="caption" sx={{ ml: 1, color: 'text.secondary' }}>
+                          {t('FLEET_SPY')}
+                        </Typography>
+                      </MenuItem>
+                      <MenuItem disabled={!canDeploy} value="deploy">
+                        {t('DEPLOY_FLEET_TYPE')}
+                      </MenuItem>
+                      {plannedMissions.map((key) => (
+                        <MenuItem key={key} value={key} disabled>
+                          {t(key)}
+                          <Typography variant="caption" sx={{ ml: 'auto', pl: 2 }}>
+                            {t('FLEET_PLANNED')}
+                          </Typography>
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                    {hasShip && planet && (
+                      <Typography variant="body2">
+                        {t(
+                          exploring
+                            ? 'EXPLORE_PLANET_DIALOG_RULES'
+                            : mission === 'deploy'
+                              ? 'DEPLOY_RULE'
+                              : 'FLEET_UNEXPLORED'
+                        )}
+                      </Typography>
+                    )}
+                  </FleetSection>
+                </>
               )}
               <Divider />
-              <TextField
-                select
-                label={t('FLEET_MISSION')}
-                disabled={sending}
-                value={mission}
-                onChange={(event) => {
-                  setPreference(event.target.value === 'explore' ? 'explore' : 'deploy')
-                  setError('')
-                }}
-              >
-                <MenuItem disabled={!canExplore} value="explore">
-                  <span>{t('EXPLORE_FLEET_TYPE')}</span>
-                  <Typography variant="caption" sx={{ ml: 1, color: 'text.secondary' }}>
-                    {t('FLEET_SPY')}
-                  </Typography>
-                </MenuItem>
-                <MenuItem disabled={!canDeploy} value="deploy">
-                  {t('DEPLOY_FLEET_TYPE')}
-                </MenuItem>
-                {plannedMissions.map((key) => (
-                  <MenuItem key={key} value={key} disabled>
-                    {t(key)}
-                    <Typography variant="caption" sx={{ ml: 'auto', pl: 2 }}>
-                      {t('FLEET_PLANNED')}
-                    </Typography>
-                  </MenuItem>
-                ))}
-              </TextField>
-              {hasShip && planet && (
-                <Typography variant="body2">
-                  {t(
-                    exploring
-                      ? 'EXPLORE_PLANET_DIALOG_RULES'
-                      : mission === 'deploy'
-                        ? 'DEPLOY_RULE'
-                        : 'FLEET_UNEXPLORED'
-                  )}
-                </Typography>
-              )}
-              <TextField
-                type="number"
-                size="small"
-                label={t('NAV_BAR_RESOURCES')}
-                disabled={!canLoad || exploring || sending}
-                value={cargo}
-                placeholder="0"
-                onChange={(event) => setCargo(event.target.value)}
-                error={quantityError(cargo, cargoLimit)}
-                slotProps={{ htmlInput: { min: 0, max: cargoLimit, step: 1 } }}
-                helperText={canLoad ? t('DEPLOY_AVAILABLE', stock) : t('DEPLOY_FOREIGN')}
-              />
-              <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2 }}>
-                <Typography color={stranded ? 'error' : 'text.primary'}>
-                  {t('DEPLOY_FIGHTERS')} {carried} / {berths}
-                  {flying > 0 && !stranded && ' · ' + t('DEPLOY_FLYING', flying)}
-                </Typography>
-                <Typography color={troops > seats ? 'error' : 'text.primary'}>
-                  {t('NAV_BAR_TROOPS')} {troops} / {seats}
-                </Typography>
-                <Typography color={load > capacity ? 'error' : 'text.primary'}>
-                  {t('NAV_BAR_RESOURCES')} {load} / {capacity}
-                </Typography>
+              <FleetSection title={t('FLEET_DEPARTURE')}>
                 {duration !== null && (
                   <Typography>
                     {t('EXPLORE_PLANET_DIALOG_DURATION', formatTimer(duration / 1000))}
                   </Typography>
                 )}
-              </Stack>
-              <FormControlLabel
-                control={
-                  <Switch
-                    disabled={sending}
-                    checked={scheduled}
-                    onChange={(event) => setScheduled(event.target.checked)}
-                  />
-                }
-                label={t('EXPLORE_PLANET_DIALOG_SCHEDULE')}
-              />
-              {scheduled && (
-                <TextField
-                  type="datetime-local"
-                  disabled={sending}
-                  label={t('EXPLORE_PLANET_DIALOG_SCHEDULE_DATE')}
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                  error={invalidDate}
-                  helperText={
-                    invalidDate ? t('EXPLORE_PLANET_INVALID_SCHEDULE') : t('DEPLOY_NO_RESERVATION')
+                <FormControlLabel
+                  control={
+                    <Switch
+                      disabled={sending}
+                      checked={scheduled}
+                      onChange={(event) => setScheduled(event.target.checked)}
+                    />
                   }
+                  label={t('EXPLORE_PLANET_DIALOG_SCHEDULE')}
                 />
-              )}
-              {full && (
-                <Alert severity="warning">
-                  {t('EXPLORE_PLANET_NO_FLEETS_AVAILABLE', currentPlayerFleets, maxPlayerFleets)}
-                </Alert>
-              )}
-              {!hasShip && <Typography variant="body2">{t('DEPLOY_PICK_SHIP')}</Typography>}
-              {stranded && (
-                <Alert severity="error">{t('FLEET_ERROR_INVALID_AMOUNT_OF_STAR_FIGHTERS')}</Alert>
-              )}
-              {valid && origin !== destination && hasShip && !stranded && duration === null && (
-                <Alert severity="error">{t('FLEET_ERROR_INVALID_FLEET_SPEED')}</Alert>
-              )}
-              {error && <Alert severity="error">{error}</Alert>}
+                {scheduled && (
+                  <TextField
+                    type="datetime-local"
+                    disabled={sending}
+                    label={t('EXPLORE_PLANET_DIALOG_SCHEDULE_DATE')}
+                    value={date}
+                    onChange={(event) => setDate(event.target.value)}
+                    error={invalidDate}
+                    helperText={
+                      invalidDate
+                        ? t('EXPLORE_PLANET_INVALID_SCHEDULE')
+                        : t('DEPLOY_NO_RESERVATION')
+                    }
+                  />
+                )}
+                {full && (
+                  <Alert severity="warning">
+                    {t('EXPLORE_PLANET_NO_FLEETS_AVAILABLE', currentPlayerFleets, maxPlayerFleets)}
+                  </Alert>
+                )}
+                {stranded && (
+                  <Alert severity="error">{t('FLEET_ERROR_INVALID_AMOUNT_OF_STAR_FIGHTERS')}</Alert>
+                )}
+                {valid && origin !== destination && hasShip && !stranded && duration === null && (
+                  <Alert severity="error">{t('FLEET_ERROR_INVALID_FLEET_SPEED')}</Alert>
+                )}
+                {error && <Alert severity="error">{error}</Alert>}
+              </FleetSection>
             </>
           )}
         </Stack>
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={{ px: 3, py: 2 }}>
         <Button disabled={disabled} onClick={send} variant="contained">
-          {t('SEND_FLEET_LABEL')}
+          {t(probeOnly ? 'EXPLORE_PLANET_DIALOG_SEND_BUTTON' : 'SEND_FLEET_LABEL')}
         </Button>
       </DialogActions>
     </Dialog>

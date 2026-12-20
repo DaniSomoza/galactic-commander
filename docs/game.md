@@ -125,13 +125,16 @@ Fleet types (`domain/types/IFleet.ts`):
 
 In Galaxies, each planet card offers **Quick exploration** above **Send fleet**.
 Quick exploration sends one probe from the selected colony. **Send fleet** uses that colony
-as the fixed origin. Destination shortcuts show the other planets where you have units,
-including those with only troops. Choose a thumbnail or enter coordinates manually.
-The mission menu shows exploration (probe espionage) and deployment. Incompatible
-missions and planned missions are disabled. Click
-the images of ships and troops to add them to the fleet. Each selection starts at one.
-Edit quantities in the list below the images. Click an image again to remove that type.
-Choose a mission and optionally schedule departure.
+as the initial origin. Both planet rows include the home planet, every colony, and
+any other planet with stationed units. The destination row excludes the origin.
+Changing the origin clears the manifest and cargo. Selecting the destination as
+the new origin swaps the two planets. Manual coordinates also show a target preview.
+
+An unexplored destination only allows one probe from a colony. On explored planets,
+click ship and troop images to build a fleet. Each selection starts at one. Edit the
+quantity below each selected card or click the image again to remove it. Counts,
+cargo capacity and passenger limits update together. Pick an available mission and
+optionally schedule departure. Planned missions remain disabled.
 One probe from a colony with no cargo can explore. On an explored destination, choose
 **Deploy** to leave that probe there instead. Mixed fleets and remote origins can only deploy. The dialog shows the available
 units, fighter berths, troop seats, cargo limit and flight duration. The cargo limit includes the player's
