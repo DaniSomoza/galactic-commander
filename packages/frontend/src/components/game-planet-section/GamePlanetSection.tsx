@@ -15,10 +15,13 @@ import { usePlayerResources } from '../../store/PlayerResourcesContext'
 
 function GamePlanetSection() {
   const { translate } = useTranslations()
-  const { player, isPlayerLoading } = usePlayer()
+  const { selectedPlanet, isPlayerLoading } = usePlayer()
   const { resources } = usePlayerResources()
 
-  const isLoading = isPlayerLoading || !player
+  const balance = selectedPlanet
+    ? resources[formatCoordinatesLabel(selectedPlanet.coordinates)]
+    : undefined
+  const isLoading = isPlayerLoading || !selectedPlanet
 
   return (
     <Paper variant="outlined" sx={{ position: 'relative' }}>
@@ -32,7 +35,7 @@ function GamePlanetSection() {
           <Skeleton variant="rounded" height={'200px'} width={'200px'} />
         ) : (
           <Image
-            src={player.planets.principal.imgUrl}
+            src={selectedPlanet.imgUrl}
             alt="player planet image"
             height={'200px'}
             width={'200px'}
@@ -68,7 +71,7 @@ function GamePlanetSection() {
                 }}
               >
                 {/* TODO: implement change planet name endpoint */}
-                {player.planets.principal.name}
+                {selectedPlanet.name}
               </Typography>
             </Paper>
           )}
@@ -88,8 +91,7 @@ function GamePlanetSection() {
               alignItems: 'center'
             }}
           >
-            {isLoading ||
-            (player && !resources[formatCoordinatesLabel(player.planets.principal.coordinates)]) ? (
+            {isLoading || balance === undefined ? (
               <Box>
                 <Skeleton variant="rounded" width={42} />
               </Box>
@@ -98,10 +100,7 @@ function GamePlanetSection() {
                 <Tooltip
                   title={translate(
                     'GAME_PLAYER_PLANET_RESOURCES_TOOLTIP',
-                    formatNumber(
-                      resources[formatCoordinatesLabel(player.planets.principal.coordinates)],
-                      true
-                    )
+                    formatNumber(balance, true)
                   )}
                   arrow
                 >
@@ -114,9 +113,7 @@ function GamePlanetSection() {
                       padding: 0.4
                     }}
                   >
-                    {formatNumber(
-                      resources[formatCoordinatesLabel(player.planets.principal.coordinates)]
-                    )}
+                    {formatNumber(balance)}
                   </Typography>
                 </Tooltip>
               </Paper>
@@ -148,7 +145,7 @@ function GamePlanetSection() {
                     paddingRight: 0.8
                   }}
                 >
-                  {formatCoordinatesLabel(player.planets.principal.coordinates)}
+                  {formatCoordinatesLabel(selectedPlanet.coordinates)}
                 </Typography>
               </Tooltip>
             </Paper>
@@ -172,7 +169,7 @@ function GamePlanetSection() {
               <Tooltip
                 title={translate(
                   'GAME_PLAYER_PLANET_RESOURCE_QUALITY_TOOLTIP',
-                  player.planets.principal.resourceQuality || 0
+                  selectedPlanet.resourceQuality || 0
                 )}
                 arrow
               >
@@ -185,7 +182,7 @@ function GamePlanetSection() {
                     padding: 0.4
                   }}
                 >
-                  {player.planets.principal.resourceQuality}%
+                  {selectedPlanet.resourceQuality}%
                 </Typography>
               </Tooltip>
             </Paper>

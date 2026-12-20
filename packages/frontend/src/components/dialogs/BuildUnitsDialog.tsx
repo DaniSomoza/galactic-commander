@@ -137,7 +137,7 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
   const buildUnitDuration = millisToSeconds(unitToBuild.buildBaseTime * (100 / buildUnitBonus))
 
   const amountOfUnitsInThePlanet =
-    unitsInThePlanet.find(({ unit }) => unit.name === unit.name)?.amount || 0
+    unitsInThePlanet.find(({ unit }) => unit.name === unitToBuild.name)?.amount || 0
 
   const error = getErrorLabel({
     isValidAmount,

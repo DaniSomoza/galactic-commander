@@ -8,7 +8,10 @@ import Universe from 'game-engine/dist/infrastructure/mongodb/models/UniverseMod
 import getTaskModel from 'game-engine/dist/infrastructure/mongodb/models/TaskModel'
 import { FINISH_BUILD_UNITS_TASK_TYPE } from 'game-engine/dist/domain/types/ITask'
 import { PLAYER_TEST_1_PIRATE } from 'game-engine/dist/test/mocks/playerMocks'
-import { PRINCIPAL_PLANET_TEST_1 } from 'game-engine/dist/test/mocks/planetMocks'
+import {
+  AVAILABLE_PLANET_TEST_1,
+  PRINCIPAL_PLANET_TEST_1
+} from 'game-engine/dist/test/mocks/planetMocks'
 import { testRaceProbeUnit, testRaceDefenseUnit } from 'game-engine/dist/test/mocks/unitMocks'
 import UNIVERSE_TEST_MOCK from 'game-engine/dist/test/mocks/universeMocks'
 import attack from 'game-engine/dist/assets/researches/pirates/pirate-fleet-attack-research'
@@ -156,4 +159,50 @@ it('continues past an unaffordable batch and releases the slot after completion'
   expect((await PlayerUnits.findOne())!.units[0].amount).toBe(1)
   await build(1)
   expect(await tasks.countDocuments({ status: 'PENDING' })).toBe(1)
+})
+
+it('runs independent shipyards and resource balances while sharing one research slot', async () => {
+  const owner = (await Player.findOne())!
+  const colonyCoordinates = AVAILABLE_PLANET_TEST_1.coordinates
+  const colony = (await Planet.findOneAndUpdate(
+    { coordinates: colonyCoordinates },
+    {
+      ownerId: String(owner._id),
+      exploredBy: [String(owner._id)],
+      resources: 800,
+      resourceQuality: 50,
+      lastResourceProductionTime: 0
+    }
+  ))!
+  await Player.updateOne({ _id: owner._id }, { $push: { 'planets.colonies': colony._id } })
+  await Planet.updateOne(
+    { coordinates: planetCoordinates },
+    { resources: 1000, lastResourceProductionTime: 0 }
+  )
+  await build(1, 3)
+  await buildUnitsService.updateBuildUnitsQueue({
+    ...account,
+    planetCoordinates: colonyCoordinates,
+    unitType: 'SPACESHIP',
+    buildUnitsQueue: [2, 4].map((amount) => ({ unitName: testRaceProbeUnit.name, amount }))
+  })
+  await research(attack.name, hull.name)
+  await step(3)
+  const { player } = await read()
+  const [home, second] = player.planets.colonies
+  expect(home.unitBuild.spaceships).toMatchObject({
+    activeBuild: { amount: 1 },
+    queue: [{ amount: 3 }]
+  })
+  expect(second.unitBuild.spaceships).toMatchObject({
+    activeBuild: { amount: 2 },
+    queue: [{ amount: 4 }]
+  })
+  expect(home.resources).toBe(1000 + 1 - 100 - attack.resourceCost)
+  expect(second.resources).toBe(800 + 0.5 - 200)
+  expect(player.researches.activeResearch?.research.name).toBe(attack.name)
+  expect(player.researches.queue).toEqual([hull.name])
+  await researchService.startResearch({ ...account, researchName: hull.name })
+  await step()
+  expect(await tasks.countDocuments({ errorCode: 'PLAYER_ALREADY_RESEARCHING' })).toBe(1)
 })

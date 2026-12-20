@@ -323,6 +323,7 @@
   "EXPLORATION_REPORT_UNKNOWN_UNIT": "Unknown unit",
   "EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP": "An invisible unit has been detected, but it was not possible to identify it or know how many there are",
   "SEND_FLEET_TO_PLANET_BUTTON": "Send fleet to planet {0}",
+  "RESEARCH_HOME_COST": "All colonies share one research queue. Research uses resources from the home planet ({0}).",
   "PLANET_SELECTOR_LABEL": "Planet",
   "EXPLORE_PLANET_INVALID_COORDINATES": "Invalid planet coordinates",
   "EXPLORE_PLANET_ORIGIN_PLANET": "You can not explore the origin planet",

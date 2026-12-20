@@ -49,6 +49,11 @@ game engine when their time arrives, even if the player is offline.
 
 ## Resources
 
+- The planet selector lists the principal planet once and each owned colony. A remote
+  garrison does not grant control. Selecting a planet changes the local balance, production
+  quality, stationed units, build queues and default fleet origin. Switching planets leaves
+  production running. The selection survives player data refreshes and falls back to the
+  principal planet when the selected colony is lost.
 - Each owned planet produces `1 resource/second × resource quality × RESOURCE_PRODUCTION_BONUS`
   (`domain/resources/calculateResourceProduction.ts`).
 - The production is calculated lazily: when a task of the player is processed, the engine updates
@@ -74,6 +79,7 @@ units (`domain/bonus/upgradeBonus.ts`).
   time, both growing with the level (`domain/research/calculateResearchDuration.ts`,
   `domain/resources/calculateResearchResourceCost.ts`); `RESEARCH_BONUS` reduces the duration.
 - Only one research at a time per player, with a **queue** of next researches.
+  All research costs are paid from the principal planet, regardless of the selected colony.
 - Some researches unlock units (unit requirements), give bonuses, or increase the troops
   population (`isTroopsPopulationResearch`) or the fleet energy (`isFleetEnergyResearch`).
 

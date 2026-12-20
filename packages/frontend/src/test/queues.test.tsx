@@ -1,4 +1,8 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import PlanetSelector from '../components/planet-selector/PlanetSelector'
+import GamePlanetSection from '../components/game-planet-section/GamePlanetSection'
+import { PlayerResourcesProvider } from '../store/PlayerResourcesContext'
+import { TranslationsProvider } from '../store/TranslationContext'
 import { vi } from 'vitest'
 import { PlayerProvider, usePlayer } from '../store/PlayerContext'
 import { ResearchProvider, useResearch } from '../store/ResearchContext'
@@ -89,4 +93,75 @@ it('refreshes a pending queue after reload and stops once active work and waitin
     view.unmount()
     vi.useRealTimers()
   }
+})
+
+it('switches local balances and queues, retains global research and follows fresh colony data', async () => {
+  const executeTaskAt = Date.now() + 60000
+  function planet(index: number, name: string, resources: number, amount: number) {
+    return {
+      coordinates: { galaxy: 1, sector: 1, system: 1, planet: index },
+      name,
+      imgUrl: '/planet.jpg',
+      resources,
+      resourceQuality: 0,
+      lastResourceProductionTime: 0,
+      units: [],
+      unitBuild: {
+        troops: { queue: [] },
+        defenses: { queue: [] },
+        spaceships: { queue: [{ amount: amount + 1 }], activeBuild: { amount, executeTaskAt } }
+      }
+    }
+  }
+  const home = planet(1, 'Home', 400, 1)
+  const colony = planet(2, 'Colony', 0, 3)
+  const snapshot = (colonies: (typeof home)[]) => ({
+    data: {
+      pendingQueueWork: false,
+      player: {
+        planets: { principal: home, colonies },
+        perks: [],
+        race: { units: [] },
+        researches: {
+          activeResearch: { research: { name: 'Attack' }, executeTaskAt },
+          queue: ['Hull']
+        },
+        units: [{ planet: planet(3, 'Outpost', 50, 1) }]
+      }
+    }
+  })
+  getPlayer
+    .mockResolvedValueOnce(snapshot([home, colony]))
+    .mockResolvedValueOnce(snapshot([home, planet(2, 'Colony', 350, 5)]))
+    .mockResolvedValueOnce(snapshot([home]))
+  render(
+    <TranslationsProvider>
+      <PlayerProvider>
+        <PlayerResourcesProvider>
+          <ResearchProvider>
+            <BuildUnitsProvider>
+              <PlanetSelector />
+              <GamePlanetSection />
+              <QueueView />
+            </BuildUnitsProvider>
+          </ResearchProvider>
+        </PlayerResourcesProvider>
+      </PlayerProvider>
+    </TranslationsProvider>
+  )
+  const refresh = () => fireEvent.click(screen.getByText('Load'))
+  refresh()
+  expect(await screen.findByText('400')).toBeInTheDocument()
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Planeta' }))
+  expect(screen.getAllByRole('option')).toHaveLength(2)
+  fireEvent.click(screen.getByRole('option', { name: /Colony/ }))
+  expect(await screen.findByText('3 / 4')).toBeInTheDocument()
+  expect(screen.getByText('0')).toBeInTheDocument()
+  expect(screen.getByText('Attack / Hull')).toBeInTheDocument()
+  refresh()
+  expect(await screen.findByText('5 / 6')).toBeInTheDocument()
+  expect(await screen.findByText('350')).toBeInTheDocument()
+  refresh()
+  expect(await screen.findByText('1 / 2')).toBeInTheDocument()
+  expect(screen.getByText('Home')).toBeInTheDocument()
 })
