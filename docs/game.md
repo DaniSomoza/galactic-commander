@@ -112,10 +112,27 @@ A fleet is a group of units (and optionally resources) that travels from a plane
 
 Fleet types (`domain/types/IFleet.ts`):
 
-| Fleet type                                                                                    | Status      | Rules                                                                                                                                    |
-| --------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Explore planet                                                                                | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
-| Deploy, transport, collect resources, colonize, attack, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
+| Fleet type                                                                            | Status      | Rules                                                                                                                                    |
+| ------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Explore planet                                                                        | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
+| Deploy units                                                                          | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
+| Transport, collect resources, colonize, attack, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
+
+## Deploying a fleet
+
+In Galaxies, choose **Deploy** on an explored destination. Select an origin where you have
+ships, choose quantities and optionally schedule a departure. The dialog shows the available
+units, troop seats, cargo limit and flight duration. The cargo limit includes the player's
+`FLEET_CARGO_BONUS` and is rounded down to whole resources.
+
+- The sender must have explored the destination. Another player's exploration does not count.
+- Ships and troops remain under the sender's command on arrival. They join that player's
+  existing garrison. The planet keeps its owner. No battle, conquest or automatic return occurs.
+- Resources are delivered to the planet, including when another player owns it. A garrison
+  outside your colonies can depart again with your units but cannot load local resources.
+- Galaxies lists your units outside your colonies across all systems. Click their coordinates
+  to locate them. To bring them home, choose **Deploy** on your home planet and select the
+  garrison as the origin.
 
 ## Exploration reports
 

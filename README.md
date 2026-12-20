@@ -83,7 +83,7 @@ yarn coverage
 - [ ] **Fleets**: Players can crate fleets:
   - [x] Explore planet fleets (create explore reports)
   - [ ] Establish planetary base fleets
-  - [ ] Deploy units fleets (move units and resources) => see all visible fleets in real time in the planet
+  - [x] Deploy ships, troops and cargo to explored planets and view your away garrisons
   - [ ] collect resources fleets
   - [ ] transport resources/troops/star fighters fleets
   - [ ] attack planet fleets

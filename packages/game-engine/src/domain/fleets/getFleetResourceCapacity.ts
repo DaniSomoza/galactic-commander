@@ -1,9 +1,15 @@
-import { IFleetUnits } from '../types/IFleet'
+import computedBonus from '../bonus/computedBonus'
+import { IBonus } from '../types/IBonus'
+import { IFleetUnitsStats } from '../types/IFleet'
 
-function getFleetResourceCapacity(units: IFleetUnits[]): number {
-  return units.reduce((resourceCapacity, { unit, amount }) => {
+function getFleetResourceCapacity(
+  units: IFleetUnitsStats[],
+  perks: { bonus: IBonus }[] = []
+): number {
+  const cargo = units.reduce((resourceCapacity, { unit, amount }) => {
     return unit.stats.cargo * amount + resourceCapacity
   }, 0)
+  return Math.floor((cargo * computedBonus(perks, 'FLEET_CARGO_BONUS')) / 100)
 }
 
 export default getFleetResourceCapacity

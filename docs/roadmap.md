@@ -56,20 +56,20 @@ All the fleets use the same task pair: `START_FLEET_UNITS_TASK` (departure, gene
 fleet type rules) and `FINISH_FLEET_UNITS_TASK` (arrival and return). New fleet types are new
 values of `FleetTypes` with their own rules and arrival logic, not new task types.
 
-| Fleet type                      | Status | Design notes                                                                                           |
-| ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
-| Explore planet                  | ✅     | one probe, no resources, exploration report, planet explored                                           |
-| Deploy units                    | ⬜     | move units and resources to an own planet (they stay there); visible fleets in the planet in real time |
-| Transport                       | ⬜     | resources/troops/star fighters to a planet, then return                                                |
-| Collect resources               | ⬜     | collect resources of a planet (after the battles of that second)                                       |
-| Colonize / planetary base       | ⬜     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`                                        |
-| Attack                          | ⬜     | battle on arrival                                                                                      |
-| Conquer                         | ⬜     | arrival + battle, the conquest is resolved after **24 hours** if units remain (`isUnderConquer`)       |
-| Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                                                    |
-| Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)                                        |
-| Automated scout / expedition ❓ | ⬜     | not designed yet                                                                                       |
-| Invisible fleets                | ⬜     | `STEALTH_FLEETS_BONUS` (Ghosts) and detection bonus                                                    |
-| Intergalactic travel            | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`                                   |
+| Fleet type                      | Status | Design notes                                                                                     |
+| ------------------------------- | ------ | ------------------------------------------------------------------------------------------------ |
+| Explore planet                  | ✅     | one probe, no resources, exploration report, planet explored                                     |
+| Deploy units                    | ✅     | station ships and troops on explored planets, deliver resources and manage your own garrisons    |
+| Transport                       | ⬜     | resources/troops/star fighters to a planet, then return                                          |
+| Collect resources               | ⬜     | collect resources of a planet (after the battles of that second)                                 |
+| Colonize / planetary base       | ⬜     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`                                  |
+| Attack                          | ⬜     | battle on arrival                                                                                |
+| Conquer                         | ⬜     | arrival + battle, the conquest is resolved after **24 hours** if units remain (`isUnderConquer`) |
+| Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                                              |
+| Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)                                  |
+| Automated scout / expedition ❓ | ⬜     | not designed yet                                                                                 |
+| Invisible fleets                | ⬜     | `STEALTH_FLEETS_BONUS` (Ghosts) and detection bonus                                              |
+| Intergalactic travel            | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`                             |
 
 ### Battles
 

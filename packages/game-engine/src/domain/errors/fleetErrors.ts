@@ -2,6 +2,7 @@
 const FLEET_ERRORS = {
   INVALID_FLEET_DURATION: 'invalid fleet duration',
   INVALID_FLEET_SPEED: 'invalid fleet speed',
+  UNEXPLORED_DESTINATION: 'unexplored destination',
   INVALID_PLAYER: 'invalid player',
   INVALID_FROM_PLANET: 'invalid from planet',
   INVALID_TO_PLANET: 'invalid to planet',

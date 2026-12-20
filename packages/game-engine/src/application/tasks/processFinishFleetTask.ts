@@ -61,12 +61,11 @@ async function processFinishFleetTask(
     throw new GameEngineError('INVALID_FLEET')
   }
 
-  if (task.data.isReturning) {
-    return processReturningFleetTask({
+  if (task.data.isReturning || fleet.fleetType === 'DEPLOY_FLEET_TYPE') {
+    return landFleet({
       fleet,
       player,
-      toPlanet,
-      taskData: task.data
+      toPlanet
     })
   }
 
@@ -87,19 +86,13 @@ async function processFinishFleetTask(
 
 export default processFinishFleetTask
 
-type ReturningFleetType = {
+type Landing = {
   fleet: IFleetDocument
   player: FlightPlayer
   toPlanet: IPlanetDocument
-  taskData: ITask<'FINISH_FLEET_UNITS_TASK'>['data']
 }
 
-async function processReturningFleetTask({
-  fleet,
-  player,
-  toPlanet,
-  taskData
-}: ReturningFleetType) {
+async function landFleet({ fleet, player, toPlanet }: Landing) {
   const playerUnitsInThePlanet = await playerUnitsRepository.findPlayerUnitsInThePlanet(
     player._id.toString(),
     toPlanet._id.toString()
@@ -113,25 +106,13 @@ async function processReturningFleetTask({
       units: []
     })
 
-  // restore units in the fleet planet
-  for (let i = 0; i < taskData.units.length; i++) {
-    const fleetUnit = taskData.units[i]
-
-    const planetUnit = unitsInThePlanet.units.find(({ unit }) => unit.name === fleetUnit.unit.name)
-
-    if (planetUnit) {
-      planetUnit.amount += fleetUnit.amount
+  // Merge only into the sender's garrison, regardless of who owns the planet.
+  for (const { unit, amount } of fleet.units) {
+    const stationed = unitsInThePlanet.units.find((item) => item.unit.name === unit.name)
+    if (stationed) {
+      stationed.amount += amount
     } else {
-      const unit = fleet.units.find((item) => item.unit.name === fleetUnit.unit.name)?.unit
-
-      if (!unit) {
-        throw new GameEngineError('INVALID_FLEET_UNIT')
-      }
-
-      unitsInThePlanet.units.push({
-        unit,
-        amount: fleetUnit.amount
-      })
+      unitsInThePlanet.units.push({ unit, amount })
     }
   }
 

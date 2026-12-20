@@ -1,3 +1,4 @@
+import { IBonus } from '../types/IBonus'
 import getAmountOfTroops from './getAmountOfTroops'
 import getFleetResourceCapacity from './getFleetResourceCapacity'
 import getFleetTroopsCapacity from './getFleetTroopsCapacity'
@@ -11,7 +12,8 @@ import GameEngineError from '../errors/GameEngineError'
 export default function planFleet(
   data: StartFleetTaskData,
   available: IPlanetUnits[],
-  resources: number
+  resources: number,
+  perks: { bonus: IBonus }[]
 ) {
   // units present in the planet (enough amount), no defenses and at least one spaceship
   const fleetUnitAmounts = data.units.map(({ unit, amount }) => ({
@@ -49,11 +51,11 @@ export default function planFleet(
   }
 
   // check resources
-  if (data.resources < 0 || data.resources > resources) {
+  if (!Number.isSafeInteger(data.resources) || data.resources < 0 || data.resources > resources) {
     throw new GameEngineError('INVALID_RESOURCES')
   }
 
-  const fleetResourceCapacity = getFleetResourceCapacity(fleetUnits)
+  const fleetResourceCapacity = getFleetResourceCapacity(fleetUnits, perks)
 
   if (data.resources > fleetResourceCapacity) {
     throw new GameEngineError('INVALID_FLEET_RESOURCES_CAPACITY')

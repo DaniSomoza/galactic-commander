@@ -1,3 +1,4 @@
+import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
 import StatusCodes from 'http-status-codes'
 
 import UNIVERSE_TEST_MOCK from 'game-engine/dist/test/mocks/universeMocks'
@@ -229,4 +230,88 @@ describe('explore planet fleet', () => {
     expect(response.statusCode).toEqual(StatusCodes.NOT_FOUND)
     expect(JSON.parse(response.body).error).toEqual('invalid player')
   })
+})
+
+describe('deploy fleet', () => {
+  const order = {
+    ...validExploreData,
+    resources: 500,
+    fleetUnits: [
+      { unitName: testRaceSpaceshipUnit.name, amount: 2 },
+      { unitName: testRaceTroopUnit.name, amount: 8 }
+    ]
+  }
+  function send(body: object, authorization = getTestAuthHeader()) {
+    return testServer.server.inject({
+      method: 'POST',
+      url: '/fleet/deploy',
+      headers: { authorization },
+      body
+    })
+  }
+  it('requires authentication and exploration by the sender', async () => {
+    expect((await send(order, '')).statusCode).toBe(StatusCodes.UNAUTHORIZED)
+    const result = await send(order)
+    expect(result.statusCode).toBe(400)
+    expect(result.json().error).toBe('unexplored destination')
+  })
+  it('creates a deploy task with cargo without moving units in the API', async () => {
+    const { player } = await getTestPlayer()
+    const target = (await planetRepository.findPlanetByCoordinates(order.toPlanetCoordinates))!
+    target.exploredBy.push(player._id.toString())
+    await target.save()
+    const result = await send(order)
+    expect(result.statusCode).toBe(201)
+    expect(result.json().task).toMatchObject({
+      status: 'PENDING',
+      data: {
+        fleetType: 'DEPLOY_FLEET_TYPE',
+        resources: 500,
+        playerId: player._id.toString(),
+        units: [{ amount: 2 }, { amount: 8 }]
+      }
+    })
+    expect(await FleetModel.countDocuments()).toBe(0)
+    expect((await send({ ...order, fleetUnits: [order.fleetUnits[1]] })).statusCode).toBe(400)
+  })
+  it.each([
+    { resources: -1 },
+    { resources: 0.5 },
+    { fleetUnits: [order.fleetUnits[0], order.fleetUnits[0]] },
+    { playerId: 'spoofed' },
+    { fleetUnits: [{ unitName: testRaceSpaceshipUnit.name, amount: 0 }] }
+  ])('rejects invalid manifest %j', async (patch) => {
+    expect((await send({ ...order, ...patch })).statusCode).toBe(400)
+  })
+})
+
+it('shows only the sender’s garrison and hides foreign resources and build queues', async () => {
+  const { player } = await getTestPlayer()
+  const target = (await planetRepository.findPlanetByCoordinates(
+    validExploreData.toPlanetCoordinates
+  ))!
+  target.ownerId = '123456789012345678901234'
+  target.exploredBy.push(player._id.toString())
+  target.resources = 98765
+  target.unitBuild.spaceships.queue.push({ unitName: testRaceProbeUnit.name, amount: 42 })
+  await target.save()
+  await addTestUnitsToPlanet(target.coordinates, [
+    { unitName: testRaceSpaceshipUnit.name, amount: 3 }
+  ])
+  const response = await testServer.server.inject({
+    method: 'GET',
+    url: '/player?universeName=' + UNIVERSE_TEST_MOCK.name,
+    headers: { authorization: getTestAuthHeader() }
+  })
+  expect(response.statusCode).toBe(200)
+  expect(response.json().player.units).toMatchObject([
+    {
+      planet: {
+        coordinates: validExploreData.toPlanetCoordinates,
+        resources: 0,
+        unitBuild: { spaceships: { queue: [] } }
+      },
+      units: [{ amount: 3, unit: { name: testRaceSpaceshipUnit.name } }]
+    }
+  ])
 })

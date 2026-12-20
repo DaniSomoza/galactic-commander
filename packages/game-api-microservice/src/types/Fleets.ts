@@ -9,7 +9,7 @@ export interface FleetUnitsType {
 
 export type ExploreFleetType = 'EXPLORE_FLEET_TYPE'
 
-export type FleetTypes = ExploreFleetType
+export type FleetTypes = ExploreFleetType | 'DEPLOY_FLEET_TYPE'
 
 export interface FleetType {
   playerId: string
@@ -40,5 +40,7 @@ export type ExplorePlanetData = {
   }[]
   executeTaskAt?: number
 }
+
+export type DeployFleetData = ExplorePlanetData & { resources: number }
 
 export type explorePlanetFleetResponseType = { task: TaskType<StartFleetTaskType> }

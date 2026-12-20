@@ -138,6 +138,14 @@ from the list when fixed.
 | -------- | ------------------------------------------------------------------------------------- |
 | Low      | Sessions last 7 days and can not be revoked (no refresh token / logout on the server) |
 
+## Deployment authorization
+
+A foreign planet can host units from several players. Always scope garrison reads and
+writes by **both** player and planet. A player may send their own ships from there with
+zero cargo. Require the sender's ID in the destination's `exploredBy` at submission and
+departure. Never expose a foreign resource balance, build queue or another garrison through
+the player endpoint. See `deployment.test.ts` and the API's `fleet.test.ts`.
+
 ## Engine task boundary
 
 The API authenticates the caller and validates requests. Treat stored tasks as untrusted

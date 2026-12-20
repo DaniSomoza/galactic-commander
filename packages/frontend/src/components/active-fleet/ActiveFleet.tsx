@@ -63,6 +63,7 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
           direction={'row'}
           sx={{
             gap: 1,
+            flexWrap: 'wrap',
             alignItems: 'center',
             flexGrow: 1
           }}
@@ -83,7 +84,11 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
 
           <AmountOfUnitsLabel fleetUnits={fleet.units} />
 
-          {/* TODO: fleet resources label ??? */}
+          {fleet.resources > 0 && (
+            <Typography variant="caption">
+              {translate('NAV_BAR_RESOURCES')} {fleet.resources}
+            </Typography>
+          )}
 
           <FleetPlanetsLabel
             fromPlanet={fleet.fromPlanet}
@@ -124,7 +129,8 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
         <Stack
           direction={'row'}
           sx={{
-            gap: 1
+            gap: 1,
+            flexWrap: 'wrap'
           }}
         >
           {fleet.units.map(({ unit, amount }) => (

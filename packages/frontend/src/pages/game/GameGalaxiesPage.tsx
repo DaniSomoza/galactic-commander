@@ -31,13 +31,15 @@ import ActiveFleet from '../../components/active-fleet/ActiveFleet'
 import PlanetCard from '../../components/planet-card/PlanetCard'
 import Loader from '../../components/loader/Loader'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
+import DeployFleetDialog from '../../components/dialogs/DeployFleetDialog'
 import ExplorePlanetDialog from '../../components/dialogs/ExplorePlanetDialog'
 import useExplorePlanet, { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
 
 function GameGalaxiesPage() {
   const { translate } = useTranslations()
   const { player, isPlayerLoading, selectedPlanet } = usePlayer()
-  const { fleetsInThePlanet, currentPlayerFleets, maxPlayerFleets } = useFleet()
+  const [deployTarget, setDeployTarget] = useState<PlanetType>()
+  const { fleets, currentPlayerFleets, maxPlayerFleets } = useFleet()
   const { selectedUniverse } = useGameInfo()
 
   const universeName = selectedUniverse?.name
@@ -85,12 +87,45 @@ function GameGalaxiesPage() {
     return <Loader isLoading />
   }
 
+  const away = player.units.filter(
+    ({ planet, units }) =>
+      units.some(({ amount }) => amount > 0) &&
+      !player.planets.colonies.some((colony) => isPlanetCoordinates(colony, planet.coordinates))
+  )
   return (
     <Stack
       sx={{
         gap: 1
       }}
     >
+      {away.length > 0 && (
+        <Paper variant="outlined" sx={{ p: 2 }}>
+          <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            {translate('DEPLOY_AWAY')}
+          </Typography>
+          {away.map(({ planet, units }) => (
+            <Stack
+              key={formatCoordinatesLabel(planet.coordinates)}
+              direction="row"
+              sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}
+            >
+              <Button
+                size="small"
+                onClick={() => {
+                  setGalaxy(planet.coordinates.galaxy)
+                  setSector(planet.coordinates.sector)
+                  setSystem(planet.coordinates.system)
+                }}
+              >
+                {planet.name} · {formatCoordinatesLabel(planet.coordinates)}
+              </Button>
+              <Typography variant="body2">
+                {units.map(({ amount, unit }) => amount + ' × ' + translate(unit.name)).join(' · ')}
+              </Typography>
+            </Stack>
+          ))}
+        </Paper>
+      )}
       <Paper variant="outlined">
         <Box
           sx={{
@@ -311,6 +346,10 @@ function GameGalaxiesPage() {
       >
         {planets.map((planet) => {
           const planetLabel = formatCoordinatesLabel(planet.coordinates)
+          const garrison = away.find((entry) =>
+            isPlanetCoordinates(entry.planet, planet.coordinates)
+          )
+          const stationed = garrison?.units.reduce((count, item) => count + item.amount, 0)
 
           return (
             <Box key={planetLabel}>
@@ -398,6 +437,20 @@ function GameGalaxiesPage() {
                       </Paper>
                     </Box>
                   </PlanetCard>
+                  {!!stationed && (
+                    <Typography variant="caption" color="primary">
+                      {translate('DEPLOY_STATIONED', stationed)}
+                    </Typography>
+                  )}
+                  <Button
+                    size="small"
+                    fullWidth
+                    disabled={!planet.isExplored}
+                    aria-label={translate('DEPLOY_TO', planetLabel)}
+                    onClick={() => setDeployTarget(planet)}
+                  >
+                    {translate(planet.isExplored ? 'DEPLOY_FLEET_TYPE' : 'DEPLOY_EXPLORE_FIRST')}
+                  </Button>
                 </Stack>
               </Paper>
             </Box>
@@ -405,6 +458,17 @@ function GameGalaxiesPage() {
         })}
       </Stack>
 
+      {deployTarget && (
+        <DeployFleetDialog
+          target={deployTarget}
+          player={player}
+          onClose={() => setDeployTarget(undefined)}
+          onSent={(message) => {
+            setDeployTarget(undefined)
+            setExplorePlanetResult({ severity: 'success', message })
+          }}
+        />
+      )}
       <ExplorePlanetDialog
         isOpen={isExplorePlanetDialogOpen}
         onClose={() => setIsExplorePlanetDialogOpen(false)}
@@ -432,7 +496,7 @@ function GameGalaxiesPage() {
           gap: 1
         }}
       >
-        {fleetsInThePlanet.map((planetFleet) => {
+        {fleets.map((planetFleet) => {
           return (
             <ActiveFleet
               key={planetFleet.taskId}
