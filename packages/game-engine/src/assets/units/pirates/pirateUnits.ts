@@ -1,4 +1,4 @@
-import { IUnit } from '../../../types/IUnit'
+import { IUnit } from '../../../domain/types/IUnit'
 import PIRATE_COMPUTING_RESEARCH from '../../researches/pirates/pirate-computing-research'
 import PIRATE_DEFENSE_ATTACK_RESEARCH from '../../researches/pirates/pirate-defense-attack-research'
 import PIRATE_DEFENSE_BUILDING_RESEARCH from '../../researches/pirates/pirate-defense-building-research'

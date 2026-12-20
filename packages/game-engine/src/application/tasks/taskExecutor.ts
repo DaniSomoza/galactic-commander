@@ -1,0 +1,98 @@
+import { recordTask } from '../../infrastructure/metrics/engineMetrics'
+import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
+import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
+import { TaskType, ERROR_TASK_STATUS, PROCESSED_TASK_STATUS } from '../../domain/types/ITask'
+import { failureContext, logger, taskContext } from '../../infrastructure/logging/engineLogger'
+import GameEngineError from '../../domain/errors/GameEngineError'
+import { TASK_HANDLER } from './taskRegistry'
+
+export type Transaction = <T>(work: () => Promise<T>) => Promise<T>
+class TaskAlreadyProcessedError extends Error {}
+
+export default async function executeTask<T extends TaskType>(
+  task: ITaskTypeDocument<T>,
+  second: number,
+  transact: Transaction,
+  invalid?: GameEngineError
+) {
+  const started = Date.now()
+  const context = taskContext(task, second)
+  let stage = 'handler'
+  let attempts = 0
+  async function complete(error?: GameEngineError) {
+    stage = 'status'
+    const updated = await taskRepository.updatePendingTaskStatus(task._id, {
+      status: error ? ERROR_TASK_STATUS : PROCESSED_TASK_STATUS,
+      processedAt: second,
+      processingDuration: Date.now() - started,
+      errorCode: error?.code ?? null,
+      errorDetails: error?.message ?? null
+    })
+    if (!updated) {
+      throw new TaskAlreadyProcessedError()
+    }
+    stage = 'commit'
+  }
+  // Log a result only after the driver confirms the commit, never from a retried callback.
+  try {
+    let rejection = invalid
+    if (!rejection) {
+      try {
+        const saved = await transact(async () => {
+          stage = 'handler'
+          attempts++
+          const changes = await TASK_HANDLER[task.type].handler(task, second)
+          await complete()
+          return changes
+        })
+        recordTask('processed', context.lagMs, Date.now() - started, attempts)
+        logger.info({
+          ...context,
+          event: 'task_processed',
+          durationMs: Date.now() - started,
+          attempts
+        })
+        return saved ?? []
+      } catch (error) {
+        if (!(error instanceof GameEngineError) || stage !== 'handler') {
+          throw error
+        }
+        rejection = error
+      }
+    }
+    const reason = rejection
+    stage = 'onError'
+    await transact(async () => {
+      // A malformed payload must never reach an error handler either.
+      if (!invalid) {
+        await TASK_HANDLER[task.type].onError?.(task, reason, second)
+      }
+      await complete(reason)
+    })
+    recordTask('rejected', context.lagMs, Date.now() - started, attempts)
+    logger.warn({
+      ...context,
+      event: 'task_rejected',
+      errorCode: reason.code,
+      durationMs: Date.now() - started,
+      attempts
+    })
+  } catch (error) {
+    if (error instanceof TaskAlreadyProcessedError) {
+      recordTask('skipped', context.lagMs, Date.now() - started, attempts)
+      logger.warn({ ...context, event: 'task_skipped' })
+    } else {
+      recordTask('failed', context.lagMs, Date.now() - started, attempts)
+      logger.error({
+        ...context,
+        ...failureContext(error),
+        event: 'task_failed',
+        stage,
+        durationMs: Date.now() - started,
+        attempts
+      })
+      throw error
+    }
+  }
+  return []
+}

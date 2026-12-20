@@ -1,10 +1,10 @@
-import { IMessageDocument } from 'game-engine/dist/models/MessageModel'
+import { IMessageDocument } from 'game-engine/dist/infrastructure/mongodb/models/MessageModel'
 import {
   EXPLORATION_REPORT_MESSAGE_TYPE,
   ExplorationReportMessageData,
   FLEET_ERROR_MESSAGE_TYPE,
   FleetErrorMessageData
-} from 'game-engine/dist/types/IMessage'
+} from 'game-engine/dist/domain/types/IMessage'
 
 import {
   MessageType,

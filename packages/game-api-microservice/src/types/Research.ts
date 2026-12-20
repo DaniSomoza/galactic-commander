@@ -1,4 +1,4 @@
-import { IBonus } from 'game-engine/dist/types/IBonus'
+import { IBonus } from 'game-engine/dist/domain/types/IBonus'
 
 import { PlayerType } from './Player'
 import { StartResearchTaskType, TaskType } from './Task'

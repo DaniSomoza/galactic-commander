@@ -1,5 +1,5 @@
-import { IFleetDocument } from 'game-engine/models/FleetModel'
-import { IPlayerDocument } from 'game-engine/models/PlayerModel'
+import { IFleetDocument } from 'game-engine/infrastructure/mongodb/models/FleetModel'
+import { IPlayerDocument } from 'game-engine/infrastructure/mongodb/models/PlayerModel'
 
 import { FleetType } from '../types/Fleets'
 import cleanUnitFields from './cleanUnitFields'

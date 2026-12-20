@@ -1,8 +1,8 @@
 import mongoose from 'mongoose'
 
-import taskRepository from 'game-engine/dist/repositories/taskRepository'
-import playerRepository from 'game-engine/dist/repositories/playerRepository'
-import { NEW_PLAYER_TASK_TYPE, NewPlayerTaskData } from 'game-engine/dist/types/ITask'
+import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
+import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
+import { NEW_PLAYER_TASK_TYPE, NewPlayerTaskData } from 'game-engine/dist/domain/types/ITask'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 
 import { getTaskResponseType } from '../types/Task'

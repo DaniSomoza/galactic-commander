@@ -12,7 +12,7 @@ game engine when their time arrives, even if the player is offline.
 - The game has **universes** (currently one: `alfa-universe`). A player joins a universe and
   plays there with a race.
 - Each universe has `3 galaxies × 8 sectors × 10 systems × 12 planets` (2.880 planets), see
-  `types/IPlanet.ts`. Planet coordinates are written `galaxy:sector:system:planet` (`1:2:3:4`).
+  `domain/types/IPlanet.ts`. Planet coordinates are written `galaxy:sector:system:planet` (`1:2:3:4`).
 - Every planet has a **resource quality** (10% - 100%) and an amount of **resources** (one
   resource type for now, `metal`).
 - A planet can be **explored** by a player (`exploredBy`). Unexplored planets are shown hidden in
@@ -40,8 +40,8 @@ game engine when their time arrives, even if the player is offline.
 
 - **Fleet energy** and **troops population** are the base values (level 0 of the energy and
   population researches). They limit the spaceships and troops the player can have and grow
-  with those researches (`engine/units/calculateMaxEnergy.ts`,
-  `engine/units/calculateMaxPopulation.ts`) and with the `FLEET_ENERGY_BONUS` /
+  with those researches (`domain/units/calculateMaxEnergy.ts`,
+  `domain/units/calculateMaxPopulation.ts`) and with the `FLEET_ENERGY_BONUS` /
   `TROOPS_POPULATION_BONUS` bonuses.
 - **Planets allowed** is the maximum number of planets of the player (`maxPlanetsAllowed`, plus
   `EXTRA_PLANETS_BONUS`; colonization is not implemented yet).
@@ -50,14 +50,14 @@ game engine when their time arrives, even if the player is offline.
 ## Resources
 
 - Each owned planet produces `1 resource/second × resource quality × RESOURCE_PRODUCTION_BONUS`
-  (`engine/resources/calculateResourceProduction.ts`).
+  (`domain/resources/calculateResourceProduction.ts`).
 - The production is calculated lazily: when a task of the player is processed, the engine updates
   the resources of all the player planets until that second.
 - Resources pay researches and units, and fleets can carry them (cargo).
 
 ## Bonuses
 
-All the bonuses are defined in `types/IBonus.ts` and combined by `engine/bonus/computedBonus.ts`:
+All the bonuses are defined in `domain/types/IBonus.ts` and combined by `domain/bonus/computedBonus.ts`:
 
 - **Percentage** bonuses (`RESEARCH_BONUS`, `FLEET_SPEED_BONUS`...): base 100, every perk adds its
   value (a +20% bonus means `120`).
@@ -66,13 +66,13 @@ All the bonuses are defined in `types/IBonus.ts` and combined by `engine/bonus/c
   any perk has it.
 
 Researches and units with a bonus give it multiplied by the research level or by the amount of
-units (`engine/bonus/upgradeBonus.ts`).
+units (`domain/bonus/upgradeBonus.ts`).
 
 ## Researches
 
 - Each race has its own researches (`assets/researches`). Researching a level costs resources and
-  time, both growing with the level (`engine/research/calculateResearchDuration.ts`,
-  `engine/resources/calculateResearchResourceCost.ts`); `RESEARCH_BONUS` reduces the duration.
+  time, both growing with the level (`domain/research/calculateResearchDuration.ts`,
+  `domain/resources/calculateResearchResourceCost.ts`); `RESEARCH_BONUS` reduces the duration.
 - Only one research at a time per player, with a **queue** of next researches.
 - Some researches unlock units (unit requirements), give bonuses, or increase the troops
   population (`isTroopsPopulationResearch`) or the fleet energy (`isFleetEnergyResearch`).
@@ -103,19 +103,19 @@ A fleet is a group of units (and optionally resources) that travels from a plane
   fleets also use a slot.
 - **Speed and duration**: the fleet moves at the speed of its slowest spaceship (star fighters
   carried by carriers do not count), increased by `FLEET_SPEED_BONUS`. The distance depends on the
-  coordinates (`engine/fleets/getFleetDistance.ts`).
+  coordinates (`domain/fleets/getFleetDistance.ts`).
 - A fleet needs at least one spaceship and can not include defenses. Troops need troops capacity
   and resources need cargo capacity.
 - Fleets can be **scheduled** (`executeTaskAt`): the units, slots and resources are checked when
   the fleet departs, not when it is scheduled (scheduling does not reserve anything). If the fleet
   can not depart, the player receives a fleet error message.
 
-Fleet types (`types/IFleet.ts`):
+Fleet types (`domain/types/IFleet.ts`):
 
 | Fleet type                                                                                    | Status      | Rules                                                                                                                                    |
 | --------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Explore planet                                                                                | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
-| Deploy, transport, collect resources, colonize, attack, conquer, pirate attack, counterattack | planned     | see the roadmap in the README                                                                                                            |
+| Deploy, transport, collect resources, colonize, attack, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
 
 ## Exploration reports
 

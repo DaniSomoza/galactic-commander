@@ -9,11 +9,12 @@ if (existsSync(envFile)) {
   process.loadEnvFile(envFile)
 }
 
-const { MONGO_USERNAME, MONGO_PASSWORD, MONGO_PORT, MONGO_GAME_DB } = process.env
+const { MONGO_URI, MONGO_USERNAME, MONGO_PASSWORD, MONGO_PORT, MONGO_GAME_DB } = process.env
 
 const config = {
   mongodb: {
-    url: `mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:${MONGO_PORT}`,
+    // MONGO_URI (e.g. MongoDB Atlas) or the local docker-compose MongoDB
+    url: MONGO_URI || `mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:${MONGO_PORT}`,
     databaseName: MONGO_GAME_DB
   },
 

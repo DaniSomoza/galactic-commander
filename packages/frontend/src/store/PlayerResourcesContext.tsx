@@ -1,9 +1,9 @@
 import type { JSX } from 'react'
 import { createContext, useContext, useCallback, useState } from 'react'
 
-import computedBonus from 'game-engine/src/engine/bonus/computedBonus'
-import calculateResourceProduction from 'game-engine/src/engine/resources/calculateResourceProduction'
-import getSecond from 'game-engine/src/helpers/getSecond'
+import computedBonus from 'game-engine/src/domain/bonus/computedBonus'
+import calculateResourceProduction from 'game-engine/src/domain/resources/calculateResourceProduction'
+import getSecond from 'game-engine/src/domain/shared/getSecond'
 
 import { usePlayer } from './PlayerContext'
 import usePolling from '../hooks/usePolling'

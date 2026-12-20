@@ -1,12 +1,12 @@
 import mongoose from 'mongoose'
 
 import PIRATE_FLEET_ATTACK_RESEARCH from '../assets/researches/pirates/pirate-fleet-attack-research'
-import processTasks from '../engine/processTasks'
-import { IResearchDocument } from '../models/ResearchModel'
-import getTaskModel from '../models/TaskModel'
-import playerRepository from '../repositories/playerRepository'
-import taskRepository from '../repositories/taskRepository'
-import universeRepository from '../repositories/universeRepository'
+import processTasks from '../application/engine/processTasks'
+import { IResearchDocument } from '../infrastructure/mongodb/models/ResearchModel'
+import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
+import playerRepository from '../infrastructure/mongodb/repositories/playerRepository'
+import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
+import universeRepository from '../infrastructure/mongodb/repositories/universeRepository'
 import { PLAYER_TEST_1_PIRATE } from './mocks/playerMocks'
 import UNIVERSE_TEST_MOCK from './mocks/universeMocks'
 import {
@@ -17,7 +17,7 @@ import {
   PENDING_TASK_STATUS,
   START_RESEARCH_TASK_TYPE,
   StartResearchTaskType
-} from '../types/ITask'
+} from '../domain/types/ITask'
 
 describe('process start research task', () => {
   it('process a valid start research task', async () => {

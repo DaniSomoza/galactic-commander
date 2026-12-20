@@ -1,4 +1,4 @@
-import { IUniverse } from '../../types/IUniverse'
+import { IUniverse } from '../../domain/types/IUniverse'
 
 const UNIVERSE_TEST_MOCK: IUniverse = {
   name: 'universe-test',

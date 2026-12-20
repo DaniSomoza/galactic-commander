@@ -1,4 +1,4 @@
-import { IUniverseDocument } from 'game-engine/models/UniverseModel'
+import { IUniverseDocument } from 'game-engine/infrastructure/mongodb/models/UniverseModel'
 
 import { UniverseType } from '../types/Universe'
 

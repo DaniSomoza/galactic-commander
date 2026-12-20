@@ -1,4 +1,4 @@
-import { IUnit } from '../../../types/IUnit'
+import { IUnit } from '../../../domain/types/IUnit'
 
 // Special Officer (Troop)
 

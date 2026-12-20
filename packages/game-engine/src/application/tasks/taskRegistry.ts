@@ -1,0 +1,83 @@
+import GameEngineError from '../../domain/errors/GameEngineError'
+
+import { ITaskTypeDocument, ITaskDocument } from '../../infrastructure/mongodb/models/TaskModel'
+import processCreateNewPlayerTask from './processCreateNewPlayerTask'
+import processFinishResearchTask from './processFinishResearchTask'
+import processStartResearchTask from './processStartResearchTask'
+import {
+  TaskType,
+  NEW_PLAYER_TASK_TYPE,
+  START_RESEARCH_TASK_TYPE,
+  FINISH_RESEARCH_TASK_TYPE,
+  START_BUILD_UNITS_TASK_TYPE,
+  FINISH_BUILD_UNITS_TASK_TYPE,
+  START_FLEET_TASK_TYPE,
+  FINISH_FLEET_TASK_TYPE
+} from '../../domain/types/ITask'
+import processStartBuildUnitsTask from './processStartBuildUnitsTask'
+import processFinishBuildUnitsTask from './processFinishBuildUnitsTask'
+import processStartFleetTask from './processStartFleetTask'
+import processFinishFleetTask from './processFinishFleetTask'
+import processStartFleetTaskError from './processStartFleetTaskError'
+import processStartResearchTaskError from './processStartResearchTaskError'
+import processStartBuildUnitsTaskError from './processStartBuildUnitsTaskError'
+
+export type TaskHandler<Type extends TaskType> = (
+  task: ITaskTypeDocument<Type>,
+  second: number
+) => Promise<ITaskDocument[]>
+
+// optional handler executed when a task fails (example: notify the player). The changes of the
+// failed task were rolled back: it runs in a new transaction together with the ERROR status
+export type TaskErrorHandler<Type extends TaskType> = (
+  task: ITaskTypeDocument<Type>,
+  error: GameEngineError,
+  second: number
+) => Promise<unknown>
+
+type TaskHandlerType = {
+  [Type in TaskType]: {
+    handler: TaskHandler<Type>
+    onError?: TaskErrorHandler<Type>
+    priority: number
+  }
+}
+
+// The tasks are processed one by one, each one in its own transaction (see processTasks)
+export const TASK_HANDLER: TaskHandlerType = {
+  [NEW_PLAYER_TASK_TYPE]: {
+    handler: processCreateNewPlayerTask,
+    priority: 10
+  },
+  [FINISH_RESEARCH_TASK_TYPE]: {
+    handler: processFinishResearchTask,
+    priority: 20
+  },
+  [START_RESEARCH_TASK_TYPE]: {
+    handler: processStartResearchTask,
+    onError: processStartResearchTaskError,
+    priority: 30
+  },
+  [START_BUILD_UNITS_TASK_TYPE]: {
+    handler: processStartBuildUnitsTask,
+    onError: processStartBuildUnitsTaskError,
+    priority: 50
+  },
+  [FINISH_BUILD_UNITS_TASK_TYPE]: {
+    handler: processFinishBuildUnitsTask,
+    priority: 40
+  },
+  [FINISH_FLEET_TASK_TYPE]: {
+    handler: processFinishFleetTask,
+    priority: 60
+  },
+  [START_FLEET_TASK_TYPE]: {
+    handler: processStartFleetTask,
+    onError: processStartFleetTaskError,
+    priority: 70
+  }
+}
+
+export const taskOrder = (Object.keys(TASK_HANDLER) as TaskType[]).sort(
+  (a, b) => TASK_HANDLER[a].priority - TASK_HANDLER[b].priority
+)

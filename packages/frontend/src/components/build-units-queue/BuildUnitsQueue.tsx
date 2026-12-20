@@ -13,7 +13,7 @@ import AlarmIcon from '@mui/icons-material/Alarm'
 import { UnitType, UnitTypes } from 'game-api-microservice/src/types/Unit'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 import { PlayerType } from 'game-api-microservice/src/types/Player'
-import computedBonus from 'game-engine/src/engine/bonus/computedBonus'
+import computedBonus from 'game-engine/src/domain/bonus/computedBonus'
 
 import { usePlayer } from '../../store/PlayerContext'
 import Loader from '../loader/Loader'

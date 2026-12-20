@@ -1,4 +1,4 @@
-import { IUnit } from '../../types/IUnit'
+import { IUnit } from '../../domain/types/IUnit'
 import pirateUnits from './pirates/pirateUnits'
 import specialUnits from './specials/specialUnits'
 

@@ -1,38 +1,41 @@
-import { MongoMemoryServer } from 'mongodb-memory-server'
 import os from 'os'
+import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import mongoose from 'mongoose'
 
 import { PLAYER_TEST_1_PIRATE } from './mocks/playerMocks'
-import PlayerModel from '../models/PlayerModel'
+import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
 import races from '../assets/races/races'
-import RaceModel from '../models/RaceModel'
-import raceRepository from '../repositories/raceRepository'
+import RaceModel from '../infrastructure/mongodb/models/RaceModel'
+import raceRepository from '../infrastructure/mongodb/repositories/raceRepository'
 import pirates from '../assets/races/pirates'
 import ALL_PLANETS_MOCK, { PRINCIPAL_PLANET_TEST_1 } from './mocks/planetMocks'
-import PlanetModel from '../models/PlanetModel'
-import planetRepository from '../repositories/planetRepository'
-import getTaskModel from '../models/TaskModel'
-import UniverseModel from '../models/UniverseModel'
+import PlanetModel from '../infrastructure/mongodb/models/PlanetModel'
+import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
+import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
+import UniverseModel from '../infrastructure/mongodb/models/UniverseModel'
 import UNIVERSE_TEST_MOCK from './mocks/universeMocks'
-import ResearchModel from '../models/ResearchModel'
+import ResearchModel from '../infrastructure/mongodb/models/ResearchModel'
 import researches from '../assets/researches/researches'
-import { IPlayer } from '../types/IPlayer'
-import { TaskType } from '../types/ITask'
-import UnitModel from '../models/UnitModel'
-import FleetModel from '../models/FleetModel'
+import { IPlayer } from '../domain/types/IPlayer'
+import { TaskType } from '../domain/types/ITask'
+import UnitModel from '../infrastructure/mongodb/models/UnitModel'
+import FleetModel from '../infrastructure/mongodb/models/FleetModel'
 import ALL_UNITS_MOCK from './mocks/unitMocks'
-import PlayerUnitsModel from '../models/PlayerUnitsModel'
-import MessageModel from '../models/MessageModel'
+import PlayerUnitsModel from '../infrastructure/mongodb/models/PlayerUnitsModel'
+import MessageModel from '../infrastructure/mongodb/models/MessageModel'
 
-// initialize database
-let mongoTestDB = new MongoMemoryServer()
+// initialize database: a single node replica set (the engine uses transactions)
+let mongoTestDB: MongoMemoryReplSet
 
 export async function connectToTestDatabase() {
-  mongoTestDB = await MongoMemoryServer.create()
-  const mongoUri = await mongoTestDB.getUri()
-  // the MongoDB driver loads the os module with a dynamic import(), not supported by the Jest
-  // sandbox (CommonJS) without --experimental-vm-modules: we provide it explicitly
+  mongoTestDB = await MongoMemoryReplSet.create({
+    replSet: { count: 1, storageEngine: 'wiredTiger' }
+  })
+  const mongoUri = mongoTestDB.getUri()
   await mongoose.connect(mongoUri, { runtimeAdapters: { os } })
+  // create the collections and indexes before the tests (they can not be created in parallel
+  // with a transaction)
+  await mongoose.connection.syncIndexes()
 }
 
 export async function disconnectToTestDatabase() {
@@ -128,7 +131,9 @@ export async function restoreTestDatabase() {
   await taskModel.deleteMany({})
 }
 
-beforeAll(connectToTestDatabase)
+// Starting a replica set, electing a primary and building indexes can exceed Jest's
+// default hook timeout on a busy CI worker. Keep the normal timeout for individual tests.
+beforeAll(connectToTestDatabase, 60_000)
 
 beforeEach(mockTestGameDatabase)
 

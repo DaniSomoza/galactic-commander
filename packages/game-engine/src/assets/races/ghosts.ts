@@ -3,7 +3,7 @@ import {
   DEFAULT_INITIAL_RESOURCES,
   DEFAULT_RESOURCE_NAME,
   IRace
-} from '../../types/IRace'
+} from '../../domain/types/IRace'
 // TODO: invisible units!
 const GHOSTS_INTERGALACTIC_TRAVEL_THRESHOLD = 6
 const GHOSTS_FLEET_ENERGY = 150

@@ -1,11 +1,11 @@
 import mongoose from 'mongoose'
 
 import PIRATE_FLEET_ATTACK_RESEARCH from '../assets/researches/pirates/pirate-fleet-attack-research'
-import processTasks from '../engine/processTasks'
-import getTaskModel from '../models/TaskModel'
-import playerRepository from '../repositories/playerRepository'
-import taskRepository from '../repositories/taskRepository'
-import universeRepository from '../repositories/universeRepository'
+import processTasks from '../application/engine/processTasks'
+import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
+import playerRepository from '../infrastructure/mongodb/repositories/playerRepository'
+import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
+import universeRepository from '../infrastructure/mongodb/repositories/universeRepository'
 import { PLAYER_TEST_1_PIRATE } from './mocks/playerMocks'
 import UNIVERSE_TEST_MOCK from './mocks/universeMocks'
 import PIRATE_FLEET_ENERGY_RESEARCH from '../assets/researches/pirates/pirate-fleet-energy-research'
@@ -18,9 +18,9 @@ import {
   ITask,
   PENDING_TASK_STATUS,
   PROCESSED_TASK_STATUS
-} from '../types/ITask'
-import calculateMaxPlayerEnergy from '../engine/units/calculateMaxPlayerEnergy'
-import calculateMaxPlayerPopulation from '../engine/units/calculateMaxPlayerPopulation'
+} from '../domain/types/ITask'
+import calculateMaxPlayerEnergy from '../domain/units/calculateMaxPlayerEnergy'
+import calculateMaxPlayerPopulation from '../domain/units/calculateMaxPlayerPopulation'
 
 const ENERGY_VALUE_LEVEL_0 = pirates.baseFleetEnergy
 const ENERGY_VALUE_LEVEL_1 = 400
@@ -87,8 +87,9 @@ describe('process finish research task', () => {
 
       await player?.save()
 
-      // we process the task here
-      await processTasks([task!], universe!)
+      const duplicate = await taskModel.create(finishResearchTask)
+      await processTasks([duplicate, task], universe!)
+      expect((await taskRepository.findTaskById(duplicate._id))!.status).toBe(ERROR_TASK_STATUS)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -615,6 +616,13 @@ describe('process finish research task', () => {
 
       const taskModel = getTaskModel<FinishResearchTaskType>()
       const firstTask = await taskModel.create(level1FinishResearchTask)
+      player!.researches.activeResearch = {
+        research: research!,
+        level: 1,
+        executeTaskAt: Date.now() + researchDuration,
+        taskId: firstTask._id.toString()
+      }
+      await player!.save()
 
       // we process the task here
       await processTasks([firstTask!], universe!)

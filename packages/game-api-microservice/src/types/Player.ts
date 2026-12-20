@@ -1,4 +1,4 @@
-import { IBonus } from 'game-engine/dist/types/IBonus'
+import { IBonus } from 'game-engine/dist/domain/types/IBonus'
 
 import { PlanetType } from './Planet'
 import { RaceType } from './Race'

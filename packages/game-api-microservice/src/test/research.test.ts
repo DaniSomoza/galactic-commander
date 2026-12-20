@@ -3,16 +3,16 @@ import StatusCodes from 'http-status-codes'
 import { createJWT } from 'auth-microservice/dist/lib/jwt'
 import PIRATE_FLEET_ATTACK_RESEARCH from 'game-engine/dist/assets/researches/pirates/pirate-fleet-attack-research'
 import UNIVERSE_TEST_MOCK from 'game-engine/dist/test/mocks/universeMocks'
-import universeRepository from 'game-engine/dist/repositories/universeRepository'
-import taskRepository from 'game-engine/dist/repositories/taskRepository'
-import playerRepository from 'game-engine/dist/repositories/playerRepository'
+import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
+import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
+import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import {
   START_RESEARCH_TASK_TYPE,
   PENDING_TASK_STATUS,
   StartResearchTaskType
-} from 'game-engine/dist/types/ITask'
+} from 'game-engine/dist/domain/types/ITask'
 import { PLAYER_TEST_1_PIRATE } from 'game-engine/dist/test/mocks/playerMocks'
-import getSecond from 'game-engine/dist/helpers/getSecond'
+import getSecond from 'game-engine/dist/domain/shared/getSecond'
 
 import { testServer } from './helpers/testServer'
 

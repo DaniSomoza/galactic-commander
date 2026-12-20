@@ -7,12 +7,12 @@ import {
   PRINCIPAL_PLANET_TEST_1
 } from 'game-engine/dist/test/mocks/planetMocks'
 import { testRaceSpaceshipUnit } from 'game-engine/dist/test/mocks/unitMocks'
-import MessageModel from 'game-engine/dist/models/MessageModel'
-import messageRepository from 'game-engine/dist/repositories/messageRepository'
+import MessageModel from 'game-engine/dist/infrastructure/mongodb/models/MessageModel'
+import messageRepository from 'game-engine/dist/infrastructure/mongodb/repositories/messageRepository'
 import {
   EXPLORATION_REPORT_MESSAGE_TYPE,
   FLEET_ERROR_MESSAGE_TYPE
-} from 'game-engine/dist/types/IMessage'
+} from 'game-engine/dist/domain/types/IMessage'
 
 import { testServer } from './helpers/testServer'
 import { getTestAuthHeader, getTestPlayer } from './helpers/testData'

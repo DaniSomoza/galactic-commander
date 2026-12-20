@@ -1,5 +1,5 @@
-import raceRepository from 'game-engine/dist/repositories/raceRepository'
-import universeRepository from 'game-engine/dist/repositories/universeRepository'
+import raceRepository from 'game-engine/dist/infrastructure/mongodb/repositories/raceRepository'
+import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
 
 import { getGameInfoResponseType } from '../types/Universe'
 import cleanRaceFields from '../utils/cleanRaceFields'

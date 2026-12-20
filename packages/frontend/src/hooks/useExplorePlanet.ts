@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react'
 
 import { PlanetCoordinatesType } from 'game-api-microservice/src/types/Planet'
 import { UnitType } from 'game-api-microservice/src/types/Unit'
-import { EXPLORE_FLEET_UNITS_AMOUNT } from 'game-engine/src/engine/fleets/isValidExploreFleet'
+import { EXPLORE_FLEET_UNITS_AMOUNT } from 'game-engine/src/domain/fleets/isValidExploreFleet'
 
 import { useFleet } from '../store/FleetContext'
 import { usePlayer } from '../store/PlayerContext'

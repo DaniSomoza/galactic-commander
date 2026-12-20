@@ -24,10 +24,10 @@ import {
   PLANETS_PER_SYSTEM,
   SECTORS_PER_GALAXIES,
   SYSTEM_PER_SECTORS
-} from 'game-engine/src/types/IPlanet'
-import getFleetDuration from 'game-engine/src/engine/fleets/getFleetDuration'
-import isPlanetCoordinates from 'game-engine/src/engine/planets/isPlanetCoordinates'
-import { EXPLORE_FLEET_UNITS_AMOUNT } from 'game-engine/src/engine/fleets/isValidExploreFleet'
+} from 'game-engine/src/domain/types/IPlanet'
+import getFleetDuration from 'game-engine/src/domain/fleets/getFleetDuration'
+import isPlanetCoordinates from 'game-engine/src/domain/planets/isPlanetCoordinates'
+import { EXPLORE_FLEET_UNITS_AMOUNT } from 'game-engine/src/domain/fleets/isValidExploreFleet'
 
 import { usePlayer } from '../../store/PlayerContext'
 import { useTranslations } from '../../store/TranslationContext'
@@ -149,15 +149,17 @@ function ExplorePlanetDialog({
 
   // errors: the request is not valid
   const validationError =
-    probeOptions.length === 0
-      ? translate('EXPLORE_PLANET_NO_PROBE_UNITS')
-      : !hasValidCoordinates
-        ? translate('EXPLORE_PLANET_INVALID_COORDINATES')
-        : isOriginPlanet
-          ? translate('EXPLORE_PLANET_ORIGIN_PLANET')
-          : !isValidSchedule
-            ? translate('EXPLORE_PLANET_INVALID_SCHEDULE')
-            : undefined
+    fleetDuration === null
+      ? translate('FLEET_ERROR_INVALID_FLEET_SPEED')
+      : probeOptions.length === 0
+        ? translate('EXPLORE_PLANET_NO_PROBE_UNITS')
+        : !hasValidCoordinates
+          ? translate('EXPLORE_PLANET_INVALID_COORDINATES')
+          : isOriginPlanet
+            ? translate('EXPLORE_PLANET_ORIGIN_PLANET')
+            : !isValidSchedule
+              ? translate('EXPLORE_PLANET_INVALID_SCHEDULE')
+              : undefined
 
   // warnings: the game state is validated by the game engine when the task is executed,
   // so the player can send (or schedule) the fleet anyway
@@ -360,7 +362,7 @@ function ExplorePlanetDialog({
           </Stack>
 
           {/* fleet duration */}
-          {fleetDuration > 0 && (
+          {fleetDuration !== null && fleetDuration > 0 && (
             <Stack
               direction={'row'}
               sx={{

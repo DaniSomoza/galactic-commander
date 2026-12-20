@@ -1,19 +1,38 @@
-import connectToDatabase from './configuration/Database'
-import gameEngine from './engine/game-engine'
+import { startMetrics } from './infrastructure/metrics/engineMetrics'
+import { logger, failureContext } from './infrastructure/logging/engineLogger'
+import connectToDatabase, { disconnectFromDatabase } from './infrastructure/mongodb/Database'
+import gameEngine from './application/engine/game-engine'
+import startEngineLoop from './application/engine/startEngineLoop'
 
 // required to avoid Mongoose Schema not registered error
-import './models/ResearchModel'
-import './models/UnitModel'
-import './models/FleetModel'
-import './models/PlayerUnitsModel'
-import './models/MessageModel'
+import './infrastructure/mongodb/models/ResearchModel'
+import './infrastructure/mongodb/models/UnitModel'
+import './infrastructure/mongodb/models/FleetModel'
+import './infrastructure/mongodb/models/PlayerUnitsModel'
+import './infrastructure/mongodb/models/MessageModel'
 
 const ONE_SECOND_INTERVAL = 1_000
 
 async function main() {
   await connectToDatabase()
 
-  setInterval(gameEngine, ONE_SECOND_INTERVAL)
+  const stopMetrics = startMetrics()
+  const engineLoop = startEngineLoop(gameEngine, ONE_SECOND_INTERVAL)
+
+  // graceful shutdown (e.g. a new deploy): the current cycle finishes and releases its locks
+  const shutdown = async () => {
+    logger.info({ event: 'stopping' })
+    await engineLoop.stop()
+    stopMetrics()
+    await disconnectFromDatabase()
+    process.exit(0)
+  }
+
+  process.once('SIGTERM', shutdown)
+  process.once('SIGINT', shutdown)
 }
 
-main()
+main().catch((error) => {
+  logger.fatal({ event: 'startup_failed', ...failureContext(error) })
+  process.exit(1)
+})

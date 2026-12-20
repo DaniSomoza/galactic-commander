@@ -1,16 +1,21 @@
 import mongoose from 'mongoose'
 
-const { MONGO_USERNAME, MONGO_PASSWORD, MONGO_PORT, MONGO_AUTH_DB } = process.env
+const { MONGO_URI, MONGO_USERNAME, MONGO_PASSWORD, MONGO_PORT, MONGO_AUTH_DB } = process.env
 
+// throws if the database is not available: the service must not start without it
 const connectToDatabase = async () => {
   try {
-    const connectionString = `mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:${MONGO_PORT}/${MONGO_AUTH_DB}?authSource=admin`
+    // MONGO_URI (e.g. MongoDB Atlas) or the local docker-compose MongoDB
+    const connectionString =
+      MONGO_URI ||
+      `mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:${MONGO_PORT}/?authSource=admin`
 
-    await mongoose.connect(connectionString)
+    await mongoose.connect(connectionString, { dbName: MONGO_AUTH_DB })
 
     console.log('Successfully connected to the auth MongoDB database.')
   } catch (error) {
     console.error('Failed to connect to the auth MongoDB database: ', error)
+    throw error
   }
 }
 

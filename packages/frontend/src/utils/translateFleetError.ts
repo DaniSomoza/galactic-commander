@@ -1,8 +1,10 @@
-import FLEET_ERRORS from 'game-engine/src/engine/errors/fleetErrors'
+import FLEET_ERRORS from 'game-engine/src/domain/errors/fleetErrors'
 
 type Translate = (tag: string, ...args: (string | number)[]) => string
 
 const FLEET_ERROR_TRANSLATIONS: Record<string, string> = {
+  [FLEET_ERRORS.INVALID_FLEET_SPEED]: 'FLEET_ERROR_INVALID_FLEET_SPEED',
+  [FLEET_ERRORS.INVALID_FLEET_DURATION]: 'FLEET_ERROR_INVALID_FLEET_DURATION',
   [FLEET_ERRORS.INVALID_PLAYER]: 'FLEET_ERROR_INVALID_PLAYER',
   [FLEET_ERRORS.INVALID_FROM_PLANET]: 'FLEET_ERROR_INVALID_FROM_PLANET',
   [FLEET_ERRORS.INVALID_TO_PLANET]: 'FLEET_ERROR_INVALID_TO_PLANET',

@@ -4,7 +4,7 @@ import {
   DEFAULT_INITIAL_RESOURCES,
   DEFAULT_RESOURCE_NAME,
   IRace
-} from '../../types/IRace'
+} from '../../domain/types/IRace'
 const SAURIANS_TROOPS_POPULATION = 15
 const SAURIANS_INTERGALACTIC_TRAVEL_THRESHOLD = 13
 

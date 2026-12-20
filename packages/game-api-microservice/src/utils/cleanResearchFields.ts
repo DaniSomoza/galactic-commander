@@ -1,5 +1,5 @@
-import { IResearch } from 'game-engine/types/IResearch'
-import { IResearchDocument } from 'game-engine/models/ResearchModel'
+import { IResearch } from 'game-engine/domain/types/IResearch'
+import { IResearchDocument } from 'game-engine/infrastructure/mongodb/models/ResearchModel'
 
 import { ResearchType } from '../types/Research'
 

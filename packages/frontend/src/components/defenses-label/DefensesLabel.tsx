@@ -5,7 +5,7 @@ import Stack from '@mui/material/Stack'
 import Skeleton from '@mui/material/Skeleton'
 import FortIcon from '@mui/icons-material/Fort'
 
-import isPlanetCoordinates from 'game-engine/src/engine/planets/isPlanetCoordinates'
+import isPlanetCoordinates from 'game-engine/src/domain/planets/isPlanetCoordinates'
 
 import { usePlayer } from '../../store/PlayerContext'
 import { useTranslations } from '../../store/TranslationContext'

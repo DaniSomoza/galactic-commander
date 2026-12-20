@@ -3,7 +3,7 @@ import {
   DEFAULT_INITIAL_RESOURCES,
   DEFAULT_RESOURCE_NAME,
   IRace
-} from '../../types/IRace'
+} from '../../domain/types/IRace'
 
 const HUMANS_ALLOWED_PLANETS = 5
 const HUMANS_TROOPS_POPULATION = 15

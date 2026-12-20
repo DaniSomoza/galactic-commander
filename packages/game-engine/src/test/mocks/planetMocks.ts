@@ -1,5 +1,5 @@
 import pirates from '../../assets/races/pirates'
-import { IPlanet } from '../../types/IPlanet'
+import { IPlanet } from '../../domain/types/IPlanet'
 
 export const PRINCIPAL_PLANET_TEST_1: IPlanet = {
   name: 'principal_planet_test_1',

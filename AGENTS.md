@@ -50,6 +50,10 @@ applies the changes (often creating the next task, like `FINISH_*`). See
   valid _yet_ (e.g. a fleet with a probe that is still being built).
 - When a task fails, the player must be able to see why (task `errorDetails` and, for fleets, a
   `FLEET_ERROR_MESSAGE` in the inbox through the `onError` task handler).
+- **Consistency**: each task is processed in a MongoDB transaction (handler changes + task
+  status) and each universe is locked while it is processed. Handlers use sequential queries and
+  saves (no `Promise.all`) and never save before throwing: the side effects of a failed task go
+  to `onError`. See [docs/architecture.md](docs/architecture.md#consistency-locks-and-transactions).
 
 ## Commands
 
@@ -59,27 +63,29 @@ Run from the repository root unless stated otherwise.
 yarn install                 # install all the workspaces
 yarn build                   # build in order: game-engine -> auth -> game-api -> frontend
 yarn test                    # all the tests (jest in the backend, vitest in the frontend)
-yarn lint:check              # eslint + prettier (backend .ts files)
+yarn lint:check              # ESLint across packages + Prettier
 yarn start:frontend          # Vite dev server (uses the .env VITE_* variables)
 docker-compose build && docker-compose up   # whole game locally (copy .env.example to .env)
 ```
 
 - `game-api-microservice` imports `game-engine/dist/...`: **build the game-engine before**
   type checking or testing the API (`yarn workspace game-engine build`).
-- Backend tests use `mongodb-memory-server` (a real `mongod` in memory). In a sandbox without
+- Backend tests use `mongodb-memory-server` (a real `mongod` in memory; the engine tests use a
+  replica set because of the transactions). In a sandbox without
   internet access to `fastdl.mongodb.org`, point it to a local binary:
   `MONGOMS_SYSTEM_BINARY=/path/to/mongod yarn workspace game-engine test`.
 - **Node.js >= 24.10** is required (`.nvmrc`, `engines`): the `.env` file is loaded with the native
   `process.loadEnvFile` (no dotenv) and the auth and game API tests run Jest with
   `--experimental-vm-modules` (set in their `test` scripts) to load ESM-only dependencies.
 - Frontend checks: `cd packages/frontend && npx tsc -b && npx vitest run && npx eslint src`
-  (the root `lint:check` does not include `.tsx` files).
 
 ## Rules
 
+Follow [Git and pull requests](docs/development.md#git-and-pull-requests) for every feature.
+
 1. **Keep the task architecture**: no game state changes in the API; new mechanics are new task
    types (or new fleet types) processed by the engine. Follow the validation rule above.
-2. **Pure functions for game formulas** in `game-engine/src/engine/<domain>/` (one function per
+2. **Pure functions for game formulas** in `game-engine/src/domain/<domain>/` (one function per
    file, default export). They are reused by the frontend, so they must not touch the database.
 3. **Every new feature has tests**: engine handlers (`game-engine/src/test`), API endpoints
    (`game-api-microservice/src/test`) and frontend components (`frontend/src/test`).
@@ -89,14 +95,16 @@ docker-compose build && docker-compose up   # whole game locally (copy .env.exam
 5. **API responses go through the `clean*Fields` utils** (`game-api-microservice/src/utils`):
    never return Mongoose documents. Never return data the player should not see (e.g. the
    resources of other players' planets, invisible units).
-6. **Code style**: Prettier (`printWidth` 100, no semicolons, single quotes, no trailing commas),
-   ESLint, TypeScript `strict`. Run prettier only on the files you change (some existing files
-   are not formatted yet and reformatting them adds noise to the PR).
+6. **[Code style](docs/code-style.md)** Always use braces for every branch and loop, even for a
+   single statement. Use Prettier (`printWidth` 100, no semicolons, single quotes, no trailing commas),
+   ESLint, TypeScript `strict`. Every file of the repository is formatted with Prettier and
+   `yarn lint:check` checks all of them (code, configuration and documentation).
 7. **Game content is code + migrations**: races, researches and units live in
    `game-engine/src/assets` and are inserted by `game-engine/src/migrations`. Changing an asset
    does not update an existing database: add a migration when needed.
-8. **Errors**: the engine throws `GameEngineError` (the message is stored in the task
-   `errorDetails`); the API throws the `auth-microservice/dist/errors/*` errors
+8. **Errors**: the engine throws `GameEngineError` with a code of the `gameErrors` catalog
+   (`domain/errors/`): the task stores it in `errorCode` and its message in `errorDetails`. Add new
+   codes to the domain error constants. The API throws the `auth-microservice/dist/errors/*` errors
    (`NotFoundError`, `BadRequestError`, `ConflictError`...) and controllers use
    `handleErrorResponse`.
 9. **Security checklist**: every feature goes through [docs/security.md](docs/security.md)
@@ -111,10 +119,9 @@ docker-compose build && docker-compose up   # whole game locally (copy .env.exam
 ```
 packages/game-engine/src/
   assets/          races, researches and units (game content)
-  engine/          game logic: tasks handlers (tasks/), fleets/, units/, research/, resources/,
-                   bonus/, messages/, errors/; processTasks.ts is the engine loop core
-  models/          Mongoose schemas          repositories/  data access
-  types/           domain types (ITask, IPlayer, IPlanet, IUnit, IFleet, IMessage...)
+  domain/          game rules, task validation, errors and types
+  application/     engine cycles, task handlers, factories and messages
+  infrastructure/  MongoDB models and repositories, logging and metrics
   migrations/      migrate-mongo migrations (run when the engine starts)
   test/            jest tests, mocks/ and helpers/
 packages/game-api-microservice/src/

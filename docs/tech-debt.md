@@ -6,73 +6,78 @@ should be its own pull request (propose it first). Remove the item when it is fi
 
 ## High priority (correctness and robustness)
 
-1. **Engine concurrency.** `gameEngine` runs every second with `setInterval` and starts
-   `processUniverse` without waiting (`forEach`). The `isProcessingInProgress` flag is read and
-   written without atomicity: a slow cycle or two engine replicas can process the same tasks twice.
-   Fix: take the universe with an atomic `findOneAndUpdate` and a loop that waits for the previous
-   cycle.
-2. **No transactions.** Handlers save several documents with `Promise.all`; a failure leaves the
-   game in an inconsistent state (e.g. units removed from the planet but no fleet). Use MongoDB
-   transactions (requires a replica set).
-3. **Missing indexes.** Only `Message.playerId` has an index. Add indexes for the frequent queries:
-   `Task (status, universeId, executeTaskAt, type)`, `Fleet (playerId, isFinished)`,
-   `PlayerUnits (player, planet)`, `Planet (universeId, coordinates)`.
-4. **Expensive populates.** `playerRepository` populates deeply in every query, executed many
-   times per engine cycle.
+- **Recover persistently failing tasks.** A rule rejection commits ERROR and its recovery
+  actions. An unexpected exception aborts the cycle. A persistent failure can leave the same
+  PENDING task at the head of the queue, delaying every later action. Current log attempts
+  are local to one execution. Alert on repeated task_failed events for one task ID.
+  Before replaying anything, read the committed task and linked entities, especially after
+  an ambiguous commit. Never manually mark a finish as successful to unblock the queue.
+  In a separate PR persist attempt count, last safe failure code and nextRetryAt, with bounded
+  exponential backoff and an explicit blocked state. Preserve ordering for dependent actions,
+  including active research, construction and flights. Provide audited operator repair and
+  idempotent retry. Test crashes, ambiguous commits, permanent failures, restarts and recovery
+  without duplicate charges or rewards.
+- **Make Fleet authoritative before combat.** A finish payload duplicates units and cargo.
+  A battle could reduce ten ships to six while the task still carries ten. Crediting that
+  snapshot would resurrect four ships. The current guard rejects a mismatch with INVALID_FLEET.
+  This can leave an active fleet without a pending arrival. Inspect both documents and the
+  flight history before reconciliation. Do not copy the snapshot back into the fleet.
+  In a separate PR store owner, route, state, surviving units, cargo and version on Fleet.
+  Schedule only fleetId and an expected version or event ID. Read and conditionally transition
+  the fleet in the arrival transaction, credit survivors exactly once and keep snapshots only
+  for reports. Define combat vs arrival ordering, replace obsolete arrivals on state changes
+  and close destroyed fleets without returning units. Drain or migrate legacy tasks before
+  switching formats. Test partial and total losses, cargo changes, duplicate and stale finishes,
+  rollback and conservation of units across both planets and fleets.
+- **Measure database cost.** Profile query counts and transaction latency for production,
+  research, builds and flights before reducing remaining population of related documents.
 
 ## Architecture
 
-5. **Cross-package imports.** The API imports `game-engine/dist/...` and `game-engine/models/...`;
-   the frontend imports `game-engine/src/...` and `game-api-microservice/src/...`. No package has
-   a public API. Proposal: a `shared` package with the types and the pure game functions.
-6. **Duplicated types.** Engine types (`IPlanet`, `IUnit`...) and API types (`PlanetType`,
-   `UnitType`...) are maintained by hand. Derive the API types (`Omit`/`Pick`) or generate them.
-7. **Task type registry.** `TaskData<T>` is a chain of conditional types, `cleanTaskDataFields`
-   distinguishes types with `'field' in data` and `processTasks` hardcodes every step. A registry
-   `type → { schema, handler, priority, parallel, onError }` would scale better for battles and
-   new fleet types.
-8. **Repeated code in the API.** Every service looks for the universe and the player; every
-   controller repeats the JWT + try/catch block. Use a Fastify `preHandler` for the session, a
-   `setErrorHandler` and a helper to load the player.
-9. **Error codes are strings** shared by engine, API, frontend and tests. Fleet errors already
-   have constants (`engine/errors/fleetErrors.ts`); do the same for the other domains.
-   `GameEngineError` and the API `AppError` are unrelated classes.
-10. **Task creation is duplicated** (`TODO: implement createBaseTask helper function`).
+- **The API changes the game state in the queue endpoints.** `researchService.updateResearchQueue`
+  and `buildUnitsService` (build units queue) replace and shift the queues and save the player or
+  the planet directly, outside the engine lock and transactions (against rule 1 of `AGENTS.md`).
+  They can overwrite a queue that the engine is consuming at the same time. Proposal: queue
+  update tasks processed by the engine.
+
+- **Cross-package imports.** The API imports `game-engine/dist/...`;
+  the frontend imports `game-engine/src/...` and `game-api-microservice/src/...`. No package has
+  a public API. Proposal: a `shared` package with the types and the pure game functions.
+- **Duplicated types.** Engine types (`IPlanet`, `IUnit`...) and API types (`PlanetType`,
+  `UnitType`...) are maintained by hand. Derive the API types (`Omit`/`Pick`) or generate them.
+- **Repeated code in the API.** Every service looks for the universe and the player; every
+  controller repeats the JWT + try/catch block. Use a Fastify `preHandler` for the session, a
+  `setErrorHandler` and a helper to load the player.
 
 ## Frontend
 
-11. **Server state handled by hand** (polling, callbacks, `loadPlayer()` everywhere). React Query
-    or SWR would simplify the contexts and the polling.
-12. **Big components with duplicated JSX** (e.g. the galaxy/sector/system selectors of
-    `GameGalaxiesPage`). Some texts are not translated yet.
-13. Missing features in the UI: scheduling researches and unit builds (the "Schedule" buttons are
-    stubs), the tasks page (pending/scheduled tasks), ranking, resources, specials and alliance
-    pages.
+- **Server state handled by hand** (polling, callbacks, `loadPlayer()` everywhere). React Query
+  or SWR would simplify the contexts and the polling.
+- **Big components with duplicated JSX** (e.g. the galaxy/sector/system selectors of
+  `GameGalaxiesPage`). Some texts are not translated yet.
+- Missing features in the UI: scheduling researches and unit builds (the "Schedule" buttons are
+  stubs), the tasks page (pending/scheduled tasks), ranking, resources, specials and alliance
+  pages.
 
 ## Tooling and infrastructure
 
 - `yarn audit`: the remaining known vulnerabilities (moderate) are in `glob`/`minimatch`, pinned by
   the latest `jest` and `nyc` (test tooling only, not in the runtime images).
 
-14. `yarn lint:check` only checks `.ts` files: the frontend `.tsx` files are not linted in CI.
-    The new React Compiler rules of `eslint-plugin-react-hooks` 7 (`set-state-in-effect`,
-    `purity`) are warnings until the effects that set state and the `Date.now()` calls during
-    render are refactored.
-15. The base `tsconfig.json` is the generated default with everything commented; consider
-    `noUncheckedIndexedAccess` and `noImplicitReturns`.
-16. `docker-compose.yml`: `mongo:latest` (not pinned) and the `mongo_data` volume is
-    declared but not mounted (the data is lost when the container is recreated).
-17. Each service Dockerfile builds the whole monorepo (4 full builds).
-18. The email transport is hardcoded to Gmail SMTP (`lib/email.ts`) and send errors are only
-    logged. Make the SMTP host/port configurable and use a local SMTP catcher (Mailpit) in
-    development.
-19. Logging: the engine uses `console.log`; a structured logger (pino, already used by Fastify)
-    would help to debug the engine cycles.
+- The new React Compiler rules of `eslint-plugin-react-hooks` 7 (`set-state-in-effect`,
+  `purity`) are warnings until the effects that set state and the `Date.now()` calls during
+  render are refactored.
+- The base `tsconfig.json` is the generated default with everything commented; consider
+  `noUncheckedIndexedAccess` and `noImplicitReturns`.
+- Each service Dockerfile builds the whole monorepo (4 full builds).
+- The email transport is hardcoded to Gmail SMTP (`lib/email.ts`) and send errors are only
+  logged. Make the SMTP host/port configurable and use a local SMTP catcher (Mailpit) in
+  development.
 
 ## Game rules not implemented (known gaps)
 
 - `INTERGALACTIC_TRAVEL_BONUS` and the race `intergalacticTravelThreshold` are not checked by the
   fleets.
-- Research and unit build tasks do not notify the player when they fail (only fleets have an
-  `onError` handler).
+- Research and unit build tasks do not notify the player when they fail: their `onError`
+  handlers only continue the queue (only fleets send a message to the player).
 - Units with a bonus are never removed from the perks (no battles yet).

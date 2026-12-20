@@ -1,0 +1,94 @@
+import Joi from 'joi'
+import {
+  ITask,
+  TaskType,
+  NEW_PLAYER_TASK_TYPE,
+  START_RESEARCH_TASK_TYPE,
+  FINISH_RESEARCH_TASK_TYPE,
+  START_BUILD_UNITS_TASK_TYPE,
+  FINISH_BUILD_UNITS_TASK_TYPE,
+  START_FLEET_TASK_TYPE,
+  FINISH_FLEET_TASK_TYPE
+} from '../types/ITask'
+import GameEngineError from '../errors/GameEngineError'
+
+const id = Joi.string().hex().length(24).required()
+const value = Joi.number().min(0).max(Number.MAX_SAFE_INTEGER).required()
+const amount = value.integer().positive()
+const research = { playerId: id, researchId: id }
+const build = { unitId: id, amount }
+const flight = {
+  playerId: id,
+  fromPlanetId: id,
+  toPlanetId: id,
+  units: Joi.array()
+    .items(
+      Joi.object({
+        unit: Joi.object({ name: Joi.string().required() }).unknown().required(),
+        amount
+      })
+    )
+    .min(1)
+    .unique('unit.name')
+    .required(),
+  resources: value,
+  fleetType: Joi.string().valid('EXPLORE_FLEET_TYPE').required(),
+  allUnitsInThePlanet: Joi.boolean(),
+  allResourcesInThePlanet: Joi.boolean()
+}
+
+export const schemas = {
+  [NEW_PLAYER_TASK_TYPE]: Joi.object({
+    username: Joi.string().required(),
+    email: Joi.string().required(),
+    raceId: id
+  }),
+  [START_RESEARCH_TASK_TYPE]: Joi.object(research),
+  [FINISH_RESEARCH_TASK_TYPE]: Joi.object({
+    ...research,
+    researchDuration: value,
+    researchResourceCost: value
+  }),
+  [START_BUILD_UNITS_TASK_TYPE]: Joi.object({
+    playerId: id,
+    planetId: id,
+    build: Joi.object(build).required()
+  }),
+  [FINISH_BUILD_UNITS_TASK_TYPE]: Joi.object({
+    playerId: id,
+    planetId: id,
+    build: Joi.object({
+      ...build,
+      unitType: Joi.string().valid('DEFENSE', 'TROOP', 'SPACESHIP').required(),
+      energy: value.optional(),
+      duration: value,
+      resourceCost: value
+    }).required()
+  }),
+  [START_FLEET_TASK_TYPE]: Joi.object(flight),
+  [FINISH_FLEET_TASK_TYPE]: Joi.object({
+    ...flight,
+    fleetId: id,
+    isReturning: Joi.boolean().required(),
+    arriveAt: value.integer()
+  })
+} satisfies Record<TaskType, Joi.ObjectSchema>
+
+export function validateTask(task: ITask<TaskType>): GameEngineError | undefined {
+  if (!Object.prototype.hasOwnProperty.call(schemas, task.type)) {
+    return new GameEngineError('UNKNOWN_TASK')
+  }
+  if (task.schemaVersion !== undefined && task.schemaVersion !== 1) {
+    return new GameEngineError('UNSUPPORTED_TASK_VERSION')
+  }
+  if (
+    !task.universeId ||
+    !/^[a-f0-9]{24}$/i.test(task.universeId) ||
+    !task.data ||
+    schemas[task.type].validate(task.data, { convert: false }).error ||
+    (task.executeTaskAt !== null &&
+      (!Number.isSafeInteger(task.executeTaskAt) || task.executeTaskAt < 0))
+  ) {
+    return new GameEngineError('INVALID_TASK')
+  }
+}

@@ -1,8 +1,8 @@
 import StatusCodes from 'http-status-codes'
 import mongoose from 'mongoose'
 
-import createStartResearchTask from 'game-engine/dist/engine/tasks/utils/createStartResearchTask'
-import taskRepository from 'game-engine/dist/repositories/taskRepository'
+import createStartResearchTask from 'game-engine/dist/application/tasks/factories/createStartResearchTask'
+import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import PIRATE_FLEET_ATTACK_RESEARCH from 'game-engine/dist/assets/researches/pirates/pirate-fleet-attack-research'
 import { PLAYER_TEST_1_PIRATE } from 'game-engine/dist/test/mocks/playerMocks'
 import {
@@ -11,7 +11,7 @@ import {
   NewPlayerTaskType,
   PENDING_TASK_STATUS,
   START_RESEARCH_TASK_TYPE
-} from 'game-engine/dist/types/ITask'
+} from 'game-engine/dist/domain/types/ITask'
 
 import { testServer } from './helpers/testServer'
 import { getTestAuthHeader, getTestPlayer } from './helpers/testData'

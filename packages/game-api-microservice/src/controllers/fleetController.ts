@@ -11,7 +11,7 @@ import {
   PLANETS_PER_SYSTEM,
   SECTORS_PER_GALAXIES,
   SYSTEM_PER_SECTORS
-} from 'game-engine/dist/types/IPlanet'
+} from 'game-engine/dist/domain/types/IPlanet'
 
 import fleetService from '../services/fleetService'
 import { ExplorePlanetData } from '../types/Fleets'

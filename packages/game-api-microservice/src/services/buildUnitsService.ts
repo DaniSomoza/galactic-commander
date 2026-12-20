@@ -1,10 +1,10 @@
-import playerRepository from 'game-engine/dist/repositories/playerRepository'
-import taskRepository from 'game-engine/dist/repositories/taskRepository'
-import universeRepository from 'game-engine/dist/repositories/universeRepository'
-import planetRepository from 'game-engine/dist/repositories/planetRepository'
-import fleetRepository from 'game-engine/dist/repositories/fleetRepository'
-import playerUnitsRepository from 'game-engine/dist/repositories/playerUnitsRepository'
-import createStartBuildUnitsTask from 'game-engine/dist/engine/tasks/utils/createStartBuildUnitsTask'
+import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
+import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
+import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
+import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
+import fleetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/fleetRepository'
+import playerUnitsRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerUnitsRepository'
+import createStartBuildUnitsTask from 'game-engine/dist/application/tasks/factories/createStartBuildUnitsTask'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 import ConflictError from 'auth-microservice/dist/errors/ConflictError'
 
@@ -24,14 +24,10 @@ type BuildUnitsData = {
   planetCoordinates: PlanetCoordinatesType
 }
 
-async function startBuildUnits({
-  username,
-  unitName,
-  amount,
-  universeName,
-  planetCoordinates,
-  executeTaskAt
-}: BuildUnitsData): Promise<startResearchResponseType> {
+async function startBuildUnits(
+  { username, unitName, amount, universeName, planetCoordinates, executeTaskAt }: BuildUnitsData,
+  fromQueue = false
+): Promise<startResearchResponseType> {
   const universe = await universeRepository.findUniverseByName(universeName)
 
   if (!universe) {
@@ -85,6 +81,10 @@ async function startBuildUnits({
     amount,
     executeTaskAt
   )
+
+  if (fromQueue) {
+    startBuildUnitTask.fromQueue = true
+  }
 
   const newTask = await taskRepository.createStartBuildUnitsTask(startBuildUnitTask)
 
@@ -167,13 +167,16 @@ async function updateBuildUnitsQueue({
     // if no build is active, just start building the first unit in the queue
     const nextBuildUnits = planet.unitBuild[path[unitType]].queue.shift()
     if (nextBuildUnits) {
-      await startBuildUnits({
-        username,
-        unitName: nextBuildUnits.unitName,
-        amount: nextBuildUnits.amount,
-        planetCoordinates,
-        universeName
-      })
+      await startBuildUnits(
+        {
+          username,
+          unitName: nextBuildUnits.unitName,
+          amount: nextBuildUnits.amount,
+          planetCoordinates,
+          universeName
+        },
+        true
+      )
     }
   }
 

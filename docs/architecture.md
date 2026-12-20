@@ -17,8 +17,9 @@
 /user/activate`, `POST /user/session` (login, returns a JWT), `GET /user`. Database `auth`.
 - **game-api-microservice** (Fastify): game endpoints (`/game`, `/player`, `/research`, `/units`,
   `/galaxy`, `/fleet/explorePlanet`, `/messages`, `/task`, see `src/routes/constants.ts`). It
-  validates the JWT with the auth library and **creates tasks**; it never changes the game state.
-  Database `game`.
+  validates the JWT with the auth library and **creates tasks**; it must not change the game
+  state (known exception: the research and build queue endpoints, see
+  [technical debt](tech-debt.md)). Database `game`.
 - **game-engine**: a Node process (`src/index.ts`) that runs `gameEngine()` every second. It also
   contains the shared game code: models, repositories, types, game formulas and migrations.
 - **frontend**: React 18 + Vite + MUI SPA, served by nginx in Docker
@@ -26,15 +27,30 @@
 
 ## The task system
 
-A task (`types/ITask.ts`, `models/TaskModel.ts`) has a `type`, typed `data`, a `status`
+A task (`domain/types/ITask.ts`, `infrastructure/mongodb/models/TaskModel.ts`) has a `type`, typed `data`, a `status`
 (`PENDING`, `PROCESSED`, `ERROR`, `CANCELLED`), an optional `executeTaskAt` (null = as soon as
-possible), a `history` and `errorDetails`.
+possible), a `history`, `errorCode` (a `GameErrorCode` of `domain/errors/GameEngineError.ts`)
+and `errorDetails` (its message). Tasks created by `application/tasks/taskFactory.ts` also have a
+`schemaVersion` (validated before dispatch), a `correlationId` shared by a whole chain and the
+`parentTaskId` of the task that created them (legacy tasks may not have these fields).
+
+Each engine cycle processes every universe in parallel, each one under its own lock (see
+[Consistency](#consistency-locks-and-transactions)). Pure decisions and payload contracts live in `domain`.
+`application` coordinates cycles, transactions and task chains. `infrastructure` provides
+MongoDB persistence, structured logs and metrics. The API and frontend still share code
+directly with the engine pending a separate package (see [technical debt](tech-debt.md)).
 
 ### Lifecycle
 
 1. The API validates the request and creates a `START_*` (or `NEW_PLAYER_TASK`) task.
-2. Every second, `engine/processUniverse.ts` takes the pending tasks of each universe
-   (`executeTaskAt <= now` or null) and `engine/processTasks.ts` groups them by second.
+2. Every second (`application/engine/startEngineLoop.ts`: a cycle never starts before the previous one has
+   finished), `application/engine/processUniverse.ts` **locks the universe atomically** (see
+   [Consistency](#consistency-locks-and-transactions)), takes its pending tasks
+   (`executeTaskAt <= now` or null) and processes the earliest due second first. After each
+   batch it looks up the next due second again. For example, a start at 10:00 that creates a
+   finish at 10:02 must run that finish before a pending start at 10:05, even after downtime.
+   The cutoff stays fixed for the cycle. After 100 batches, the next cycle resumes from the
+   last completed batch. Tasks of the same type and second run in ascending `_id` order.
 3. For each second, in this **fixed order**:
 
    - step 0: resource production of the planets of the players involved
@@ -44,15 +60,22 @@ possible), a `history` and `errorDetails`.
    - steps 6 and 7: `FINISH_FLEET_UNITS_TASK`, then `START_FLEET_UNITS_TASK`
 
    Finish tasks run before start tasks of the same kind, so a queue can continue in the same
-   second (a finished research starts the next one of the queue). Some steps read the pending
-   tasks again from the database to include the tasks created in that same second.
+   second (a finished research starts the next one of the queue). The batch closes before production. An external command arriving later
+   waits for a new batch with its own production pass, even within the same cycle. Only committed
+   children linked to their parent and due this second can join a later phase directly. Immediate
+   tasks run at the last completed simulation time, even during catch-up. Overdue commands are
+   clamped to that checkpoint. The checkpoint never decreases.
 
-4. The handler of the task type (`engine/tasks/taskHandlers.ts`) validates the game state and
+4. The handler of the task type (`application/tasks/taskRegistry.ts`) validates the game state and
    applies the changes, usually creating the next task (`START_*` → `FINISH_*` with
    `executeTaskAt = second + duration`).
-5. `setTaskAsProcessed` stores `PROCESSED`, or `ERROR` with the `errorDetails` (the message of the
-   thrown `GameEngineError`). If the task type has an `onError` handler (e.g. start fleets), it is
-   executed to notify the player; an error there never prevents the task from being saved.
+5. `taskExecutor` commits the handler changes and `PROCESSED` together. Only a
+   `GameEngineError` represents a game rule rejection. The engine rolls back the handler,
+   then commits `ERROR`, the game error message and any `onError` work (notification or queue
+   continuation) together. Unexpected failures, including failed status writes and failed
+   error handlers, stop the cycle for that universe. The next cycle reads the pending tasks
+   again. Investigate repeated failures in the engine logs, as they can delay later tasks.
+   A finish task must match the active research, build or flight by task ID.
 
 ```
 API ──creates──► START_FLEET (PENDING, executeTaskAt?)
@@ -70,17 +93,63 @@ API ──creates──► START_FLEET (PENDING, executeTaskAt?)
 
 ### Handlers
 
-| Task type                     | Handler                               | Parallel |
-| ----------------------------- | ------------------------------------- | -------- |
-| `NEW_PLAYER_TASK`             | `processCreateNewPlayerTask`          | no       |
-| `START_RESEARCH_TASK`         | `processStartResearchTask`            | no       |
-| `FINISH_RESEARCH_TASK`        | `processFinishResearchTask`           | yes      |
-| `START_BUILD_UNITS_TASK_TYPE` | `processStartBuildUnitsTask`          | no       |
-| `FINISH_BUILD_UNITS_TASK`     | `processFinishBuildUnitsTask`         | yes      |
-| `START_FLEET_UNITS_TASK`      | `processStartFleetTask` (+ `onError`) | no       |
-| `FINISH_FLEET_UNITS_TASK`     | `processFinishFleetTask`              | no\*     |
+| Task type                     | Handler                       | `onError`                                            |
+| ----------------------------- | ----------------------------- | ---------------------------------------------------- |
+| `NEW_PLAYER_TASK`             | `processCreateNewPlayerTask`  |                                                      |
+| `START_RESEARCH_TASK`         | `processStartResearchTask`    | next research of the queue (no resources)            |
+| `FINISH_RESEARCH_TASK`        | `processFinishResearchTask`   |                                                      |
+| `START_BUILD_UNITS_TASK_TYPE` | `processStartBuildUnitsTask`  | next units of the build queue (resources, amount...) |
+| `FINISH_BUILD_UNITS_TASK`     | `processFinishBuildUnitsTask` |                                                      |
+| `START_FLEET_UNITS_TASK`      | `processStartFleetTask`       | `FLEET_ERROR_MESSAGE` to the player                  |
+| `FINISH_FLEET_UNITS_TASK`     | `processFinishFleetTask`      |                                                      |
 
-\* Defined as parallel, but the engine loop processes them sequentially.
+All the tasks are processed one by one (each one sees the changes of the previous ones).
+
+### Queue conflicts and calculated times
+
+A start taken from a research or build queue carries `fromQueue: true`, including the first
+start submitted by the API when the queue is idle. Earlier engine continuations can be
+identified by their parent task ID. A direct player order has neither marker.
+
+If another order occupies the slot first, the losing queued start commits its error and
+restores the item to the front of the same queue in one transaction. Builds keep their
+original amount, planet and unit category. The active operation's finish resumes the queue.
+Direct orders that encounter a busy slot are rejected without changing the queue. Concurrent
+queue edits through the API remain a separate [known issue](tech-debt.md).
+
+Before scheduling a finish, the engine checks the calculated duration and timestamp.
+Non-finite or negative durations and unsafe timestamps are domain errors. Fractional build
+times are rounded down to the simulation second and same-second completions are allowed.
+A fleet needs a finite positive speed. Invalid departures leave units on the planet.
+Unexpected factory errors still abort the transaction so a broken child cannot consume its parent.
+
+### Consistency: locks and transactions
+
+- **One engine cycle per universe.** `universeRepository.acquireProcessingLock` takes the universe
+  with an atomic `findOneAndUpdate` (`isProcessingInProgress`, `processingLockId`,
+  `processingLockExpiresAt`). A slow cycle or a second engine replica skips a locked universe.
+  Each task, error handler and resource production transaction first writes the universe
+  conditionally on the lock ID and expiry. This prevents a stale worker from committing after
+  takeover. The engine also renews the lock at each completed second and releases it at the
+  end. A crashed worker's lock expires after 60 seconds.
+- **Production** runs once per involved player before the handlers, in a separate transaction
+  for that player's colonies. A retry skips planets already updated through that second.
+- **One transaction per task** (`infrastructure/mongodb/runInTransaction.ts`). The handler changes and the
+  task status are committed together or not at all: a failure never leaves units removed without
+  a fleet, and a task is never processed twice (the status is only updated if the task is still
+  `PENDING`, `taskRepository.updatePendingTaskStatus`).
+- Transactions require MongoDB as a **replica set** (docker-compose runs a single node replica
+  set, the tests use `MongoMemoryReplSet`, MongoDB Atlas clusters are replica sets).
+- Mongoose `transactionAsyncLocalStorage` passes the session to every query and save of the
+  handler automatically: the repositories do not receive a session.
+- In transactional repositories, set `ordered: true` on populate paths when loading multiple
+  paths or models. A single awaited query can otherwise start concurrent reads on the same
+  session. Apply the rule independently to nested groups. One path with one fixed model
+  already issues a single read. See the driver concurrency test in `processFinishFleetTask.test.ts`.
+- Rules for handlers: queries and saves are **sequential** (no `Promise.all` inside a
+  transaction); never write and then throw (the writes are rolled back: use `onError` for the
+  side effects of a failed task); a transaction can be retried (write conflicts), so the handler
+  must read everything it needs from the database.
 
 ### Validation responsibilities
 
@@ -96,7 +165,7 @@ the task) and must be checked against the database.
 
 | Model         | Collection      | Notes                                                                  |
 | ------------- | --------------- | ---------------------------------------------------------------------- |
-| `Universe`    | universes       | `lastProcessedTime`, `isProcessingInProgress`                          |
+| `Universe`    | universes       | `lastProcessedTime`, processing lock (`isProcessingInProgress`...)     |
 | `Planet`      | planets         | coordinates, owner, resources, build lines (`unitBuild`), `exploredBy` |
 | `Player`      | players         | user, race (ref), planets (refs), perks, researches (+ active, queue)  |
 | `Race`        | races           | game content (refs to researches and units)                            |
@@ -109,6 +178,12 @@ the task) and must be checked against the database.
 | `Point`       | points          | points earned by researches and units                                  |
 | `User`        | users (auth db) | auth microservice                                                      |
 
+- Indexes are declared in the schemas (`Schema.index`) and created by Mongoose when the services
+  start (Task, Fleet, PlayerUnits, Planet, Player, Message).
+- Connection (`infrastructure/mongodb/Database.ts` in the engine, `configuration/Database.ts` in
+  the API and the auth service): `MONGO_URI` (e.g. MongoDB Atlas) or
+  the docker-compose MongoDB (`MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_PORT`). The services
+  exit if the database is not available.
 - Game content (races, researches, units, planets, universe) is created by the migrations in
   `game-engine/src/migrations` (migrate-mongo, executed when the engine container starts).
 - The repositories populate the references (`.populate`) and return Mongoose documents. The API
@@ -148,3 +223,28 @@ unreadMessages }`...
 - Translations: `src/translations/{english,spanish}.json` and `useTranslations().translate(key,
 ...args)` (`{0}`, `{1}` placeholders).
 - Game images: `public/` and `src/utils/getImage.ts` (name → image path, placeholder fallback).
+
+## Diagnosing engine incidents
+
+Pino writes JSON to stdout. Set `ENGINE_LOG_LEVEL=debug` to include idle and skipped cycles.
+Trace a command across starts, finishes and queue continuations by its `correlationId`.
+Older roots use their task ID. A child points to its immediate predecessor via `parentTaskId`.
+
+```sh
+docker compose logs --no-log-prefix game-engine | jq -R 'fromjson? | select(.correlationId == "REPLACE_ME")'
+docker compose logs --no-log-prefix game-engine | jq -R 'fromjson? | select(.event == "engine_metrics")'
+```
+
+- `task_processed` and `task_rejected` follow commit. Group rejections by `errorCode`.
+  Malformed or unsupported tasks become `ERROR` without invoking either handler.
+- For `task_failed`, inspect `stage`, driver code, task ID and database status before intervening.
+  `attempts` counts handler invocations within this execution, including transaction retries.
+  `task_skipped` indicates a failed pending-status precondition. Never replay blindly.
+- Alert on repeated failures for one ID, `production_failed`, `cycle_failed`, lock failures or
+  sustained `catch_up_limit`. Inspect cycle logs by `cycleId` and compare simulation seconds.
+- Each process emits `engine_metrics` every minute and at shutdown. Sum outcome counts across
+  replicas. Divide totalTaskMs by all task outcomes for mean execution time. maxLagMs measures
+  wall time minus simulated time at execution, including catch-up. It does not measure queue
+  depth. Check for missing heartbeats and cycles with no progress. Counters reset on restart.
+- Keep payloads, credentials and raw database errors out of logs. Use task and correlation
+  IDs for traces only, never as metric labels.

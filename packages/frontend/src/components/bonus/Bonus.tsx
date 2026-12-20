@@ -9,8 +9,8 @@ import {
   percentageBonusType,
   numericBonusType,
   activatableBonusType
-} from 'game-engine/src/engine/bonus/computedBonus'
-import { IBonus } from 'game-engine/dist/types/IBonus'
+} from 'game-engine/src/domain/bonus/computedBonus'
+import { IBonus } from 'game-engine/dist/domain/types/IBonus'
 
 import { useTranslations } from '../../store/TranslationContext'
 import { usePlayer } from '../../store/PlayerContext'

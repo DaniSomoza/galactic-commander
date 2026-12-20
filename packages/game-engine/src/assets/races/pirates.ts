@@ -6,7 +6,7 @@ import {
   DEFAULT_RESOURCE_NAME,
   DEFAULT_TROOPS_POPULATION,
   IRace
-} from '../../types/IRace'
+} from '../../domain/types/IRace'
 import { pirateResearches } from '../researches/researches'
 import pirateUnits from '../units/pirates/pirateUnits'
 

@@ -127,9 +127,9 @@ yarn coverage
   - [ ] Special Units
 - [x] **Auth microservice**: Create users, validate email, retrieve user info, and create user sessions (JWT)
 - [ ] **Github actions**: Add Github actions
-  - [ ] Linter Action
-  - [ ] Test Action
-  - [ ] Coverage Action
+  - [x] Linter Action
+  - [x] Test Action
+  - [x] Coverage Action
   - [ ] Sonar Action
   - [ ] Deploy test branch Action
 - [x] **Tests**: Add unit tests with jest

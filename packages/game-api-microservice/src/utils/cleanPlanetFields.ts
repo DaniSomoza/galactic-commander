@@ -1,6 +1,6 @@
-import { IPlanetDocument } from 'game-engine/models/PlanetModel'
-import { IPlayerDocument } from 'game-engine/models/PlayerModel'
-import { IPlanet } from 'game-engine/types/IPlanet'
+import { IPlanetDocument } from 'game-engine/infrastructure/mongodb/models/PlanetModel'
+import { IPlayerDocument } from 'game-engine/infrastructure/mongodb/models/PlayerModel'
+import { IPlanet } from 'game-engine/domain/types/IPlanet'
 import { PlanetType } from '../types/Planet'
 
 function cleanPlanetFields(planet: IPlanetDocument | IPlanet, player: IPlayerDocument): PlanetType {

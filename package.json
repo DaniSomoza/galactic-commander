@@ -19,7 +19,7 @@
     "test": "yarn workspaces run test",
     "precoverage": "yarn workspaces run test:coverage && nyc merge packages/auth-microservice/coverage coverage-temp/auth-microservice.json && nyc merge packages/game-engine/coverage coverage-temp/game-engine.json && nyc merge packages/game-api-microservice/coverage coverage-temp/game-api-microservice.json && nyc merge packages/frontend/coverage coverage-temp/frontend.json",
     "coverage": "nyc report --temp-directory coverage-temp",
-    "lint:check": "eslint ./packages/**/*.ts && prettier --check packages/**/*.ts"
+    "lint:check": "eslint . && yarn workspace frontend lint && prettier --check ."
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

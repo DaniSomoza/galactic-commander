@@ -4,7 +4,7 @@ import {
   DEFAULT_RESOURCE_NAME,
   DEFAULT_TROOPS_POPULATION,
   IRace
-} from '../../types/IRace'
+} from '../../domain/types/IRace'
 
 const CYBORGS_ALLOWED_PLANETS = 6
 const CYBORGS_INTERGALACTIC_TRAVEL_THRESHOLD = 14

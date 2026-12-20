@@ -1,7 +1,11 @@
-import universeRepository from 'game-engine/dist/repositories/universeRepository'
-import playerRepository from 'game-engine/dist/repositories/playerRepository'
-import planetRepository from 'game-engine/dist/repositories/planetRepository'
-import { GALAXIES, SECTORS_PER_GALAXIES, SYSTEM_PER_SECTORS } from 'game-engine/dist/types/IPlanet'
+import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
+import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
+import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
+import {
+  GALAXIES,
+  SECTORS_PER_GALAXIES,
+  SYSTEM_PER_SECTORS
+} from 'game-engine/dist/domain/types/IPlanet'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
 
