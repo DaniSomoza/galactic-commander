@@ -17,5 +17,6 @@ export default tseslint.config(
     rules: {
       'prettier/prettier': 'error'
     }
-  }
+  },
+  { rules: { curly: ['error', 'all'] } }
 )

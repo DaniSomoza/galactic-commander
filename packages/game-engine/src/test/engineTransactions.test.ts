@@ -235,7 +235,9 @@ describe('engine transactions', () => {
         },
         onError: async () => {
           const message = await MessageModel.create(createTestMessage(universe._id.toString()))
-          if (fail) throw new Error('test error handler error')
+          if (fail) {
+            throw new Error('test error handler error')
+          }
           return message
         }
       }

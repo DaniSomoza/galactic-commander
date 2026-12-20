@@ -12,7 +12,9 @@ import createStartResearchTask from './factories/createStartResearchTask'
 export function nextResearch(player: IPlayerDocument, second: number, parent: ParentTask) {
   const queue = player.researches.queue
   const research = player.race.researches.find((item) => item.name === queue[0])
-  if (!research) return
+  if (!research) {
+    return
+  }
   queue.shift()
   return createStartResearchTask(
     player.universeId,
@@ -33,7 +35,9 @@ export function nextBuild(
   const queue = planet.unitBuild[buildUnitsType[type]].queue
   const item = queue[0]
   const unit = getFirstUnitInTheBuildQueue(player, planet, item)
-  if (!unit || !item) return
+  if (!unit || !item) {
+    return
+  }
   queue.shift()
   return createStartBuildUnitsTask(
     player.universeId,

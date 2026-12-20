@@ -45,7 +45,7 @@ yarn build
 - Frontend tests render components inside `TranslationsProvider` (Spanish by default, so the
   assertions use the Spanish texts) and mock the contexts with `vi.mock` when needed.
 
-Before pushing:
+Follow the [code style guide](code-style.md) and run these checks before pushing.
 
 ```bash
 yarn workspace game-engine build && yarn test

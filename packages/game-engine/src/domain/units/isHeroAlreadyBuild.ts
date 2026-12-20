@@ -8,7 +8,9 @@ export default function isHeroAlreadyBuild(
   fleets: Inventory[] = [],
   colonies: Pick<IPlanet, 'unitBuild'>[] = []
 ): boolean {
-  if (!unit.isHero) return false
+  if (!unit.isHero) {
+    return false
+  }
   return (
     [...playerUnits, ...fleets].some(({ units }) =>
       units.some((item) => item.amount > 0 && item.unit.name === unit.name)

@@ -28,7 +28,9 @@ export default async function executeTask<T extends TaskType>(
       errorCode: error?.code ?? null,
       errorDetails: error?.message ?? null
     })
-    if (!updated) throw new TaskAlreadyProcessedError()
+    if (!updated) {
+      throw new TaskAlreadyProcessedError()
+    }
     stage = 'commit'
   }
   // Log a result only after the driver confirms the commit, never from a retried callback.
@@ -52,7 +54,9 @@ export default async function executeTask<T extends TaskType>(
         })
         return saved ?? []
       } catch (error) {
-        if (!(error instanceof GameEngineError) || stage !== 'handler') throw error
+        if (!(error instanceof GameEngineError) || stage !== 'handler') {
+          throw error
+        }
         rejection = error
       }
     }
@@ -60,7 +64,9 @@ export default async function executeTask<T extends TaskType>(
     stage = 'onError'
     await transact(async () => {
       // A malformed payload must never reach an error handler either.
-      if (!invalid) await TASK_HANDLER[task.type].onError?.(task, reason, second)
+      if (!invalid) {
+        await TASK_HANDLER[task.type].onError?.(task, reason, second)
+      }
       await complete(reason)
     })
     recordTask('rejected', context.lagMs, Date.now() - started, attempts)

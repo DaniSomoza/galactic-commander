@@ -23,7 +23,9 @@ async function processStartResearchTaskError(
   }
 
   const next = nextResearch(player, second, task)
-  if (!next) return
+  if (!next) {
+    return
+  }
   await player.save()
   return taskRepository.createStartResearchTask(next)
 }

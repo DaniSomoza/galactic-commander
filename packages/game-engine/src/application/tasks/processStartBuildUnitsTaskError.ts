@@ -46,7 +46,9 @@ async function processStartBuildUnitsTaskError(
   }
 
   const next = nextBuild(player, planet, unit.type, second, task)
-  if (!next) return
+  if (!next) {
+    return
+  }
   await planet.save()
   return taskRepository.createStartBuildUnitsTask(next)
 }

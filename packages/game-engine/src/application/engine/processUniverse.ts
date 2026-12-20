@@ -50,7 +50,9 @@ async function processUniverse(universe: IUniverseDocument) {
           lockId,
           currentSecond
         )
-        if (!released) throw new Error('Processing lock lost')
+        if (!released) {
+          throw new Error('Processing lock lost')
+        }
         recordCycle('cycles')
         const stats = {
           event: 'cycle_finished',
@@ -59,8 +61,11 @@ async function processUniverse(universe: IUniverseDocument) {
           durationMs: Date.now() - timestamp,
           simulationSecond: currentSecond
         }
-        if (batch > 0) log.info(stats)
-        else log.debug(stats)
+        if (batch > 0) {
+          log.info(stats)
+        } else {
+          log.debug(stats)
+        }
         return
       }
       const tasks = await taskRepository.getPendingTasks(lockedUniverse._id, second)

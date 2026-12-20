@@ -75,10 +75,12 @@ export const schemas = {
 } satisfies Record<TaskType, Joi.ObjectSchema>
 
 export function validateTask(task: ITask<TaskType>): GameEngineError | undefined {
-  if (!Object.prototype.hasOwnProperty.call(schemas, task.type))
+  if (!Object.prototype.hasOwnProperty.call(schemas, task.type)) {
     return new GameEngineError('UNKNOWN_TASK')
-  if (task.schemaVersion !== undefined && task.schemaVersion !== 1)
+  }
+  if (task.schemaVersion !== undefined && task.schemaVersion !== 1) {
     return new GameEngineError('UNSUPPORTED_TASK_VERSION')
+  }
   if (
     !task.universeId ||
     !/^[a-f0-9]{24}$/i.test(task.universeId) ||

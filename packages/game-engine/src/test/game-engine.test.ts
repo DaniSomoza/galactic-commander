@@ -244,7 +244,9 @@ describe('universe processing lock', () => {
     const seconds: number[] = []
     TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = async (current, second) => {
       seconds.push(second)
-      if (current._id.equals(task._id)) await scheduled(2000)
+      if (current._id.equals(task._id)) {
+        await scheduled(2000)
+      }
       return []
     }
 

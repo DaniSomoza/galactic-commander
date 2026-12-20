@@ -12,10 +12,17 @@ export default async function processSecond(
 ) {
   const batch: ITaskDocument[] = []
   for (const task of tasks) {
-    if (task.universeId !== universeId) throw new Error('Task outside the locked universe')
+    if (task.universeId !== universeId) {
+      throw new Error('Task outside the locked universe')
+    }
+
     const invalid = validateTask(task)
-    if (invalid) await executeTask(task, second, transact, invalid)
-    else batch.push(task)
+
+    if (invalid) {
+      await executeTask(task, second, transact, invalid)
+    } else {
+      batch.push(task)
+    }
   }
   await processResourceProduction(batch, second, transact, universeId)
   // Never re-query external commands after production. Only committed children can
@@ -27,8 +34,9 @@ export default async function processSecond(
     for (const task of phase) {
       const children = await executeTask(task, second, transact)
       for (const child of children) {
-        if (child.parentTaskId === task._id.toString() && child.executeTaskAt === second)
+        if (child.parentTaskId === task._id.toString() && child.executeTaskAt === second) {
           batch.push(child)
+        }
       }
     }
   }

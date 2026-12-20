@@ -23,8 +23,9 @@ async function processStartResearchTask(
   if (
     player.planets.principal?.ownerId !== task.data.playerId ||
     player.planets.principal.universeId !== task.universeId
-  )
+  ) {
     throw new GameEngineError('INVALID_PLANET_OWNER')
+  }
   const { research, level, researchResourceCost, researchDuration, executeTaskAt } = planResearch(
     player,
     task.data.researchId,

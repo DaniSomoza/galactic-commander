@@ -23,11 +23,15 @@ export default async function processResourceProduction(
   for (const [playerId, task] of players) {
     await transact(async () => {
       const player = await playerRepository.findForProduction(playerId, universeId)
-      if (!player || player.universeId !== universeId) return
+      if (!player || player.universeId !== universeId) {
+        return
+      }
 
       const bonus = computedBonus(player.perks, 'RESOURCE_PRODUCTION_BONUS')
       for (const planet of player.planets.colonies) {
-        if (second <= planet.lastResourceProductionTime) continue
+        if (second <= planet.lastResourceProductionTime) {
+          continue
+        }
         planet.resources = calculateResourceProduction(
           second,
           planet.resources,

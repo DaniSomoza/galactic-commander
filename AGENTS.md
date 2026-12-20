@@ -63,7 +63,7 @@ Run from the repository root unless stated otherwise.
 yarn install                 # install all the workspaces
 yarn build                   # build in order: game-engine -> auth -> game-api -> frontend
 yarn test                    # all the tests (jest in the backend, vitest in the frontend)
-yarn lint:check              # eslint + prettier (backend .ts files)
+yarn lint:check              # ESLint across packages + Prettier
 yarn start:frontend          # Vite dev server (uses the .env VITE_* variables)
 docker-compose build && docker-compose up   # whole game locally (copy .env.example to .env)
 ```
@@ -78,7 +78,6 @@ docker-compose build && docker-compose up   # whole game locally (copy .env.exam
   `process.loadEnvFile` (no dotenv) and the auth and game API tests run Jest with
   `--experimental-vm-modules` (set in their `test` scripts) to load ESM-only dependencies.
 - Frontend checks: `cd packages/frontend && npx tsc -b && npx vitest run && npx eslint src`
-  (the root `lint:check` does not include `.tsx` files).
 
 ## Rules
 
@@ -96,7 +95,8 @@ Follow [Git and pull requests](docs/development.md#git-and-pull-requests) for ev
 5. **API responses go through the `clean*Fields` utils** (`game-api-microservice/src/utils`):
    never return Mongoose documents. Never return data the player should not see (e.g. the
    resources of other players' planets, invisible units).
-6. **Code style**: Prettier (`printWidth` 100, no semicolons, single quotes, no trailing commas),
+6. **[Code style](docs/code-style.md)** Always use braces for every branch and loop, even for a
+   single statement. Use Prettier (`printWidth` 100, no semicolons, single quotes, no trailing commas),
    ESLint, TypeScript `strict`. Run prettier only on the files you change (some existing files
    are not formatted yet and reformatting them adds noise to the PR).
 7. **Game content is code + migrations**: races, researches and units live in

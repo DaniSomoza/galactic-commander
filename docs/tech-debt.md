@@ -58,8 +58,7 @@ should be its own pull request (propose it first). Remove the item when it is fi
 - `yarn audit`: the remaining known vulnerabilities (moderate) are in `glob`/`minimatch`, pinned by
   the latest `jest` and `nyc` (test tooling only, not in the runtime images).
 
-- `yarn lint:check` only checks `.ts` files: the frontend `.tsx` files are not linted in CI.
-    The new React Compiler rules of `eslint-plugin-react-hooks` 7 (`set-state-in-effect`,
+- The new React Compiler rules of `eslint-plugin-react-hooks` 7 (`set-state-in-effect`,
     `purity`) are warnings until the effects that set state and the `Date.now()` calls during
     render are refactored.
 - The base `tsconfig.json` is the generated default with everything commented; consider

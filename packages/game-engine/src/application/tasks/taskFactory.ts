@@ -32,6 +32,8 @@ export function createTask<T extends TaskType>(input: {
   }
   const error = validateTask(task)
   // A malformed generated child is a programming/data failure. Never consume the parent.
-  if (error) throw new TypeError(error.code)
+  if (error) {
+    throw new TypeError(error.code)
+  }
   return task
 }
