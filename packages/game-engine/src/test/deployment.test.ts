@@ -115,11 +115,11 @@ it('creates the first garrison, applies the cargo bonus and keeps foreign units 
       }
     }
   )
-  const other = await PlayerUnitsModel.create({
+  const other = await new PlayerUnitsModel({
     planet: toPlanet._id,
     player: toPlanet.ownerId,
     units: [{ unit: (await UnitModel.findOne({ name: ships.unitName }))!._id, amount: 7 }]
-  })
+  }).save()
   const start = await createStartFleetTestTask(
     ctx,
     manifest,
