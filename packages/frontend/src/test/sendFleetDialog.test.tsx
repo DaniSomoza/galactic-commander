@@ -3,11 +3,12 @@ import { vi } from 'vitest'
 import type { PlayerType } from 'game-api-microservice/src/types/Player'
 import type { PlanetType } from 'game-api-microservice/src/types/Planet'
 import { TranslationsProvider } from '../store/TranslationContext'
-import DeployFleetDialog from '../components/dialogs/DeployFleetDialog'
+import SendFleetDialog from '../components/dialogs/SendFleetDialog'
 
+const explorePlanetFleet = vi.fn()
 const deployFleet = vi.fn()
 vi.mock('../store/FleetContext', () => ({
-  useFleet: () => ({ deployFleet, currentPlayerFleets: 0, maxPlayerFleets: 1 })
+  useFleet: () => ({ explorePlanetFleet, deployFleet, currentPlayerFleets: 0, maxPlayerFleets: 1 })
 }))
 vi.mock('../store/PlayerResourcesContext', () => ({
   usePlayerResources: () => ({ resources: { '1:1:1:1': 70 } })
@@ -65,7 +66,7 @@ function open(own = true, neutral = false, fighterSpeed = 0) {
   const onSent = vi.fn()
   render(
     <TranslationsProvider>
-      <DeployFleetDialog target={target} player={player} onClose={vi.fn()} onSent={onSent} />
+      <SendFleetDialog target={target} player={player} onClose={vi.fn()} onSent={onSent} />
     </TranslationsProvider>
   )
   return onSent
@@ -75,7 +76,7 @@ it('checks seats, cargo and stock before sending a mixed deployment', async () =
   const sent = open()
   const [ships, troops, resources] = screen.getAllByRole('spinbutton')
   expect(screen.getAllByRole('spinbutton')).toHaveLength(3)
-  const submit = screen.getByRole('button', { name: 'Desplegar' })
+  const submit = screen.getByRole('button', { name: 'Enviar flota' })
   expect(submit).toBeDisabled()
   fireEvent.change(ships, { target: { value: '1' } })
   fireEvent.change(troops, { target: { value: '6' } })
@@ -107,7 +108,7 @@ it('requires a future departure when scheduling a deployment', async () => {
   fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '1' } })
   fireEvent.click(screen.getByLabelText('Programar'))
   const date = screen.getByLabelText('Fecha de ejecución')
-  const submit = screen.getByRole('button', { name: 'Programar despliegue' })
+  const submit = screen.getByRole('button', { name: 'Enviar flota' })
   fireEvent.change(date, { target: { value: '2001-01-01T12:00' } })
   expect(submit).toBeDisabled()
   const future = '2099-01-01T12:00'
@@ -122,7 +123,7 @@ it('requires a future departure when scheduling a deployment', async () => {
 it('limits pickups to neutral stock and requires one berth per immobile fighter', () => {
   open(false, true)
   const [ship, fighter, , cargo] = screen.getAllByRole('spinbutton')
-  const submit = screen.getByRole('button', { name: 'Desplegar' })
+  const submit = screen.getByRole('button', { name: 'Enviar flota' })
   fireEvent.change(ship, { target: { value: '1' } })
   fireEvent.change(fighter, { target: { value: '3' } })
   expect(submit).toBeDisabled()
@@ -136,11 +137,94 @@ it('limits pickups to neutral stock and requires one berth per immobile fighter'
 it('allows autonomous fighters alone and with partially available berths', () => {
   open(false, true, 50)
   const [ship, fighter] = screen.getAllByRole('spinbutton')
-  const submit = screen.getByRole('button', { name: 'Desplegar' })
+  const submit = screen.getByRole('button', { name: 'Enviar flota' })
   fireEvent.change(fighter, { target: { value: '3' } })
   expect(submit).toBeEnabled()
   expect(screen.getByText(/3 en vuelo autónomo/)).toBeInTheDocument()
   fireEvent.change(ship, { target: { value: '1' } })
   expect(submit).toBeEnabled()
   expect(screen.getByText(/1 en vuelo autónomo/)).toBeInTheDocument()
+})
+
+function openProbeFleet(explored = true, remote = false) {
+  const station = {
+    ...origin,
+    name: 'Station',
+    coordinates: { ...origin.coordinates, sector: 2 },
+    isExplored: true,
+    ownerId: null,
+    resources: 0
+  }
+  const stats = { speed: 5000, cargo: 0, troopsCapacity: 0, starFighterCapacity: 0 }
+  const units = [
+    { unit: { name: 'Probe', type: 'SPACESHIP', subtype: 'PROBE', stats }, amount: 2 },
+    { unit: { name: 'Cruiser', type: 'SPACESHIP', subtype: 'CRUISER', stats }, amount: 1 }
+  ]
+  const player = {
+    planets: { principal: origin, colonies: [origin] },
+    perks: [],
+    units: [
+      { planet: origin, units },
+      { planet: station, units }
+    ]
+  } as unknown as PlayerType
+  render(
+    <TranslationsProvider>
+      <SendFleetDialog
+        player={player}
+        target={{ ...target, isExplored: explored }}
+        initialOrigin={remote ? '1:2:1:1' : undefined}
+        onClose={vi.fn()}
+        onSent={vi.fn()}
+      />
+    </TranslationsProvider>
+  )
+  const [probe, ship] = screen.getAllByRole('spinbutton')
+  fireEvent.change(probe, { target: { value: '1' } })
+  return { ship, station, submit: screen.getByRole('button', { name: 'Enviar flota' }) }
+}
+
+it('only sends one probe to an unexplored destination', async () => {
+  explorePlanetFleet.mockResolvedValue({ status: 'PROCESSED' })
+  const { ship, submit } = openProbeFleet(false)
+  expect(screen.getByText('Explorar planeta')).toBeInTheDocument()
+  fireEvent.change(ship, { target: { value: '1' } })
+  expect(submit).toBeDisabled()
+  fireEvent.change(ship, { target: { value: '0' } })
+  fireEvent.click(submit)
+  await waitFor(() =>
+    expect(explorePlanetFleet).toHaveBeenCalledWith(
+      [{ unitName: 'Probe', amount: 1 }],
+      origin.coordinates,
+      target.coordinates,
+      undefined
+    )
+  )
+})
+
+it('offers both missions for a probe and switches to deployment for a mixed fleet', () => {
+  const { ship } = openProbeFleet()
+  expect(screen.getByText('Explorar planeta')).toBeInTheDocument()
+  fireEvent.change(ship, { target: { value: '1' } })
+  expect(screen.getByText('Desplegar')).toBeInTheDocument()
+  fireEvent.change(ship, { target: { value: '0' } })
+  fireEvent.mouseDown(screen.getByText('Explorar planeta'))
+  fireEvent.click(screen.getByRole('option', { name: 'Desplegar' }))
+  expect(screen.getByRole('spinbutton', { name: 'Recursos' })).toBeEnabled()
+})
+
+it('moves a single probe from the chosen remote garrison without exploring', async () => {
+  deployFleet.mockResolvedValue({ status: 'PROCESSED' })
+  const { station, submit } = openProbeFleet(true, true)
+  expect(screen.getByText('Desplegar')).toBeInTheDocument()
+  fireEvent.click(submit)
+  await waitFor(() =>
+    expect(deployFleet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fromPlanetCoordinates: station.coordinates,
+        toPlanetCoordinates: target.coordinates,
+        fleetUnits: [{ unitName: 'Probe', amount: 1 }]
+      })
+    )
+  )
 })

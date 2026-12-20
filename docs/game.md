@@ -121,14 +121,17 @@ Fleet types (`domain/types/IFleet.ts`):
 | Deploy units                                                                          | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
 | Transport, collect resources, colonize, attack, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
 
-## Deploying a fleet
+## Sending a fleet
 
-In Galaxies, choose **Deploy** on an explored destination. Select an origin where you have
-ships, choose quantities and optionally schedule a departure. The dialog shows the available
+In Galaxies, each planet card offers **Quick exploration** above **Send fleet**.
+Quick exploration sends one probe from the selected colony. In **Send fleet**, choose
+the origin and unit quantities, then select a mission and optionally schedule departure.
+One probe from a colony with no cargo can explore. On an explored destination, choose
+**Deploy** to leave that probe there instead. Mixed fleets and remote origins can only deploy. The dialog shows the available
 units, fighter berths, troop seats, cargo limit and flight duration. The cargo limit includes the player's
 `FLEET_CARGO_BONUS` and is rounded down to whole resources.
 
-- The sender must have explored the destination. Another player's exploration does not count.
+- For deployment, the sender must have explored the destination. Another player's exploration does not count.
 - Ships and troops remain under the sender's command on arrival. They join that player's
   existing garrison. The planet keeps its owner. No battle, conquest or automatic return occurs.
 - Resources are delivered to the planet, including when another player owns it. You can load
@@ -137,8 +140,8 @@ units, fighter berths, troop seats, cargo limit and flight duration. The cargo l
   A new deployment can take up to the smaller of the remaining balance and fleet capacity.
   If another player owns the origin at departure, your ships can only leave empty of resources.
 - Galaxies lists your units outside your colonies across all systems. Click their coordinates
-  to locate them. To bring them home, choose **Deploy** on your home planet and select the
-  garrison as the origin.
+  to locate them. Choose **Move units** on a garrison, then **Return to home planet** or
+  **Send fleet** on another destination card. The dialog preselects the garrison as origin.
 
 ## Exploration reports
 

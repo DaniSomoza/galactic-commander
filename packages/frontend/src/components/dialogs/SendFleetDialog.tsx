@@ -1,3 +1,4 @@
+import isValidExploreFleet from 'game-engine/src/domain/fleets/isValidExploreFleet'
 import { useEffect, useState } from 'react'
 import getDefaultScheduleDate from '../../utils/getDefaultScheduleDate'
 import formatTimestamp from '../../utils/formatTimestamp'
@@ -33,25 +34,30 @@ import formatTimer from '../../utils/formatTimer'
 type Props = {
   player: PlayerType
   target: PlanetType
+  initialOrigin?: string
   onClose: () => void
   onSent: (message: string) => void
 }
 
-export default function DeployFleetDialog({ player, target, onClose, onSent }: Props) {
+export default function SendFleetDialog({ player, target, initialOrigin, onClose, onSent }: Props) {
   const { translate: t } = useTranslations()
   const { resources } = usePlayerResources()
-  const { deployFleet, currentPlayerFleets, maxPlayerFleets } = useFleet()
+  const { explorePlanetFleet, deployFleet, currentPlayerFleets, maxPlayerFleets } = useFleet()
   const destination = label(target.coordinates)
   const origins = player.units.filter(
     ({ planet, units }) =>
       label(planet.coordinates) !== destination &&
       units.some(({ unit, amount }) => unit.type === 'SPACESHIP' && amount > 0)
   )
-  const [origin, setOrigin] = useState(() =>
-    label(player.planets.principal.coordinates) === destination
-      ? ''
-      : label(player.planets.principal.coordinates)
-  )
+  const [origin, setOrigin] = useState(() => {
+    const preferred = initialOrigin ?? label(player.planets.principal.coordinates)
+    return origins.some(({ planet }) => label(planet.coordinates) === preferred)
+      ? preferred
+      : origins.length
+        ? label(origins[0].planet.coordinates)
+        : ''
+  })
+  const [preference, setPreference] = useState<'explore' | 'deploy'>('explore')
   const [amounts, setAmounts] = useState<Record<string, string>>({})
   const [scheduled, setScheduled] = useState(false)
   const [date, setDate] = useState(getDefaultScheduleDate)
@@ -68,7 +74,7 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
   const [cargo, setCargo] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const source = origins.find(({ planet }) => label(planet.coordinates) === origin) ?? origins[0]
+  const source = origins.find(({ planet }) => label(planet.coordinates) === origin)
   const available =
     source?.units.filter(({ unit, amount }) => unit.type !== 'DEFENSE' && amount > 0) ?? []
   const selected = available
@@ -89,6 +95,11 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
   const seats = getFleetTroopsCapacity(selected)
   const capacity = getFleetResourceCapacity(selected, player.perks)
   const hasShip = selected.some(({ unit }) => unit.type === 'SPACESHIP')
+  const canExplore = !!home && isValidExploreFleet(selected) && load === 0
+  const canDeploy = target.isExplored && hasShip
+  const mission =
+    canExplore && (!canDeploy || preference === 'explore') ? 'explore' : canDeploy ? 'deploy' : ''
+  const exploring = mission === 'explore'
   const duration =
     source && hasShip ? getFleetDuration(source.planet, target, selected, player) : null
   function quantityError(value: string, max: number) {
@@ -102,7 +113,7 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
   const full = currentPlayerFleets >= maxPlayerFleets
   const disabled =
     sending ||
-    !target.isExplored ||
+    !mission ||
     !source ||
     invalidDate ||
     (full && !scheduled) ||
@@ -118,17 +129,31 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
     setSending(true)
     setError('')
     try {
-      const task = await deployFleet({
-        fromPlanetCoordinates: source.planet.coordinates,
-        toPlanetCoordinates: target.coordinates,
-        fleetUnits: selected.map(({ unit, amount }) => ({ unitName: unit.name, amount })),
-        resources: load,
-        executeTaskAt
-      })
+      const fleetUnits = selected.map(({ unit, amount }) => ({ unitName: unit.name, amount }))
+      const task = exploring
+        ? await explorePlanetFleet(
+            fleetUnits,
+            source.planet.coordinates,
+            target.coordinates,
+            executeTaskAt
+          )
+        : await deployFleet({
+            fromPlanetCoordinates: source.planet.coordinates,
+            toPlanetCoordinates: target.coordinates,
+            fleetUnits,
+            resources: load,
+            executeTaskAt
+          })
       if (executeTaskAt && task.status === 'PENDING') {
-        onSent(t('DEPLOY_SCHEDULED', destination, formatTimestamp(executeTaskAt)))
+        onSent(
+          t(
+            exploring ? 'EXPLORE_PLANET_SCHEDULED' : 'DEPLOY_SCHEDULED',
+            destination,
+            formatTimestamp(executeTaskAt)
+          )
+        )
       } else if (task.status === 'PROCESSED') {
-        onSent(t('DEPLOY_SENT', destination))
+        onSent(t(exploring ? 'EXPLORE_PLANET_SUCCESS' : 'DEPLOY_SENT', destination))
       } else {
         setError(translateFleetError(task.errorDetails || '', t) || t('DEPLOY_FAILED'))
       }
@@ -147,7 +172,7 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
       onClose={sending ? undefined : onClose}
       aria-labelledby="deploy-title"
     >
-      <DialogTitle id="deploy-title">{t('DEPLOY_TO', destination)}</DialogTitle>
+      <DialogTitle id="deploy-title">{t('SEND_FLEET_TO_PLANET_BUTTON', destination)}</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
           {!source ? (
@@ -160,6 +185,7 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
                 disabled={sending}
                 value={label(source.planet.coordinates)}
                 onChange={(event) => {
+                  setPreference('explore')
                   setOrigin(event.target.value)
                   setAmounts({})
                   setCargo('')
@@ -172,7 +198,7 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
                   </MenuItem>
                 ))}
               </TextField>
-              <Typography variant="body2">{t('DEPLOY_RULE')}</Typography>
+
               {(['SPACESHIP', 'TROOP'] as const).map((type) => {
                 const rows = available.filter(({ unit }) => unit.type === type)
                 if (!rows.length) {
@@ -205,10 +231,34 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
               })}
               <Divider />
               <TextField
+                select
+                label={t('FLEET_MISSION')}
+                disabled={!mission || sending}
+                value={mission}
+                onChange={(event) => {
+                  setPreference(event.target.value === 'explore' ? 'explore' : 'deploy')
+                  setError('')
+                }}
+              >
+                {canExplore && <MenuItem value="explore">{t('EXPLORE_FLEET_TYPE')}</MenuItem>}
+                {canDeploy && <MenuItem value="deploy">{t('DEPLOY_FLEET_TYPE')}</MenuItem>}
+              </TextField>
+              <Typography variant="body2">
+                {t(
+                  exploring
+                    ? 'EXPLORE_PLANET_DIALOG_RULES'
+                    : mission === 'deploy'
+                      ? 'DEPLOY_RULE'
+                      : target.isExplored
+                        ? 'FLEET_SELECT_UNITS'
+                        : 'FLEET_UNEXPLORED'
+                )}
+              </Typography>
+              <TextField
                 type="number"
                 size="small"
                 label={t('NAV_BAR_RESOURCES')}
-                disabled={!canLoad || sending}
+                disabled={!canLoad || exploring || sending}
                 value={cargo}
                 placeholder="0"
                 onChange={(event) => setCargo(event.target.value)}
@@ -278,7 +328,7 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
           {t('EXPLORE_PLANET_DIALOG_CLOSE')}
         </Button>
         <Button disabled={disabled} onClick={send} variant="contained">
-          {t(scheduled ? 'DEPLOY_SCHEDULE' : 'DEPLOY_FLEET_TYPE')}
+          {t('SEND_FLEET_LABEL')}
         </Button>
       </DialogActions>
     </Dialog>

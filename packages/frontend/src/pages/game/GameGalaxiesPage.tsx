@@ -14,7 +14,7 @@ import NavigateNextRoundedIcon from '@mui/icons-material/NavigateNextRounded'
 import NavigateBeforeRoundedIcon from '@mui/icons-material/NavigateBeforeRounded'
 
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
-import { PlanetCoordinatesType } from 'game-api-microservice/src/types/Planet'
+
 import {
   GALAXIES,
   SECTORS_PER_GALAXIES,
@@ -31,15 +31,16 @@ import ActiveFleet from '../../components/active-fleet/ActiveFleet'
 import PlanetCard from '../../components/planet-card/PlanetCard'
 import Loader from '../../components/loader/Loader'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
-import DeployFleetDialog from '../../components/dialogs/DeployFleetDialog'
+import SendFleetDialog from '../../components/dialogs/SendFleetDialog'
 import ExplorePlanetDialog from '../../components/dialogs/ExplorePlanetDialog'
 import useExplorePlanet, { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
 
 function GameGalaxiesPage() {
   const { translate } = useTranslations()
   const { player, isPlayerLoading, selectedPlanet } = usePlayer()
-  const [deployTarget, setDeployTarget] = useState<PlanetType>()
-  const { fleets, currentPlayerFleets, maxPlayerFleets } = useFleet()
+  const [fleetTarget, setFleetTarget] = useState<PlanetType>()
+  const [movingFrom, setMovingFrom] = useState<string>()
+  const { fleets } = useFleet()
   const { selectedUniverse } = useGameInfo()
 
   const universeName = selectedUniverse?.name
@@ -51,13 +52,6 @@ function GameGalaxiesPage() {
   const [planets, setPlanets] = useState<PlanetType[]>([])
   const [explorePlanetResult, setExplorePlanetResult] = useState<ExplorePlanetResult>()
   const [isExplorePlanetDialogOpen, setIsExplorePlanetDialogOpen] = useState(false)
-  const [explorePlanetDialogCoordinates, setExplorePlanetDialogCoordinates] =
-    useState<PlanetCoordinatesType>()
-
-  function setExplorePlanetDialogCoordinatesAndOpen(coordinates?: PlanetCoordinatesType) {
-    setExplorePlanetDialogCoordinates(coordinates)
-    setIsExplorePlanetDialogOpen(true)
-  }
 
   useEffect(() => {
     if (selectedPlanet) {
@@ -80,8 +74,6 @@ function GameGalaxiesPage() {
   useEffect(() => {
     refreshPlanets()
   }, [refreshPlanets])
-
-  const hasEnoughFleets = currentPlayerFleets < maxPlayerFleets
 
   if (!player || isPlayerLoading || !selectedPlanet) {
     return <Loader isLoading />
@@ -122,8 +114,35 @@ function GameGalaxiesPage() {
               <Typography variant="body2">
                 {units.map(({ amount, unit }) => amount + ' × ' + translate(unit.name)).join(' · ')}
               </Typography>
+              <Button
+                size="small"
+                variant={
+                  movingFrom === formatCoordinatesLabel(planet.coordinates)
+                    ? 'contained'
+                    : 'outlined'
+                }
+                disabled={
+                  !units.some(({ unit, amount }) => unit.type === 'SPACESHIP' && amount > 0)
+                }
+                onClick={() => setMovingFrom(formatCoordinatesLabel(planet.coordinates))}
+              >
+                {translate('FLEET_MOVE')}
+              </Button>
             </Stack>
           ))}
+          {movingFrom && (
+            <Alert severity="info" sx={{ mt: 1 }}>
+              {translate('FLEET_PICK_TARGET', movingFrom)}
+              <Stack direction="row">
+                <Button onClick={() => setFleetTarget(player.planets.principal)}>
+                  {translate('FLEET_HOME')}
+                </Button>
+                <Button onClick={() => setMovingFrom(undefined)}>
+                  {translate('FLEET_CANCEL')}
+                </Button>
+              </Stack>
+            </Alert>
+          )}
         </Paper>
       )}
       <Paper variant="outlined">
@@ -145,7 +164,7 @@ function GameGalaxiesPage() {
               variant="outlined"
               size="small"
               startIcon={<TravelExploreIcon />}
-              onClick={() => setExplorePlanetDialogCoordinatesAndOpen(undefined)}
+              onClick={() => setIsExplorePlanetDialogOpen(true)}
             >
               {translate('EXPLORE_PLANET_DIALOG_OPEN_BUTTON')}
             </Button>
@@ -406,33 +425,22 @@ function GameGalaxiesPage() {
                             alignItems: 'center'
                           }}
                         >
-                          {/* Send fleet button: opens the explore planet dialog for this planet */}
+                          <FastExplorePlanetButton
+                            planet={planet}
+                            onExplorePlanet={setExplorePlanetResult}
+                          />
                           <Tooltip title={translate('SEND_FLEET_LABEL')}>
                             <span>
                               <IconButton
-                                aria-label={translate(
-                                  'SEND_FLEET_TO_PLANET_BUTTON',
-                                  formatCoordinatesLabel(planet.coordinates)
-                                )}
+                                aria-label={translate('SEND_FLEET_TO_PLANET_BUTTON', planetLabel)}
                                 size="small"
-                                disabled={
-                                  !hasEnoughFleets ||
-                                  isPlanetCoordinates(planet, selectedPlanet.coordinates)
-                                }
-                                onClick={() =>
-                                  setExplorePlanetDialogCoordinatesAndOpen(planet.coordinates)
-                                }
+                                disabled={movingFrom === planetLabel}
+                                onClick={() => setFleetTarget(planet)}
                               >
                                 <RocketLaunchIcon fontSize="inherit" />
                               </IconButton>
                             </span>
                           </Tooltip>
-
-                          {/* Explore Planet fast button */}
-                          <FastExplorePlanetButton
-                            planet={planet}
-                            onExplorePlanet={setExplorePlanetResult}
-                          />
                         </Stack>
                       </Paper>
                     </Box>
@@ -442,15 +450,6 @@ function GameGalaxiesPage() {
                       {translate('DEPLOY_STATIONED', stationed)}
                     </Typography>
                   )}
-                  <Button
-                    size="small"
-                    fullWidth
-                    disabled={!planet.isExplored}
-                    aria-label={translate('DEPLOY_TO', planetLabel)}
-                    onClick={() => setDeployTarget(planet)}
-                  >
-                    {translate(planet.isExplored ? 'DEPLOY_FLEET_TYPE' : 'DEPLOY_EXPLORE_FIRST')}
-                  </Button>
                 </Stack>
               </Paper>
             </Box>
@@ -458,13 +457,15 @@ function GameGalaxiesPage() {
         })}
       </Stack>
 
-      {deployTarget && (
-        <DeployFleetDialog
-          target={deployTarget}
+      {fleetTarget && (
+        <SendFleetDialog
+          target={fleetTarget}
+          initialOrigin={movingFrom ?? formatCoordinatesLabel(selectedPlanet.coordinates)}
           player={player}
-          onClose={() => setDeployTarget(undefined)}
+          onClose={() => setFleetTarget(undefined)}
           onSent={(message) => {
-            setDeployTarget(undefined)
+            setMovingFrom(undefined)
+            setFleetTarget(undefined)
             setExplorePlanetResult({ severity: 'success', message })
           }}
         />
@@ -472,7 +473,6 @@ function GameGalaxiesPage() {
       <ExplorePlanetDialog
         isOpen={isExplorePlanetDialogOpen}
         onClose={() => setIsExplorePlanetDialogOpen(false)}
-        initialCoordinates={explorePlanetDialogCoordinates}
         onExplorePlanet={setExplorePlanetResult}
       />
 
