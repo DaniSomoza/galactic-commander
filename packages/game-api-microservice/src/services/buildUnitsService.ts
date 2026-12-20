@@ -24,14 +24,10 @@ type BuildUnitsData = {
   planetCoordinates: PlanetCoordinatesType
 }
 
-async function startBuildUnits({
-  username,
-  unitName,
-  amount,
-  universeName,
-  planetCoordinates,
-  executeTaskAt
-}: BuildUnitsData): Promise<startResearchResponseType> {
+async function startBuildUnits(
+  { username, unitName, amount, universeName, planetCoordinates, executeTaskAt }: BuildUnitsData,
+  fromQueue = false
+): Promise<startResearchResponseType> {
   const universe = await universeRepository.findUniverseByName(universeName)
 
   if (!universe) {
@@ -85,6 +81,10 @@ async function startBuildUnits({
     amount,
     executeTaskAt
   )
+
+  if (fromQueue) {
+    startBuildUnitTask.fromQueue = true
+  }
 
   const newTask = await taskRepository.createStartBuildUnitsTask(startBuildUnitTask)
 
@@ -167,13 +167,16 @@ async function updateBuildUnitsQueue({
     // if no build is active, just start building the first unit in the queue
     const nextBuildUnits = planet.unitBuild[path[unitType]].queue.shift()
     if (nextBuildUnits) {
-      await startBuildUnits({
-        username,
-        unitName: nextBuildUnits.unitName,
-        amount: nextBuildUnits.amount,
-        planetCoordinates,
-        universeName
-      })
+      await startBuildUnits(
+        {
+          username,
+          unitName: nextBuildUnits.unitName,
+          amount: nextBuildUnits.amount,
+          planetCoordinates,
+          universeName
+        },
+        true
+      )
     }
   }
 

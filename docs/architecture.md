@@ -105,6 +105,24 @@ API ──creates──► START_FLEET (PENDING, executeTaskAt?)
 
 All the tasks are processed one by one (each one sees the changes of the previous ones).
 
+### Queue conflicts and calculated times
+
+A start taken from a research or build queue carries `fromQueue: true`, including the first
+start submitted by the API when the queue is idle. Earlier engine continuations can be
+identified by their parent task ID. A direct player order has neither marker.
+
+If another order occupies the slot first, the losing queued start commits its error and
+restores the item to the front of the same queue in one transaction. Builds keep their
+original amount, planet and unit category. The active operation's finish resumes the queue.
+Direct orders that encounter a busy slot are rejected without changing the queue. Concurrent
+queue edits through the API remain a separate [known issue](tech-debt.md).
+
+Before scheduling a finish, the engine checks the calculated duration and timestamp.
+Non-finite or negative durations and unsafe timestamps are domain errors. Fractional build
+times are rounded down to the simulation second and same-second completions are allowed.
+A fleet needs a finite positive speed. Invalid departures leave units on the planet.
+Unexpected factory errors still abort the transaction so a broken child cannot consume its parent.
+
 ### Consistency: locks and transactions
 
 - **One engine cycle per universe.** `universeRepository.acquireProcessingLock` takes the universe

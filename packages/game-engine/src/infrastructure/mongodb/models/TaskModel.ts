@@ -10,6 +10,7 @@ const TaskSchema: Schema = new Schema(
     status: { type: String, required: true, enum: ['PENDING', 'PROCESSED', 'ERROR', 'CANCELLED'] },
     schemaVersion: { type: Number, enum: [1], default: 1 },
     correlationId: String,
+    fromQueue: Boolean,
     parentTaskId: String,
     errorCode: String,
     data: { type: Schema.Types.Mixed, required: true },

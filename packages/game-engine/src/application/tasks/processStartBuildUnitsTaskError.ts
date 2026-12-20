@@ -1,3 +1,4 @@
+import { buildUnitsType } from '../../domain/units/buildQueues'
 import { nextBuild } from './continueQueue'
 import GameEngineError, { GameErrorCode } from '../../domain/errors/GameEngineError'
 import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
@@ -9,6 +10,7 @@ import getPlayerUnit from '../../domain/units/getPlayerUnit'
 // errors that continue with the next units of the build queue
 const CONTINUE_BUILD_QUEUE_ERRORS: GameErrorCode[] = [
   'UNIT_NOT_AVAILABLE',
+  'INVALID_BUILD_DURATION',
   'INVALID_UNIT_AMOUNT',
   'HERO_ALREADY_BUILD',
   'NO_RESOURCES_AVAILABLE'
@@ -21,7 +23,12 @@ async function processStartBuildUnitsTaskError(
   error: GameEngineError,
   second: number
 ) {
-  if (!CONTINUE_BUILD_QUEUE_ERRORS.includes(error.code)) {
+  const restore =
+    (task.fromQueue ?? !!task.parentTaskId) &&
+    (error.code === 'ALREADY_BUILDING_TROOPS' ||
+      error.code === 'ALREADY_BUILDING_SPACESHIPS' ||
+      error.code === 'ALREADY_BUILDING_DEFENSES')
+  if (!restore && !CONTINUE_BUILD_QUEUE_ERRORS.includes(error.code)) {
     return
   }
 
@@ -42,6 +49,15 @@ async function processStartBuildUnitsTaskError(
   const unit = getPlayerUnit(player, task.data.build.unitId, planet)
 
   if (!unit) {
+    return
+  }
+
+  if (restore) {
+    planet.unitBuild[buildUnitsType[unit.type]].queue.unshift({
+      unitName: unit.name,
+      amount: task.data.build.amount
+    })
+    await planet.save()
     return
   }
 

@@ -1,4 +1,4 @@
-import getSecond from '../shared/getSecond'
+import completionTime from '../tasks/completionTime'
 import computedBonus from '../bonus/computedBonus'
 import calculateResearchDuration from './calculateResearchDuration'
 import calculateResearchResourceCost from '../resources/calculateResearchResourceCost'
@@ -43,7 +43,7 @@ export default function planResearch<R extends ResearchWithId>(
   const researchBonus = computedBonus(player.perks, 'RESEARCH_BONUS')
   const researchDuration = calculateResearchDuration(research.initialTime, level, researchBonus)
 
-  const executeTaskAt = getSecond(second + researchDuration)
+  const executeTaskAt = completionTime(second, researchDuration, 'INVALID_RESEARCH_DURATION')
 
   return { research, level: level + 1, researchResourceCost, researchDuration, executeTaskAt }
 }

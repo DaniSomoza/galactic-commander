@@ -12,13 +12,30 @@ async function processStartResearchTaskError(
   error: GameEngineError,
   second: number
 ) {
-  if (error.code !== 'NO_RESOURCES_AVAILABLE') {
+  const restore =
+    error.code === 'PLAYER_ALREADY_RESEARCHING' && (task.fromQueue ?? !!task.parentTaskId)
+  if (
+    !restore &&
+    error.code !== 'NO_RESOURCES_AVAILABLE' &&
+    error.code !== 'INVALID_RESEARCH_DURATION'
+  ) {
     return
   }
 
   const player = await playerRepository.findForResearch(task.data.playerId)
 
   if (!player || player.universeId !== task.universeId) {
+    return
+  }
+
+  if (restore) {
+    const research = player.race.researches.find(
+      (item) => item._id.toString() === task.data.researchId
+    )
+    if (research) {
+      player.researches.queue.unshift(research.name)
+      await player.save()
+    }
     return
   }
 

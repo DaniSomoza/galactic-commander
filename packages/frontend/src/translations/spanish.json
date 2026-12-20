@@ -294,6 +294,8 @@
   "FLEET_ERROR_MESSAGE_SUBTITLE": "{0} desde el planeta {1}",
   "FLEET_ERROR_MESSAGE_REASON": "Motivo: {0}",
   "FLEET_ERROR_MESSAGE_UNITS": "Unidades de la flota",
+  "FLEET_ERROR_INVALID_FLEET_SPEED": "velocidad de flota no válida",
+  "FLEET_ERROR_INVALID_FLEET_DURATION": "duración del vuelo no válida",
   "FLEET_ERROR_INVALID_PLAYER": "jugador no válido",
   "FLEET_ERROR_INVALID_FROM_PLANET": "el planeta de origen no existe",
   "FLEET_ERROR_INVALID_TO_PLANET": "el planeta de destino no existe",

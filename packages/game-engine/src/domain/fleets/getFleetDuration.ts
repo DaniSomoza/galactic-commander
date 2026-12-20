@@ -9,9 +9,13 @@ function getFleetDuration(
   to: Pick<IPlanet, 'coordinates'>,
   units: IFleetUnitsStats[],
   player: Pick<IPlayer, 'perks'>
-): number {
+): number | null {
   const distance = getFleetDistance(from, to)
   const fleetSpeed = getFleetSpeed(units, player)
+
+  if (!Number.isFinite(fleetSpeed) || fleetSpeed <= 0) {
+    return null
+  }
 
   const duration = Math.trunc(distance / fleetSpeed)
 

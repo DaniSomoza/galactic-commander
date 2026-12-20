@@ -48,6 +48,7 @@ const selectedPlanet = {
 }
 
 function mockContexts({
+  probe = probeUnit,
   probes = 3,
   currentPlayerFleets = 0,
   raceProbes = true,
@@ -56,11 +57,11 @@ function mockContexts({
   ;(usePlayer as Mock).mockReturnValue({
     player: { perks: [] },
     selectedPlanet,
-    units: raceProbes ? [probeUnit] : []
+    units: raceProbes ? [probe] : []
   })
   ;(useFleet as Mock).mockReturnValue({
     explorePlanetFleet,
-    unitsInThePlanet: probes > 0 ? [{ unit: probeUnit, amount: probes }] : [],
+    unitsInThePlanet: probes > 0 ? [{ unit: probe, amount: probes }] : [],
     currentPlayerFleets,
     maxPlayerFleets: 1
   })
@@ -145,6 +146,13 @@ describe('explore planet dialog', () => {
     expect(
       screen.getByText('Ahora mismo no tienes flotas disponibles (1 / 1): la exploración fallará')
     ).toBeInTheDocument()
+  })
+
+  it('blocks a stationary probe and explains why', () => {
+    mockContexts({ probe: { ...probeUnit, stats: { ...probeUnit.stats, speed: 0 } } })
+    renderDialog()
+    expect(getSendButton()).toBeDisabled()
+    expect(screen.getAllByText(/velocidad de flota no válida/i).length).toBeGreaterThan(0)
   })
 
   it('disables the send button if the race has no exploration units', () => {

@@ -1,3 +1,4 @@
+import completionTime from '../../domain/tasks/completionTime'
 import planFleet from '../../domain/fleets/planFleet'
 import { createTask, ParentTask } from './taskFactory'
 import FleetModel from '../../infrastructure/mongodb/models/FleetModel'
@@ -103,7 +104,10 @@ async function processStartExploreFleetTask({
   playerUnitsInThePlanet
 }: StartExploreFleetType) {
   const fleetDuration = getFleetDuration(fromPlanet, toPlanet, taskData.units, player)
-  const executeTaskAt = second + fleetDuration
+  if (fleetDuration === null) {
+    throw new GameEngineError('INVALID_FLEET_SPEED')
+  }
+  const executeTaskAt = completionTime(second, fleetDuration, 'INVALID_FLEET_DURATION')
 
   // update planet units
   taskData.units.forEach((fleetUnit) => {

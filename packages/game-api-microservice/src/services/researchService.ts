@@ -18,12 +18,10 @@ type ResearchData = {
   executeTaskAt?: number
 }
 
-async function startResearch({
-  username,
-  researchName,
-  universeName,
-  executeTaskAt
-}: ResearchData): Promise<startResearchResponseType> {
+async function startResearch(
+  { username, researchName, universeName, executeTaskAt }: ResearchData,
+  fromQueue = false
+): Promise<startResearchResponseType> {
   const universe = await universeRepository.findUniverseByName(universeName)
 
   if (!universe) {
@@ -52,6 +50,10 @@ async function startResearch({
     research._id.toString(),
     executeTaskAt
   )
+
+  if (fromQueue) {
+    startResearchTask.fromQueue = true
+  }
 
   const newTask = await taskRepository.createStartResearchTask(startResearchTask)
 
@@ -98,11 +100,14 @@ async function updateResearchQueue({
     // if no research is active, just start the first research in the queue
     const nextResearchName = player.researches.queue.shift()
     if (nextResearchName) {
-      await startResearch({
-        username,
-        researchName: nextResearchName,
-        universeName
-      })
+      await startResearch(
+        {
+          username,
+          researchName: nextResearchName,
+          universeName
+        },
+        true
+      )
     }
   }
 

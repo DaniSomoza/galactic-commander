@@ -1,5 +1,7 @@
 // errors thrown while a fleet task is processed (also used by the frontend to translate them)
 const FLEET_ERRORS = {
+  INVALID_FLEET_DURATION: 'invalid fleet duration',
+  INVALID_FLEET_SPEED: 'invalid fleet speed',
   INVALID_PLAYER: 'invalid player',
   INVALID_FROM_PLANET: 'invalid from planet',
   INVALID_TO_PLANET: 'invalid to planet',

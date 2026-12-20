@@ -1,4 +1,4 @@
-import getSecond from '../shared/getSecond'
+import completionTime from '../tasks/completionTime'
 import checkUnitRequirements from './checkUnitRequirements'
 import isHeroAlreadyBuild from './isHeroAlreadyBuild'
 import isValidUnitAmount from './isValidUnitAmount'
@@ -78,7 +78,7 @@ export default function planBuild(
   const buildUnitsBonus = computedBonus(player.perks, buildBonusByType[unit.type])
   const duration = amount * unit.buildBaseTime * (100 / buildUnitsBonus)
 
-  const executeTaskAt = getSecond(second + duration)
+  const executeTaskAt = completionTime(second, duration, 'INVALID_BUILD_DURATION')
 
   return { energy, resourceCost, duration, executeTaskAt }
 }

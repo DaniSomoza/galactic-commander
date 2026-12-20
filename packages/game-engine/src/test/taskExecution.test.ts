@@ -1,3 +1,7 @@
+import completionTime from '../domain/tasks/completionTime'
+import UnitModel from '../infrastructure/mongodb/models/UnitModel'
+import ResearchModel from '../infrastructure/mongodb/models/ResearchModel'
+import PlayerUnitsModel from '../infrastructure/mongodb/models/PlayerUnitsModel'
 import processTasks from '../application/engine/processTasks'
 import createStartResearchTask from '../application/tasks/factories/createStartResearchTask'
 import { taskOrder, TASK_HANDLER } from '../application/tasks/taskRegistry'
@@ -12,11 +16,15 @@ import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
 import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
 import PlanetModel from '../infrastructure/mongodb/models/PlanetModel'
 import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
-import { getFleetTestContext } from './helpers/fleetTestHelpers'
+import {
+  getFleetTestContext,
+  addUnitsToPlanet,
+  createStartFleetTestTask
+} from './helpers/fleetTestHelpers'
 import PIRATE_FLEET_ATTACK_RESEARCH from '../assets/researches/pirates/pirate-fleet-attack-research'
 import PIRATE_COMPUTING_RESEARCH from '../assets/researches/pirates/pirate-computing-research'
 import isHeroAlreadyBuild from '../domain/units/isHeroAlreadyBuild'
-import { testRaceTroopUnit } from './mocks/unitMocks'
+import { testRaceTroopUnit, testRaceProbeUnit } from './mocks/unitMocks'
 import { PRINCIPAL_PLANET_TEST_1 } from './mocks/planetMocks'
 import createStartBuildUnitsTask from '../application/tasks/factories/createStartBuildUnitsTask'
 
@@ -155,4 +163,141 @@ it('checks the requested hero across stationed, travelling and in-progress units
     taskId: '2'
   }
   expect(isHeroAlreadyBuild(hero, [], [], [planet])).toBe(true)
+})
+async function setupBuild() {
+  const { universe, player, fromPlanet } = await getFleetTestContext()
+  const unit = player.race.units.find((item) => item.name === testRaceProbeUnit.name)!
+  await PlanetModel.updateOne(
+    { _id: fromPlanet._id },
+    { resources: 1000000, lastResourceProductionTime: universe.lastProcessedTime }
+  )
+  const request = createStartBuildUnitsTask(
+    universe._id.toString(),
+    player._id.toString(),
+    fromPlanet._id.toString(),
+    unit._id.toString(),
+    1
+  )
+  return { universe, fromPlanet, request, unit }
+}
+
+async function childOf(parent: { _id: { toString(): string } }) {
+  const child = await model.findOne({ parentTaskId: parent._id.toString() })
+  expect(child).toBeTruthy()
+  return child!
+}
+
+it('restores a displaced research at the front and resumes it after the external order', async () => {
+  const { universe, player, fromPlanet, request, research } = await setupResearch()
+  const queue = [PIRATE_COMPUTING_RESEARCH.name, research.name]
+  await PlanetModel.updateOne({ _id: fromPlanet._id }, { resources: 1000000 })
+  await PlayerModel.updateOne({ _id: player._id }, { 'researches.queue': queue })
+  const root = await model.create(request)
+  await processTasks([root], universe)
+  const finish = await childOf(root)
+  const external = await model.create({ ...request, executeTaskAt: finish.executeTaskAt })
+  await processTasks([finish, external], universe)
+  expect(await childOf(finish)).toMatchObject({
+    fromQueue: true,
+    errorCode: 'PLAYER_ALREADY_RESEARCHING'
+  })
+  expect((await PlayerModel.findById(player._id))!.researches.queue).toEqual(queue)
+  const end = await childOf(external)
+  await processTasks([end], universe)
+  expect(await childOf(end)).toMatchObject({
+    status: 'PROCESSED',
+    data: { researchId: player.race.researches.find((r) => r.name === queue[0])!._id.toString() }
+  })
+  expect((await PlayerModel.findById(player._id))!.researches.queue).toEqual(queue.slice(1))
+})
+
+it('restores the original build amount and order only for a queued start', async () => {
+  const { universe, fromPlanet, request, unit } = await setupBuild()
+  const queue = [2, 3].map((amount) => ({ unitName: unit.name, amount }))
+  await PlanetModel.updateOne({ _id: fromPlanet._id }, { 'unitBuild.spaceships.queue': queue })
+  const root = await model.create(request)
+  await processTasks([root], universe)
+  const finish = await childOf(root)
+  const external = await model.create({ ...request, executeTaskAt: finish.executeTaskAt })
+  const duplicate = await model.create({ ...request, executeTaskAt: finish.executeTaskAt })
+  await processTasks([finish, external, duplicate], universe)
+  expect(await childOf(finish)).toMatchObject({
+    fromQueue: true,
+    errorCode: 'ALREADY_BUILDING_SPACESHIPS'
+  })
+  expect((await PlanetModel.findById(fromPlanet._id))!.unitBuild.spaceships.queue).toMatchObject(
+    queue
+  )
+  const end = await childOf(external)
+  await processTasks([end], universe)
+  expect(await childOf(end)).toMatchObject({ status: 'PROCESSED', data: { build: { amount: 2 } } })
+  expect((await PlanetModel.findById(fromPlanet._id))!.unitBuild.spaceships.queue).toMatchObject(
+    queue.slice(1)
+  )
+})
+
+it('rejects a stationary probe without spending it or blocking later orders', async () => {
+  const context = await getFleetTestContext()
+  const { player, fromPlanet, universe } = context
+  const units = [{ unitName: testRaceProbeUnit.name, amount: 1 }]
+  const stationed = await addUnitsToPlanet(player, fromPlanet, units)
+  const task = await createStartFleetTestTask(context, units)
+  await UnitModel.updateOne({ name: testRaceProbeUnit.name }, { 'stats.speed': 0 })
+  const { request } = await setupResearch()
+  await PlanetModel.updateOne({ _id: fromPlanet._id }, { resources: 1000000 })
+  const later = await model.create({ ...request, executeTaskAt: universe.lastProcessedTime + 1000 })
+  await processTasks([task, later], universe)
+  expect(await model.findById(task._id)).toMatchObject({
+    status: 'ERROR',
+    errorCode: 'INVALID_FLEET_SPEED'
+  })
+  expect(await model.findById(later._id)).toMatchObject({ status: 'PROCESSED' })
+  expect(await model.countDocuments({ parentTaskId: task._id.toString() })).toBe(0)
+  expect((await PlayerUnitsModel.findById(stationed._id))!.units[0].amount).toBe(1)
+})
+
+it('rejects invalid build and research times before spending resources', async () => {
+  const { universe, fromPlanet, unit, request } = await setupBuild()
+  const { research, request: researchRequest } = await setupResearch()
+  await UnitModel.updateOne({ _id: unit._id }, { buildBaseTime: Number.MAX_SAFE_INTEGER })
+  await ResearchModel.updateOne({ _id: research._id }, { initialTime: -1 })
+  const build = await model.create(request)
+  const start = await model.create(researchRequest)
+  await processTasks([build, start], universe)
+  expect(await model.findById(build._id)).toMatchObject({
+    status: 'ERROR',
+    errorCode: 'INVALID_BUILD_DURATION'
+  })
+  expect(await model.findById(start._id)).toMatchObject({
+    status: 'ERROR',
+    errorCode: 'INVALID_RESEARCH_DURATION'
+  })
+  expect(await model.countDocuments({ status: 'PENDING' })).toBe(0)
+  expect((await PlanetModel.findById(fromPlanet._id))!.resources).toBe(1000000)
+})
+
+it('restores an API queue start without a parent but leaves direct orders out of the queue', async () => {
+  const { universe, player, fromPlanet, request, research } = await setupResearch()
+  await PlanetModel.updateOne({ _id: fromPlanet._id }, { resources: 1000000 })
+  const first = await model.create(request)
+  const direct = await model.create(request)
+  const queued = await model.create({ ...request, fromQueue: true })
+  await processTasks([first, direct, queued], universe)
+  expect((await PlayerModel.findById(player._id))!.researches.queue).toEqual([research.name])
+  expect(await model.findById(direct._id)).toMatchObject({
+    errorCode: 'PLAYER_ALREADY_RESEARCHING'
+  })
+  expect(await model.findById(queued._id)).toMatchObject({
+    errorCode: 'PLAYER_ALREADY_RESEARCHING'
+  })
+})
+
+it('checks calculated times before rounding and preserves valid same-second completions', () => {
+  for (const duration of [Infinity, NaN, -1, Number.MAX_SAFE_INTEGER]) {
+    expect(() => completionTime(1000, duration, 'INVALID_FLEET_DURATION')).toThrow(
+      'invalid fleet duration'
+    )
+  }
+  expect(completionTime(1000, 0, 'INVALID_FLEET_DURATION')).toBe(1000)
+  expect(completionTime(1000, 1234.5, 'INVALID_BUILD_DURATION')).toBe(2000)
 })

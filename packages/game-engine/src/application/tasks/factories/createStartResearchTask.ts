@@ -9,7 +9,7 @@ function createStartResearchTask(
   executeTaskAt?: number,
   parent?: ParentTask
 ): ITask<StartResearchTaskType> {
-  return createTask({
+  const task = createTask({
     type: START_RESEARCH_TASK_TYPE,
 
     universeId,
@@ -22,6 +22,10 @@ function createStartResearchTask(
     executeTaskAt: executeTaskAt == null ? null : getSecond(executeTaskAt),
     parent
   })
+  if (parent) {
+    task.fromQueue = true
+  }
+  return task
 }
 
 export default createStartResearchTask

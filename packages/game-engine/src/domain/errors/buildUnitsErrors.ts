@@ -1,5 +1,6 @@
 // errors thrown while a start build units task is processed
 const BUILD_UNITS_ERRORS = {
+  INVALID_BUILD_DURATION: 'invalid build duration',
   INVALID_PLAYER: 'invalid player',
   INVALID_PLANET_OWNER: 'invalid planet owner',
   INVALID_UNIT: 'invalid unit',

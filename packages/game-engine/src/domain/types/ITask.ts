@@ -117,6 +117,7 @@ export interface ITask<Type extends TaskType> {
   // Legacy tasks may not have tracing metadata.
   schemaVersion?: number
   correlationId?: string
+  fromQueue?: boolean
   parentTaskId?: string | null
   errorCode?: import('../errors/GameEngineError').GameErrorCode | null
   isCancellable: boolean

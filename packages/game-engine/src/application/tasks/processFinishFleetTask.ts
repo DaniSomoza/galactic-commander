@@ -1,3 +1,4 @@
+import completionTime from '../../domain/tasks/completionTime'
 import { createTask, ParentTask } from './taskFactory'
 import FleetModel, { IFleetDocument } from '../../infrastructure/mongodb/models/FleetModel'
 import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
@@ -164,7 +165,10 @@ async function processFinishExploreFleetTask({
   taskData,
   second
 }: FinishExploreFleetType) {
-  const executeTaskAt = second + fleet.duration
+  if (!Number.isSafeInteger(fleet.duration)) {
+    throw new GameEngineError('INVALID_FLEET_DURATION')
+  }
+  const executeTaskAt = completionTime(second, fleet.duration, 'INVALID_FLEET_DURATION')
 
   // finish actual fleet
   fleet.isFinished = true

@@ -15,7 +15,7 @@ function createStartBuildUnitsTask(
   executeTaskAt?: number,
   parent?: ParentTask
 ): ITask<StartBuildUnitsTaskType> {
-  return createTask({
+  const task = createTask({
     type: START_BUILD_UNITS_TASK_TYPE,
 
     universeId,
@@ -32,6 +32,10 @@ function createStartBuildUnitsTask(
     executeTaskAt: executeTaskAt == null ? null : getSecond(executeTaskAt),
     parent
   })
+  if (parent) {
+    task.fromQueue = true
+  }
+  return task
 }
 
 export default createStartBuildUnitsTask
