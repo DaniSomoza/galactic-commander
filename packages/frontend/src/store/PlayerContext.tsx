@@ -53,6 +53,7 @@ function PlayerProvider({ children }: PlayerProviderProps) {
   const { sessionToken } = useAuthorization()
   const { selectedUniverse } = useGameInfo()
 
+  const [pendingQueueWork, setPendingQueueWork] = useState(false)
   const [player, setPlayer] = useState<PlayerType>()
   const [createPlayerTaskId, setCreatePlayerTaskId] = useState<string>()
   const [isPlayerLoading, setIsPlayerLoading] = useState(true)
@@ -71,12 +72,25 @@ function PlayerProvider({ children }: PlayerProviderProps) {
       const response = await getPlayer(universeName)
       const { player } = response.data
 
+      setPendingQueueWork(response.data.pendingQueueWork)
       setPlayer(player)
       setIsPlayerLoading(false)
 
       return { player }
     }
   }, [sessionToken, universeName])
+
+  // The queue edit and its first start commit separately. This also covers a
+  // page reload between a finish and the start of the next item.
+  useEffect(() => {
+    if (!pendingQueueWork || !player) {
+      return
+    }
+    const timer = setTimeout(() => {
+      void loadPlayer()
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [pendingQueueWork, player, loadPlayer])
 
   const createNewPlayer = useCallback(async (universeName: string, raceName: string) => {
     const response = await createPlayer(universeName, raceName)

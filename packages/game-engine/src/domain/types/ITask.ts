@@ -1,5 +1,5 @@
 import { FleetTypes, IFleetUnits } from './IFleet'
-import { UnitTypes } from './IUnit'
+import { BuildUnitsQueueType, UnitTypes } from './IUnit'
 
 export const PENDING_TASK_STATUS = 'PENDING'
 export const PROCESSED_TASK_STATUS = 'PROCESSED'
@@ -91,7 +91,17 @@ export type FinishFleetTaskData = {
   fleetId: string
 }
 
+export const UPDATE_RESEARCH_QUEUE = 'UPDATE_RESEARCH_QUEUE'
+export const UPDATE_BUILD_UNITS_QUEUE = 'UPDATE_BUILD_UNITS_QUEUE'
+
 export interface TaskPayloads {
+  [UPDATE_RESEARCH_QUEUE]: { playerId: string; queue: string[] }
+  [UPDATE_BUILD_UNITS_QUEUE]: {
+    playerId: string
+    planetId: string
+    unitType: UnitTypes
+    queue: BuildUnitsQueueType[]
+  }
   [NEW_PLAYER_TASK_TYPE]: NewPlayerTaskData
   [START_RESEARCH_TASK_TYPE]: StartResearchTaskData
   [FINISH_RESEARCH_TASK_TYPE]: FinishResearchTaskData

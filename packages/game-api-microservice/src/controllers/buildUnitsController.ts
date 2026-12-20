@@ -78,7 +78,7 @@ const updateBuildUnitsQueueValidationSchema = Joi.object<updateBuildUnitsQueueDa
 
   unitType: Joi.string().valid('TROOP', 'SPACESHIP', 'DEFENSE').required(),
   universeName: Joi.string().required()
-})
+}).strict()
 
 async function updateBuildUnitsQueue(request: FastifyRequest, response: FastifyReply) {
   try {
@@ -91,7 +91,7 @@ async function updateBuildUnitsQueue(request: FastifyRequest, response: FastifyR
 
     const { username } = checkSessionToken(jwtToken)
 
-    const player = await buildUnitsService.updateBuildUnitsQueue({
+    const result = await buildUnitsService.updateBuildUnitsQueue({
       username,
       buildUnitsQueue,
       planetCoordinates,
@@ -99,7 +99,7 @@ async function updateBuildUnitsQueue(request: FastifyRequest, response: FastifyR
       universeName
     })
 
-    response.code(StatusCodes.OK).send(player)
+    response.code(StatusCodes.OK).send(result)
   } catch (error) {
     const { code, body } = handleErrorResponse(error)
 

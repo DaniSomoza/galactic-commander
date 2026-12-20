@@ -1,12 +1,11 @@
+import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
+import { UPDATE_RESEARCH_QUEUE } from 'game-engine/dist/domain/types/ITask'
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
-import fleetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/fleetRepository'
-import playerUnitsRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerUnitsRepository'
 import createStartResearchTask from 'game-engine/dist/application/tasks/factories/createStartResearchTask'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 
-import cleanPlayerFields from '../utils/cleanPlayerFields'
 import { startResearchResponseType, updateResearchQueueResponseType } from '../types/Research'
 import cleanTaskFields from '../utils/cleanTaskFields'
 import checkExecuteTaskAt from '../utils/checkExecuteTaskAt'
@@ -18,10 +17,12 @@ type ResearchData = {
   executeTaskAt?: number
 }
 
-async function startResearch(
-  { username, researchName, universeName, executeTaskAt }: ResearchData,
-  fromQueue = false
-): Promise<startResearchResponseType> {
+async function startResearch({
+  username,
+  researchName,
+  universeName,
+  executeTaskAt
+}: ResearchData): Promise<startResearchResponseType> {
   const universe = await universeRepository.findUniverseByName(universeName)
 
   if (!universe) {
@@ -50,10 +51,6 @@ async function startResearch(
     research._id.toString(),
     executeTaskAt
   )
-
-  if (fromQueue) {
-    startResearchTask.fromQueue = true
-  }
 
   const newTask = await taskRepository.createStartResearchTask(startResearchTask)
 
@@ -93,30 +90,12 @@ async function updateResearchQueue({
     throw new NotFoundError('invalid research queue', { researchQueue })
   }
 
-  // update player research queue
-  player.researches.queue = researchQueue
-
-  if (!player.researches.activeResearch) {
-    // if no research is active, just start the first research in the queue
-    const nextResearchName = player.researches.queue.shift()
-    if (nextResearchName) {
-      await startResearch(
-        {
-          username,
-          researchName: nextResearchName,
-          universeName
-        },
-        true
-      )
-    }
-  }
-
-  await player.save()
-
-  const fleets = await fleetRepository.findFleetsByPlayerId(player._id.toString())
-  const playerUnits = await playerUnitsRepository.findPlayerUnits(player._id.toString())
-
-  return { player: cleanPlayerFields(player, fleets, playerUnits) }
+  const task = createTask({
+    type: UPDATE_RESEARCH_QUEUE,
+    universeId,
+    data: { playerId: player._id.toString(), queue: researchQueue }
+  })
+  return { task: cleanTaskFields(await taskRepository.saveTask(task)) }
 }
 
 const researchService = {

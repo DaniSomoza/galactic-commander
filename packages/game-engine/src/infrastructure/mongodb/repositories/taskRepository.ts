@@ -4,10 +4,14 @@ import getTaskModel from '../models/TaskModel'
 import {
   ERROR_TASK_STATUS,
   ITask,
+  UPDATE_RESEARCH_QUEUE,
+  UPDATE_BUILD_UNITS_QUEUE,
   NEW_PLAYER_TASK_TYPE,
   NewPlayerTaskType,
   PENDING_TASK_STATUS,
   PROCESSED_TASK_STATUS,
+  START_RESEARCH_TASK_TYPE,
+  START_BUILD_UNITS_TASK_TYPE,
   StartBuildUnitsTaskType,
   StartFleetTaskType,
   StartResearchTaskType,
@@ -125,7 +129,21 @@ async function findTaskById<Type extends TaskType>(taskId: mongoose.Types.Object
   return NewPlayerTaskModel.findById(taskId).exec()
 }
 
+function hasPendingQueueWork(universeId: string, playerId: string) {
+  return getTaskModel().exists({
+    universeId,
+    status: PENDING_TASK_STATUS,
+    'data.playerId': playerId,
+    $or: [
+      { type: { $in: [UPDATE_RESEARCH_QUEUE, UPDATE_BUILD_UNITS_QUEUE] } },
+      { type: { $in: [START_RESEARCH_TASK_TYPE, START_BUILD_UNITS_TASK_TYPE] }, fromQueue: true }
+    ]
+  })
+}
+
 const taskRepository = {
+  saveTask,
+  hasPendingQueueWork,
   findTaskById,
   createPlayerTask: saveTask<NewPlayerTaskType>,
   createStartFleetTask: saveTask<StartFleetTaskType>,

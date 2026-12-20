@@ -2,6 +2,8 @@ import Joi from 'joi'
 import {
   ITask,
   TaskType,
+  UPDATE_RESEARCH_QUEUE,
+  UPDATE_BUILD_UNITS_QUEUE,
   NEW_PLAYER_TASK_TYPE,
   START_RESEARCH_TASK_TYPE,
   FINISH_RESEARCH_TASK_TYPE,
@@ -38,6 +40,18 @@ const flight = {
 }
 
 export const schemas = {
+  [UPDATE_RESEARCH_QUEUE]: Joi.object({
+    playerId: id,
+    queue: Joi.array().items(Joi.string()).required()
+  }),
+  [UPDATE_BUILD_UNITS_QUEUE]: Joi.object({
+    playerId: id,
+    planetId: id,
+    unitType: Joi.string().valid('DEFENSE', 'TROOP', 'SPACESHIP').required(),
+    queue: Joi.array()
+      .items(Joi.object({ unitName: Joi.string().required(), amount }))
+      .required()
+  }),
   [NEW_PLAYER_TASK_TYPE]: Joi.object({
     username: Joi.string().required(),
     email: Joi.string().required(),

@@ -62,4 +62,4 @@ export type PlayerData = {
 }
 
 export type createPlayerResponseType = { task: TaskType<NewPlayerTaskType> }
-export type getPlayerResponseType = { player: PlayerType }
+export type getPlayerResponseType = { pendingQueueWork: boolean; player: PlayerType }

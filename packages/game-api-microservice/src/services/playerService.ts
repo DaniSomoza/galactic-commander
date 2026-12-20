@@ -73,7 +73,12 @@ async function getPlayer(username: string, universeName: string): Promise<getPla
 
   const universeId = universe._id.toString()
 
-  const player = await playerRepository.findPlayerByUsername(username, universeId)
+  // Check before loading state. If a start commits during the read, the client
+  // will refresh once more rather than keeping an intermediate snapshot.
+  const owner = await playerRepository.existsByUsername(username, universeId)
+  const pendingQueueWork =
+    !!owner && !!(await taskRepository.hasPendingQueueWork(universeId, owner._id.toString()))
+  const player = owner && (await playerRepository.findPlayerById(owner._id.toString()))
 
   if (!player) {
     // TODO: create enum or const for the errors NO_PLAYER_FOUND_ERROR
@@ -85,7 +90,7 @@ async function getPlayer(username: string, universeName: string): Promise<getPla
   const fleets = await fleetRepository.findFleetsByPlayerId(player._id.toString())
   const playerUnits = await playerUnitsRepository.findPlayerUnits(player._id.toString())
 
-  return { player: cleanPlayerFields(player, fleets, playerUnits) }
+  return { pendingQueueWork, player: cleanPlayerFields(player, fleets, playerUnits) }
 }
 
 const playerService = {

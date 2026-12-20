@@ -18,8 +18,7 @@
 - **game-api-microservice** (Fastify): game endpoints (`/game`, `/player`, `/research`, `/units`,
   `/galaxy`, `/fleet/explorePlanet`, `/messages`, `/task`, see `src/routes/constants.ts`). It
   validates the JWT with the auth library and **creates tasks**; it must not change the game
-  state (known exception: the research and build queue endpoints, see
-  [technical debt](tech-debt.md)). Database `game`.
+  state. Database `game`.
 - **game-engine**: a Node process (`src/index.ts`) that runs `gameEngine()` every second. It also
   contains the shared game code: models, repositories, types, game formulas and migrations.
 - **frontend**: React 18 + Vite + MUI SPA, served by nginx in Docker
@@ -96,6 +95,8 @@ API ──creates──► START_FLEET (PENDING, executeTaskAt?)
 | Task type                     | Handler                       | `onError`                                            |
 | ----------------------------- | ----------------------------- | ---------------------------------------------------- |
 | `NEW_PLAYER_TASK`             | `processCreateNewPlayerTask`  |                                                      |
+| `UPDATE_RESEARCH_QUEUE`       | `updateResearchQueue`         |                                                      |
+| `UPDATE_BUILD_UNITS_QUEUE`    | `updateBuildUnitsQueue`       |                                                      |
 | `START_RESEARCH_TASK`         | `processStartResearchTask`    | next research of the queue (no resources)            |
 | `FINISH_RESEARCH_TASK`        | `processFinishResearchTask`   |                                                      |
 | `START_BUILD_UNITS_TASK_TYPE` | `processStartBuildUnitsTask`  | next units of the build queue (resources, amount...) |
@@ -107,15 +108,26 @@ All the tasks are processed one by one (each one sees the changes of the previou
 
 ### Queue conflicts and calculated times
 
-A start taken from a research or build queue carries `fromQueue: true`, including the first
-start submitted by the API when the queue is idle. Earlier engine continuations can be
-identified by their parent task ID. A direct player order has neither marker.
+The API submits an immediate queue task and returns `{ task }`. The engine validates the
+player, ownership and catalogue again. It applies edits before finishes of the same kind.
+An active slot keeps its current work. An idle slot saves the waiting list and its first
+start together in the engine transaction. A pending queue start reserves its slot across
+edits and restarts. An exact replay of that start plus its waiting list is ignored.
+Other edits replace the waiting list. A build slot belongs to one planet and unit category.
+
+The client waits for the edit task and reloads the player. The player endpoint checks for
+pending queue edits and queued starts before reading player state. While `pendingQueueWork`
+is true the client refreshes once per second, including after a page reload. Active work,
+timers and waiting lists still come from the player and the owned planet.
+
+A queued start carries `fromQueue: true` and its parent task ID. Earlier engine continuations
+can be identified by their parent task ID. A direct player order has neither marker.
 
 If another order occupies the slot first, the losing queued start commits its error and
 restores the item to the front of the same queue in one transaction. Builds keep their
 original amount, planet and unit category. The active operation's finish resumes the queue.
-Direct orders that encounter a busy slot are rejected without changing the queue. Concurrent
-queue edits through the API remain a separate [known issue](tech-debt.md).
+Direct orders that encounter a busy slot are rejected without changing the queue. See
+[late retries and stale edits](tech-debt.md) for limitations.
 
 Before scheduling a finish, the engine checks the calculated duration and timestamp.
 Non-finite or negative durations and unsafe timestamps are domain errors. Fractional build

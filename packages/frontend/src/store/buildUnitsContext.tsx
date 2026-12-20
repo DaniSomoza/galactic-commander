@@ -185,12 +185,15 @@ function BuildUnitsProvider({ children }: BuildUnitsProviderProps) {
       }
 
       const newBuildUnitsQueue = [...queues[unitType], { unitName, amount }]
-      await updateBuildUnitsQueueEndpoint(
+      const {
+        data: { task }
+      } = await updateBuildUnitsQueueEndpoint(
         newBuildUnitsQueue,
         selectedPlanet!.coordinates,
         unitType,
         selectedUniverse!.name
       )
+      await waitTaskToFinish(task.taskId)
       await loadPlayer()
     },
     [
@@ -215,12 +218,15 @@ function BuildUnitsProvider({ children }: BuildUnitsProviderProps) {
         ...queues[unitType].slice(0, index),
         ...queues[unitType].slice(index + 1)
       ]
-      await updateBuildUnitsQueueEndpoint(
+      const {
+        data: { task }
+      } = await updateBuildUnitsQueueEndpoint(
         newPlayerQueue,
         selectedPlanet!.coordinates,
         unitType,
         selectedUniverse!.name
       )
+      await waitTaskToFinish(task.taskId)
       await loadPlayer()
     },
     [
@@ -237,8 +243,6 @@ function BuildUnitsProvider({ children }: BuildUnitsProviderProps) {
   // TODO: create cancelBuildUnits
 
   // TODO: create reorderBuildUnits Queue
-
-  // TODO: include HERE the BuildUnits QUEUE logic ?
 
   const value = {
     activeBuildTroopsCountdown,
