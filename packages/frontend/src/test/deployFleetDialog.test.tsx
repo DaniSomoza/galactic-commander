@@ -15,20 +15,20 @@ vi.mock('../store/PlayerResourcesContext', () => ({
 
 const origin = { name: 'Base', coordinates: { galaxy: 1, sector: 1, system: 1, planet: 1 } }
 const target = { isExplored: true, coordinates: { ...origin.coordinates, planet: 2 } } as PlanetType
-function open(own = true) {
+function open(own = true, neutral = false) {
   const player = {
     planets: { principal: origin, colonies: own ? [origin] : [] },
     perks: [],
     units: [
       {
-        planet: origin,
+        planet: { ...origin, isExplored: true, ownerId: neutral ? null : 'other', resources: 12 },
         units: [
           {
             amount: 2,
             unit: {
               name: 'Ship',
               type: 'SPACESHIP',
-              stats: { speed: 5000, cargo: 50, troopsCapacity: 4, starFighterCapacity: 0 }
+              stats: { speed: 5000, cargo: 50, troopsCapacity: 4, starFighterCapacity: 2 }
             }
           },
           {
@@ -39,6 +39,19 @@ function open(own = true) {
               stats: { cargo: 0, troopsCapacity: 0, starFighterCapacity: 0 }
             }
           },
+          ...(neutral
+            ? [
+                {
+                  amount: 3,
+                  unit: {
+                    name: 'Fighter',
+                    type: 'SPACESHIP',
+                    subtype: 'STAR_FIGHTER',
+                    stats: { speed: 0, cargo: 0, troopsCapacity: 0, starFighterCapacity: 0 }
+                  }
+                }
+              ]
+            : []),
           { amount: 1, unit: { name: 'Defense', type: 'DEFENSE' } }
         ]
       }
@@ -99,4 +112,18 @@ it('requires a future departure when scheduling a deployment', async () => {
     expect.objectContaining({ executeTaskAt: new Date(future).getTime() })
   )
   await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.stringContaining('programado')))
+})
+
+it('limits pickups to neutral stock and requires one berth per fighter', () => {
+  open(false, true)
+  const [ship, fighter, , cargo] = screen.getAllByRole('spinbutton')
+  const submit = screen.getByRole('button', { name: 'Desplegar' })
+  fireEvent.change(ship, { target: { value: '1' } })
+  fireEvent.change(fighter, { target: { value: '3' } })
+  expect(submit).toBeDisabled()
+  fireEvent.change(fighter, { target: { value: '2' } })
+  fireEvent.change(cargo, { target: { value: '13' } })
+  expect(submit).toBeDisabled()
+  fireEvent.change(cargo, { target: { value: '12' } })
+  expect(submit).toBeEnabled()
 })

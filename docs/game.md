@@ -104,8 +104,10 @@ A fleet is a group of units (and optionally resources) that travels from a plane
 - **Speed and duration**: the fleet moves at the speed of its slowest spaceship (star fighters
   carried by carriers do not count), increased by `FLEET_SPEED_BONUS`. The distance depends on the
   coordinates (`domain/fleets/getFleetDistance.ts`).
-- A fleet needs at least one spaceship and can not include defenses. Troops need troops capacity
-  and resources need cargo capacity.
+- A fleet needs at least one non-fighter ship and cannot include defenses. Every current
+  fighter requires one berth, even when its speed is positive. Only non-fighter ships provide
+  berths and troop seats. Filling the last berth does not change travel speed. Resource cargo
+  is separate and includes each selected spaceship's cargo stat, including fighters.
 - Fleets can be **scheduled** (`executeTaskAt`): the units, slots and resources are checked when
   the fleet departs, not when it is scheduled (scheduling does not reserve anything). If the fleet
   can not depart, the player receives a fleet error message.
@@ -122,14 +124,17 @@ Fleet types (`domain/types/IFleet.ts`):
 
 In Galaxies, choose **Deploy** on an explored destination. Select an origin where you have
 ships, choose quantities and optionally schedule a departure. The dialog shows the available
-units, troop seats, cargo limit and flight duration. The cargo limit includes the player's
+units, fighter berths, troop seats, cargo limit and flight duration. The cargo limit includes the player's
 `FLEET_CARGO_BONUS` and is rounded down to whole resources.
 
 - The sender must have explored the destination. Another player's exploration does not count.
 - Ships and troops remain under the sender's command on arrival. They join that player's
   existing garrison. The planet keeps its owner. No battle, conquest or automatic return occurs.
-- Resources are delivered to the planet, including when another player owns it. A garrison
-  outside your colonies can depart again with your units but cannot load local resources.
+- Resources are delivered to the planet, including when another player owns it. You can load
+  resources at your colonies and at explored, uninhabited planets where you have ships.
+  The entire local balance is shared, including resources deposited by other players.
+  A new deployment can take up to the smaller of the remaining balance and fleet capacity.
+  If another player owns the origin at departure, your ships can only leave empty of resources.
 - Galaxies lists your units outside your colonies across all systems. Click their coordinates
   to locate them. To bring them home, choose **Deploy** on your home planet and select the
   garrison as the origin.

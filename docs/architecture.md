@@ -95,7 +95,7 @@ API ──creates──► START_FLEET (PENDING, executeTaskAt?)
 `POST /fleet/deploy` takes the same coordinates, unit names and positive quantities as
 exploration plus `resources` (non-negative integer) and optional `executeTaskAt`. The route
 sets `DEPLOY_FLEET_TYPE` and the JWT identifies the sender. The engine rechecks exploration,
-uses the sender's stationed units and debits cargo only at an owned origin. Landing reads
+uses the sender's stationed units and debits cargo only at an owned or explored uninhabited origin. Landing reads
 the persisted fleet and updates the sender's `PlayerUnits`, the planet and the fleet in the
 finish transaction. The player endpoint lists only that player's garrisons.
 

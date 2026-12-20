@@ -18,6 +18,8 @@ import {
 } from '@mui/material'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 import { PlayerType } from 'game-api-microservice/src/types/Player'
+import getAmountOfStarFighters from 'game-engine/src/domain/fleets/getAmountOfStarFighters'
+import getFleetStarFighterCapacity from 'game-engine/src/domain/fleets/getFleetStarFighterCapacity'
 import getFleetDuration from 'game-engine/src/domain/fleets/getFleetDuration'
 import getFleetResourceCapacity from 'game-engine/src/domain/fleets/getFleetResourceCapacity'
 import getFleetTroopsCapacity from 'game-engine/src/domain/fleets/getFleetTroopsCapacity'
@@ -76,8 +78,14 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
   const home = player.planets.colonies.find(
     (p) => source && label(p.coordinates) === label(source.planet.coordinates)
   )
-  const stock = home ? (resources[label(home.coordinates)] ?? Math.floor(home.resources)) : 0
+  const neutral = source?.planet.isExplored && source.planet.ownerId === null
+  const canLoad = !!home || neutral
+  const stock = home
+    ? (resources[label(home.coordinates)] ?? Math.floor(home.resources))
+    : Math.floor(source?.planet.resources ?? 0)
   const load = Number(cargo)
+  const fighters = getAmountOfStarFighters(selected)
+  const berths = getFleetStarFighterCapacity(selected)
   const troops = getAmountOfTroops(selected)
   const seats = getFleetTroopsCapacity(selected)
   const capacity = getFleetResourceCapacity(selected, player.perks)
@@ -101,6 +109,7 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
     (full && !scheduled) ||
     invalid ||
     duration === null ||
+    fighters > berths ||
     troops > seats ||
     quantityError(cargo, cargoLimit)
   async function send() {
@@ -200,15 +209,18 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
                 type="number"
                 size="small"
                 label={t('NAV_BAR_RESOURCES')}
-                disabled={!home || sending}
+                disabled={!canLoad || sending}
                 value={cargo}
                 placeholder="0"
                 onChange={(event) => setCargo(event.target.value)}
                 error={quantityError(cargo, cargoLimit)}
                 slotProps={{ htmlInput: { min: 0, max: cargoLimit, step: 1 } }}
-                helperText={home ? t('DEPLOY_AVAILABLE', stock) : t('DEPLOY_FOREIGN')}
+                helperText={canLoad ? t('DEPLOY_AVAILABLE', stock) : t('DEPLOY_FOREIGN')}
               />
               <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2 }}>
+                <Typography color={fighters > berths ? 'error' : 'text.primary'}>
+                  {t('DEPLOY_FIGHTERS')} {fighters} / {berths}
+                </Typography>
                 <Typography color={troops > seats ? 'error' : 'text.primary'}>
                   {t('NAV_BAR_TROOPS')} {troops} / {seats}
                 </Typography>
@@ -250,7 +262,10 @@ export default function DeployFleetDialog({ player, target, onClose, onSent }: P
                 </Alert>
               )}
               {!hasShip && <Typography variant="body2">{t('DEPLOY_PICK_SHIP')}</Typography>}
-              {hasShip && duration === null && (
+              {fighters > berths && (
+                <Alert severity="error">{t('FLEET_ERROR_INVALID_AMOUNT_OF_STAR_FIGHTERS')}</Alert>
+              )}
+              {hasShip && fighters <= berths && duration === null && (
                 <Alert severity="error">{t('FLEET_ERROR_INVALID_FLEET_SPEED')}</Alert>
               )}
               {error && <Alert severity="error">{error}</Alert>}

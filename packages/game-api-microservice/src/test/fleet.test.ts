@@ -255,6 +255,39 @@ describe('deploy fleet', () => {
     expect(result.statusCode).toBe(400)
     expect(result.json().error).toBe('unexplored destination')
   })
+  it('allows loading neutral stock only while the planet remains unowned', async () => {
+    const { player } = await getTestPlayer()
+    const target = (await planetRepository.findPlanetByCoordinates(order.toPlanetCoordinates))!
+    const home = (await planetRepository.findPlanetByCoordinates(order.fromPlanetCoordinates))!
+    home.exploredBy.push(player._id.toString())
+    await home.save()
+    target.ownerId = null
+    target.resources = 500
+    target.exploredBy.push(player._id.toString())
+    await target.save()
+    const garrison = await addTestUnitsToPlanet(target.coordinates, order.fleetUnits)
+    async function readStock() {
+      const response = await testServer.server.inject({
+        method: 'GET',
+        url: '/player?universeName=' + UNIVERSE_TEST_MOCK.name,
+        headers: { authorization: getTestAuthHeader() }
+      })
+      return response.json().player.units[0]?.planet.resources
+    }
+    expect(await readStock()).toBe(500)
+    const reverse = {
+      ...order,
+      fromPlanetCoordinates: order.toPlanetCoordinates,
+      toPlanetCoordinates: order.fromPlanetCoordinates
+    }
+    expect((await send(reverse)).statusCode).toBe(201)
+    garrison.units = []
+    await garrison.save()
+    expect(await readStock()).toBeFalsy()
+    target.ownerId = '123456789012345678901234'
+    await target.save()
+    expect((await send(reverse)).statusCode).toBe(400)
+  })
   it('creates a deploy task with cargo without moving units in the API', async () => {
     const { player } = await getTestPlayer()
     const target = (await planetRepository.findPlanetByCoordinates(order.toPlanetCoordinates))!

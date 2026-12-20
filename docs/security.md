@@ -142,7 +142,9 @@ from the list when fixed.
 
 A foreign planet can host units from several players. Always scope garrison reads and
 writes by **both** player and planet. A player may send their own ships from there with
-zero cargo. Require the sender's ID in the destination's `exploredBy` at submission and
+zero cargo. On an explored, uninhabited planet, expose the balance only to players with
+a nonempty garrison through the player endpoint. Recheck ownership, stock and all three
+capacities at departure before deducting units or resources. Require the sender's ID in the destination's `exploredBy` at submission and
 departure. Never expose a foreign resource balance, build queue or another garrison through
 the player endpoint. See `deployment.test.ts` and the API's `fleet.test.ts`.
 

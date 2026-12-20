@@ -1,3 +1,4 @@
+import canLoadResources from '../../domain/fleets/canLoadResources'
 import completionTime from '../../domain/tasks/completionTime'
 import planFleet from '../../domain/fleets/planFleet'
 import { createTask } from './taskFactory'
@@ -67,8 +68,10 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('INVALID_UNITS_IN_THE_PLANET')
   }
 
-  // A garrison may leave a foreign planet but cannot withdraw its resources.
-  const availableResources = fromPlanet.ownerId === task.data.playerId ? fromPlanet.resources : 0
+  // Recheck ownership at departure, including for scheduled orders.
+  const availableResources = canLoadResources(fromPlanet, task.data.playerId)
+    ? fromPlanet.resources
+    : 0
   const taskData = task.data
   const units = planFleet(taskData, playerUnitsInThePlanet.units, availableResources, player.perks)
 

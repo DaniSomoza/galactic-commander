@@ -1,3 +1,5 @@
+import getTransportError from 'game-engine/dist/domain/fleets/getTransportError'
+import canLoadResources from 'game-engine/dist/domain/fleets/canLoadResources'
 import createStartFleetTask from 'game-engine/dist/application/tasks/factories/createStartFleetTask'
 import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
@@ -69,7 +71,7 @@ async function submitFleet({
     if (!toPlanet.exploredBy.includes(playerId)) {
       throw new BadRequestError('unexplored destination', {})
     }
-    if (fromPlanet.ownerId !== playerId && resources > 0) {
+    if (!canLoadResources(fromPlanet, playerId) && resources > 0) {
       throw new BadRequestError('invalid resources', {})
     }
   }
@@ -103,6 +105,11 @@ async function submitFleet({
   }
   if (fleetType === 'EXPLORE_FLEET_TYPE' && !isValidExploreFleet(fleetUnitsWithIds)) {
     throw new BadRequestError('invalid explore fleet units', { fleetUnits })
+  }
+
+  const transportError = getTransportError(fleetUnitsWithIds)
+  if (transportError) {
+    throw new BadRequestError(transportError, {})
   }
 
   const fleetData = {

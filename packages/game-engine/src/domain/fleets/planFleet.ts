@@ -1,7 +1,6 @@
 import { IBonus } from '../types/IBonus'
-import getAmountOfTroops from './getAmountOfTroops'
+import getTransportError from './getTransportError'
 import getFleetResourceCapacity from './getFleetResourceCapacity'
-import getFleetTroopsCapacity from './getFleetTroopsCapacity'
 import isValidFleetUnits from './isValidFleetUnits'
 import isValidExploreFleet from './isValidExploreFleet'
 import { IFleetUnits } from '../types/IFleet'
@@ -42,12 +41,9 @@ export default function planFleet(
     }
   }
 
-  // check troops capacity
-  const troopsCapacity = getFleetTroopsCapacity(fleetUnits)
-  const amountOfTroops = getAmountOfTroops(fleetUnits)
-
-  if (amountOfTroops > troopsCapacity) {
-    throw new GameEngineError('INVALID_AMOUNT_OF_TROOPS')
+  const transportError = getTransportError(fleetUnits)
+  if (transportError) {
+    throw new GameEngineError(transportError)
   }
 
   // check resources

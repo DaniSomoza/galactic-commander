@@ -7,7 +7,12 @@ import {
   getFleetTestContext,
   processTestTasks
 } from './helpers/fleetTestHelpers'
-import { testRaceSpaceshipUnit, testRaceTroopUnit, testRaceDefenseUnit } from './mocks/unitMocks'
+import {
+  testRaceProbeUnit,
+  testRaceSpaceshipUnit,
+  testRaceTroopUnit,
+  testRaceDefenseUnit
+} from './mocks/unitMocks'
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
 import fleetRepository from '../infrastructure/mongodb/repositories/fleetRepository'
 import playerUnitsRepository from '../infrastructure/mongodb/repositories/playerUnitsRepository'
@@ -18,7 +23,8 @@ const ships = { unitName: testRaceSpaceshipUnit.name, amount: 2 }
 const troops = { unitName: testRaceTroopUnit.name, amount: 15 }
 const manifest = [ships, troops]
 const tasks = getTaskModel()
-async function setup(explored = true) {
+const fighters = { unitName: testRaceProbeUnit.name, amount: 5 }
+async function setup(explored = true, withFighters = false) {
   const ctx = await getFleetTestContext()
   const { player, fromPlanet, toPlanet, universe } = ctx
   const id = player._id.toString()
@@ -32,6 +38,7 @@ async function setup(explored = true) {
   await toPlanet.save()
   await addUnitsToPlanet(player, fromPlanet, [
     ...manifest,
+    ...(withFighters ? [fighters] : []),
     { unitName: testRaceDefenseUnit.name, amount: 1 }
   ])
   return ctx
@@ -138,4 +145,85 @@ it('creates the first garrison, applies the cargo bonus and keeps foreign units 
   expect(stationed!.units.map(({ amount }) => amount)).toEqual([2, 15])
   expect((await PlayerUnitsModel.findById(other._id))!.units[0].amount).toBe(7)
   expect((await PlanetModel.findById(toPlanet._id))!.resources).toBe(2250)
+})
+
+it('unloads into a neutral stockpile and can bring both deposited and existing resources home', async () => {
+  const ctx = await setup()
+  const { universe, player, fromPlanet, toPlanet } = ctx
+  toPlanet.ownerId = null
+  await toPlanet.save()
+  const id = player._id.toString()
+  async function land() {
+    const [flight] = await fleetRepository.findFleetsByPlayerId(id)
+    await processTestTasks([(await tasks.findById(flight.taskId))!], universe)
+  }
+  const out = await createStartFleetTestTask(ctx, manifest, 'DEPLOY_FLEET_TYPE', 1600)
+  await processTestTasks([out], universe)
+  await land()
+  expect((await PlanetModel.findById(toPlanet._id))!.resources).toBe(1650)
+  const reverse = { ...ctx, fromPlanet: toPlanet, toPlanet: fromPlanet }
+  const excess = await createStartFleetTestTask(reverse, manifest, 'DEPLOY_FLEET_TYPE', 1651)
+  await processTestTasks([excess], universe)
+  expect((await tasks.findById(excess._id))!.errorCode).toBe('INVALID_RESOURCES')
+  const back = await createStartFleetTestTask(reverse, manifest, 'DEPLOY_FLEET_TYPE', 1650)
+  await processTestTasks([back], universe)
+  expect((await PlanetModel.findById(toPlanet._id))!.resources).toBe(0)
+  await land()
+  expect((await PlanetModel.findById(fromPlanet._id))!.resources).toBe(
+    3050 + (universe.lastProcessedTime - 1000) / 1000
+  )
+  expect(await fleetRepository.countActive(id)).toBe(0)
+})
+
+it('rejects a scheduled pickup when another player has colonized the origin', async () => {
+  const ctx = await setup()
+  const { universe, player, fromPlanet, toPlanet } = ctx
+  const owner = toPlanet.ownerId
+  toPlanet.ownerId = null
+  await toPlanet.save()
+  await addUnitsToPlanet(player, toPlanet, manifest)
+  const back = await createStartFleetTestTask(
+    { ...ctx, fromPlanet: toPlanet, toPlanet: fromPlanet },
+    manifest,
+    'DEPLOY_FLEET_TYPE',
+    50,
+    universe.lastProcessedTime + 5000
+  )
+  toPlanet.ownerId = owner
+  await toPlanet.save()
+  await processTestTasks([back], universe)
+  expect((await tasks.findById(back._id))!.errorCode).toBe('INVALID_RESOURCES')
+  expect((await PlanetModel.findById(toPlanet._id))!.resources).toBe(50)
+})
+
+it.each([
+  { fleet: [fighters], error: 'INVALID_AMOUNT_OF_STAR_FIGHTERS' },
+  { fleet: [ships, fighters], error: 'INVALID_AMOUNT_OF_STAR_FIGHTERS' },
+  {
+    fleet: [{ ...ships, amount: 1 }, { ...fighters, amount: 2 }, troops],
+    error: 'INVALID_AMOUNT_OF_TROOPS'
+  },
+  { fleet: [ships, { ...fighters, amount: 4 }, troops], error: null }
+])('checks carrier berths and troop seats independently for $fleet', async ({ fleet, error }) => {
+  const ctx = await setup(true, true)
+  await UnitModel.updateOne({ name: ships.unitName }, { 'stats.starFighterCapacity': 2 })
+  // A fighter cannot supply its own berth or carry troops, even with bad catalog data.
+  await UnitModel.updateOne(
+    { name: fighters.unitName },
+    {
+      subtype: 'STAR_FIGHTER',
+      'stats.speed': 50,
+      'stats.starFighterCapacity': 999,
+      'stats.troopsCapacity': 999
+    }
+  )
+  const task = await createStartFleetTestTask(ctx, fleet, 'DEPLOY_FLEET_TYPE')
+  await processTestTasks([task], ctx.universe)
+  const flights = await fleetRepository.findFleetsByPlayerId(ctx.player._id.toString())
+  if (error) {
+    expect((await tasks.findById(task._id))!.errorCode).toBe(error)
+    expect(flights).toHaveLength(0)
+  } else {
+    expect(flights[0].duration).toBe(35000)
+  }
 })

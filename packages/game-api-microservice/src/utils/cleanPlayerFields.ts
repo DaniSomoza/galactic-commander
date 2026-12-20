@@ -42,14 +42,25 @@ function cleanPlayerFields(
     },
     fleets: playerFleets.map((fleet) => cleanFleetFields(fleet, player)),
 
-    units: playerUnits.map((playerUnits) => ({
-      player: cleanPlayerFields(player, [], []),
-      units: playerUnits.units.map(({ unit, amount }) => ({
-        unit: cleanUnitFields(unit),
-        amount
-      })),
-      planet: cleanPlanetFields(playerUnits.planet, player)
-    }))
+    units: playerUnits.map((playerUnits) => {
+      const planet = cleanPlanetFields(playerUnits.planet, player)
+      // Only a present garrison may see the stock. Galaxy and fleet views stay redacted.
+      if (
+        planet.isExplored &&
+        planet.ownerId === null &&
+        playerUnits.units.some(({ amount }) => amount > 0)
+      ) {
+        planet.resources = playerUnits.planet.resources
+      }
+      return {
+        player: cleanPlayerFields(player, [], []),
+        units: playerUnits.units.map(({ unit, amount }) => ({
+          unit: cleanUnitFields(unit),
+          amount
+        })),
+        planet
+      }
+    })
   }
 }
 
