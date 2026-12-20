@@ -1,13 +1,13 @@
 import mongoose from 'mongoose'
 
-import fleetRepository from '../repositories/fleetRepository'
-import playerUnitsRepository from '../repositories/playerUnitsRepository'
-import taskRepository from '../repositories/taskRepository'
-import PlayerModel from '../models/PlayerModel'
-import MessageModel from '../models/MessageModel'
+import fleetRepository from '../infrastructure/mongodb/repositories/fleetRepository'
+import playerUnitsRepository from '../infrastructure/mongodb/repositories/playerUnitsRepository'
+import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
+import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
+import MessageModel from '../infrastructure/mongodb/models/MessageModel'
 import { AVAILABLE_PLANET_TEST_1, PRINCIPAL_PLANET_TEST_1 } from './mocks/planetMocks'
-import messageRepository from '../repositories/messageRepository'
-import { FLEET_ERROR_MESSAGE_TYPE, FleetErrorMessageData } from '../types/IMessage'
+import messageRepository from '../infrastructure/mongodb/repositories/messageRepository'
+import { FLEET_ERROR_MESSAGE_TYPE, FleetErrorMessageData } from '../domain/types/IMessage'
 import {
   ERROR_TASK_STATUS,
   FINISH_FLEET_TASK_TYPE,
@@ -15,7 +15,7 @@ import {
   PENDING_TASK_STATUS,
   PROCESSED_TASK_STATUS,
   StartFleetTaskType
-} from '../types/ITask'
+} from '../domain/types/ITask'
 import {
   testRaceDefenseUnit,
   testRaceProbeUnit,

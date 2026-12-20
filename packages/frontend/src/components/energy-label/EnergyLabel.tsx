@@ -5,8 +5,8 @@ import Stack from '@mui/material/Stack'
 import Skeleton from '@mui/material/Skeleton'
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded'
 
-import calculateCurrentPlayerEnergy from 'game-engine/src/engine/units/calculateCurrentPlayerEnergy'
-import calculateMaxPlayerEnergy from 'game-engine/src/engine/units/calculateMaxPlayerEnergy'
+import calculateCurrentPlayerEnergy from 'game-engine/src/domain/units/calculateCurrentPlayerEnergy'
+import calculateMaxPlayerEnergy from 'game-engine/src/domain/units/calculateMaxPlayerEnergy'
 
 import formatNumber from '../../utils/formatNumber'
 import { usePlayer } from '../../store/PlayerContext'

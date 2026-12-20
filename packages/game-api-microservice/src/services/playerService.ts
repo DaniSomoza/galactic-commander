@@ -1,15 +1,15 @@
-import playerRepository from 'game-engine/dist/repositories/playerRepository'
-import taskRepository from 'game-engine/dist/repositories/taskRepository'
-import raceRepository from 'game-engine/dist/repositories/raceRepository'
-import universeRepository from 'game-engine/dist/repositories/universeRepository'
-import playerUnitsRepository from 'game-engine/dist/repositories/playerUnitsRepository'
-import fleetRepository from 'game-engine/dist/repositories/fleetRepository'
-import { ITask } from 'game-engine/dist/types/ITask'
+import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
+import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
+import raceRepository from 'game-engine/dist/infrastructure/mongodb/repositories/raceRepository'
+import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
+import playerUnitsRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerUnitsRepository'
+import fleetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/fleetRepository'
+import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 import ConflictError from 'auth-microservice/dist/errors/ConflictError'
 
 import { PlayerData, createPlayerResponseType, getPlayerResponseType } from '../types/Player'
-import { NewPlayerTaskType, NEW_PLAYER_TASK_TYPE, PENDING_TASK_STATUS } from '../types/Task'
+import { NEW_PLAYER_TASK_TYPE } from '../types/Task'
 import cleanTaskFields from '../utils/cleanTaskFields'
 import cleanPlayerFields from '../utils/cleanPlayerFields'
 
@@ -48,7 +48,7 @@ async function createPlayer({
     throw new ConflictError('player already created', { username })
   }
 
-  const newPlayerTask: ITask<NewPlayerTaskType> = {
+  const newPlayerTask = createTask({
     type: NEW_PLAYER_TASK_TYPE,
     universeId,
 
@@ -56,24 +56,8 @@ async function createPlayer({
       username,
       email,
       raceId: raceData._id.toString()
-    },
-
-    status: PENDING_TASK_STATUS,
-    isCancellable: false,
-
-    executeTaskAt: null,
-    processedAt: null,
-    processingDuration: null,
-
-    history: [
-      {
-        taskStatus: PENDING_TASK_STATUS,
-        updatedAt: new Date().getTime()
-      }
-    ],
-
-    errorDetails: null
-  }
+    }
+  })
 
   const task = await taskRepository.createPlayerTask(newPlayerTask)
 

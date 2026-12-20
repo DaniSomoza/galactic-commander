@@ -10,14 +10,14 @@ import {
   testRaceSpaceshipUnit,
   testRaceTroopUnit
 } from 'game-engine/dist/test/mocks/unitMocks'
-import taskRepository from 'game-engine/dist/repositories/taskRepository'
-import FleetModel from 'game-engine/dist/models/FleetModel'
-import getSecond from 'game-engine/dist/helpers/getSecond'
+import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
+import FleetModel from 'game-engine/dist/infrastructure/mongodb/models/FleetModel'
+import getSecond from 'game-engine/dist/domain/shared/getSecond'
 import {
   PENDING_TASK_STATUS,
   START_FLEET_TASK_TYPE,
   StartFleetTaskType
-} from 'game-engine/dist/types/ITask'
+} from 'game-engine/dist/domain/types/ITask'
 
 import { testServer } from './helpers/testServer'
 import { addTestUnitsToPlanet, getTestAuthHeader, getTestPlayer } from './helpers/testData'

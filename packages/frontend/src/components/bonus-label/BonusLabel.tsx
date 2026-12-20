@@ -5,9 +5,9 @@ import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 import Tooltip from '@mui/material/Tooltip'
 
-import { percentageBonusType } from 'game-engine/src/engine/bonus/computedBonus'
+import { percentageBonusType } from 'game-engine/src/domain/bonus/computedBonus'
 import { UnitType } from 'game-api-microservice/src/types/Unit'
-import { IBonus } from 'game-engine/dist/types/IBonus'
+import { IBonus } from 'game-engine/dist/domain/types/IBonus'
 
 import { useTranslations } from '../../store/TranslationContext'
 import Image from '../image/Image'

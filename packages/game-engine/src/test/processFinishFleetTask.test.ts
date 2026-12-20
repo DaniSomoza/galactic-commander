@@ -1,21 +1,24 @@
-import getTaskModel from '../models/TaskModel'
-import fleetRepository from '../repositories/fleetRepository'
-import messageRepository from '../repositories/messageRepository'
-import planetRepository from '../repositories/planetRepository'
-import playerUnitsRepository from '../repositories/playerUnitsRepository'
-import raceRepository from '../repositories/raceRepository'
-import taskRepository from '../repositories/taskRepository'
-import PlayerModel from '../models/PlayerModel'
+import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
+import fleetRepository from '../infrastructure/mongodb/repositories/fleetRepository'
+import messageRepository from '../infrastructure/mongodb/repositories/messageRepository'
+import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
+import playerUnitsRepository from '../infrastructure/mongodb/repositories/playerUnitsRepository'
+import raceRepository from '../infrastructure/mongodb/repositories/raceRepository'
+import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
+import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
 import pirates from '../assets/races/pirates'
 import { AVAILABLE_PLANET_TEST_1, PRINCIPAL_PLANET_TEST_1 } from './mocks/planetMocks'
-import { EXPLORATION_REPORT_MESSAGE_TYPE, ExplorationReportMessageData } from '../types/IMessage'
+import {
+  EXPLORATION_REPORT_MESSAGE_TYPE,
+  ExplorationReportMessageData
+} from '../domain/types/IMessage'
 import {
   ERROR_TASK_STATUS,
   FINISH_FLEET_TASK_TYPE,
   FinishFleetTaskData,
   PENDING_TASK_STATUS,
   PROCESSED_TASK_STATUS
-} from '../types/ITask'
+} from '../domain/types/ITask'
 import { testInvisibleUnit, testRaceProbeUnit, testRaceSpaceshipUnit } from './mocks/unitMocks'
 import {
   FleetTestContext,
@@ -73,6 +76,18 @@ async function createPlanetOwner(context: FleetTestContext) {
 
 describe('process finish fleet task', () => {
   describe('explore fleets', () => {
+    it('does not recreate units when a fleet and its scheduled arrival disagree', async () => {
+      const context = await getFleetTestContext()
+      const { fleet, finishFleetTask } = await startExploreFleet(context)
+      await fleet.updateOne({ $set: { 'units.0.amount': 0 } })
+      await processTestTasks([finishFleetTask], context.universe)
+      expect((await taskRepository.findTaskById(finishFleetTask._id))!.errorCode).toBe(
+        'INVALID_FLEET'
+      )
+      expect(await getTaskModel().countDocuments({ type: FINISH_FLEET_TASK_TYPE })).toBe(1)
+      expect((await fleetRepository.findFleetById(fleet._id.toString()))!.isFinished).toBe(false)
+    })
+
     it('rejects a second finish task for the same flight without creating another return', async () => {
       const context = await getFleetTestContext()
       const { fleet, finishFleetTask } = await startExploreFleet(context)

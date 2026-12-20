@@ -57,7 +57,7 @@ cd packages/frontend && npx tsc -b && npx eslint src
 
 ### New game rule or formula
 
-1. Add a pure function in `game-engine/src/engine/<domain>/<functionName>.ts` (default export).
+1. Add a pure function in `game-engine/src/domain/<domain>/<functionName>.ts` (default export).
    Use structural types (`Pick<IPlayer, 'perks'>`, `{ unit: Pick<IUnit, ...> }`) when the frontend
    needs to call it with API types.
 2. Unit test it (`game-engine/src/test/*Helpers.test.ts`).
@@ -65,37 +65,33 @@ cd packages/frontend && npx tsc -b && npx eslint src
 
 ### New task type
 
-1. `game-engine/src/types/ITask.ts`: type constant, `*TaskData`, add it to `TaskType` and to the
-   `TaskData<T>` conditional type.
-2. A factory in `engine/tasks/utils/create*Task.ts` and a `create*Task` in
-   `repositories/taskRepository.ts`.
-3. Handler `engine/tasks/process*Task.ts`: load everything from the database, validate the game
-   state (throw `GameEngineError`), apply the changes and return the saved documents. The handler
-   runs in a transaction: sequential queries and saves (no `Promise.all`), and never save before
-   throwing (side effects of a failed task go to an `onError` handler). See
-   [architecture.md](architecture.md#consistency-locks-and-transactions).
-4. Register it in `engine/tasks/taskHandlers.ts` (priority, optional `onError`) and add the step
-   in `engine/processTasks.ts` (respect the order: finish before start). Test the rollback: a
-   failure in the middle of the handler must not leave partial changes.
+1. Extend `domain/types/ITask.ts` (type constant and payload map) and the strict schema in
+   `domain/tasks/taskValidation.ts`. Check pending documents before changing a schema.
+2. Use `application/tasks/taskFactory.ts` for creation. Pass the parent for continuations.
+3. In `application/tasks/process*Task.ts`, reload current state, apply pure domain decisions and
+   persist sequentially. Return saved child tasks for later phases. Throw a coded
+   `GameEngineError` on rule violations. Keep notifications and queue recovery in `onError`.
+4. Register the handler, priority and optional error handler in `application/tasks/taskRegistry.ts`.
+   Finish before start. Test conflicts, rollback, retries and malformed data.
 5. API: route + controller (Joi) + service (static validations, `checkExecuteTaskAt`) and mirror
    the types in `game-api-microservice/src/types/Task.ts`.
 6. Tests in the engine and in the API.
 
 ### New fleet type
 
-1. `types/IFleet.ts`: add the fleet type to `FleetTypes` (and to the API `types/Fleets.ts`).
-2. Rules of the fleet type as a pure function (like `engine/fleets/isValidExploreFleet.ts`).
+1. `domain/types/IFleet.ts`: add the fleet type to `FleetTypes` (and to the API `types/Fleets.ts`).
+2. Rules of the fleet type as a pure function (like `domain/fleets/isValidExploreFleet.ts`).
 3. `processStartFleetTask`: validate the fleet type rules (common checks are already there) and
-   add a `processStart<Type>FleetTask` branch. Throw errors defined in `engine/errors/fleetErrors.ts`.
+   add a `processStart<Type>FleetTask` branch. Throw errors defined in `domain/errors/fleetErrors.ts`.
 4. `processFinishFleetTask`: arrival logic (reports, battles...) and the returning fleet.
 5. API endpoint (static rules only), frontend dialog/actions and the translations of the fleet
    type and of the new errors (`frontend/src/utils/translateFleetError.ts`).
 
 ### New message type
 
-1. `game-engine/src/types/IMessage.ts`: type constant, `*MessageData`, add it to `MessageType` and
+1. `game-engine/src/domain/types/IMessage.ts`: type constant, `*MessageData`, add it to `MessageType` and
    `MessageData<T>`.
-2. Factory in `engine/messages/create*Message.ts` (returns an unsaved `MessageModel`; the handler
+2. Factory in `application/messages/create*Message.ts` (returns an unsaved `MessageModel`; the handler
    saves it with the rest of the documents).
 3. API: `types/Message.ts` (discriminated union) and a branch in `utils/cleanMessageFields.ts`.
 4. Frontend: title/icon in `components/messages-inbox/MessagesInbox.tsx` and a detail component

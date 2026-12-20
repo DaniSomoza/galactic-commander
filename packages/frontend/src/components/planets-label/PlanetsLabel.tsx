@@ -5,7 +5,7 @@ import Stack from '@mui/material/Stack'
 import Skeleton from '@mui/material/Skeleton'
 import PublicIcon from '@mui/icons-material/Public'
 
-import computedBonus from 'game-engine/src/engine/bonus/computedBonus'
+import computedBonus from 'game-engine/src/domain/bonus/computedBonus'
 
 import { usePlayer } from '../../store/PlayerContext'
 import { useTranslations } from '../../store/TranslationContext'

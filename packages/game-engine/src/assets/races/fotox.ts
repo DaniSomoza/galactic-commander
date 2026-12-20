@@ -4,7 +4,7 @@ import {
   DEFAULT_RESOURCE_NAME,
   DEFAULT_TROOPS_POPULATION,
   IRace
-} from '../../types/IRace'
+} from '../../domain/types/IRace'
 
 const FOTOX_HULL_REGENERATION_BONUS = 20 // 20%
 const FOTOX_INTERGALACTIC_TRAVEL_THRESHOLD = 12

@@ -137,3 +137,12 @@ from the list when fixed.
 | Severity | Issue                                                                                 |
 | -------- | ------------------------------------------------------------------------------------- |
 | Low      | Sessions last 7 days and can not be revoked (no refresh token / logout on the server) |
+
+## Engine task boundary
+
+The API authenticates the caller and validates requests. Treat stored tasks as untrusted
+during execution too. Validate the version, type, IDs, quantities and payload before dispatch.
+Recheck ownership, balances, active work and linked finish IDs in the transaction. Reject
+invalid payloads without invoking recovery code that expects valid player data. Keep usernames,
+emails, payloads and raw database errors out of engine logs. Regression coverage lives in
+`taskExecution.test.ts`, `engineTransactions.test.ts` and the individual handler suites.

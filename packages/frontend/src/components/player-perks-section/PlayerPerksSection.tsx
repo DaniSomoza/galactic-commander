@@ -1,12 +1,12 @@
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 
-import { IBonus } from 'game-engine/dist/types/IBonus'
+import { IBonus } from 'game-engine/dist/domain/types/IBonus'
 import { PlayerPerkType } from 'game-api-microservice/src/types/Player'
 import computedBonus, {
   bonusTypes,
   percentageBonusType
-} from 'game-engine/src/engine/bonus/computedBonus'
+} from 'game-engine/src/domain/bonus/computedBonus'
 
 import Bonus from '../bonus/Bonus'
 

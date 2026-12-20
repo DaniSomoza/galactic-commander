@@ -1,5 +1,5 @@
 import pirates from '../../assets/races/pirates'
-import { IPlayer } from '../../types/IPlayer'
+import { IPlayer } from '../../domain/types/IPlayer'
 import { PRINCIPAL_PLANET_TEST_1 } from './planetMocks'
 
 export const PLAYER_TEST_1_PIRATE: IPlayer = {

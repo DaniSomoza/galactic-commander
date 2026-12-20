@@ -1,4 +1,4 @@
-import startEngineLoop from '../engine/startEngineLoop'
+import startEngineLoop from '../application/engine/startEngineLoop'
 
 const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
 

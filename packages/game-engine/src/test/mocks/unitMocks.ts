@@ -1,6 +1,6 @@
 import PIRATE_TROOPS_ATTACK_RESEARCH from '../../assets/researches/pirates/pirate-troops-attack-research'
 import PIRATE_TROOPS_POPULATION_RESEARCH from '../../assets/researches/pirates/pirate-troops-population-research'
-import { IUnit } from '../../types/IUnit'
+import { IUnit } from '../../domain/types/IUnit'
 
 export const testRaceTroopUnit: IUnit = {
   name: 'TROOP_PIRATE_CADET_NAME',

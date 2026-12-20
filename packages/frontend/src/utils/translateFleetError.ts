@@ -1,4 +1,4 @@
-import FLEET_ERRORS from 'game-engine/src/engine/errors/fleetErrors'
+import FLEET_ERRORS from 'game-engine/src/domain/errors/fleetErrors'
 
 type Translate = (tag: string, ...args: (string | number)[]) => string
 

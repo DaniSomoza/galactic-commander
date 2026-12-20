@@ -26,15 +26,20 @@
 
 ## The task system
 
-A task (`types/ITask.ts`, `models/TaskModel.ts`) has a `type`, typed `data`, a `status`
+A task (`domain/types/ITask.ts`, `infrastructure/mongodb/models/TaskModel.ts`) has a `type`, typed `data`, a `status`
 (`PENDING`, `PROCESSED`, `ERROR`, `CANCELLED`), an optional `executeTaskAt` (null = as soon as
 possible), a `history` and `errorDetails`.
+
+The engine targets one universe. Pure decisions and payload contracts live in `domain`.
+`application` coordinates cycles, transactions and task chains. `infrastructure` provides
+MongoDB persistence, structured logs and metrics. The API and frontend still share code
+directly with the engine pending a separate package (see [technical debt](tech-debt.md)).
 
 ### Lifecycle
 
 1. The API validates the request and creates a `START_*` (or `NEW_PLAYER_TASK`) task.
-2. Every second (`engine/startEngineLoop.ts`: a cycle never starts before the previous one has
-   finished), `engine/processUniverse.ts` **locks the universe atomically** (see
+2. Every second (`application/engine/startEngineLoop.ts`: a cycle never starts before the previous one has
+   finished), `application/engine/processUniverse.ts` **locks the universe atomically** (see
    [Consistency](#consistency-locks-and-transactions)), takes its pending tasks
    (`executeTaskAt <= now` or null) and processes the earliest due second first. After each
    batch it looks up the next due second again. For example, a start at 10:00 that creates a
@@ -50,13 +55,16 @@ possible), a `history` and `errorDetails`.
    - steps 6 and 7: `FINISH_FLEET_UNITS_TASK`, then `START_FLEET_UNITS_TASK`
 
    Finish tasks run before start tasks of the same kind, so a queue can continue in the same
-   second (a finished research starts the next one of the queue). Some steps read the pending
-   tasks again from the database to include the tasks created in that same second.
+   second (a finished research starts the next one of the queue). The batch closes before production. An external command arriving later
+   waits for a new batch with its own production pass, even within the same cycle. Only committed
+   children linked to their parent and due this second can join a later phase directly. Immediate
+   tasks run at the last completed simulation time, even during catch-up. Overdue commands are
+   clamped to that checkpoint. The checkpoint never decreases.
 
-4. The handler of the task type (`engine/tasks/taskHandlers.ts`) validates the game state and
+4. The handler of the task type (`application/tasks/taskRegistry.ts`) validates the game state and
    applies the changes, usually creating the next task (`START_*` → `FINISH_*` with
    `executeTaskAt = second + duration`).
-5. `processTask` commits the handler changes and `PROCESSED` together. Only a
+5. `taskExecutor` commits the handler changes and `PROCESSED` together. Only a
    `GameEngineError` represents a game rule rejection. The engine rolls back the handler,
    then commits `ERROR`, the game error message and any `onError` work (notification or queue
    continuation) together. Unexpected failures, including failed status writes and failed
@@ -103,7 +111,7 @@ All the tasks are processed one by one (each one sees the changes of the previou
   end. A crashed worker's lock expires after 60 seconds.
 - **Production** runs once per involved player before the handlers, in a separate transaction
   for that player's colonies. A retry skips planets already updated through that second.
-- **One transaction per task** (`configuration/runInTransaction.ts`). The handler changes and the
+- **One transaction per task** (`infrastructure/mongodb/runInTransaction.ts`). The handler changes and the
   task status are committed together or not at all: a failure never leaves units removed without
   a fleet, and a task is never processed twice (the status is only updated if the task is still
   `PENDING`, `taskRepository.updatePendingTaskStatus`).
@@ -187,3 +195,28 @@ unreadMessages }`...
 - Translations: `src/translations/{english,spanish}.json` and `useTranslations().translate(key,
 ...args)` (`{0}`, `{1}` placeholders).
 - Game images: `public/` and `src/utils/getImage.ts` (name → image path, placeholder fallback).
+
+## Diagnosing engine incidents
+
+Pino writes JSON to stdout. Set `ENGINE_LOG_LEVEL=debug` to include idle and skipped cycles.
+Trace a command across starts, finishes and queue continuations by its `correlationId`.
+Older roots use their task ID. A child points to its immediate predecessor via `parentTaskId`.
+
+```sh
+docker compose logs --no-log-prefix game-engine | jq -R 'fromjson? | select(.correlationId == "REPLACE_ME")'
+docker compose logs --no-log-prefix game-engine | jq -R 'fromjson? | select(.event == "engine_metrics")'
+```
+
+- `task_processed` and `task_rejected` follow commit. Group rejections by `errorCode`.
+  Malformed or unsupported tasks become `ERROR` without invoking either handler.
+- For `task_failed`, inspect `stage`, driver code, task ID and database status before intervening.
+  `attempts` counts handler invocations within this execution, including transaction retries.
+  `task_skipped` indicates a failed pending-status precondition. Never replay blindly.
+- Alert on repeated failures for one ID, `production_failed`, `cycle_failed`, lock failures or
+  sustained `catch_up_limit`. Inspect cycle logs by `cycleId` and compare simulation seconds.
+- Each process emits `engine_metrics` every minute and at shutdown. Sum outcome counts across
+  replicas. Divide totalTaskMs by all task outcomes for mean execution time. maxLagMs measures
+  wall time minus simulated time at execution, including catch-up. It does not measure queue
+  depth. Check for missing heartbeats and cycles with no progress. Counters reset on restart.
+- Keep payloads, credentials and raw database errors out of logs. Use task and correlation
+  IDs for traces only, never as metric labels.

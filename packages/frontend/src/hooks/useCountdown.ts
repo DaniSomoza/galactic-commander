@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 
-import getSecond from 'game-engine/src/helpers/getSecond'
+import getSecond from 'game-engine/src/domain/shared/getSecond'
 
 import usePolling from './usePolling'
 

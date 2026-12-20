@@ -25,7 +25,7 @@ import StarsIcon from '@mui/icons-material/Stars'
 
 import { UnitType } from 'game-api-microservice/src/types/Unit'
 import { PlayerType } from 'game-api-microservice/src/types/Player'
-import computedBonus from 'game-engine/src/engine/bonus/computedBonus'
+import computedBonus from 'game-engine/src/domain/bonus/computedBonus'
 
 import { useTranslations } from '../../store/TranslationContext'
 import { useTheme } from '../../store/ThemeContext'

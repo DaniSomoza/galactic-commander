@@ -1,12 +1,12 @@
 import { createJWT } from 'auth-microservice/dist/lib/jwt'
-import universeRepository from 'game-engine/dist/repositories/universeRepository'
-import playerRepository from 'game-engine/dist/repositories/playerRepository'
-import planetRepository from 'game-engine/dist/repositories/planetRepository'
-import unitRepository from 'game-engine/dist/repositories/unitRepository'
-import PlayerUnitsModel from 'game-engine/dist/models/PlayerUnitsModel'
+import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
+import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
+import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
+import unitRepository from 'game-engine/dist/infrastructure/mongodb/repositories/unitRepository'
+import PlayerUnitsModel from 'game-engine/dist/infrastructure/mongodb/models/PlayerUnitsModel'
 import UNIVERSE_TEST_MOCK from 'game-engine/dist/test/mocks/universeMocks'
 import { PLAYER_TEST_1_PIRATE } from 'game-engine/dist/test/mocks/playerMocks'
-import { IPlanetCoordinates } from 'game-engine/dist/types/IPlanet'
+import { IPlanetCoordinates } from 'game-engine/dist/domain/types/IPlanet'
 
 export function getTestAuthHeader(
   username = PLAYER_TEST_1_PIRATE.user.username,

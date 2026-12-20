@@ -1,10 +1,10 @@
 import { Db } from 'mongodb'
 
 import races from '../assets/races/races'
-import connectToDatabase, { disconnectFromDatabase } from '../configuration/Database'
-import researchRepository from '../repositories/researchesRepository'
-import raceRepository from '../repositories/raceRepository'
-import unitRepository from '../repositories/unitRepository'
+import connectToDatabase, { disconnectFromDatabase } from '../infrastructure/mongodb/Database'
+import researchRepository from '../infrastructure/mongodb/repositories/researchesRepository'
+import raceRepository from '../infrastructure/mongodb/repositories/raceRepository'
+import unitRepository from '../infrastructure/mongodb/repositories/unitRepository'
 
 export async function up() {
   await connectToDatabase()

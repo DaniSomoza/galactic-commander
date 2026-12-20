@@ -1,9 +1,9 @@
 import { Db } from 'mongodb'
 
-import connectToDatabase, { disconnectFromDatabase } from '../configuration/Database'
-import researchRepository from '../repositories/researchesRepository'
+import connectToDatabase, { disconnectFromDatabase } from '../infrastructure/mongodb/Database'
+import researchRepository from '../infrastructure/mongodb/repositories/researchesRepository'
 import units from '../assets/units/units'
-import unitRepository from '../repositories/unitRepository'
+import unitRepository from '../infrastructure/mongodb/repositories/unitRepository'
 
 export async function up() {
   await connectToDatabase()

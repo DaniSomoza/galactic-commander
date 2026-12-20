@@ -24,10 +24,10 @@ import {
   PLANETS_PER_SYSTEM,
   SECTORS_PER_GALAXIES,
   SYSTEM_PER_SECTORS
-} from 'game-engine/src/types/IPlanet'
-import getFleetDuration from 'game-engine/src/engine/fleets/getFleetDuration'
-import isPlanetCoordinates from 'game-engine/src/engine/planets/isPlanetCoordinates'
-import { EXPLORE_FLEET_UNITS_AMOUNT } from 'game-engine/src/engine/fleets/isValidExploreFleet'
+} from 'game-engine/src/domain/types/IPlanet'
+import getFleetDuration from 'game-engine/src/domain/fleets/getFleetDuration'
+import isPlanetCoordinates from 'game-engine/src/domain/planets/isPlanetCoordinates'
+import { EXPLORE_FLEET_UNITS_AMOUNT } from 'game-engine/src/domain/fleets/isValidExploreFleet'
 
 import { usePlayer } from '../../store/PlayerContext'
 import { useTranslations } from '../../store/TranslationContext'

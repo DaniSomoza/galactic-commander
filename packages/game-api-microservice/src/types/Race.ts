@@ -1,4 +1,4 @@
-import { IBonus } from 'game-engine/dist/types/IBonus'
+import { IBonus } from 'game-engine/dist/domain/types/IBonus'
 
 import { ResearchType } from './Research'
 import { SpecialType } from './Special'

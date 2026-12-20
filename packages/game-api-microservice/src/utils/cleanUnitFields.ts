@@ -1,5 +1,5 @@
-import { IUnitDocument } from 'game-engine/models/UnitModel'
-import { IUnit } from 'game-engine/types/IUnit'
+import { IUnitDocument } from 'game-engine/infrastructure/mongodb/models/UnitModel'
+import { IUnit } from 'game-engine/domain/types/IUnit'
 
 import { UnitType } from '../types/Unit'
 import cleanResearchFields from './cleanResearchFields'

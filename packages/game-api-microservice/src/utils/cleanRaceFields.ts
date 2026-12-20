@@ -1,4 +1,4 @@
-import { IRaceDocument } from 'game-engine/models/RaceModel'
+import { IRaceDocument } from 'game-engine/infrastructure/mongodb/models/RaceModel'
 
 import { RaceType } from '../types/Race'
 import cleanUnitFields from './cleanUnitFields'

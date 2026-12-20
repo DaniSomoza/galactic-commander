@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useState, useMemo } from 'react
 
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 import { UnitTypes } from 'game-api-microservice/src/types/Unit'
-import getSecond from 'game-engine/src/helpers/getSecond'
+import getSecond from 'game-engine/src/domain/shared/getSecond'
 
 import { usePlayer } from './PlayerContext'
 import {

@@ -6,8 +6,8 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 
 import { UnitType, UnitTypes } from 'game-api-microservice/src/types/Unit'
-import checkUnitRequirements from 'game-engine/src/engine/units/checkUnitRequirements'
-import isHeroAlreadyBuild from 'game-engine/src/engine/units/isHeroAlreadyBuild'
+import checkUnitRequirements from 'game-engine/src/domain/units/checkUnitRequirements'
+import isHeroAlreadyBuild from 'game-engine/src/domain/units/isHeroAlreadyBuild'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 
 import { usePlayer } from '../../store/PlayerContext'

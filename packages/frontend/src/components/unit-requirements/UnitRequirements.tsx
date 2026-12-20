@@ -15,7 +15,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import MilitaryTechIcon from '@mui/icons-material/MilitaryTech'
 import WarningRoundedIcon from '@mui/icons-material/WarningRounded'
 
-import { CheckUnitRequirementsType } from 'game-engine/src/engine/units/checkUnitRequirements'
+import { CheckUnitRequirementsType } from 'game-engine/src/domain/units/checkUnitRequirements'
 
 import { useTranslations } from '../../store/TranslationContext'
 import { useTheme } from '../../store/ThemeContext'

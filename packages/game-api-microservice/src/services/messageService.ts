@@ -1,6 +1,6 @@
-import universeRepository from 'game-engine/dist/repositories/universeRepository'
-import playerRepository from 'game-engine/dist/repositories/playerRepository'
-import messageRepository from 'game-engine/dist/repositories/messageRepository'
+import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
+import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
+import messageRepository from 'game-engine/dist/infrastructure/mongodb/repositories/messageRepository'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 
 import { getMessagesResponseType } from '../types/Message'

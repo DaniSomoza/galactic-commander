@@ -1,10 +1,10 @@
 import { Db } from 'mongodb'
 
 import universe from '../assets/universe/universe'
-import generatePlanets from '../helpers/generatePlanets'
-import universeRepository from '../repositories/universeRepository'
-import connectToDatabase, { disconnectFromDatabase } from '../configuration/Database'
-import planetRepository from '../repositories/planetRepository'
+import generatePlanets from '../domain/planets/generatePlanets'
+import universeRepository from '../infrastructure/mongodb/repositories/universeRepository'
+import connectToDatabase, { disconnectFromDatabase } from '../infrastructure/mongodb/Database'
+import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
 
 // TODO: add specials planets
 // TODO: add specials

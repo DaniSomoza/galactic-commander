@@ -1,5 +1,5 @@
-import getSecond from '../../helpers/getSecond'
-import { IUniverse } from '../../types/IUniverse'
+import getSecond from '../../domain/shared/getSecond'
+import { IUniverse } from '../../domain/types/IUniverse'
 
 const universe: IUniverse = {
   name: 'alfa-universe',

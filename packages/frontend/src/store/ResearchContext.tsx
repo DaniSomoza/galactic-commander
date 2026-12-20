@@ -2,7 +2,7 @@ import type { JSX } from 'react'
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 
 import { PlayerType } from 'game-api-microservice/src/types/Player'
-import getSecond from 'game-engine/src/helpers/getSecond'
+import getSecond from 'game-engine/src/domain/shared/getSecond'
 
 import { usePlayer } from './PlayerContext'
 import {

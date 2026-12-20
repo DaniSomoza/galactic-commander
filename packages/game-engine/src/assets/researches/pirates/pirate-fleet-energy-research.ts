@@ -1,4 +1,4 @@
-import { IResearch } from '../../../types/IResearch'
+import { IResearch } from '../../../domain/types/IResearch'
 
 const PIRATE_FLEET_ENERGY_RESEARCH: IResearch = {
   name: 'PIRATE_FLEET_ENERGY_RESEARCH_NAME',

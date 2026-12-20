@@ -1,23 +1,23 @@
-import processTasks from '../engine/processTasks'
-import GameEngineError from '../engine/errors/GameEngineError'
-import FLEET_ERRORS from '../engine/errors/fleetErrors'
-import RESEARCH_ERRORS from '../engine/errors/researchErrors'
-import BUILD_UNITS_ERRORS from '../engine/errors/buildUnitsErrors'
-import { TASK_HANDLER } from '../engine/tasks/taskHandlers'
-import createStartResearchTask from '../engine/tasks/utils/createStartResearchTask'
-import createStartBuildUnitsTask from '../engine/tasks/utils/createStartBuildUnitsTask'
-import FleetModel from '../models/FleetModel'
-import MessageModel from '../models/MessageModel'
-import PlanetModel from '../models/PlanetModel'
-import PlayerModel from '../models/PlayerModel'
-import getTaskModel, { ITaskDocument } from '../models/TaskModel'
-import fleetRepository from '../repositories/fleetRepository'
-import planetRepository from '../repositories/planetRepository'
-import playerRepository from '../repositories/playerRepository'
-import playerUnitsRepository from '../repositories/playerUnitsRepository'
-import taskRepository from '../repositories/taskRepository'
-import unitRepository from '../repositories/unitRepository'
-import universeRepository from '../repositories/universeRepository'
+import processTasks from '../application/engine/processTasks'
+import GameEngineError from '../domain/errors/GameEngineError'
+import FLEET_ERRORS from '../domain/errors/fleetErrors'
+import RESEARCH_ERRORS from '../domain/errors/researchErrors'
+import BUILD_UNITS_ERRORS from '../domain/errors/buildUnitsErrors'
+import { TASK_HANDLER } from '../application/tasks/taskRegistry'
+import createStartResearchTask from '../application/tasks/factories/createStartResearchTask'
+import createStartBuildUnitsTask from '../application/tasks/factories/createStartBuildUnitsTask'
+import FleetModel from '../infrastructure/mongodb/models/FleetModel'
+import MessageModel from '../infrastructure/mongodb/models/MessageModel'
+import PlanetModel from '../infrastructure/mongodb/models/PlanetModel'
+import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
+import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
+import fleetRepository from '../infrastructure/mongodb/repositories/fleetRepository'
+import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
+import playerRepository from '../infrastructure/mongodb/repositories/playerRepository'
+import playerUnitsRepository from '../infrastructure/mongodb/repositories/playerUnitsRepository'
+import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
+import unitRepository from '../infrastructure/mongodb/repositories/unitRepository'
+import universeRepository from '../infrastructure/mongodb/repositories/universeRepository'
 import PIRATE_COMPUTING_RESEARCH from '../assets/researches/pirates/pirate-computing-research'
 import PIRATE_FLEET_ATTACK_RESEARCH from '../assets/researches/pirates/pirate-fleet-attack-research'
 import {
@@ -35,8 +35,8 @@ import {
   StartBuildUnitsTaskType,
   StartResearchTaskData,
   StartResearchTaskType
-} from '../types/ITask'
-import { FLEET_ERROR_MESSAGE_TYPE } from '../types/IMessage'
+} from '../domain/types/ITask'
+import { FLEET_ERROR_MESSAGE_TYPE } from '../domain/types/IMessage'
 import { testRaceProbeUnit, testRaceTroopUnit } from './mocks/unitMocks'
 import { PLAYER_TEST_1_PIRATE } from './mocks/playerMocks'
 import UNIVERSE_TEST_MOCK from './mocks/universeMocks'
@@ -106,7 +106,7 @@ describe('engine transactions', () => {
         ...originalNewPlayerHandler,
         handler: async () => {
           await MessageModel.create(createTestMessage(universe._id.toString()))
-          throw new GameEngineError('test error after writing')
+          throw new GameEngineError('INVALID_RACE')
         }
       }
 
@@ -117,7 +117,7 @@ describe('engine transactions', () => {
       const processedTask = await taskRepository.findTaskById(task._id)
 
       expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
-      expect(processedTask!.errorDetails).toBe('test error after writing')
+      expect(processedTask!.errorDetails).toBe('invalid race')
       expect(await MessageModel.countDocuments({})).toBe(0)
     })
 
@@ -168,9 +168,10 @@ describe('engine transactions', () => {
     it('rolls back the changes of a task that is not pending anymore', async () => {
       const universe = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
 
-      const handler = jest.fn(async () => [
+      const handler = jest.fn(async () => {
         await MessageModel.create(createTestMessage(universe._id.toString()))
-      ])
+        return []
+      })
       TASK_HANDLER[NEW_PLAYER_TASK_TYPE] = { ...originalNewPlayerHandler, handler }
 
       jest.spyOn(console, 'warn').mockImplementation(() => {})
@@ -201,7 +202,7 @@ describe('engine transactions', () => {
       TASK_HANDLER[NEW_PLAYER_TASK_TYPE] = {
         ...originalNewPlayerHandler,
         handler: async () => {
-          throw new GameEngineError('test invalid task')
+          throw new GameEngineError('INVALID_RACE')
         },
         onError
       }
@@ -230,7 +231,7 @@ describe('engine transactions', () => {
       TASK_HANDLER[NEW_PLAYER_TASK_TYPE] = {
         ...originalNewPlayerHandler,
         handler: async () => {
-          throw new GameEngineError('test invalid task')
+          throw new GameEngineError('INVALID_RACE')
         },
         onError: async () => {
           const message = await MessageModel.create(createTestMessage(universe._id.toString()))
@@ -247,7 +248,7 @@ describe('engine transactions', () => {
       await processTasks([task], universe)
       const processedTask = await taskRepository.findTaskById(task._id)
       expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
-      expect(processedTask!.errorDetails).toBe('test invalid task')
+      expect(processedTask!.errorDetails).toBe('invalid race')
       expect(await MessageModel.countDocuments({})).toBe(1)
     })
 
@@ -316,7 +317,7 @@ describe('engine transactions', () => {
         )
       )
 
-      await processTasks([task as unknown as ITaskDocument], universe)
+      await processTasks([task], universe)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -357,7 +358,7 @@ describe('engine transactions', () => {
         )
       )
 
-      await processTasks([task as unknown as ITaskDocument], universe)
+      await processTasks([task], universe)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -396,7 +397,7 @@ describe('engine transactions', () => {
         )
       )
 
-      await processTasks([task as unknown as ITaskDocument], universe)
+      await processTasks([task], universe)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -442,7 +443,7 @@ describe('engine transactions', () => {
         )
       )
 
-      await processTasks([task as unknown as ITaskDocument], universe)
+      await processTasks([task], universe)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -459,7 +460,11 @@ async function createNewPlayerTestTask(universeId: string) {
   const newPlayerTask: ITask<NewPlayerTaskType> = {
     type: NEW_PLAYER_TASK_TYPE,
     universeId,
-    data: { username: 'transaction_test', email: 'transaction_test@email.com', raceId: '' },
+    data: {
+      username: 'transaction_test',
+      email: 'transaction_test@email.com',
+      raceId: '000000000000000000000001'
+    },
     status: PENDING_TASK_STATUS,
     isCancellable: false,
     executeTaskAt: null,
@@ -471,7 +476,7 @@ async function createNewPlayerTestTask(universeId: string) {
 
   const task = await getTaskModel<NewPlayerTaskType>().create(newPlayerTask)
 
-  return task as unknown as ITaskDocument
+  return task
 }
 
 function createTestMessage(universeId: string) {

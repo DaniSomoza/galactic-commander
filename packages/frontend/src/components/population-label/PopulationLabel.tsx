@@ -5,8 +5,8 @@ import Stack from '@mui/material/Stack'
 import Skeleton from '@mui/material/Skeleton'
 import GroupIcon from '@mui/icons-material/Group'
 
-import calculateCurrentPlayerPopulation from 'game-engine/src/engine/units/calculateCurrentPlayerPopulation'
-import calculateMaxPlayerPopulation from 'game-engine/src/engine/units/calculateMaxPlayerPopulation'
+import calculateCurrentPlayerPopulation from 'game-engine/src/domain/units/calculateCurrentPlayerPopulation'
+import calculateMaxPlayerPopulation from 'game-engine/src/domain/units/calculateMaxPlayerPopulation'
 
 import formatNumber from '../../utils/formatNumber'
 import { usePlayer } from '../../store/PlayerContext'

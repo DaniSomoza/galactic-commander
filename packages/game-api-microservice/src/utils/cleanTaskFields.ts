@@ -1,4 +1,4 @@
-import { ITaskDocument } from 'game-engine/models/TaskModel'
+import { ITaskDocument } from 'game-engine/infrastructure/mongodb/models/TaskModel'
 
 import { StartBuildUnitsTaskData, TaskType, TaskTypesTypes } from '../types/Task'
 

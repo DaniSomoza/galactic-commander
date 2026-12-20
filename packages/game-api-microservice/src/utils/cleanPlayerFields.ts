@@ -1,12 +1,12 @@
-import { IPlayerDocument } from 'game-engine/models/PlayerModel'
+import { IPlayerDocument } from 'game-engine/infrastructure/mongodb/models/PlayerModel'
 
 import { PlayerType } from '../types/Player'
 import cleanPlanetFields from './cleanPlanetFields'
 import cleanRaceFields from './cleanRaceFields'
 import cleanFleetFields from './cleanFleetFields'
 import cleanResearchFields from './cleanResearchFields'
-import { IFleetDocument } from 'game-engine/models/FleetModel'
-import { IPlayerUnits } from 'game-engine/types/IPlayerUnits'
+import { IFleetDocument } from 'game-engine/infrastructure/mongodb/models/FleetModel'
+import { IPlayerUnits } from 'game-engine/domain/types/IPlayerUnits'
 import cleanUnitFields from './cleanUnitFields'
 
 function cleanPlayerFields(

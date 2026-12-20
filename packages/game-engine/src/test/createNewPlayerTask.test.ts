@@ -1,16 +1,16 @@
 import mongoose from 'mongoose'
 
-import getTaskModel from '../models/TaskModel'
-import planetRepository from '../repositories/planetRepository'
-import playerRepository from '../repositories/playerRepository'
-import raceRepository from '../repositories/raceRepository'
-import taskRepository from '../repositories/taskRepository'
-import universeRepository from '../repositories/universeRepository'
+import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
+import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
+import playerRepository from '../infrastructure/mongodb/repositories/playerRepository'
+import raceRepository from '../infrastructure/mongodb/repositories/raceRepository'
+import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
+import universeRepository from '../infrastructure/mongodb/repositories/universeRepository'
 import { AVAILABLE_PLANET_TEST_1 } from './mocks/planetMocks'
 import UNIVERSE_TEST_MOCK from './mocks/universeMocks'
 import pirates from '../assets/races/pirates'
-import processTasks from '../engine/processTasks'
-import PlayerModel from '../models/PlayerModel'
+import processTasks from '../application/engine/processTasks'
+import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
 import {
   ERROR_TASK_STATUS,
   ITask,
@@ -18,13 +18,13 @@ import {
   NewPlayerTaskType,
   PENDING_TASK_STATUS,
   PROCESSED_TASK_STATUS
-} from '../types/ITask'
-import { IBonus } from '../types/IBonus'
-import { IPlayer } from '../types/IPlayer'
-import calculateCurrentPlayerPopulation from '../engine/units/calculateCurrentPlayerPopulation'
-import calculateCurrentPlayerEnergy from '../engine/units/calculateCurrentPlayerEnergy'
-import calculateMaxPopulation from '../engine/units/calculateMaxPopulation'
-import calculateMaxEnergy from '../engine/units/calculateMaxEnergy'
+} from '../domain/types/ITask'
+import { IBonus } from '../domain/types/IBonus'
+import { IPlayer } from '../domain/types/IPlayer'
+import calculateCurrentPlayerPopulation from '../domain/units/calculateCurrentPlayerPopulation'
+import calculateCurrentPlayerEnergy from '../domain/units/calculateCurrentPlayerEnergy'
+import calculateMaxPopulation from '../domain/units/calculateMaxPopulation'
+import calculateMaxEnergy from '../domain/units/calculateMaxEnergy'
 
 describe('process new player creation Task', () => {
   afterEach(() => {

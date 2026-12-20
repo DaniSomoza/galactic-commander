@@ -135,7 +135,7 @@ the player (new task types to activate and to restore them).
 - **Mechanics are tasks** processed by the engine; the API only validates the request (see
   `AGENTS.md`). Scheduling must work for every new action.
 - **New fleet types** extend `FleetTypes`, `processStartFleetTask` and `processFinishFleetTask`;
-  reuse the fleet helpers (`engine/fleets`) and the fleet errors.
+  reuse the fleet helpers (`domain/fleets`) and the fleet errors.
 - **Reports are messages** (`IMessage`): battle reports, conquest results, special activations...
   are new message types with snapshot data.
 - **Bonuses drive the differences between races**: prefer a new bonus in `IBonus` +

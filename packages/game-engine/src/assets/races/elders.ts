@@ -3,7 +3,7 @@ import {
   DEFAULT_INITIAL_RESOURCES,
   DEFAULT_RESOURCE_NAME,
   IRace
-} from '../../types/IRace'
+} from '../../domain/types/IRace'
 const ELDERS_FLEET_ENERGY = 150
 const ELDERS_TROOPS_POPULATION = 50
 const ELDERS_INTERGALACTIC_TRAVEL_THRESHOLD = 6

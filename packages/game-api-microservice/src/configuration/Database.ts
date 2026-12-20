@@ -1,12 +1,12 @@
 import mongoose from 'mongoose'
 
-import 'game-engine/dist/models/ResearchModel'
-import 'game-engine/dist/models/PlanetModel'
-import 'game-engine/dist/models/PlayerModel'
-import 'game-engine/dist/models/RaceModel'
-import 'game-engine/dist/models/UnitModel'
-import 'game-engine/dist/models/FleetModel'
-import 'game-engine/dist/models/PlayerUnitsModel'
+import 'game-engine/dist/infrastructure/mongodb/models/ResearchModel'
+import 'game-engine/dist/infrastructure/mongodb/models/PlanetModel'
+import 'game-engine/dist/infrastructure/mongodb/models/PlayerModel'
+import 'game-engine/dist/infrastructure/mongodb/models/RaceModel'
+import 'game-engine/dist/infrastructure/mongodb/models/UnitModel'
+import 'game-engine/dist/infrastructure/mongodb/models/FleetModel'
+import 'game-engine/dist/infrastructure/mongodb/models/PlayerUnitsModel'
 
 const { MONGO_URI, MONGO_USERNAME, MONGO_PASSWORD, MONGO_PORT, MONGO_GAME_DB } = process.env
 

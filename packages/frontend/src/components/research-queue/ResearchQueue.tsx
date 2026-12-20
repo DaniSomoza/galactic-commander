@@ -9,10 +9,10 @@ import ArrowRightAltRoundedIcon from '@mui/icons-material/ArrowRightAltRounded'
 import CancelRoundedIcon from '@mui/icons-material/CancelRounded'
 import AlarmIcon from '@mui/icons-material/Alarm'
 
-import calculateResearchDuration from 'game-engine/src/engine/research/calculateResearchDuration'
+import calculateResearchDuration from 'game-engine/src/domain/research/calculateResearchDuration'
 import { PlayerType } from 'game-api-microservice/src/types/Player'
-import computedBonus from 'game-engine/src/engine/bonus/computedBonus'
-import getSecond from 'game-engine/src/helpers/getSecond'
+import computedBonus from 'game-engine/src/domain/bonus/computedBonus'
+import getSecond from 'game-engine/src/domain/shared/getSecond'
 
 import { useResearch } from '../../store/ResearchContext'
 import { useTranslations } from '../../store/TranslationContext'

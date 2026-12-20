@@ -8,9 +8,9 @@ import Box from '@mui/material/Box'
 import AlarmIcon from '@mui/icons-material/Alarm'
 import DiamondIcon from '@mui/icons-material/Diamond'
 
-import calculateResearchResourceCost from 'game-engine/src/engine/resources/calculateResearchResourceCost'
-import calculateResearchDuration from 'game-engine/src/engine/research/calculateResearchDuration'
-import computedBonus from 'game-engine/src/engine/bonus/computedBonus'
+import calculateResearchResourceCost from 'game-engine/src/domain/resources/calculateResearchResourceCost'
+import calculateResearchDuration from 'game-engine/src/domain/research/calculateResearchDuration'
+import computedBonus from 'game-engine/src/domain/bonus/computedBonus'
 
 import { useTranslations } from '../../store/TranslationContext'
 import { usePlayer } from '../../store/PlayerContext'
@@ -25,8 +25,8 @@ import formatTimer from '../../utils/formatTimer'
 import millisToSeconds from '../../utils/millisToSeconds'
 import BonusLabel from '../bonus-label/BonusLabel'
 import { useTheme } from '../../store/ThemeContext'
-import calculateMaxPlayerPopulation from 'game-engine/src/engine/units/calculateMaxPlayerPopulation'
-import calculateMaxPlayerEnergy from 'game-engine/src/engine/units/calculateMaxPlayerEnergy'
+import calculateMaxPlayerPopulation from 'game-engine/src/domain/units/calculateMaxPlayerPopulation'
+import calculateMaxPlayerEnergy from 'game-engine/src/domain/units/calculateMaxPlayerEnergy'
 
 function ResearchList() {
   const [isLoading, setIsLoading] = useState(false)

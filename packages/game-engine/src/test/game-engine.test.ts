@@ -1,13 +1,13 @@
-import processUniverse from '../engine/processUniverse'
-import { PROCESSING_LOCK_DURATION } from '../engine/processTasks'
-import UniverseModel from '../models/UniverseModel'
-import getSecond from '../helpers/getSecond'
-import getTaskModel from '../models/TaskModel'
-import universeRepository from '../repositories/universeRepository'
+import processUniverse from '../application/engine/processUniverse'
+import { PROCESSING_LOCK_DURATION } from '../application/engine/processTasks'
+import UniverseModel from '../infrastructure/mongodb/models/UniverseModel'
+import getSecond from '../domain/shared/getSecond'
+import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
+import universeRepository from '../infrastructure/mongodb/repositories/universeRepository'
 import UNIVERSE_TEST_MOCK from './mocks/universeMocks'
-import { TASK_HANDLER } from '../engine/tasks/taskHandlers'
-import taskRepository from '../repositories/taskRepository'
-import GameEngineError from '../engine/errors/GameEngineError'
+import { TASK_HANDLER } from '../application/tasks/taskRegistry'
+import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
+import GameEngineError from '../domain/errors/GameEngineError'
 import {
   ERROR_TASK_STATUS,
   ITask,
@@ -15,7 +15,7 @@ import {
   NewPlayerTaskType,
   PENDING_TASK_STATUS,
   PROCESSED_TASK_STATUS
-} from '../types/ITask'
+} from '../domain/types/ITask'
 
 const originalHandler = TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler
 
@@ -87,7 +87,7 @@ describe('game-engine', () => {
     const testUniverse = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
 
     const fakeTaskHandler = jest.fn().mockImplementation(() => {
-      throw new GameEngineError('test invalid Task')
+      throw new GameEngineError('INVALID_RACE')
     })
 
     TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = fakeTaskHandler
@@ -117,7 +117,7 @@ describe('game-engine', () => {
     expect(tasksProcessed!.isCancellable).toBe(false)
     expect(tasksProcessed!.processingDuration).toBeGreaterThanOrEqual(0)
     expect(tasksProcessed!.processedAt).toBe(UNIVERSE_TEST_MOCK.lastProcessedTime)
-    expect(tasksProcessed!.errorDetails).toBe('test invalid Task')
+    expect(tasksProcessed!.errorDetails).toBe('invalid race')
   })
 })
 
@@ -312,7 +312,7 @@ function createFakeTask(universeId: string) {
     data: {
       username: 'fake_test',
       email: 'fake_test@email.com',
-      raceId: ''
+      raceId: '000000000000000000000001'
     },
 
     status: PENDING_TASK_STATUS,

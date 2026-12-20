@@ -15,8 +15,12 @@ import NavigateBeforeRoundedIcon from '@mui/icons-material/NavigateBeforeRounded
 
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 import { PlanetCoordinatesType } from 'game-api-microservice/src/types/Planet'
-import { GALAXIES, SECTORS_PER_GALAXIES, SYSTEM_PER_SECTORS } from 'game-engine/src/types/IPlanet'
-import isPlanetCoordinates from 'game-engine/src/engine/planets/isPlanetCoordinates'
+import {
+  GALAXIES,
+  SECTORS_PER_GALAXIES,
+  SYSTEM_PER_SECTORS
+} from 'game-engine/src/domain/types/IPlanet'
+import isPlanetCoordinates from 'game-engine/src/domain/planets/isPlanetCoordinates'
 
 import { usePlayer } from '../../store/PlayerContext'
 import { useGameInfo } from '../../store/GameInfoContext'

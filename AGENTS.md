@@ -86,7 +86,7 @@ Follow [Git and pull requests](docs/development.md#git-and-pull-requests) for ev
 
 1. **Keep the task architecture**: no game state changes in the API; new mechanics are new task
    types (or new fleet types) processed by the engine. Follow the validation rule above.
-2. **Pure functions for game formulas** in `game-engine/src/engine/<domain>/` (one function per
+2. **Pure functions for game formulas** in `game-engine/src/domain/<domain>/` (one function per
    file, default export). They are reused by the frontend, so they must not touch the database.
 3. **Every new feature has tests**: engine handlers (`game-engine/src/test`), API endpoints
    (`game-api-microservice/src/test`) and frontend components (`frontend/src/test`).
@@ -118,10 +118,9 @@ Follow [Git and pull requests](docs/development.md#git-and-pull-requests) for ev
 ```
 packages/game-engine/src/
   assets/          races, researches and units (game content)
-  engine/          game logic: tasks handlers (tasks/), fleets/, units/, research/, resources/,
-                   bonus/, messages/, errors/; processTasks.ts is the engine loop core
-  models/          Mongoose schemas          repositories/  data access
-  types/           domain types (ITask, IPlayer, IPlanet, IUnit, IFleet, IMessage...)
+  domain/          game rules, task validation, errors and types
+  application/     engine cycles, task handlers, factories and messages
+  infrastructure/  MongoDB models and repositories, logging and metrics
   migrations/      migrate-mongo migrations (run when the engine starts)
   test/            jest tests, mocks/ and helpers/
 packages/game-api-microservice/src/
