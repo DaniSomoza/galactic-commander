@@ -119,6 +119,10 @@ All the tasks are processed one by one (each one sees the changes of the previou
   set, the tests use `MongoMemoryReplSet`, MongoDB Atlas clusters are replica sets).
 - Mongoose `transactionAsyncLocalStorage` passes the session to every query and save of the
   handler automatically: the repositories do not receive a session.
+- In transactional repositories, set `ordered: true` on populate paths when loading multiple
+  paths or models. A single awaited query can otherwise start concurrent reads on the same
+  session. Apply the rule independently to nested groups. One path with one fixed model
+  already issues a single read. See the driver concurrency test in `processFinishFleetTask.test.ts`.
 - Rules for handlers: queries and saves are **sequential** (no `Promise.all` inside a
   transaction); never write and then throw (the writes are rolled back: use `onError` for the
   side effects of a failed task); a transaction can be retried (write conflicts), so the handler

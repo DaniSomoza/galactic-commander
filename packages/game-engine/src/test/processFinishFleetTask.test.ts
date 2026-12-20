@@ -1,3 +1,5 @@
+import mongoose from 'mongoose'
+import runInTransaction from '../infrastructure/mongodb/runInTransaction'
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
 import fleetRepository from '../infrastructure/mongodb/repositories/fleetRepository'
 import messageRepository from '../infrastructure/mongodb/repositories/messageRepository'
@@ -75,6 +77,44 @@ async function createPlanetOwner(context: FleetTestContext) {
 }
 
 describe('process finish fleet task', () => {
+  it('runs fleet and garrison populate reads sequentially inside a transaction', async () => {
+    const context = await getFleetTestContext()
+    const { fleet } = await startExploreFleet(context, 2)
+    const playerId = context.player._id.toString()
+    const planetId = context.fromPlanet._id.toString()
+
+    // Measure driver reads, since one awaited Mongoose query can launch several of them.
+    const cursor = mongoose.mongo.FindCursor.prototype
+    const toArray = cursor.toArray
+    let active = 0
+    let peak = 0
+    const reads = jest.spyOn(cursor, 'toArray').mockImplementation(async function (
+      this: mongoose.mongo.FindCursor
+    ) {
+      active++
+      peak = Math.max(peak, active)
+      try {
+        return await toArray.call(this)
+      } finally {
+        active--
+      }
+    })
+
+    try {
+      await runInTransaction(async () => {
+        await fleetRepository.findFleetById(fleet._id.toString())
+        await fleetRepository.findFleetsByPlayerId(playerId)
+        await playerUnitsRepository.findPlayerUnits(playerId)
+        await playerUnitsRepository.findPlayerUnitsInThePlanet(playerId, planetId)
+        await playerUnitsRepository.findUnitsInThePlanet(planetId)
+      })
+      expect(reads.mock.calls.length).toBeGreaterThan(5)
+      expect(peak).toBe(1)
+    } finally {
+      reads.mockRestore()
+    }
+  })
+
   describe('explore fleets', () => {
     it('does not recreate units when a fleet and its scheduled arrival disagree', async () => {
       const context = await getFleetTestContext()

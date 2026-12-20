@@ -1,5 +1,17 @@
 import FleetModel from '../models/FleetModel'
 
+function fleetPaths() {
+  return [
+    {
+      path: 'units.unit',
+      ordered: true,
+      populate: { path: 'requirements.researches.research', model: 'Research' }
+    },
+    { path: 'fromPlanet', ordered: true },
+    { path: 'toPlanet', ordered: true }
+  ]
+}
+
 async function countActive(playerId: string) {
   return FleetModel.countDocuments({ playerId, isFinished: false }).exec()
 }
@@ -7,16 +19,7 @@ async function countActive(playerId: string) {
 function activeFleets(
   filter: { playerId: string } | { fromPlanet: string } | { toPlanet: string }
 ) {
-  return FleetModel.find({ ...filter, isFinished: false })
-    .populate({
-      path: 'units.unit',
-      populate: {
-        path: 'requirements.researches.research',
-        model: 'Research'
-      }
-    })
-    .populate('fromPlanet')
-    .populate('toPlanet')
+  return FleetModel.find({ ...filter, isFinished: false }).populate(fleetPaths())
 }
 
 function findFleetsByPlayerId(playerId: string) {
@@ -30,16 +33,7 @@ function findFleetsByToPlanetId(toPlanet: string) {
 }
 
 async function findFleetById(fleetId: string) {
-  return FleetModel.findById(fleetId)
-    .populate({
-      path: 'units.unit',
-      populate: {
-        path: 'requirements.researches.research',
-        model: 'Research'
-      }
-    })
-    .populate('fromPlanet')
-    .populate('toPlanet')
+  return FleetModel.findById(fleetId).populate(fleetPaths())
 }
 
 const fleetRepository = {
