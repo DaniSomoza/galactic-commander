@@ -1,3 +1,7 @@
+import getPlanetLimit from '../../domain/fleets/getPlanetLimit'
+import PlayerModel from '../../infrastructure/mongodb/models/PlayerModel'
+import createFleetErrorMessage from '../messages/createFleetErrorMessage'
+import FLEET_ERRORS from '../../domain/errors/fleetErrors'
 import completionTime from '../../domain/tasks/completionTime'
 import { createTask, ParentTask } from './taskFactory'
 import FleetModel, { IFleetDocument } from '../../infrastructure/mongodb/models/FleetModel'
@@ -69,19 +73,42 @@ async function processFinishFleetTask(
     })
   }
 
-  if (task.data.fleetType === 'EXPLORE_FLEET_TYPE') {
-    return processFinishExploreFleetTask({
-      parent: task,
-      fleet,
-      player,
-      fromPlanet,
-      toPlanet,
-      taskData: task.data,
-      second
-    })
+  if (fleet.fleetType === 'COLONIZE_FLEET_TYPE') {
+    // Slots are not reserved at departure. The universe lock serializes arrivals.
+    const failure = !toPlanet.exploredBy.includes(task.data.playerId)
+      ? FLEET_ERRORS.UNEXPLORED_DESTINATION
+      : toPlanet.ownerId !== null
+        ? FLEET_ERRORS.PLANET_OCCUPIED
+        : player.planets.colonies.length >= getPlanetLimit(player)
+          ? FLEET_ERRORS.NO_PLANET_SLOTS
+          : null
+    if (!failure) {
+      toPlanet.ownerId = task.data.playerId
+      toPlanet.colonizedAt = second
+      toPlanet.lastResourceProductionTime = second
+      await PlayerModel.updateOne(
+        { _id: player._id, universeId: task.universeId },
+        { $addToSet: { 'planets.colonies': toPlanet._id } }
+      )
+      return landFleet({ fleet, player, toPlanet })
+    }
+    const message = await createFleetErrorMessage(task, failure, second)
+    await message?.save()
+  } else if (fleet.fleetType === 'EXPLORE_FLEET_TYPE') {
+    await recordExploration({ fleet, player, fromPlanet, toPlanet, second })
+  } else {
+    throw new GameEngineError('FLEET_TYPE_NOT_IMPLEMENTED')
   }
 
-  throw new GameEngineError('FLEET_TYPE_NOT_IMPLEMENTED')
+  return returnFleet({
+    parent: task,
+    fleet,
+    player,
+    fromPlanet,
+    toPlanet,
+    taskData: task.data,
+    second
+  })
 }
 
 export default processFinishFleetTask
@@ -127,7 +154,7 @@ async function landFleet({ fleet, player, toPlanet }: Landing) {
   return []
 }
 
-type FinishExploreFleetType = {
+type ReturnFleet = {
   parent: ParentTask
   fleet: IFleetDocument
   player: FlightPlayer
@@ -137,7 +164,7 @@ type FinishExploreFleetType = {
   second: number
 }
 
-async function processFinishExploreFleetTask({
+async function returnFleet({
   parent,
   fleet,
   player,
@@ -145,7 +172,7 @@ async function processFinishExploreFleetTask({
   toPlanet,
   taskData,
   second
-}: FinishExploreFleetType) {
+}: ReturnFleet) {
   if (!Number.isSafeInteger(fleet.duration)) {
     throw new GameEngineError('INVALID_FLEET_DURATION')
   }
@@ -166,10 +193,8 @@ async function processFinishExploreFleetTask({
     arriveAt: executeTaskAt,
     duration: fleet.duration,
     fleetType: taskData.fleetType,
-    resources: 0
+    resources: fleet.resources
   })
-
-  toPlanet.isExplored = true
 
   const finishFleetTask = createTask({
     type: FINISH_FLEET_TASK_TYPE,
@@ -179,7 +204,7 @@ async function processFinishExploreFleetTask({
       fromPlanetId: toPlanet._id.toString(),
       toPlanetId: fromPlanet._id.toString(),
       units: taskData.units,
-      resources: 0,
+      resources: fleet.resources,
       fleetType: taskData.fleetType,
       allUnitsInThePlanet: taskData.allUnitsInThePlanet,
       allResourcesInThePlanet: taskData.allResourcesInThePlanet,
@@ -196,6 +221,20 @@ async function processFinishExploreFleetTask({
 
   newReturningFleet.taskId = newTask._id.toString()
 
+  await newTask.save()
+  await fleet.save()
+  await newReturningFleet.save()
+  return [newTask]
+}
+
+async function recordExploration({
+  fleet,
+  player,
+  fromPlanet,
+  toPlanet,
+  second
+}: Omit<ReturnFleet, 'parent' | 'taskData'>) {
+  toPlanet.isExplored = true
   // create the exploration report
   const planetOwner = toPlanet.ownerId
     ? await playerRepository.findForFlight(toPlanet.ownerId)
@@ -220,10 +259,6 @@ async function processFinishExploreFleetTask({
     toPlanet.exploredBy.push(player._id.toString())
   }
 
-  await newTask.save()
   await toPlanet.save()
-  await fleet.save()
-  await newReturningFleet.save()
   await explorationReport.save()
-  return [newTask]
 }

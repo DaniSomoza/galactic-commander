@@ -28,8 +28,8 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('INVALID_PLAYER')
   }
 
-  const deploying = task.data.fleetType === 'DEPLOY_FLEET_TYPE'
-  if (!fromPlanet || (!deploying && fromPlanet.ownerId !== task.data.playerId)) {
+  const exploring = task.data.fleetType === 'EXPLORE_FLEET_TYPE'
+  if (!fromPlanet || (exploring && fromPlanet.ownerId !== task.data.playerId)) {
     throw new GameEngineError('INVALID_FROM_PLANET')
   }
 
@@ -48,7 +48,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('INVALID_UNIVERSE')
   }
 
-  if (deploying && !toPlanet.exploredBy.includes(task.data.playerId)) {
+  if (!exploring && !toPlanet.exploredBy.includes(task.data.playerId)) {
     throw new GameEngineError('UNEXPLORED_DESTINATION')
   }
 

@@ -87,7 +87,9 @@ function getMessageTitle(
   if (message.type === 'FLEET_ERROR_MESSAGE') {
     const { toPlanetCoordinates } = message.data
     return translate(
-      'FLEET_ERROR_INBOX_TITLE',
+      message.data.fleetType === 'COLONIZE_FLEET_TYPE'
+        ? 'COLONIZE_FAILED'
+        : 'FLEET_ERROR_INBOX_TITLE',
       toPlanetCoordinates ? formatCoordinatesLabel(toPlanetCoordinates) : '?'
     )
   }

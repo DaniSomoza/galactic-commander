@@ -82,7 +82,7 @@ yarn coverage
   - [ ] Build special Heroes
 - [ ] **Fleets**: Players can crate fleets:
   - [x] Explore planet fleets (create explore reports)
-  - [ ] Establish planetary base fleets
+  - [x] Colonize explored, unowned planets
   - [x] Deploy ships, troops and cargo to explored planets and view your away garrisons
   - [ ] collect resources fleets
   - [ ] transport resources/troops/star fighters fleets

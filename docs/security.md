@@ -156,3 +156,10 @@ Recheck ownership, balances, active work and linked finish IDs in the transactio
 invalid payloads without invoking recovery code that expects valid player data. Keep usernames,
 emails, payloads and raw database errors out of engine logs. Regression coverage lives in
 `taskExecution.test.ts`, `engineTransactions.test.ts` and the individual handler suites.
+
+## Colonization
+
+The authenticated sender must have personally explored the destination. Apply deployment
+checks at departure. Recheck exploration, vacancy and planet capacity at arrival under the
+universe lock. Never overwrite an owner or credit a failed mission's cargo to the target.
+See the simultaneous arrival and return tests in `deployment.test.ts`.

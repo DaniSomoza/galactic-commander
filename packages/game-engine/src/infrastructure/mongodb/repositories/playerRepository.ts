@@ -67,8 +67,8 @@ async function findForResearch(playerId: string) {
 
 async function findForFlight(playerId: string) {
   return PlayerModel.findById(playerId)
-    .select('perks universeId user.username race')
-    .populate({ path: 'race', select: 'name' })
+    .select('perks universeId user.username race planets.colonies')
+    .populate({ path: 'race', select: 'name maxPlanetsAllowed' })
     .lean()
     .exec()
 }

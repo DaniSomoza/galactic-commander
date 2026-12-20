@@ -55,7 +55,7 @@ function submitFleet(fleetType: FleetTypes) {
   return async (request: FastifyRequest, response: FastifyReply) => {
     try {
       const data =
-        fleetType === 'DEPLOY_FLEET_TYPE'
+        fleetType !== 'EXPLORE_FLEET_TYPE'
           ? await validateInputData(request.body as DeployFleetData, deploySchema)
           : {
               ...(await validateInputData(request.body as ExplorePlanetData, exploreSchema)),
@@ -77,5 +77,6 @@ function submitFleet(fleetType: FleetTypes) {
 
 export default {
   explorePlanet: submitFleet('EXPLORE_FLEET_TYPE'),
+  colonize: submitFleet('COLONIZE_FLEET_TYPE'),
   deploy: submitFleet('DEPLOY_FLEET_TYPE')
 }

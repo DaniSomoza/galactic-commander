@@ -8,12 +8,12 @@ import {
   IMessage
 } from '../../domain/types/IMessage'
 import { IPlanetCoordinates } from '../../domain/types/IPlanet'
-import { StartFleetTaskType } from '../../domain/types/ITask'
+import { FinishFleetTaskType, StartFleetTaskType } from '../../domain/types/ITask'
 
-// creates (but not saves) a message to inform the player that the fleet could not depart.
+// creates (but not saves) a message to inform the player that a mission failed.
 // Returns null if the player does not exist
 async function createFleetErrorMessage(
-  task: ITaskTypeDocument<StartFleetTaskType>,
+  task: ITaskTypeDocument<StartFleetTaskType | FinishFleetTaskType>,
   errorDetails: string,
   second: number
 ): Promise<IMessageDocument<FleetErrorMessageType> | null> {

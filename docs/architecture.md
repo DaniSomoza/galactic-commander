@@ -16,7 +16,7 @@
 - **auth-microservice** (Fastify): `POST /user` (register + activation email), `POST
 /user/activate`, `POST /user/session` (login, returns a JWT), `GET /user`. Database `auth`.
 - **game-api-microservice** (Fastify): game endpoints (`/game`, `/player`, `/research`, `/units`,
-  `/galaxy`, `/fleet/explorePlanet`, `/fleet/deploy`, `/messages`, `/task`, see `src/routes/constants.ts`). It
+  `/galaxy`, `/fleet/explorePlanet`, `/fleet/deploy`, `/fleet/colonize`, `/messages`, `/task`, see `src/routes/constants.ts`). It
   validates the JWT with the auth library and **creates tasks**; it must not change the game
   state. Database `game`.
 - **game-engine**: a Node process (`src/index.ts`) that runs `gameEngine()` every second. It also
@@ -97,6 +97,11 @@ sets `DEPLOY_FLEET_TYPE` and the JWT identifies the sender. The engine rechecks 
 uses the sender's stationed units and debits cargo only at an owned or explored uninhabited origin. Landing reads
 the persisted fleet and updates the sender's `PlayerUnits`, the planet and the fleet in the
 finish transaction. The player endpoint lists only that player's garrisons.
+
+`POST /fleet/colonize` uses the deployment payload with a server-selected
+`COLONIZE_FLEET_TYPE`. The arrival transaction claims the planet and lands the fleet,
+or creates a failure message and a return flight with the same manifest and cargo.
+Returning fleets land directly without attempting another claim.
 
 ### Handlers
 

@@ -17,7 +17,7 @@ Read this file first. The details live in [`docs/`](docs/):
 **Galactic Commander** is a browser based space strategy game (in the spirit of OGame) with
 races, special units, heroes and special planets that give bonuses to the players. Players
 research technologies, build troops/spaceships/defenses on their planets and send fleets
-(exploration and deployment) across a galaxy of planets.
+(exploration, deployment and colonization) across a galaxy of planets.
 
 It is a TypeScript monorepo (Yarn 1 workspaces, Node 24 LTS, see `.nvmrc`) with 4 packages:
 
