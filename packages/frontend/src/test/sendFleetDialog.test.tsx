@@ -377,6 +377,19 @@ it('limits max cargo by ship capacity and stock, and updates the route summary',
   expect(summary.getByText(/Recursos · 70/)).toBeInTheDocument()
 })
 
+it('requires troops only for colonization and keeps deployment available', () => {
+  open()
+  pick('Ship')
+  fireEvent.mouseDown(screen.getByText('Desplegar'))
+  expect(screen.getByRole('option', { name: /Colonizar.*una tropa/ })).toHaveAttribute(
+    'aria-disabled',
+    'true'
+  )
+  expect(screen.getByRole('option', { name: 'Desplegar' })).not.toHaveAttribute(
+    'aria-disabled',
+    'true'
+  )
+})
 it('sends a colonization order with the selected ships, troops and cargo', async () => {
   colonizeFleet.mockResolvedValue({ status: 'PROCESSED' })
   const sent = open()
@@ -406,6 +419,7 @@ it.each([
   ({ limit, owner }) => {
     open(true, false, 0, limit, owner)
     pick('Ship')
+    pick('Troop')
     fireEvent.mouseDown(screen.getByText('Desplegar'))
     expect(screen.getByRole('option', { name: /Colonizar/ })).toHaveAttribute(
       'aria-disabled',

@@ -1,5 +1,6 @@
 // errors thrown while a fleet task is processed (also used by the frontend to translate them)
 const FLEET_ERRORS = {
+  COLONIZATION_REQUIRES_TROOPS: 'colonization requires at least one troop',
   PLANET_OCCUPIED: 'planet already colonized',
   NO_PLANET_SLOTS: 'no planet slots available',
   INVALID_FLEET_DURATION: 'invalid fleet duration',

@@ -218,7 +218,13 @@ export default function SendFleetDialog({
   const limit = getPlanetLimit(player)
   const occupied = planet?.ownerId != null
   const noSlots = player.planets.colonies.length >= limit
-  const restriction = occupied ? 'COLONIZE_OCCUPIED' : noSlots ? 'COLONIZE_FULL' : null
+  const restriction = occupied
+    ? 'COLONIZE_OCCUPIED'
+    : noSlots
+      ? 'COLONIZE_FULL'
+      : troops < 1
+        ? 'COLONIZE_TROOPS'
+        : null
   const canColonize = canDeploy && !restriction
   const mission =
     preference === 'colonize' && canDeploy
@@ -511,8 +517,8 @@ export default function SendFleetDialog({
                       <MenuItem disabled={!canColonize} value="colonize">
                         {t('COLONIZE_FLEET_TYPE')}
                         <Typography variant="caption" sx={{ ml: 1, color: 'text.secondary' }}>
-                          {occupied
-                            ? t('COLONIZE_OCCUPIED')
+                          {restriction
+                            ? t(restriction)
                             : t('COLONIZE_SLOTS', player.planets.colonies.length, limit)}
                         </Typography>
                       </MenuItem>

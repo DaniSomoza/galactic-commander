@@ -119,14 +119,14 @@ Fleet types (`domain/types/IFleet.ts`):
 | --------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Explore planet                                                              | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
 | Deploy units                                                                | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
-| Colonize                                                                    | implemented | any valid deployment fleet can settle an explored, unowned planet if a slot is available at arrival                                      |
+| Colonize                                                                    | implemented | a deployment fleet with at least one troop can settle an explored, unowned planet if a slot is available at arrival                      |
 | Transport, collect resources, attack, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
 
 ## Colonization
 
 Choose **Colonize** in **Send fleet** on an explored planet. The dialog shows the used and
-available planet slots. Any fleet that can deploy can colonize, with the same cargo, fighter
-and troop limits. No special ship is required or consumed.
+available planet slots. The fleet must carry at least one troop to establish control of the
+surface. Deployment cargo, fighter and troop limits apply. All units remain stationed on success.
 
 No slot or planet is reserved. At arrival the engine checks the sender's exploration,
 the current owner and the player's planet limit. Stationed units alone do not claim a planet.

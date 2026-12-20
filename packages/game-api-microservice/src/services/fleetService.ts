@@ -107,7 +107,7 @@ async function submitFleet({
     throw new BadRequestError('invalid explore fleet units', { fleetUnits })
   }
 
-  const transportError = getTransportError(fleetUnitsWithIds)
+  const transportError = getTransportError(fleetUnitsWithIds, fleetType)
   if (transportError) {
     throw new BadRequestError(transportError, {})
   }

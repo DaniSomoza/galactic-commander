@@ -255,6 +255,7 @@
   "COLONIZE_FLEET_TYPE": "Colonizar",
   "COLONIZE_SLOTS": "Planetas: {0} / {1}",
   "COLONIZE_OCCUPIED": "El planeta ya tiene dueño.",
+  "COLONIZE_TROOPS": "Añade al menos una tropa para colonizar.",
   "COLONIZE_FULL": "No quedan huecos para más planetas.",
   "COLONIZE_RULE": "Al llegar, la flota se quedará en la nueva colonia. Si el planeta ya tiene dueño o no quedan huecos, volverá con todas las unidades y recursos.",
   "COLONIZE_SCHEDULED": "Colonización de {0} programada para el {1}.",

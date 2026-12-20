@@ -1,3 +1,4 @@
+import getAmountOfTroops from '../../domain/fleets/getAmountOfTroops'
 import getPlanetLimit from '../../domain/fleets/getPlanetLimit'
 import PlayerModel from '../../infrastructure/mongodb/models/PlayerModel'
 import createFleetErrorMessage from '../messages/createFleetErrorMessage'
@@ -75,13 +76,7 @@ async function processFinishFleetTask(
 
   if (fleet.fleetType === 'COLONIZE_FLEET_TYPE') {
     // Slots are not reserved at departure. The universe lock serializes arrivals.
-    const failure = !toPlanet.exploredBy.includes(task.data.playerId)
-      ? FLEET_ERRORS.UNEXPLORED_DESTINATION
-      : toPlanet.ownerId !== null
-        ? FLEET_ERRORS.PLANET_OCCUPIED
-        : player.planets.colonies.length >= getPlanetLimit(player)
-          ? FLEET_ERRORS.NO_PLANET_SLOTS
-          : null
+    const failure = colonizationFailure({ fleet, player, toPlanet })
     if (!failure) {
       toPlanet.ownerId = task.data.playerId
       toPlanet.colonizedAt = second
@@ -117,6 +112,21 @@ type Landing = {
   fleet: IFleetDocument
   player: FlightPlayer
   toPlanet: IPlanetDocument
+}
+
+function colonizationFailure({ fleet, player, toPlanet }: Landing) {
+  if (!toPlanet.exploredBy.includes(fleet.playerId)) {
+    return FLEET_ERRORS.UNEXPLORED_DESTINATION
+  }
+  if (getAmountOfTroops(fleet.units) < 1) {
+    return FLEET_ERRORS.COLONIZATION_REQUIRES_TROOPS
+  }
+  if (toPlanet.ownerId !== null) {
+    return FLEET_ERRORS.PLANET_OCCUPIED
+  }
+  if (player.planets.colonies.length >= getPlanetLimit(player)) {
+    return FLEET_ERRORS.NO_PLANET_SLOTS
+  }
 }
 
 async function landFleet({ fleet, player, toPlanet }: Landing) {

@@ -270,6 +270,22 @@ describe('colonization', () => {
     return { ...ctx, finish, fleet }
   }
 
+  it('rejects ships without troops before deducting units or resources', async () => {
+    const ctx = await setup()
+    ctx.toPlanet.ownerId = null
+    await ctx.toPlanet.save()
+    const start = await createStartFleetTestTask(ctx, [ships], 'COLONIZE_FLEET_TYPE', 500)
+    await processTestTasks([start], ctx.universe)
+    expect((await tasks.findById(start._id))!.errorCode).toBe('COLONIZATION_REQUIRES_TROOPS')
+    expect((await PlanetModel.findById(ctx.fromPlanet._id))!.resources).toBe(3000)
+    const stationed = await playerUnitsRepository.findPlayerUnitsInThePlanet(
+      String(ctx.player._id),
+      String(ctx.fromPlanet._id)
+    )
+    expect(stationed!.units.find(({ unit }) => unit.name === ships.unitName)?.amount).toBe(
+      ships.amount
+    )
+  })
   it('requires exploration by the sender at departure', async () => {
     const ctx = await setup(false)
     const start = await createStartFleetTestTask(ctx, manifest, 'COLONIZE_FLEET_TYPE', 1600)
@@ -335,7 +351,15 @@ describe('colonization', () => {
       }
     )
     const order = () =>
-      createStartFleetTestTask(ctx, [{ ...ships, amount: 1 }], 'COLONIZE_FLEET_TYPE', 100)
+      createStartFleetTestTask(
+        ctx,
+        [
+          { ...ships, amount: 1 },
+          { ...troops, amount: 1 }
+        ],
+        'COLONIZE_FLEET_TYPE',
+        100
+      )
     await processTestTasks([await order(), await order()], universe)
     const arrivals = await tasks.find({ status: 'PENDING' })
     expect(arrivals).toHaveLength(2)

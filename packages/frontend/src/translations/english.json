@@ -255,6 +255,7 @@
   "COLONIZE_FLEET_TYPE": "Colonize",
   "COLONIZE_SLOTS": "Planets: {0} / {1}",
   "COLONIZE_OCCUPIED": "The planet already has an owner.",
+  "COLONIZE_TROOPS": "Include at least one troop to colonize.",
   "COLONIZE_FULL": "No planet slots available.",
   "COLONIZE_RULE": "The fleet will stay at the new colony. If the planet is taken or no slots remain on arrival, all units and cargo will return.",
   "COLONIZE_SCHEDULED": "Colonization of {0} scheduled for {1}.",

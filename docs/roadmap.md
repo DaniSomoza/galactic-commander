@@ -73,7 +73,9 @@ values of `FleetTypes` with their own rules and arrival logic, not new task type
 
 ### Conquest (planned)
 
-Only a conquest fleet can take a planet from its owner. On arrival, the fleet deploys its
+Only a conquest fleet can take a planet from its owner. Like colonization, conquest requires
+at least one troop aboard to control the surface. Ships alone cannot start the timer.
+On arrival, the fleet deploys its
 ships and starts a **24-hour** countdown. Only one conquest may be active on a planet.
 Later conquest fleets arriving during that period become ordinary deployments and cannot
 replace the claimant or reset the timer.

@@ -160,6 +160,6 @@ emails, payloads and raw database errors out of engine logs. Regression coverage
 ## Colonization
 
 The authenticated sender must have personally explored the destination. Apply deployment
-checks at departure. Recheck exploration, vacancy and planet capacity at arrival under the
+checks at departure. Require at least one troop at departure and arrival. Recheck exploration, vacancy and planet capacity at arrival under the
 universe lock. Never overwrite an owner or credit a failed mission's cargo to the target.
 See the simultaneous arrival and return tests in `deployment.test.ts`.
