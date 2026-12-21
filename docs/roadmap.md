@@ -105,9 +105,14 @@ logic is resolved. Losing units must update the perks of the units with a bonus.
 Planned rules that involve battles:
 
 - **Colonization**: the arrival of a colonization fleet triggers a battle against the units on
-  the planet. The fleet colonizes the planet only if it wins and troops survive. Otherwise the
-  surviving fleet, if any, returns to its origin.
+  the planet. Only one eligible claimant can settle. Its side must win and have surviving troops
+  on the planet, including allied troops. A lone side wins before the first attack.
+  Unsuccessful claimants return with their survivors.
 - **Deployments never trigger battles**, and neither do fleet returns, which land as deployments.
+  Both reinforce an existing fight before same-second departures. Recalculate outgoing
+  capacity from survivors and leave overflow on the planet.
+- Credit enemy ship destruction to the individual attacker in the existing `points`
+  collection. See [destruction points](battles.md#destruction-points).
 - The battle design proposes how to group garrisons and simultaneous arrivals. Round mechanics
   and the fate of stranded survivors remain open.
 
