@@ -219,9 +219,13 @@ Messages can be read and deleted. The frontend shows the unread count in the nav
 
 ## Battle simulator
 
-Open the battle simulator in the game navigation. Add players, choose races and
-give allies the same side. Check landing for attackers. Add catalog units or enter
-custom stats, then set any extra combat bonuses. A new simulation uses a fresh seed.
+Open the battle simulator in the game navigation. Add players to the defending side
+or to numbered attacking sides. Each side fights all other sides. Attacking troops
+land automatically. Only defenders can field orbital and ground defenses, including
+custom ones. Choose a race and select troop or ship cards, then set quantities.
+Each player can include one copy of each hero. Total bonuses combine race, selected
+units and optional manual bonuses. Changing race clears catalog selections and keeps
+custom units and manual bonuses. A new simulation uses a fresh seed.
 Choose a local history entry to restore its inputs and exact outcome. The browser
 retains the ten most recent simulations per universe and username. Clearing history
 does not delete real battle messages. See the [implementation notes](combat-implementation.md).

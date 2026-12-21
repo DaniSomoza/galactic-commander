@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { vi } from 'vitest'
 import resolveBattle from 'game-engine/src/domain/combat/resolveBattle'
 import type { Force } from 'game-engine/src/domain/combat/combat'
@@ -15,7 +15,23 @@ vi.mock('../store/GameInfoContext', () => ({
         name: 'Pirates',
         bonus: { FLEET_ATTACK_BONUS: 10 },
         units: [
-          { name: 'Secret', isSpecial: true },
+          { name: 'Secret', isSpecial: true, type: 'SPACESHIP' },
+          {
+            name: 'Ace',
+            type: 'TROOP',
+            subtype: 'INFANTRY',
+            isHero: true,
+            bonus: { FLEET_ATTACK_BONUS: 30 },
+            stats: { attack: 5, health: 1, shield: 0 },
+            resourceCost: 10
+          },
+          {
+            name: 'Laser',
+            type: 'DEFENSE',
+            subtype: 'ORBITAL_DEFENSE',
+            stats: { attack: 1, health: 1, shield: 0 },
+            resourceCost: 1
+          },
           {
             name: 'Scout',
             type: 'SPACESHIP',
@@ -47,19 +63,74 @@ test('runs a custom scenario, hides secret units and restores local results', ()
     </TranslationsProvider>
   )
   const { unmount } = render(view)
-  fireEvent.mouseDown(screen.getAllByRole('combobox', { name: 'Añadir unidad base' })[0])
+  const defense = within(screen.getByRole('region', { name: 'Bando defensor' }))
+  fireEvent.click(defense.getByText('Naves'))
   expect(screen.queryByText('Secret')).toBeNull()
-  fireEvent.click(screen.getByText('Scout'))
+  fireEvent.click(defense.getByRole('button', { name: 'Scout' }))
   fireEvent.click(screen.getAllByText(/Unidad personalizada/)[1])
   fireEvent.change(screen.getByLabelText('Unidad'), { target: { value: 'Aurora' } })
   fireEvent.click(screen.getByText('Simular batalla'))
   expect(screen.getByText('Resultado de la simulación')).toBeInTheDocument()
-  expect(screen.getByText('Aurora')).toBeInTheDocument()
+  expect(screen.getAllByText('Aurora')[0]).toBeInTheDocument()
   expect(localStorage.getItem('battle.v1.local.tester')).not.toContain('Secret')
   unmount()
   render(view)
-  fireEvent.click(screen.getByText(/Victoria del bando 2/))
+  fireEvent.click(screen.getByRole('button', { name: /Victoria · Bando atacante 1/ }))
   expect(screen.getByDisplayValue('Aurora')).toBeInTheDocument()
   fireEvent.click(screen.getByText('Borrar historial'))
   expect(localStorage.getItem('battle.v1.local.tester')).toBe('[]')
+}, 15000)
+
+test('groups allies and restricts defenses to the defending side', () => {
+  render(
+    <TranslationsProvider>
+      <BattleCalculator />
+    </TranslationsProvider>
+  )
+  const defense = within(screen.getByRole('region', { name: 'Bando defensor' }))
+  const attack = within(screen.getByRole('region', { name: 'Bando atacante 1' }))
+  expect(attack.queryByText('Defensas')).toBeNull()
+  fireEvent.click(defense.getByText('Defensas'))
+  fireEvent.change(defense.getByLabelText('Cantidad · Laser'), { target: { value: '4' } })
+  fireEvent.click(defense.getByText('Tropas'))
+  fireEvent.click(defense.getByText(/Defensas · 4/))
+  expect(defense.getByLabelText('Cantidad · Laser')).toHaveValue(4)
+  fireEvent.click(defense.getByText('Resumir'))
+  expect(defense.getByText('Laser × 4')).toBeInTheDocument()
+  fireEvent.click(defense.getByText('Editar unidades'))
+  fireEvent.click(attack.getByText(/Agregar jugador/))
+  expect(attack.getAllByLabelText('Jugador')).toHaveLength(2)
+  fireEvent.click(screen.getByText(/Agregar bando atacante/))
+  expect(screen.getByRole('region', { name: 'Bando atacante 2' })).toBeInTheDocument()
+}, 15000)
+
+test('a hero toggles once and combines with manual and race bonuses in the worker', async () => {
+  vi.stubGlobal('Worker', LocalWorker)
+  render(
+    <TranslationsProvider>
+      <BattleCalculator />
+    </TranslationsProvider>
+  )
+  const defense = within(screen.getByRole('region', { name: 'Bando defensor' }))
+  const attack = within(screen.getByRole('region', { name: 'Bando atacante 1' }))
+  const hero = defense.getByRole('button', { name: 'Ace' })
+  expect(defense.queryByLabelText('Cantidad · Ace')).toBeNull()
+  fireEvent.click(hero)
+  expect(defense.getByText('+40% Ataque de naves')).toBeInTheDocument()
+  fireEvent.click(defense.getByText(/Bonificaciones adicionales/))
+  fireEvent.change(await defense.findByLabelText(/Ataque de naves/), { target: { value: '50' } })
+  expect(defense.getByText('+90% Ataque de naves')).toBeInTheDocument()
+  fireEvent.click(hero)
+  expect(defense.getByText('+60% Ataque de naves')).toBeInTheDocument()
+  fireEvent.click(hero)
+  fireEvent.click(defense.getByText('Naves'))
+  fireEvent.change(defense.getByLabelText('Cantidad · Scout'), { target: { value: '3' } })
+  fireEvent.click(attack.getByRole('button', { name: 'Ace' }))
+  fireEvent.click(screen.getByText('Simular batalla'))
+  const [{ result }] = JSON.parse(localStorage.getItem('battle.v1.local.tester')!)
+  expect(result.stacks).toMatchObject([
+    { initial: 1, landing: false },
+    { initial: 3, unit: { attack: 19 } },
+    { initial: 1, landing: true }
+  ])
 }, 15000)

@@ -13,7 +13,13 @@ import {
 import type { BattleReport } from 'game-engine/src/domain/combat/resolveBattle'
 import { useTranslations } from '../../store/TranslationContext'
 
-export default function BattleSummary({ report }: { report: BattleReport }) {
+export default function BattleSummary({
+  report,
+  sideName
+}: {
+  report: BattleReport
+  sideName?: (id: string) => string
+}) {
   const { translate: t } = useTranslations()
   const { players, stacks, rounds, winner, reason } = report.result
   return (
@@ -24,7 +30,11 @@ export default function BattleSummary({ report }: { report: BattleReport }) {
       >
         <Typography variant="overline">{report.planet || t('SIM_RESULT')}</Typography>
         <Typography variant="h5">
-          {winner ? t('SIM_WIN', winner) : t('SIM_DRAW') + ' · ' + t('SIM_' + reason)}
+          {winner
+            ? sideName
+              ? t('SIM_SIDE_WIN', sideName(winner))
+              : t('SIM_WIN', winner)
+            : t('SIM_DRAW') + ' · ' + t('SIM_' + reason)}
         </Typography>
         {report.claims.map((name) => (
           <Typography key={name}>{t('SIM_CLAIM', name)}</Typography>
@@ -39,7 +49,7 @@ export default function BattleSummary({ report }: { report: BattleReport }) {
       {players.map((p) => (
         <Paper variant="outlined" key={p.player} sx={{ p: 2 }}>
           <Typography variant="h6">
-            {p.player} · {t('SIM_SIDE')} {p.side}
+            {p.player} · {sideName ? sideName(p.side) : t('SIM_SIDE') + ' ' + p.side}
           </Typography>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', my: 1 }}>
             {p.bonuses.flatMap((bonus, i) =>
