@@ -75,8 +75,11 @@ effective speed of 100,000, the ratio is 0.7 seconds. Truncation yields zero. A 
 at 12:00:05 would create an arrival for 12:00:05 after that destination's battle phase
 had closed. A second batch at that timestamp is still the same simulation second.
 
-**Proposed boundary guard.** Keep the existing order and every positive whole-second
-duration. Only if a valid flight would round to zero, schedule its arrival for the next
+**Minimum flight time.** After validating the speed, use
+`Math.max(1, Math.trunc(distance / fleetSpeed))` seconds before converting to milliseconds.
+For example, 0.7 seconds becomes 1, while 7 and 7.9 seconds both yield 7.
+Adding one unconditionally would increase both longer trips to 8 seconds.
+Only if a valid flight would round to zero, schedule its arrival for the next
 second. This includes returns. Do not add a second to ordinary flights or change other
 task types. Use the same rule for travel estimates and stored times. Reject invalid
 speeds as today. Only the engine may create arrivals. Drain or migrate legacy zero-duration legs
@@ -198,10 +201,14 @@ the `Battle` type. Keep construction and research awards unchanged.
   resource cost per ship at battle time. Side totals alone cannot identify who earned points.
   Count each destroyed enemy ship once, including kills by a losing player. No points for
   friendly losses, damage alone, captures, retreats or uncontested victories.
-- Proposed scoring follows construction's one-to-one scale. Multiply destroyed quantity
+- Scoring follows construction's one-to-one scale. Multiply destroyed quantity
   by unit resource cost. If B destroys two enemy ships worth 300 each and ally C destroys
   one worth 300, B earns 600 and C earns 300. Neither player receives the side total.
-  Define attribution for simultaneous lethal attacks before implementing rounds.
+- Only the player whose hit destroys the ship earns its full value, even in defeat.
+  If B deals 99 damage and C removes the last hit point of a ship worth 300, C earns
+  all 300 points and B earns zero. Record the first transition to destroyed per ship.
+  Later hits cannot score again. Round rules must specify a reproducible order for
+  simultaneous hits so retries always credit the same player.
 - Aggregate by credited player and destroyed ship type per encounter. Store the attacker
   in `playerId`, the destroyed unit ID and name in `sourceId` and `sourceName`, the amount
   in `points`, the simulation timestamp in `second` and `Battle` in `type`. For `taskId`,
@@ -247,8 +254,8 @@ Alert on stalled phases, version conflicts and failed conservation checks.
 ## Review and implementation sequence
 
 1. **Decide the open rules.** Confirm exploration timing, ineligible colonizers,
-   allied claim priority, the zero-duration guard, fighter intent, automatic return
-   overflow and kill attribution. Specify shared stock allocation before adding theft.
+   allied claim priority, fighter intent, automatic return overflow and the order of
+   simultaneous hits. Specify shared stock allocation before adding theft.
 2. **Prepare fleet authority and scheduling.** Test stale events, legacy migration,
    catch-up, zero-duration flights and duplicate deliveries.
 3. **Build grouping and recovery.** Use predetermined outcomes in tests only. Shuffle
