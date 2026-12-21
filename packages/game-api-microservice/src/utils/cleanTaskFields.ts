@@ -32,6 +32,7 @@ function cleanTaskFields(task: ITaskDocument): TaskType<TaskTypesTypes> {
     processedAt,
     processingDuration,
     history,
+    errorCode: task.errorCode,
     errorDetails
   }
 }
@@ -39,6 +40,9 @@ function cleanTaskFields(task: ITaskDocument): TaskType<TaskTypesTypes> {
 export default cleanTaskFields
 
 function cleanTaskDataFields(taskData: ITaskDocument['data']): TaskType<TaskTypesTypes>['data'] {
+  if ('command' in taskData) {
+    return { action: taskData.command.action }
+  }
   if ('queue' in taskData) {
     return taskData
   }

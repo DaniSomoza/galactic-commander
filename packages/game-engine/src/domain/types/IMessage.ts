@@ -69,15 +69,20 @@ export type FleetErrorMessageData = {
 }
 
 export type MessageType =
-  'BATTLE_REPORT_MESSAGE' | ExplorationReportMessageType | FleetErrorMessageType
+  | 'ALLIANCE_INVITATION'
+  | 'BATTLE_REPORT_MESSAGE'
+  | ExplorationReportMessageType
+  | FleetErrorMessageType
 
-export type MessageData<T extends MessageType> = T extends 'BATTLE_REPORT_MESSAGE'
-  ? import('../combat/resolveBattle').BattleReference
-  : T extends ExplorationReportMessageType
-    ? ExplorationReportMessageData
-    : T extends FleetErrorMessageType
-      ? FleetErrorMessageData
-      : never
+export type MessageData<T extends MessageType> = T extends 'ALLIANCE_INVITATION'
+  ? import('./IAlliance').Invitation
+  : T extends 'BATTLE_REPORT_MESSAGE'
+    ? import('../combat/resolveBattle').BattleReference
+    : T extends ExplorationReportMessageType
+      ? ExplorationReportMessageData
+      : T extends FleetErrorMessageType
+        ? FleetErrorMessageData
+        : never
 
 export interface IMessage<Type extends MessageType> {
   playerId: string

@@ -1,3 +1,4 @@
+import Alliance from '../../infrastructure/mongodb/models/AllianceModel'
 import { battleArchive } from '../../infrastructure/mongodb/repositories/battleReportRepository'
 import { createHash } from 'node:crypto'
 import { combatUnit, Force } from '../../domain/combat/combat'
@@ -79,6 +80,16 @@ async function encounter(arrivals: Arrival[], second: number) {
     } else {
       join(index, a.player, a.fleet.units, true)
     }
+  }
+  const alliances = await Alliance.find({
+    universeId: task.universeId,
+    members: { $in: [...players.values()] }
+  }).select('name members')
+  const sides = new Map(
+    alliances.flatMap((a) => a.members.map((id) => [id, '[' + a.name + ']'] as const))
+  )
+  for (const force of forces) {
+    force.side = sides.get(players.get(force.player) ?? '') ?? force.player
   }
   const seed = createHash('sha256')
     .update([task.universeId, id, second, task._id].join('/'))

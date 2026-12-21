@@ -23,6 +23,11 @@ function cleanMessageFields(message: IMessageDocument): MessageType {
     createdAt
   }
 
+  if (type === 'ALLIANCE_INVITATION') {
+    const { name, sender, expiresAt, accepted } =
+      message.data as MessageType<'ALLIANCE_INVITATION'>['data']
+    return { ...baseMessage, type, data: { name, sender, expiresAt, accepted } }
+  }
   if (type === 'BATTLE_REPORT_MESSAGE') {
     const { reportId, planet } = message.data as BattleReference
     return {

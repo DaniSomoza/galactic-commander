@@ -56,7 +56,8 @@ directly with the engine pending a separate package (see [technical debt](tech-d
    - step 1: `NEW_PLAYER_TASK`
    - steps 2 and 3: `FINISH_RESEARCH_TASK`, then `START_RESEARCH_TASK`
    - steps 4 and 5: `FINISH_BUILD_UNITS_TASK`, then `START_BUILD_UNITS_TASK_TYPE`
-   - steps 6 and 7: `FINISH_FLEET_UNITS_TASK`, then `START_FLEET_UNITS_TASK`
+   - step 6: `ALLIANCE_TASK`
+   - steps 7 and 8: `FINISH_FLEET_UNITS_TASK`, then `START_FLEET_UNITS_TASK`
 
    Finish tasks run before start tasks of the same kind, so a queue can continue in the same
    second (a finished research starts the next one of the queue). The batch closes before production. An external command arriving later
@@ -116,10 +117,21 @@ for the pure resolver shared with the browser worker and its operating limits.
 | `FINISH_RESEARCH_TASK`        | `processFinishResearchTask`   |                                                      |
 | `START_BUILD_UNITS_TASK_TYPE` | `processStartBuildUnitsTask`  | next units of the build queue (resources, amount...) |
 | `FINISH_BUILD_UNITS_TASK`     | `processFinishBuildUnitsTask` |                                                      |
+| `ALLIANCE_TASK`               | `processAlliance`             |                                                      |
 | `START_FLEET_UNITS_TASK`      | `processStartFleetTask`       | `FLEET_ERROR_MESSAGE` to the player                  |
 | `FINISH_FLEET_UNITS_TASK`     | `processFinishFleetTask`      |                                                      |
 
 All the tasks are processed one by one (each one sees the changes of the previous ones).
+
+### Alliance changes
+
+`GET /alliance` resolves the session player and returns their own roster.
+`POST /alliance` validates the command and queues a task for that same player.
+The engine rechecks permissions, membership and invitation ownership inside
+the task transaction. The Alliance collection has unique indexes on membership
+and name within a universe. Only membership at the arrival phase determines
+combat sides. The engine uses server wall time for invitations so catching up
+simulation time cannot extend their 24-hour lifetime.
 
 ### Queue conflicts and calculated times
 

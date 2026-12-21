@@ -42,7 +42,54 @@ const flight = {
   allResourcesInThePlanet: Joi.boolean()
 }
 
+// The uploader converts raster images to a single bounded PNG.
+const cover = Joi.string()
+  .allow('')
+  .max(280000)
+  .pattern(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/)
+  .custom((value: string, helpers) => {
+    const png = Buffer.from(value.slice(22), 'base64')
+    if (
+      png.length < 33 ||
+      png.subarray(0, 16).toString('hex') !== '89504e470d0a1a0a0000000d49484452' ||
+      !png.readUInt32BE(16) ||
+      !png.readUInt32BE(20) ||
+      png.readUInt32BE(16) > 960 ||
+      png.readUInt32BE(20) > 360
+    ) {
+      return helpers.error('any.invalid')
+    }
+    return value
+  })
+export const allianceCommand = Joi.alternatives()
+  .try(
+    Joi.object({
+      action: Joi.valid('create').required(),
+      name: Joi.string()
+        .trim()
+        .min(2)
+        .max(40)
+        .pattern(/^[\p{L}\p{N} _-]+$/u)
+        .required()
+    }),
+    Joi.object({
+      action: Joi.valid('invite', 'kick').required(),
+      allianceId: id,
+      target: Joi.string().trim().max(80).required()
+    }),
+    Joi.object({
+      action: Joi.valid('edit').required(),
+      allianceId: id,
+      description: Joi.string().allow('').max(2000).required(),
+      cover: cover.required()
+    }),
+    Joi.object({ action: Joi.valid('accept').required(), messageId: id }),
+    Joi.object({ action: Joi.valid('leave').required(), allianceId: id })
+  )
+  .required()
+
 export const schemas = {
+  ALLIANCE_TASK: Joi.object({ playerId: id, command: allianceCommand }),
   [UPDATE_RESEARCH_QUEUE]: Joi.object({
     playerId: id,
     queue: Joi.array().items(Joi.string()).required()

@@ -13,8 +13,7 @@
 
 Scope follows [combat rounds](combat-rounds.md) and [planetary battles](battles.md).
 Live missions are the current exploration, deployment, return and colonization legs.
-Collection, conquest, alliances and activated specials require their own mission or
-membership systems. The calculator can group players and enter special effects manually.
+Collection, conquest and activated specials remain planned. The calculator can group players and enter special effects manually.
 
 ## Delivered design
 
@@ -34,8 +33,7 @@ membership systems. The calculator can group players and enter special effects m
   with excess cargo. Validate return timing before unloading. If no return can be
   scheduled, land the surviving manifest once and notify its owner. Database errors
   still roll back the entire settlement. Surviving units return to full health for the next encounter.
-  Every destroyed enemy unit grants its resource cost to the player landing the final hit. Each participant currently represents one side
-  in live play. Orbital and ground defenses are supported. The existing laser cannon
+  Every destroyed enemy unit grants its resource cost to the player landing the final hit. Alliance members fight together in live play. Orbital and ground defenses are supported. The existing laser cannon
   is orbital and the catalog has no ground unit yet.
 - Apply the normal game-engine migrations before rollout. Monitor battle_settled
   duration, player count and rounds. Extremely large simultaneous encounters can hit

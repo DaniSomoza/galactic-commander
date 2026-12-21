@@ -1,3 +1,4 @@
+import processAlliance from './processAlliance'
 import { updateResearchQueue, updateBuildUnitsQueue } from './updateQueues'
 import GameEngineError from '../../domain/errors/GameEngineError'
 
@@ -48,6 +49,7 @@ type TaskHandlerType = {
 
 // The tasks are processed one by one, each one in its own transaction (see processTasks)
 export const TASK_HANDLER: TaskHandlerType = {
+  ALLIANCE_TASK: { handler: processAlliance, priority: 55 },
   // Apply edits before a finish can consume the waiting list in this second.
   [UPDATE_RESEARCH_QUEUE]: { handler: updateResearchQueue, priority: 15 },
   [UPDATE_BUILD_UNITS_QUEUE]: { handler: updateBuildUnitsQueue, priority: 35 },

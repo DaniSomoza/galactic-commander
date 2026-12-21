@@ -3,6 +3,13 @@ import build from './buildUnitsErrors'
 import research from './researchErrors'
 
 export const gameErrors = {
+  ALLIANCE_MEMBER: 'Already in an alliance',
+  ALLIANCE_NAME: 'Alliance name taken',
+  ALLIANCE_DENIED: 'Alliance permission denied',
+  ALLIANCE_TARGET: 'Invalid player for this action',
+  ALLIANCE_INVITE: 'Invitation unavailable or expired',
+  ALLIANCE_DUPLICATE: 'Invitation already active',
+  ALLIANCE_FOUNDER: 'Founder must be the last member',
   ...fleet,
   ...build,
   ...research,

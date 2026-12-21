@@ -94,6 +94,7 @@ export type FinishFleetTaskData = {
 
 type QueueTask = 'UPDATE_RESEARCH_QUEUE' | 'UPDATE_BUILD_UNITS_QUEUE'
 export type TaskTypesTypes =
+  | 'ALLIANCE_TASK'
   | QueueTask
   | NewPlayerTaskType
   | StartResearchTaskType
@@ -103,23 +104,25 @@ export type TaskTypesTypes =
   | StartFleetTaskType
   | FinishFleetTaskType
 
-export type TaskData<T extends TaskTypesTypes> = T extends QueueTask
-  ? TaskPayloads[T]
-  : T extends NewPlayerTaskType
-    ? NewPlayerTaskData
-    : T extends StartResearchTaskType
-      ? StartResearchTaskData
-      : T extends FinishResearchTaskType
-        ? FinishResearchTaskData
-        : T extends StartBuildUnitsTaskType
-          ? StartBuildUnitsTaskData
-          : T extends FinishBuildUnitsTaskType
-            ? FinishBuildUnitsTaskData
-            : T extends StartFleetTaskType
-              ? StartFleetTaskData
-              : T extends FinishFleetTaskType
-                ? FinishFleetTaskData
-                : never
+export type TaskData<T extends TaskTypesTypes> = T extends 'ALLIANCE_TASK'
+  ? { action: string }
+  : T extends QueueTask
+    ? TaskPayloads[T]
+    : T extends NewPlayerTaskType
+      ? NewPlayerTaskData
+      : T extends StartResearchTaskType
+        ? StartResearchTaskData
+        : T extends FinishResearchTaskType
+          ? FinishResearchTaskData
+          : T extends StartBuildUnitsTaskType
+            ? StartBuildUnitsTaskData
+            : T extends FinishBuildUnitsTaskType
+              ? FinishBuildUnitsTaskData
+              : T extends StartFleetTaskType
+                ? StartFleetTaskData
+                : T extends FinishFleetTaskType
+                  ? FinishFleetTaskData
+                  : never
 
 export type HistoryStatusItemType = {
   taskStatus: TaskStatus
@@ -141,6 +144,7 @@ export type TaskType<T extends TaskTypesTypes> = {
   processedAt: number | null
   processingDuration: number | null
   history: HistoryTaskType
+  errorCode?: string | null
   errorDetails: string | null
 }
 

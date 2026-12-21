@@ -118,12 +118,11 @@ exploration. Persist its casualties while preserving the original owner referenc
 It can inflict losses, but has no account to receive reports, ranking points or perks.
 Living players still earn the normal points for destroying its units.
 
-**Alliances.** Until alliances exist, every player is a distinct side. Later, resolve
+**Alliances.** Resolve
 membership from trusted game state at the opening of the arrival phase. Give allied players
 one alliance side and each unaffiliated player a separate player side. Keep the mapping
 fixed for every round and any replay. No friendly fire. Contributions, bonuses, losses,
-reports and mission rights remain attributable to individual players. Alliance management
-and diplomacy are outside this iteration.
+reports and mission rights remain attributable to individual players. Diplomacy is outside this iteration.
 
 ## Battle observers
 

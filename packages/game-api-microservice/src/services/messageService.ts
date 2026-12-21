@@ -1,27 +1,10 @@
+import findPlayer from './findPlayer'
 import { openBattleReport } from 'game-engine/dist/infrastructure/mongodb/repositories/battleReportRepository'
-import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
-import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import messageRepository from 'game-engine/dist/infrastructure/mongodb/repositories/messageRepository'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 
 import { getMessagesResponseType } from '../types/Message'
 import cleanMessageFields from '../utils/cleanMessageFields'
-
-async function findPlayer(username: string, universeName: string) {
-  const universe = await universeRepository.findUniverseByName(universeName)
-
-  if (!universe) {
-    throw new NotFoundError('invalid universe', { universeName })
-  }
-
-  const player = await playerRepository.findPlayerByUsername(username, universe._id.toString())
-
-  if (!player) {
-    throw new NotFoundError('invalid player', { username, universeName })
-  }
-
-  return player
-}
 
 async function getPlayerMessages(playerId: string): Promise<getMessagesResponseType> {
   const messages = await messageRepository.findMessagesByPlayerId(playerId)
