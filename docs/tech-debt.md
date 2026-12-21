@@ -17,9 +17,9 @@ should be its own pull request (propose it first). Remove the item when it is fi
   including active research, construction and flights. Provide audited operator repair and
   idempotent retry. Test crashes, ambiguous commits, permanent failures, restarts and recovery
   without duplicate charges or rewards.
-- **Make Fleet authoritative before combat.** A finish payload duplicates units and cargo.
-  A battle could reduce ten ships to six while the task still carries ten. Crediting that
-  snapshot would resurrect four ships. The current guard rejects a mismatch with INVALID_FLEET.
+- **Remove duplicate finish payloads.** A finish payload duplicates units and cargo.
+  Battle settlement now uses surviving fleet units for landings and return legs.
+  A mismatch before combat still fails with INVALID_FLEET.
   This can leave an active fleet without a pending arrival. Inspect both documents and the
   flight history before reconciliation. Do not copy the snapshot back into the fleet.
   In a separate PR store owner, route, state, surviving units, cargo and version on Fleet.
@@ -33,6 +33,12 @@ should be its own pull request (propose it first). Remove the item when it is fi
   research, builds and flights before reducing remaining population of related documents.
 
 ## Architecture
+
+- **One universe per instance.** Each deployment runs one game universe. In a separate PR,
+  remove universe selection, redundant universe lookups, foreign keys and compound index
+  components from the API, engine, frontend, jobs and persisted documents. Preserve the
+  simulation clock, exclusive processing lock, player ownership checks and the ability
+  to resume pending tasks across restarts. Migrate existing data and indexes together.
 
 - **Late retries and stale edits.** Queue commands replace the full waiting list. After
   the first start runs, a repeated submission can mean another level or batch. A stale
@@ -80,4 +86,4 @@ should be its own pull request (propose it first). Remove the item when it is fi
   fleets.
 - Research and unit build tasks do not notify the player when they fail: their `onError`
   handlers only continue the queue (only fleets send a message to the player).
-- Units with a bonus are never removed from the perks (no battles yet).
+- Measure the cost of rebuilding unit perks after combat for players with many fleets.

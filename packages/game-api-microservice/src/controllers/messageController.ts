@@ -1,3 +1,4 @@
+import { createGzip } from 'node:zlib'
 import { FastifyReply, FastifyRequest } from 'fastify'
 import StatusCodes from 'http-status-codes'
 import Joi from 'joi'
@@ -78,7 +79,32 @@ async function deleteMessages(request: FastifyRequest, response: FastifyReply) {
   }
 }
 
+const reportParams = Joi.object<{ id: string }>({ id: Joi.string().hex().length(24).required() })
+
+async function getBattleReport(request: FastifyRequest, response: FastifyReply) {
+  try {
+    const { username } = checkSessionToken(getJWTFromAuthHeader(request.headers.authorization))
+    const { universeName } = await getMessagesValidationSchema.validateAsync(request.query)
+    const { id } = await reportParams.validateAsync(request.params)
+    const report = await messageService.getBattleReport(username, universeName, id)
+    response
+      .type('application/json')
+      .header('Cache-Control', 'private, no-store')
+      .header('Vary', 'Accept-Encoding')
+    if (request.headers['accept-encoding']?.split(',').some((value) => value.trim() === 'gzip')) {
+      return response
+        .header('Content-Encoding', 'gzip')
+        .send(report.compose(createGzip({ level: 1 })))
+    }
+    return response.send(report)
+  } catch (error) {
+    const { code, body } = handleErrorResponse(error)
+    return response.code(code).send(body)
+  }
+}
+
 const messageController = {
+  getBattleReport,
   getMessages,
   markMessagesAsRead,
   deleteMessages

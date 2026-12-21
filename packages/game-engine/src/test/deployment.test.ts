@@ -1,3 +1,4 @@
+import FLEET_ERRORS from '../domain/errors/fleetErrors'
 import MessageModel from '../infrastructure/mongodb/models/MessageModel'
 import RaceModel from '../infrastructure/mongodb/models/RaceModel'
 import getBaseFleetSpeed from '../domain/fleets/getBaseFleetSpeed'
@@ -332,7 +333,7 @@ describe('colonization', () => {
     ).toEqual([2, 15])
     expect(await fleetRepository.countActive(String(player._id))).toBe(0)
   })
-  it('settles only once when two fleets reach the same planet in the same second', async () => {
+  it('returns the second simultaneous colonizer with PLANET_OCCUPIED', async () => {
     const ctx = await setup()
     const { player, toPlanet, universe } = ctx
     toPlanet.ownerId = null
@@ -368,9 +369,55 @@ describe('colonization', () => {
     expect((await PlayerModel.findById(player._id))!.planets.colonies).toHaveLength(2)
     expect((await PlanetModel.findById(toPlanet._id))!.resources).toBe(150)
     expect(await fleetRepository.findFleetsByPlayerId(String(player._id))).toMatchObject([
-      { isReturning: true, resources: 100 }
+      { isReturning: true, resources: 100, units: [{ amount: 1 }, { amount: 1 }] }
     ])
+    expect(await MessageModel.findOne({ type: 'FLEET_ERROR_MESSAGE' })).toMatchObject({
+      data: { errorDetails: FLEET_ERRORS.PLANET_OCCUPIED }
+    })
   })
+  it.each([2000, 1e-12, 0])(
+    'balances cargo and troop seats after a carrier loss at return speed %s',
+    async (speed) => {
+      const { player, toPlanet, universe, finish } = await depart()
+      const other = await PlayerModel.create({
+        ...player.toObject(),
+        _id: undefined,
+        user: { username: 'outpost', email: 'outpost@example.org' }
+      })
+      await addUnitsToPlanet(other, toPlanet, [{ unitName: testRaceDefenseUnit.name, amount: 1 }])
+      await UnitModel.updateOne(
+        { name: testRaceDefenseUnit.name },
+        { 'stats.attack': 175, 'stats.shield': 0, 'stats.health': 1 }
+      )
+      await UnitModel.updateOne({ name: ships.unitName }, { 'stats.speed': speed })
+      await RaceModel.updateOne({ _id: player.race._id }, { maxPlanetsAllowed: 1 })
+      await processTestTasks([finish], universe)
+      await processTestTasks([finish], universe)
+      const returning = await fleetRepository.findFleetsByPlayerId(String(player._id))
+      const landed = await playerUnitsRepository.findPlayerUnitsInThePlanet(
+        String(player._id),
+        String(toPlanet._id)
+      )
+      const destination = await PlanetModel.findById(toPlanet._id).orFail()
+      if (speed === 2000) {
+        expect(returning).toMatchObject([
+          { isReturning: true, resources: 1000, units: [{ amount: 1 }, { amount: 10 }] }
+        ])
+        expect(landed?.units.map((u) => u.amount)).toEqual([5])
+        expect(destination.resources).toBe(650)
+      } else {
+        expect(returning).toHaveLength(0)
+        expect(landed?.units.map((u) => u.amount)).toEqual([1, 15])
+        expect(destination.resources).toBe(1650)
+        expect(await MessageModel.findOne({ type: 'FLEET_ERROR_MESSAGE' })).toMatchObject({
+          data: {
+            errorDetails: FLEET_ERRORS.RETURN_STRANDED,
+            units: [{ amount: 1 }, { amount: 15 }]
+          }
+        })
+      }
+    }
+  )
   it.each(['occupied', 'full'])(
     'returns all cargo and units when the destination becomes %s',
     async (reason) => {

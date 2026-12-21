@@ -22,26 +22,7 @@ export default async function processResourceProduction(
 
   for (const [playerId, task] of players) {
     await transact(async () => {
-      const player = await playerRepository.findForProduction(playerId, universeId)
-      if (!player || player.universeId !== universeId) {
-        return
-      }
-
-      const bonus = computedBonus(player.perks, 'RESOURCE_PRODUCTION_BONUS')
-      for (const planet of player.planets.colonies) {
-        if (second <= planet.lastResourceProductionTime) {
-          continue
-        }
-        planet.resources = calculateResourceProduction(
-          second,
-          planet.resources,
-          planet.lastResourceProductionTime,
-          planet.resourceQuality,
-          bonus
-        )
-        planet.lastResourceProductionTime = second
-        await planet.save()
-      }
+      await produceForPlayer(playerId, universeId, second)
     }).catch((error: unknown) => {
       logger.error({
         ...taskContext(task, second),
@@ -50,5 +31,28 @@ export default async function processResourceProduction(
       })
       throw error
     })
+  }
+}
+
+export async function produceForPlayer(playerId: string, universeId: string, second: number) {
+  const player = await playerRepository.findForProduction(playerId, universeId)
+  if (!player || player.universeId !== universeId) {
+    return
+  }
+
+  const bonus = computedBonus(player.perks, 'RESOURCE_PRODUCTION_BONUS')
+  for (const planet of player.planets.colonies) {
+    if (second <= planet.lastResourceProductionTime) {
+      continue
+    }
+    planet.resources = calculateResourceProduction(
+      second,
+      planet.resources,
+      planet.lastResourceProductionTime,
+      planet.resourceQuality,
+      bonus
+    )
+    planet.lastResourceProductionTime = second
+    await planet.save()
   }
 }

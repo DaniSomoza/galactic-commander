@@ -59,7 +59,9 @@ function TranslationsProvider({ children }: TranslationsProviderProps) {
       const selectedLanguage =
         languages[language || DEFAULT_LANGUAGE] || languages[DEFAULT_LANGUAGE]
 
-      const translation = selectedLanguage[tag as tagType] || tag
+      const translation = Object.prototype.hasOwnProperty.call(selectedLanguage, tag)
+        ? selectedLanguage[tag as tagType]
+        : tag
 
       if (args.length > 0) {
         return translation.replace(/{(\d+)}/g, (_, number) => {

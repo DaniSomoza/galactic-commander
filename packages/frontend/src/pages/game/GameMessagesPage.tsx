@@ -1,3 +1,5 @@
+import { useGameInfo } from '../../store/GameInfoContext'
+import InboxBattleReport from '../../components/battle/InboxBattleReport'
 import { useEffect, useState } from 'react'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -19,6 +21,7 @@ import ExplorationReport from '../../components/exploration-report/ExplorationRe
 import FleetErrorMessage from '../../components/fleet-error-message/FleetErrorMessage'
 
 function GameMessagesPage() {
+  const { selectedUniverse } = useGameInfo()
   const { translate } = useTranslations()
   const {
     messages,
@@ -157,6 +160,13 @@ function GameMessagesPage() {
                 </Tooltip>
               </Box>
 
+              {selectedMessage.type === 'BATTLE_REPORT_MESSAGE' && selectedUniverse && (
+                <InboxBattleReport
+                  key={selectedMessage.messageId}
+                  universeName={selectedUniverse.name}
+                  reportId={selectedMessage.data.reportId}
+                />
+              )}
               {selectedMessage.type === 'EXPLORATION_REPORT_MESSAGE' && (
                 <ExplorationReport report={selectedMessage.data} />
               )}

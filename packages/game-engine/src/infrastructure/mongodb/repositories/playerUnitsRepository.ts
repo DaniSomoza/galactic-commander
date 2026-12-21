@@ -1,3 +1,4 @@
+import { logger } from '../../logging/engineLogger'
 import PlayerUnitsModel from '../models/PlayerUnitsModel'
 
 function playerUnitPaths(includeRace = false) {
@@ -27,9 +28,15 @@ async function findPlayerUnits(playerId: string) {
 }
 
 async function findUnitsInThePlanet(planetId: string) {
-  return PlayerUnitsModel.find({
-    planet: planetId
-  }).populate(playerUnitPaths(true))
+  const stationed = await PlayerUnitsModel.find({ planet: planetId })
+    .sort({ _id: 1 })
+    .populate(playerUnitPaths(true))
+  for (const garrison of stationed) {
+    if (!garrison.player && garrison.units.some((entry) => entry.amount > 0)) {
+      logger.warn({ event: 'independent_garrison', planetId, garrisonId: String(garrison._id) })
+    }
+  }
+  return stationed
 }
 
 async function findPlayerUnitsInThePlanet(playerId: string, planetId: string) {

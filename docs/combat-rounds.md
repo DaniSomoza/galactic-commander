@@ -2,12 +2,12 @@
 
 Design for the [planetary battle resolver](battles.md#combat-boundary). All rounds belong
 to the same simulation second. No new arrivals, departures or perk changes enter mid-fight.
-The current game does not run combat. Numeric examples use provisional balance values.
+The game and browser simulator share these rules. Balance values remain provisional.
 
 ## Who can attack whom
 
 Read across from the attacker. Only living enemies are legal targets. Invisibility has
-no effect in combat. A fighter transported in a carrier fights as an individual unit.
+no effect in combat. A fighter transported in a carrier joins its own fighter group.
 Remove observing probes before classifying combatants.
 
 | Attacker         | Troops | Fighters | Cruisers | Other ships | Orbital defenses | Ground defenses |
@@ -25,9 +25,9 @@ general reach of fighters and cruisers. Infantry can destroy an orbital battery 
 cannot fire back. Ships alone cannot clear ground defenses. Defenses never count as
 troops for surface control.
 
-Keep one defense production line. The catalog currently has a single DEFENSE subtype.
-Assign every existing defense (including the Pirate Laser Cannon) an explicit orbital
-or ground subtype in assets and persisted data before enabling combat.
+Keep one defense production line. The Pirate Laser Cannon is orbital.
+The migration updates existing cannons. Ground
+defenses can be tested using custom units until the catalog contains one.
 
 ## Opening sequence
 
@@ -36,12 +36,12 @@ ledger. The report shows the opening volley separately from the 100 regular roun
 
 | Phase        | Who fires                                                                          | Who can be hit                                                                 |
 | ------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Turn 0       | Only orbital defenses, one salvo per battery                                       | All enemy ships are eligible, including stationed ships, fighters and cruisers |
+| Turn 0       | Only orbital defenses, one salvo per battery group                                 | All enemy ships are eligible, including stationed ships, fighters and cruisers |
 | Round 1      | All surviving ships, both defense classes, defending troops and airborne attackers | All legal targets, including landing troops                                    |
 | Rounds 2–100 | All surviving combatants                                                           | All legal targets                                                              |
 
-Turn 0 happens once per battle regardless of fleet count. Each battery picks a random
-target under the usual rules. It does not fire a full salvo at every ship. Settle kills
+Turn 0 happens once per battle regardless of fleet count. Each battery group divides
+its fire between legal targets using the normal allocation rules. Settle kills
 before committing round 1 fire. Ships destroyed in turn 0 never shoot. Surviving orbital
 defenses can shoot again in round 1. Skip the volley if no eligible ships exist.
 
@@ -51,7 +51,7 @@ land, including same-second deployments, regardless of mission label. On an unow
 planet all arriving troops land, even with a friendly garrison. This prevents bypassing
 the delay by splitting off a deployment. Only troops with `isAirborne` skip the delay
 on attack. They retain troop targeting rules. Once admitted to combat, troops are
-individual targets and survive or die independently of their carrier.
+grouped separately and survive or die independently of their carrier.
 
 ## One round
 
@@ -60,37 +60,35 @@ Keep committed attacks separate from the live target pool. For example, two enem
 capable of killing each other in one hit both fire and die, in either processing order.
 If no legal target remains when a committed salvo resolves, it deals zero damage.
 
-1. **Commit fire.** Every eligible living unit with positive attack and a legal target at the
-   opening of the round commits one salvo worth its effective attack. Freeze each
-   player's bonuses at the encounter second. Apply the relevant attack, shield and
-   health percentages once to base stats, rounding down to integers. Start battle at
-   full effective shield and health. Carry remaining values between rounds.
-2. **Shuffle the committed salvos** across all sides together. A destroyed attacker
-   still fires its committed salvo. This models simultaneous fire while giving each
-   lethal hit a unique owner. Within a phase, no side, fleet size or ID gets priority.
-3. **Choose a random living enemy** from all legal targets at impact. Give each unit
-   weight equal to its base resource cost (minimum one). A stack's weight is its living
-   count times this weight. Draw proportionally, then uniformly within the chosen stack,
-   including wounded units. Never draw a fleet, player or side first. Splitting a stack
-   into fleets cannot buy extra chances to shoot or divert fire.
-4. **Apply damage** to that individual. Deplete shield first, then health. A unit with
-   `hasShieldPiercing` or its class's active piercing bonus bypasses the entire shield
-   on every impact. Deduct only the hull or health consumed. Zero hull or health kills
-   even with shield remaining. A bypassed shield absorbs none of the excess. Track wounds per individual
-   and source. At zero health remove the target immediately from future draws and
-   credit the lethal hit under [destruction points](battles.md#destruction-points).
-5. **Transfer part of the excess** after a kill. Use a 20% loss per
-   jump. The next impact deals `floor(unspentDamage × 80 / 100)`. Draw another legal
-   living enemy. Repeat until damage runs out or no legal target remains. Shield to
-   hull on the same target incurs no penalty. Never reset damage or bank it. Each extra
-   draw requires a kill, bounding impacts by committed salvos plus casualties.
-6. **Finish every committed salvo** before checking victory. Record totals by player,
-   source and unit type, including shield and health damage, transfer losses, recovery,
-   casualties, kills, points and survivors. Preserve sufficient inputs to replay hits.
+1. **Form groups.** Combine units with the same side, owner, type and effective stats
+   across fleets and garrisons. Freeze bonuses once at encounter start. Keep a manifest
+   of sources for settlement and the round 1 landing restriction.
+2. **Commit and shuffle.** Freeze eligible counts and shuffle groups with the battle
+   seed. A destroyed group still fires at its committed strength. A mixed infantry
+   group only counts its eligible troops in round 1. Orbital fire cannot hurt these
+   troops before the first round.
+3. **Allocate fire.** Split each salvo into at most 100 equally sized packets of whole
+   weapons, giving the first packets one extra weapon for any remainder. Draw a legal
+   living enemy group for each packet, weighted by living quantity times unit cost
+   (minimum cost one). Combine packets aimed at the same target. For example, 100
+   fighters could split 20/50/30 between three targets. A single hero fires one weapon.
+4. **Focus damage.** Hit the wounded unit first, then as many full units as possible.
+   Apply shields before health for each unit unless the weapon pierces shields. Kill
+   at zero health even if shield remains. Keep at most one wounded survivor per group.
+   Full kills inside a group incur no transfer penalty. Credit each kill's full cost
+   to the player delivering it, even in defeat.
+5. **Redirect excess.** Resolve every primary allocation first. Pool unused damage
+   from destroyed groups in this salvo only. If a legal enemy remains, apply
+   `floor(excess × 0.8)` to one newly drawn target. Repeat on group destruction.
+   Never reuse damage across salvos. If there are no targets, discard the remainder.
+6. **Settle.** After all salvos, check victory. At battle end, distribute each group's
+   survivors proportionally to its original sources with seeded cumulative rounding.
+   A separate random stream keeps the targeting and firing order independent of the
+   number of fleets. Every survivor belongs to exactly one source.
 
 ## Recovery between rounds
 
-Proposed timing is once between consecutive regular rounds, after casualties and
+Recovery runs once between consecutive regular rounds, after casualties and
 termination checks. No recovery between turn 0 and round 1, after the final round or
 for destroyed units. Recover each eligible pool separately up to its effective maximum.
 
@@ -100,7 +98,7 @@ for destroyed units. Recover each eligible pool separately up to its effective m
   through `FLEET_HULL_REGENERATION_BONUS`. Piercing still damages this hull normally.
   Ordinary ship hulls and defense health receive no such recovery.
 
-The engine's percentage bonuses start at 100. Propose a rate of
+The engine's percentage bonuses start at 100. Use a rate of
 `max(0, computedPercentage - 100)` percent of the effective maximum, rounded down.
 With no bonus recovery is zero. With Fotox's +20%, a surviving organic ship at 350
 of 1000 hull enters the next round at 550. At 950 it recovers only 50. At zero it dies.
@@ -108,21 +106,12 @@ Keep the round cap even when regeneration offsets every hit.
 
 ## Random draws at scale
 
-Use a server-controlled seed fixed for the encounter, canonical input order and a
-versioned random generator. Save the seed and rules version internally before resolution.
-Retries replay the same shuffle, targets, wounds and kill credit. Keep source identity
-for settlement. For large fleets sample remaining committed counts without replacement
-to generate the shuffle and group identical health states. Never aggregate attack into
-one shot per stack or persist a database document per hit.
-
-Weight whole stacks. For each target class, keep running totals by side and stack,
-with each side's stacks contiguous. Subtract the shooter's side from each legal class
-total. Draw by weight across those classes and skip the friendly interval when mapping
-the draw to a stack. A cumulative weight tree supports lookup and casualty updates
-in logarithmic time in the stack count. A wound leaves the weight unchanged. Avoid
-rescanning all units or retrying random friendly targets. Uniform sampling uses the
-same counts with weight one. Benchmark both before release and select one rule per
-rules version. Never switch based on battle size or server load.
+The resolver uses canonical group order and the server seed for deterministic replay.
+The number of draws depends on groups and the packet cap. A million identical ships
+against one enemy type take one primary impact per side per round. Each additional
+jump requires eliminating a group. With G distinct groups, scanning legal targets
+can still cost O(G²) per round for a fixed packet cap. Benchmark many players and
+types separately from large quantities of identical ships.
 
 ## When combat ends
 
@@ -157,8 +146,9 @@ stats. Weighting also exposes expensive heroes to more fire, which needs playtes
   10 / 11 (90.9%) under uniform selection by unit. Splitting them ten ways changes
   neither probability.
 - A Pirate Brigantine fires 700 damage at fresh Pirate Star Fighters with 15 shield and
-  260 health each. After the first kill, 425 excess becomes 340. After the second,
-  65 becomes 52. The third fighter loses 15 shield and 37 health, leaving 223 health.
+  260 health each. Two fighters consume 550 damage. The third loses 15 shield
+  and 135 health, leaving 125 health. If the group only had two fighters, the 150
+  excess could instead deliver 120 damage to another eligible group.
   Both destroyed fighters still fire if they committed a salvo in this phase.
 - Compare the 20% baseline with 0% and 10% in balance tests. A higher loss makes swarms better
   at absorbing powerful shots. A per-jump penalty can be particularly costly for heroes.

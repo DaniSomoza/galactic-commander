@@ -1,6 +1,11 @@
 import { Route } from '../configuration/Server'
 import messageController from '../controllers/messageController'
-import { MESSAGES_PATH, MESSAGES_DELETE_PATH, MESSAGES_READ_PATH } from './constants'
+import {
+  BATTLE_REPORTS_PATH,
+  MESSAGES_PATH,
+  MESSAGES_DELETE_PATH,
+  MESSAGES_READ_PATH
+} from './constants'
 
 const getMessagesRoute: Route = {
   url: MESSAGES_PATH,
@@ -20,6 +25,11 @@ const deleteMessagesRoute: Route = {
   handler: messageController.deleteMessages
 }
 
-const messageRoutes = [getMessagesRoute, markMessagesAsReadRoute, deleteMessagesRoute]
+const messageRoutes: Route[] = [
+  { url: BATTLE_REPORTS_PATH + '/:id', method: 'GET', handler: messageController.getBattleReport },
+  getMessagesRoute,
+  markMessagesAsReadRoute,
+  deleteMessagesRoute
+]
 
 export default messageRoutes

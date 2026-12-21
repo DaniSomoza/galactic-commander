@@ -1,3 +1,4 @@
+import { fleetTypes } from '../types/IFleet'
 import Joi from 'joi'
 import {
   ITask,
@@ -35,7 +36,7 @@ const flight = {
     .required(),
   resources: value,
   fleetType: Joi.string()
-    .valid('EXPLORE_FLEET_TYPE', 'DEPLOY_FLEET_TYPE', 'COLONIZE_FLEET_TYPE')
+    .valid(...fleetTypes)
     .required(),
   allUnitsInThePlanet: Joi.boolean(),
   allResourcesInThePlanet: Joi.boolean()

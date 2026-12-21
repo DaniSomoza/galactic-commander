@@ -1,3 +1,4 @@
+import fitSurvivors from '../../domain/fleets/fitSurvivors'
 import canLoadResources from '../../domain/fleets/canLoadResources'
 import completionTime from '../../domain/tasks/completionTime'
 import planFleet from '../../domain/fleets/planFleet'
@@ -72,7 +73,10 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
   const availableResources = canLoadResources(fromPlanet, task.data.playerId)
     ? fromPlanet.resources
     : 0
-  const taskData = task.data
+  const taskData =
+    fromPlanet.lastBattleAt === second && task.executeTaskAt === second && !exploring
+      ? fitSurvivors(task.data, playerUnitsInThePlanet.units, availableResources, player.perks)
+      : task.data
   const units = planFleet(taskData, playerUnitsInThePlanet.units, availableResources, player.perks)
 
   const fleetDuration = getFleetDuration(fromPlanet, toPlanet, units, player)

@@ -1,3 +1,4 @@
+import { openBattleReport } from 'game-engine/dist/infrastructure/mongodb/repositories/battleReportRepository'
 import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import messageRepository from 'game-engine/dist/infrastructure/mongodb/repositories/messageRepository'
@@ -68,7 +69,22 @@ async function deleteMessages(
   return getPlayerMessages(playerId)
 }
 
+async function getBattleReport(username: string, universeName: string, reportId: string) {
+  const player = await findPlayer(username, universeName)
+  const message = await messageRepository.findBattleReport(
+    reportId,
+    String(player._id),
+    player.universeId
+  )
+  const stream = message && (await openBattleReport(reportId))
+  if (!stream) {
+    throw new NotFoundError('Battle report not found', {})
+  }
+  return stream
+}
+
 const messageService = {
+  getBattleReport,
   getMessages,
   markMessagesAsRead,
   deleteMessages

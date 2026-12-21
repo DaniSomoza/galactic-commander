@@ -32,7 +32,7 @@ function cleanRaceFields(race: IRaceDocument): RaceType {
     resourceName,
     intergalacticTravelThreshold,
     researches: researches.map(cleanResearchFields),
-    units: units.map(cleanUnitFields),
+    units: units.filter((unit) => !unit.isSpecial).map(cleanUnitFields),
     specials,
     bonus
   }

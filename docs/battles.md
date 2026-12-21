@@ -1,9 +1,8 @@
 # Planetary battles
 
-**Design proposal · no runtime changes.** Today each arrival can claim a planet immediately.
-This proposal replaces that decision with three steps shared by all missions. Gather the
-arrivals, resolve combat, then apply mission outcomes. The [current rules](game.md#colonization)
-remain in effect until combat ships.
+The [implementation notes](combat-implementation.md) identify current and future rules.
+For colonization, gather arrivals, resolve combat, then apply mission outcomes.
+See [current rules](game.md#colonization).
 
 ## One planet, one second, one battle at most
 
@@ -113,6 +112,12 @@ colonization as an attack on an owner. Other valid triggers still count. On an u
 planet, resolve combat before checking the claimant's remaining slots. A player can win
 and still have to return because the last slot is gone.
 
+**Independent garrisons.** A garrison whose player no longer exists fights as a
+separate side without player bonuses. Its report-local NPC label is also used during
+exploration. Persist its casualties while preserving the original owner reference.
+It can inflict losses, but has no account to receive reports, ranking points or perks.
+Living players still earn the normal points for destroying its units.
+
 **Alliances.** Until alliances exist, every player is a distinct side. Later, resolve
 membership from trusted game state at the opening of the arrival phase. Give allied players
 one alliance side and each unaffiliated player a separate player side. Keep the mapping
@@ -216,8 +221,12 @@ as eliminating all enemy ships without introducing additional battle results.
   Consider only eligible claimants in the winning side. Award at most one colony, even
   to allies. Other surviving claimants return. The new owner keeps the existing stock.
   Start production at claim time. A subsequent departure does not undo a successful claim.
-- **Cargo.** Account separately for stock, landed cargo, returning cargo and any explicitly
-  lost or transferred amount. Never credit the same cargo to both a return and a planet.
+- **Cargo.** Transfer the entire resource payload of a destroyed fleet to the battle
+  planet exactly once. For a return, recalculate seats, berths and cargo space from
+  surviving transports. Excess troops and embarked fighters stay in the sender's
+  garrison. Originally autonomous fighters may fly independently. Unloaded resources
+  enter planetary stock. If a valid return time cannot be computed, land all survivors
+  and resources and send the player a notice.
 - **Resource collection.** A collection arrival triggers the same resolver as colonization.
   With one side it wins immediately and collection succeeds. With opposition, only surviving
   collectors on the winning side collect. A defeat or draw grants no stock. Apply cargo
@@ -258,26 +267,26 @@ to leave at 12:00:05. One carrier survives with five seats, two berths and 60 ca
 If all passengers and cargo survived, one carrier leaves with five troops, two fighters
 and 60 resources. Three troops, two fighters and 40 resources stay. With no viable ship,
 nothing leaves. This adjustment concerns post-battle orders. Ordinary invalid manifests
-still fail validation. Automatic returns after carrier losses need their own overflow policy.
+still fail validation. Automatic returns follow the same capacity rules.
 
 ## Destruction points
 
 Use the existing `PointModel` and MongoDB `points` collection. `IPoint` already supports
 the `Battle` type. Keep construction and research awards unchanged.
 
-- The resolver records the attacking **player**, victim, destroyed ship type, quantity and
-  resource cost per ship at battle time. Side totals alone cannot identify who earned points.
-  Count each destroyed enemy ship once, including kills by a losing player. No points for
+- The resolver records the attacking **player**, destroyed unit type, quantity and
+  resource cost per unit at battle time. Side totals alone cannot identify who earned points.
+  Count every enemy unit once (troops, ships, both defense types and heroes), including kills by a losing player. No points for
   friendly losses, damage alone, captures, retreats or uncontested victories.
 - Scoring follows construction's one-to-one scale. Multiply destroyed quantity
   by unit resource cost. If B destroys two enemy ships worth 300 each and ally C destroys
   one worth 300, B earns 600 and C earns 300. Neither player receives the side total.
-- Only the player whose hit destroys the ship earns its full value, even in defeat.
+- Only the player whose hit destroys the unit earns its full value, even in defeat.
   If B deals 99 damage and C removes the last hit point of a ship worth 300, C earns
-  all 300 points and B earns zero. Record the first transition to destroyed per ship.
+  all 300 points and B earns zero. Record the first transition to destroyed per unit.
   Later hits cannot score again. The seeded shuffle orders simultaneous hits
   reproducibly so retries always credit the same player.
-- Aggregate by credited player and destroyed ship type per encounter. Store the attacker
+- Aggregate by credited player and destroyed unit type per encounter. Store the attacker
   in `playerId`, the destroyed unit ID and name in `sourceId` and `sourceName`, the amount
   in `points`, the simulation timestamp in `second` and `Battle` in `type`. For `taskId`,
   use a stable representative finish task ID for the encounter (proposed first valid
@@ -293,8 +302,10 @@ fleet leg and expected version. Read units and cargo from the fleet. If ten ship
 and six survive, only six may land or return. A historical task payload is never a source
 of replacements.
 
-The current executor commits one task at a time. **Proposed exception** for grouped
-arrivals, keeping ordinary tasks unchanged:
+The engine currently groups pending finishes for destinations with a colonization
+arrival in one guarded transaction per second. It freezes every encounter before
+settlement. The following is a future scaling design for splitting this transaction
+if load requires it.
 
 - Persist an arrival phase for the open second with a fixed input boundary and progress
   through preparation, resolution and settlement. Write one record per destination with
@@ -323,7 +334,7 @@ Alert on stalled phases, version conflicts and failed conservation checks.
 ## Review and implementation sequence
 
 1. **Decide the open rules.** Confirm exploration snapshot timing, ineligible colonizers,
-   allied claim priority, fighter intent and automatic return overflow.
+   allied claim priority and fighter intent.
    Specify how competing collectors share stock before enabling collection.
 2. **Prepare fleet authority and scheduling.** Test stale events, legacy migration,
    catch-up, zero-duration flights and duplicate deliveries.

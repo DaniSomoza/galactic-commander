@@ -8,6 +8,7 @@ import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
 import upgradeBonus from '../../domain/bonus/upgradeBonus'
 import hasBonus from '../../domain/shared/hasBonus'
+import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
 import getTotalAmountOfUnits from '../../domain/units/getTotalAmountOfUnits'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
@@ -84,7 +85,8 @@ async function processFinishBuildUnitsTask(
     const PlayerBonus = player.perks.find((perk) => perk.sourceId === unit._id.toString())
 
     if (PlayerBonus) {
-      const totalAmountOfUnits = getTotalAmountOfUnits(playerUnits, unit)
+      const fleets = await fleetRepository.findFleetsByPlayerId(String(player._id))
+      const totalAmountOfUnits = getTotalAmountOfUnits([...playerUnits, ...fleets], unit)
       PlayerBonus.bonus = upgradeBonus(unit.bonus, totalAmountOfUnits + task.data.build.amount)
     } else {
       player.perks.push({

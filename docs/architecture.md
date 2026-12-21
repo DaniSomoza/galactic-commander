@@ -99,12 +99,11 @@ the persisted fleet and updates the sender's `PlayerUnits`, the planet and the f
 finish transaction. The player endpoint lists only that player's garrisons.
 
 `POST /fleet/colonize` uses the deployment payload with a server-selected
-`COLONIZE_FLEET_TYPE`. The arrival transaction claims the planet and lands the fleet,
-or creates a failure message and a return flight with the same manifest and cargo.
-Returning fleets land directly without attempting another claim.
-
-The [planetary battle design](battles.md) proposes grouping arrivals before mission settlement.
-The current engine still processes fleet finishes individually.
+`COLONIZE_FLEET_TYPE`. Before departures, the engine groups finish events at candidate
+destinations. It resolves combat once per unowned planet and second, then applies the
+surviving manifests and any returns. These grouped finishes share a guarded transaction.
+Other tasks retain individual transactions. See [combat implementation](combat-implementation.md)
+for the pure resolver shared with the browser worker and its operating limits.
 
 ### Handlers
 
@@ -162,7 +161,8 @@ Unexpected factory errors still abort the transaction so a broken child cannot c
   end. A crashed worker's lock expires after 60 seconds.
 - **Production** runs once per involved player before the handlers, in a separate transaction
   for that player's colonies. A retry skips planets already updated through that second.
-- **One transaction per task** (`infrastructure/mongodb/runInTransaction.ts`). The handler changes and the
+- **One transaction per task or combat arrival batch**
+  (`infrastructure/mongodb/runInTransaction.ts`). The handler changes and the
   task status are committed together or not at all: a failure never leaves units removed without
   a fleet, and a task is never processed twice (the status is only updated if the task is still
   `PENDING`, `taskRepository.updatePendingTaskStatus`).

@@ -1,3 +1,4 @@
+import independentGarrison from '../../domain/units/independentGarrison'
 import MessageModel, { IMessageDocument } from '../../infrastructure/mongodb/models/MessageModel'
 import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
 import { FlightPlayer } from '../../infrastructure/mongodb/repositories/playerRepository'
@@ -49,16 +50,16 @@ function createExplorationReport({
   const canDetectInvisibleUnits = computedBonus(player.perks, 'STEALTH_FLEETS_DETECTION_BONUS')
 
   const units: ExplorationReportPlayerUnits[] = unitsInThePlanet
-    .map((playerUnits) => {
+    .map((playerUnits, index) => {
       const presentUnits = playerUnits.units.filter(({ amount }) => amount > 0)
 
       const isVisibleUnit = ({ unit }: (typeof presentUnits)[number]) =>
         canDetectInvisibleUnits || !unit.isInvisible
 
       return {
-        playerId: playerUnits.player._id.toString(),
-        username: playerUnits.player.user.username,
-        raceName: playerUnits.player.race?.name || '',
+        playerId: playerUnits.player?._id.toString() ?? independentGarrison(index),
+        username: playerUnits.player?.user.username ?? independentGarrison(index),
+        raceName: playerUnits.player?.race?.name ?? 'INDEPENDENT_GARRISON',
         units: presentUnits
           .filter(isVisibleUnit)
           .map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount })),
