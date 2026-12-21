@@ -35,7 +35,7 @@ type UnitSpaceshipCarrierSubtype = 'CARRIER'
 type UnitSpaceshipBattleStationSubtype = 'BATTLE_STATION'
 
 // defenses
-type UnitDefenseSubtype = 'DEFENSE' | 'GROUND_DEFENSE' | 'ORBITAL_DEFENSE'
+type UnitDefenseSubtype = 'GROUND_DEFENSE' | 'ORBITAL_DEFENSE'
 
 type UnitSubtypes =
   | UnitTroopInfantrySubtype

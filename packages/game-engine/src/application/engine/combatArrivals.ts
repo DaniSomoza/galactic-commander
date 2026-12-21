@@ -98,8 +98,8 @@ async function encounter(arrivals: Arrival[], second: number) {
   function survivors(entries: Entries, source: string) {
     return entries.flatMap(({ unit }) => {
       const alive = result.stacks
-        .find((s) => s.unit.name === unit.name && s.origins?.some((o) => o.source === source))
-        ?.origins?.find((o) => o.source === source)?.alive
+        .find((s) => s.unit.name === unit.name && s.origins.some((o) => o.source === source))
+        ?.origins.find((o) => o.source === source)?.alive
       return alive ? [{ unit, amount: alive }] : []
     })
   }

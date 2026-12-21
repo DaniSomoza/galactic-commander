@@ -1,3 +1,8 @@
+import {
+  impactsPerPage,
+  replayImpacts,
+  type BattleReport
+} from 'game-engine/dist/domain/combat/resolveBattle'
 import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import messageRepository from 'game-engine/dist/infrastructure/mongodb/repositories/messageRepository'
@@ -68,7 +73,29 @@ async function deleteMessages(
   return getPlayerMessages(playerId)
 }
 
+async function getBattleVolleys(
+  username: string,
+  universeName: string,
+  messageId: string,
+  turn: number,
+  page: number
+) {
+  const player = await findPlayer(username, universeName)
+  const message = await messageRepository.findBattleReport(
+    messageId,
+    String(player._id),
+    player.universeId
+  )
+  const result = (message?.data as BattleReport | undefined)?.result
+  const round = result?.rounds.find((r) => r.turn === turn)
+  if (!result || !round || page > Math.ceil(round.impacts / impactsPerPage)) {
+    throw new NotFoundError('Battle page not found', {})
+  }
+  return replayImpacts(result, turn, page)
+}
+
 const messageService = {
+  getBattleVolleys,
   getMessages,
   markMessagesAsRead,
   deleteMessages

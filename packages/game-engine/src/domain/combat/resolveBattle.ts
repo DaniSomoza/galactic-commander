@@ -1,26 +1,43 @@
 import { effective, targets, type Force } from './combat'
 import { applyVolley } from './groupDamage'
-import {
-  replayImpacts as replayLegacy,
-  impactsPerPage,
-  type BattleResult as LegacyResult,
-  type Impact as LegacyImpact
-} from './legacyBattle'
+export const impactsPerPage = 25
 
-export { impactsPerPage }
 type Origin = { source: string; initial: number; alive: number; landing: boolean }
-type Stack = LegacyResult['stacks'][number] & { origins?: Origin[] }
-type Round = LegacyResult['rounds'][number]
-export type BattleResult = Omit<LegacyResult, 'version' | 'stacks'> & {
-  version: 1 | 2
-  stacks: Stack[]
+type PublicStack = {
+  player: string
+  side: string
+  unit: ReturnType<typeof effective>
+  initial: number
+  alive: number
+  kills: number
+  points: number
 }
-export type BattleReport = {
+type Stack = PublicStack & { origins: Origin[] }
+type Round = {
+  turn: number
+  impacts: number
+  damage: number
+  absorbed: number
+  recovered: number
+  lost: number
+  casualties: Record<number, number>
+}
+export type PublicBattleResult = {
+  players: Pick<Force, 'player' | 'side' | 'bonuses'>[]
+  stacks: PublicStack[]
+  rounds: Round[]
+  awards: { player: string; unit: string; quantity: number; points: number }[]
+  winner: string | null
+  reason: 'victory' | 'mutual' | 'limit' | 'stalemate'
+}
+export type BattleResult = Omit<PublicBattleResult, 'stacks'> & { seed: number; stacks: Stack[] }
+export type PublicBattleReport = {
   planet: string
   observers: { player: string; probe: string }[]
   claims: string[]
-  result: BattleResult
+  result: PublicBattleResult
 }
+export type BattleReport = Omit<PublicBattleReport, 'result'> & { result: BattleResult }
 export type Volley = {
   shot: number
   jump: number
@@ -39,7 +56,6 @@ export type Volley = {
   excess: number
   transferredFrom: number
 }
-export type Impact = LegacyImpact | Volley
 type Trace = { turn: number; offset: number; hits: Volley[] }
 
 function random(seed: number) {
@@ -63,8 +79,6 @@ function groups(forces: Force[]) {
         player: f.player,
         side: f.side,
         unit,
-        source: f.source,
-        landing: f.landing,
         initial: 0,
         alive: 0,
         kills: 0,
@@ -73,7 +87,7 @@ function groups(forces: Force[]) {
       }
       stack.initial += amount
       stack.alive += amount
-      stack.origins?.push({ source: f.source, initial: amount, alive: amount, landing: f.landing })
+      stack.origins.push({ source: f.source, initial: amount, alive: amount, landing: f.landing })
       map.set(key, stack)
     }
   }
@@ -86,7 +100,7 @@ function distribute(stack: Stack, draw: ReturnType<typeof random>) {
   let cumulative = 0
   let assigned = 0
   const offset = draw(stack.initial)
-  for (const origin of stack.origins ?? []) {
+  for (const origin of stack.origins) {
     cumulative += origin.initial
     const total = Number(
       (BigInt(cumulative) * BigInt(stack.alive) + BigInt(offset)) / BigInt(stack.initial)
@@ -108,19 +122,22 @@ export default function resolveBattle(forces: Force[], seed: number) {
   for (const s of stacks) {
     distribute(s, draw)
   }
-  return { version: 2 as const, seed, players, stacks, ...outcome }
+  return { seed, players, stacks, ...outcome }
 }
 
 export function replayImpacts(
-  input: Pick<BattleResult, 'version' | 'seed' | 'stacks'>,
+  input: Pick<BattleResult, 'seed' | 'stacks'>,
   turn: number,
   page: number
-): Impact[] {
-  if (input.version === 1) {
-    return replayLegacy({ ...input, version: 1 }, turn, page)
-  }
-  if (input.version !== 2 || !Number.isSafeInteger(page) || page < 1) {
-    throw new Error('Unsupported battle replay')
+): Volley[] {
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    !Number.isInteger(turn) ||
+    turn < 0 ||
+    turn > 100
+  ) {
+    throw new RangeError('Invalid battle replay page')
   }
   const hits: Volley[] = []
   run(
@@ -277,7 +294,7 @@ function run(stacks: Stack[], seed: number, trace?: Trace) {
         return []
       }
       if (amount && turn === 1 && unit.role === 'troop' && !unit.airborne) {
-        amount = origins?.reduce((n, o) => n + (o.landing ? 0 : o.initial), 0) ?? 0
+        amount = origins.reduce((n, o) => n + (o.landing ? 0 : o.initial), 0)
       }
       return amount ? [{ i, amount }] : []
     })

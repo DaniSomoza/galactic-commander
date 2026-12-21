@@ -8,6 +8,15 @@ async function findMessageById(messageId: string) {
   return MessageModel.findById(messageId).exec()
 }
 
+async function findBattleReport(messageId: string, playerId: string, universeId: string) {
+  return MessageModel.findOne({
+    _id: messageId,
+    playerId,
+    universeId,
+    type: 'BATTLE_REPORT_MESSAGE'
+  }).exec()
+}
+
 async function countUnreadMessages(playerId: string) {
   return MessageModel.countDocuments({ playerId, isRead: false }).exec()
 }
@@ -33,6 +42,7 @@ async function deleteMessages(playerId: string, messageIds: string[]): Promise<n
 const messageRepository = {
   findMessagesByPlayerId,
   findMessageById,
+  findBattleReport,
   countUnreadMessages,
   markMessagesAsRead,
   deleteMessages

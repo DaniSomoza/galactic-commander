@@ -1,3 +1,5 @@
+import resolveBattle, { replayImpacts } from 'game-engine/dist/domain/combat/resolveBattle'
+import { combatUnit } from 'game-engine/dist/domain/combat/combat'
 import StatusCodes from 'http-status-codes'
 import mongoose from 'mongoose'
 
@@ -227,10 +229,34 @@ describe('messages', () => {
   })
 })
 
-it('delivers battle snapshots only to their recipients', async () => {
+it('returns only public battle fields and restricts volley pages to the recipient', async () => {
   const { player, universe } = await getTestPlayer()
+  const result = resolveBattle(
+    ['Ana', 'Leo'].map((name) => ({
+      player: name,
+      side: name,
+      source: 'private-source',
+      landing: false,
+      bonuses: [{ FLEET_ATTACK_BONUS: 10, sourceId: 'private-bonus' }],
+      units: [
+        {
+          unit: {
+            ...combatUnit(testRaceSpaceshipUnit),
+            invisible: true,
+            attack: 100,
+            health: 10,
+            shield: 0,
+            _id: 'private-unit'
+          },
+          amount: 1
+        }
+      ]
+    })),
+    42
+  )
+  const ids: string[] = []
   for (const playerId of [String(player._id), String(new mongoose.Types.ObjectId())]) {
-    await MessageModel.create({
+    const message = await MessageModel.create({
       type: 'BATTLE_REPORT_MESSAGE',
       playerId,
       universeId: String(universe._id),
@@ -238,17 +264,55 @@ it('delivers battle snapshots only to their recipients', async () => {
       data: {
         planet: 'Base',
         claims: [],
-        observers: [],
-        result: { winner: null, reason: 'mutual', players: [], stacks: [], awards: [], rounds: [] }
+        observers: [{ player: 'Observer', probe: 'Probe', playerId: 'private-id' }],
+        result,
+        fleetId: 'private-fleet'
       }
     })
+    ids.push(String(message._id))
   }
+  const headers = { authorization: getTestAuthHeader() }
   const response = await testServer.server.inject({
     method: 'GET',
-    url: `/messages?universeName=${UNIVERSE_TEST_MOCK.name}`,
-    headers: { authorization: getTestAuthHeader() }
+    url: '/messages?universeName=' + universe.name,
+    headers
   })
   expect(response.json().messages).toMatchObject([
-    { type: 'BATTLE_REPORT_MESSAGE', data: { planet: 'Base', result: { reason: 'mutual' } } }
+    {
+      messageId: ids[0],
+      type: 'BATTLE_REPORT_MESSAGE',
+      data: {
+        planet: 'Base',
+        observers: [{ player: 'Observer', probe: 'Probe' }],
+        result: {
+          reason: 'mutual',
+          players: result.players.map(({ player, side }) => ({
+            player,
+            side,
+            bonuses: [{ FLEET_ATTACK_BONUS: 10 }]
+          })),
+          stacks: result.stacks.map(() => ({ unit: { invisible: true, attack: 110 } }))
+        }
+      }
+    }
   ])
+  expect(response.body).not.toMatch(/private-|seed|origins|landing|_id/)
+  const getPage = (messageId: string, turn = 1, page = 1) =>
+    testServer.server.inject({
+      method: 'GET',
+      url: '/messages/volleys',
+      query: { messageId, universeName: universe.name, turn: String(turn), page: String(page) },
+      headers
+    })
+  const hits = await getPage(ids[0])
+  expect(hits.statusCode).toBe(StatusCodes.OK)
+  expect(hits.json()).toEqual(replayImpacts(result, 1, 1))
+  expect(hits.json()).toHaveLength(2)
+  expect((await getPage(ids[1])).statusCode).toBe(StatusCodes.NOT_FOUND)
+  expect((await getPage(ids[0], 1, 2)).statusCode).toBe(StatusCodes.NOT_FOUND)
+  expect((await getPage(ids[0], 101)).statusCode).toBe(StatusCodes.BAD_REQUEST)
+  expect((await getPage(ids[0], 1, 0)).statusCode).toBe(StatusCodes.BAD_REQUEST)
+  expect((await getPage('invalid')).statusCode).toBe(StatusCodes.BAD_REQUEST)
+  const other = await createTestExplorationReport(String(player._id), 1000)
+  expect((await getPage(String(other._id))).statusCode).toBe(StatusCodes.NOT_FOUND)
 })

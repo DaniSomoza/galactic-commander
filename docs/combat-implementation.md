@@ -44,18 +44,21 @@ membership systems. The calculator can group players and enter special effects m
 
 ## Shot details in reports
 
-Each version saves the starting seed, ordered stacks with their effective stats and
-initial quantities, and the impact count for each turn. The inbox and simulator
-replay the same resolver in a browser worker when a reader opens a turn. Each page
-returns up to 25 impacts. Late pages replay earlier draws, trading CPU time on
-demand for bounded report size. No per-shot log is written to MongoDB or local
-storage. Replay cannot grant points or change the game.
+The inbox returns public names, observers, bonuses, effective unit stats, claims,
+awards and round totals. The seed and fleet or garrison manifests stay on the
+server. The authenticated endpoint `GET /messages/volleys` takes `universeName`,
+`messageId`, `turn` and a one-based `page`. It selects the recipient's own battle
+message and validates the requested page against the recorded impact count.
+Each response contains at most 25 impacts. Attacker and victim indices refer
+only to groups in this report.
 
-Version 2 displays one card per firing group on each page. Primary targets show
+The simulator runs the same replay locally in a worker. Late pages replay earlier
+draws on demand to keep report size bounded. Replay never writes to the game.
+Only grouped combat is supported. Discard pre-release test reports and simulation
+history when changing incompatible rules.
+
+Each page displays one card per firing group. Primary targets show
 assigned quantities, shares, damage to shields and health, losses and survivors.
 A jump shows the pooled excess and its 20% penalty. The visible attack count is
 frozen at the start of the round. The damaged survivor carries its shield and health
 into the next salvo. See [grouped combat](combat-rounds.md#one-round).
-
-Version 1 reports still replay individual shots using the original resolver and
-draw order. Earlier reports without a seed retain their original summaries.

@@ -132,7 +132,7 @@ export const testRaceDefenseUnit: IUnit = {
   raceName: 'PIRATES_RACE_NAME',
 
   type: 'DEFENSE',
-  subtype: 'DEFENSE',
+  subtype: 'ORBITAL_DEFENSE',
 
   resourceCost: 500,
   energyCost: 0,

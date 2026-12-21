@@ -21,7 +21,7 @@ export default function BattleCalculator() {
   if (!player || !races.length) {
     return null
   }
-  const storage = 'battle.v1.' + player.universeId + '.' + player.user.username
+  const storage = 'battle.grouped.' + player.universeId + '.' + player.user.username
   return <Calculator key={storage} storage={storage} />
 }
 
@@ -187,6 +187,7 @@ function Calculator({ storage }: { storage: string }) {
       {error && <Alert severity="warning">{t(error)}</Alert>}
       {result && (
         <BattleSummary
+          source={result}
           sideName={sideName}
           report={{ result, planet: '', observers: [], claims: [] }}
         />

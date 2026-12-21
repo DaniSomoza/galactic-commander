@@ -1,18 +1,20 @@
 import getImage from '../../utils/getImage'
 import { useState } from 'react'
-import ImpactLog from './ImpactLog'
+import ImpactLog, { type ReplaySource } from './ImpactLog'
 import { Button, Box, Chip, Paper, Stack, Typography } from '@mui/material'
-import type { BattleReport } from 'game-engine/src/domain/combat/resolveBattle'
+import type { PublicBattleReport } from 'game-engine/src/domain/combat/resolveBattle'
 import { useTranslations } from '../../store/TranslationContext'
 
 export default function BattleSummary({
+  source,
   report,
   sideName
 }: {
-  report: BattleReport
+  source: ReplaySource
+  report: PublicBattleReport
   sideName?: (id: string) => string
 }) {
-  const [selected, setSelected] = useState<{ result: BattleReport['result']; turn: number }>()
+  const [selected, setSelected] = useState<{ result: PublicBattleReport['result']; turn: number }>()
   const active = selected?.result === report.result ? selected.turn : undefined
   const { translate: t } = useTranslations()
   const { players, stacks, rounds, winner, reason, awards } = report.result
@@ -139,11 +141,6 @@ export default function BattleSummary({
                   <Typography variant="body2" color="text.secondary">
                     {[
                       t('SIM_' + s.unit.role),
-                      !sideName &&
-                        (s.origins?.length ?? 1) === 1 &&
-                        (s.source.startsWith('G')
-                          ? t('SIM_GARRISON')
-                          : t('SIM_FLEET', Number(s.source.slice(1)) + 1)),
                       ...(['piercing', 'airborne', 'organic', 'invisible'] as const)
                         .filter((k) => s.unit[k])
                         .map((k) => t('SIM_' + k))
@@ -182,9 +179,6 @@ export default function BattleSummary({
             <summary style={{ cursor: 'pointer' }}>
               {t('SIM_ROUNDS')} · {rounds.length}
             </summary>
-            {![1, 2].includes(report.result.version) && (
-              <Typography>{t('SIM_REPLAY_ERROR')}</Typography>
-            )}
             {rounds.map((r) => (
               <Box
                 key={r.turn}
@@ -223,7 +217,7 @@ export default function BattleSummary({
                     </Box>
                   ))}
                 </Box>
-                {[1, 2].includes(report.result.version) && r.impacts > 0 && (
+                {r.impacts > 0 && (
                   <Box>
                     <Button
                       size="small"
@@ -236,7 +230,9 @@ export default function BattleSummary({
                     >
                       {t(active === r.turn ? 'SIM_HIDE_HITS' : 'SIM_SHOW_HITS', r.impacts)}
                     </Button>
-                    {active === r.turn && <ImpactLog result={report.result} round={r} />}
+                    {active === r.turn && (
+                      <ImpactLog source={source} result={report.result} round={r} />
+                    )}
                   </Box>
                 )}
               </Box>

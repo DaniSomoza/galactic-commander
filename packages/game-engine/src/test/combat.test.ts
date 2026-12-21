@@ -1,4 +1,3 @@
-import legacyBattle from '../domain/combat/legacyBattle'
 import pirateUnits from '../assets/units/pirates/pirateUnits'
 import { combatUnit, CombatUnit, Force, Role } from '../domain/combat/combat'
 import resolveBattle, { replayImpacts, impactsPerPage } from '../domain/combat/resolveBattle'
@@ -141,57 +140,6 @@ test.each(pirateUnits.filter((u) => u.isHero))(
   }
 )
 
-test('replays the exact chained impacts and shield absorption from the saved report', () => {
-  const battle = legacyBattle(
-    [
-      army('a', 'ship', { attack: 700 }),
-      army('b', 'fighter', { health: 260, shield: 15, attack: 0 }, 3)
-    ],
-    3
-  )
-  const saved = JSON.stringify(battle)
-  const impacts = replayImpacts(battle, 1, 1).filter((h) => 'targetId' in h)
-  expect(new Set(impacts.map((hit) => hit.targetId)).size).toBe(3)
-  expect(impacts.map((hit) => hit.shooterId)).toEqual([1, 1, 1])
-  expect(impacts).toMatchObject([
-    {
-      shot: 1,
-      jump: 0,
-      attack: 700,
-      absorbed: 15,
-      damage: 260,
-      health: 0,
-      excess: 425,
-      carried: 340,
-      survivors: 2
-    },
-    {
-      shot: 1,
-      jump: 1,
-      attack: 340,
-      absorbed: 15,
-      damage: 260,
-      health: 0,
-      excess: 65,
-      carried: 52,
-      survivors: 1
-    },
-    { shot: 1, jump: 2, attack: 52, absorbed: 15, damage: 37, health: 223, survivors: 1 }
-  ])
-  expect(JSON.stringify(battle)).toBe(saved)
-})
-
-test('replays later rounds in pages using effective stats and stable target IDs', () => {
-  const a = army('a', 'ship', { attack: 1, piercing: true }, 30)
-  a.bonuses = [{ FLEET_ATTACK_BONUS: 100 }]
-  const battle = legacyBattle([a, army('b', 'ship', { health: 100, attack: 0, shield: 25 })], 0)
-  const hits = [...replayImpacts(battle, 2, 1), ...replayImpacts(battle, 2, 2)]
-  expect(hits).toHaveLength(20)
-  expect(hits[0]).toMatchObject({ attack: 2, absorbed: 0, shield: 25, health: 38 })
-  expect(replayImpacts(battle, 1, 2)).toHaveLength(5)
-  expect(hits[19]).toMatchObject({ targetId: 1, health: 0 })
-})
-
 test('one million weapons have bounded work and simultaneous casualties', () => {
   const battle = resolveBattle(
     [army('a', 'fighter', {}, 500000), army('b', 'fighter', {}, 500000)],
@@ -217,8 +165,8 @@ test('splitting a fleet never changes its targeting, fire or total losses', () =
     expect(split.rounds).toEqual(whole.rounds)
     expect(split.awards).toEqual(whole.awards)
     const group = split.stacks[0]
-    expect(group.origins?.reduce((sum, o) => sum + o.alive, 0)).toBe(whole.stacks[0].alive)
-    expect(group.origins?.every((o) => o.alive >= 0 && o.alive <= o.initial)).toBe(true)
+    expect(group.origins.reduce((sum, o) => sum + o.alive, 0)).toBe(whole.stacks[0].alive)
+    expect(group.origins.every((o) => o.alive >= 0 && o.alive <= o.initial)).toBe(true)
   }
 })
 
@@ -284,9 +232,7 @@ test('group replay across pages conserves fire, credits and casualties on every 
     for (const round of result.rounds) {
       const impacts = Array.from({ length: Math.ceil(round.impacts / impactsPerPage) }, (_, i) =>
         replayImpacts(result, round.turn, i + 1)
-      )
-        .flat()
-        .filter((h) => 'firing' in h)
+      ).flat()
       expect(impacts).toHaveLength(round.impacts)
       expect(impacts.reduce((sum, h) => sum + h.damage, 0)).toBe(round.damage)
       expect(impacts.reduce((sum, h) => sum + h.absorbed, 0)).toBe(round.absorbed)

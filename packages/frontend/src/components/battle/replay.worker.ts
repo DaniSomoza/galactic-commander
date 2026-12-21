@@ -1,6 +1,6 @@
 import { replayImpacts, type BattleResult } from 'game-engine/src/domain/combat/resolveBattle'
 
-export type ReplayRequest = Pick<BattleResult, 'seed' | 'stacks' | 'version'> & {
+export type ReplayRequest = Pick<BattleResult, 'seed' | 'stacks'> & {
   turn: number
   page: number
 }

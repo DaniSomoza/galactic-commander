@@ -1,9 +1,9 @@
 import { Box, Chip, Paper, Stack, Typography } from '@mui/material'
-import type { BattleResult, Volley } from 'game-engine/src/domain/combat/resolveBattle'
+import type { PublicBattleResult, Volley } from 'game-engine/src/domain/combat/resolveBattle'
 import getImage from '../../utils/getImage'
 import { useTranslations } from '../../store/TranslationContext'
 
-type Group = BattleResult['stacks'][number]
+type Group = PublicBattleResult['stacks'][number]
 
 function Portrait({ group, amount }: { group: Group; amount: number }) {
   const { translate: t } = useTranslations()

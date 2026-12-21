@@ -21,14 +21,11 @@ export function commander(race: RaceType, side: number, name: string): Commander
   return { name, side: String(side + 1), race: race.name, landing: side !== 0, extra: {}, army: [] }
 }
 
-// Older history entries had free-form sides and a landing switch per player.
 export function restoreSides(players: Commander[], races: RaceType[]) {
-  const sides = [...new Set(players.map((p) => p.side.trim()))]
-  const defender = players.find((p) => !p.landing)?.side.trim()
-  const order = [defender, ...sides.filter((s) => s !== defender)]
-  return order.map((side, i) =>
+  const count = Math.max(2, ...players.map((p) => Number(p.side)))
+  return Array.from({ length: count }, (_, i) =>
     players
-      .filter((p) => p.side.trim() === side)
+      .filter((p) => p.side === String(i + 1))
       .map((p) => {
         const race = races.find((r) => r.name === p.race)
         const army = p.army
@@ -42,7 +39,7 @@ export function restoreSides(players: Commander[], races: RaceType[]) {
               ? [{ unit: combatUnit(unit), amount: unit.isHero ? 1 : e.amount, custom: false }]
               : []
           })
-        return { ...p, army, side: String(i + 1), landing: i !== 0 }
+        return { ...p, army }
       })
   )
 }
@@ -123,7 +120,7 @@ export function validScenario(players: Commander[]) {
     players.every(
       (p) =>
         p.name.trim() &&
-        p.side.trim() &&
+        /^([1-9]|1[0-2])$/.test(p.side) &&
         p.army.length &&
         p.army.every(
           ({ amount, unit }) =>

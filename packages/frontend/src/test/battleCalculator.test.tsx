@@ -74,13 +74,13 @@ test('runs a custom scenario, hides secret units and restores local results', ()
   fireEvent.click(screen.getByText('Simular batalla'))
   expect(screen.getByText('Resultado de la simulación')).toBeInTheDocument()
   expect(screen.getAllByText('Aurora')[0]).toBeInTheDocument()
-  expect(localStorage.getItem('battle.v1.local.tester')).not.toContain('Secret')
+  expect(localStorage.getItem('battle.grouped.local.tester')).not.toContain('Secret')
   unmount()
   render(view)
   fireEvent.click(screen.getByRole('button', { name: /Victoria · Bando atacante 1/ }))
   expect(screen.getByDisplayValue('Aurora')).toBeInTheDocument()
   fireEvent.click(screen.getByText('Borrar historial'))
-  expect(localStorage.getItem('battle.v1.local.tester')).toBe('[]')
+  expect(localStorage.getItem('battle.grouped.local.tester')).toBe('[]')
 }, 15000)
 
 test('groups allies and restricts defenses to the defending side', () => {
@@ -129,11 +129,11 @@ test('a hero toggles once and combines with manual and race bonuses in the worke
   fireEvent.change(defense.getByLabelText('Cantidad · Scout'), { target: { value: '3' } })
   fireEvent.click(attack.getByRole('button', { name: 'Ace' }))
   fireEvent.click(screen.getByText('Simular batalla'))
-  const [{ result }] = JSON.parse(localStorage.getItem('battle.v1.local.tester')!)
+  const [{ result }] = JSON.parse(localStorage.getItem('battle.grouped.local.tester')!)
   expect(result.stacks).toMatchObject([
-    { initial: 1, landing: false },
+    { initial: 1, origins: [{ landing: false }] },
     { initial: 3, unit: { attack: 19 } },
-    { initial: 1, landing: true }
+    { initial: 1, origins: [{ landing: true }] }
   ])
 }, 15000)
 
@@ -165,7 +165,7 @@ test('explains points earned by a defeated player and lists casualties by turn',
   )
   render(
     <TranslationsProvider>
-      <BattleSummary report={{ result, planet: '', claims: [], observers: [] }} />
+      <BattleSummary source={result} report={{ result, planet: '', claims: [], observers: [] }} />
     </TranslationsProvider>
   )
   expect(screen.getByText('Cadete × 2')).toBeInTheDocument()
@@ -204,3 +204,53 @@ test('accepts a million ships and enforces the limit across both sides', () => {
   fireEvent.click(simulate)
   expect(screen.getByText('Resultado de la simulación')).toBeInTheDocument()
 }, 15000)
+
+test('loads inbox volleys from the authenticated API without local replay data', async () => {
+  const { default: Api } = await import('../endpoints/Api')
+  const result = resolveBattle(
+    ['Ana', 'Leo'].map((player) => ({
+      player,
+      side: player,
+      source: 'G0',
+      landing: false,
+      bonuses: [],
+      units: [{ unit: { ...customUnit().unit, name: 'Cadete', attack: 20, health: 10 }, amount: 1 }]
+    })),
+    42
+  )
+  const { players, winner, reason, rounds, awards } = result
+  const stacks = result.stacks.map(({ player, side, unit, initial, alive, kills, points }) => ({
+    player,
+    side,
+    unit,
+    initial,
+    alive,
+    kills,
+    points
+  }))
+  const get = vi
+    .spyOn(Api.axiosInstance, 'get')
+    .mockResolvedValueOnce({ data: replayImpacts(result, 1, 1) })
+  const source = { universeName: 'local', messageId: '123456789012345678901234' }
+  render(
+    <TranslationsProvider>
+      <BattleSummary
+        source={source}
+        report={{
+          planet: 'Base',
+          claims: [],
+          observers: [],
+          result: { players, winner, reason, rounds, awards, stacks }
+        }}
+      />
+    </TranslationsProvider>
+  )
+  fireEvent.click(screen.getByText(/Detalle por turno/))
+  fireEvent.click(screen.getByText('Ver impactos (2)'))
+  expect(await screen.findByText('Salva 1')).toBeInTheDocument()
+  expect(get).toHaveBeenCalledWith(
+    expect.stringContaining('/messages/volleys'),
+    expect.objectContaining({ params: { ...source, turn: 1, page: 1 } })
+  )
+  get.mockRestore()
+})
