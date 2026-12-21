@@ -244,7 +244,7 @@ it('returns only public battle fields and restricts volley pages to the recipien
             ...combatUnit(testRaceSpaceshipUnit),
             invisible: true,
             attack: 100,
-            health: 10,
+            health: 250,
             shield: 0,
             _id: 'private-unit'
           },
@@ -277,6 +277,9 @@ it('returns only public battle fields and restricts volley pages to the recipien
     url: '/messages?universeName=' + universe.name,
     headers
   })
+  expect(response.statusCode).toBe(StatusCodes.OK)
+  // Mongoose omits empty casualty maps on the first two turns.
+  expect(response.json().messages[0].data.result.rounds).toEqual(result.rounds)
   expect(response.json().messages).toMatchObject([
     {
       messageId: ids[0],

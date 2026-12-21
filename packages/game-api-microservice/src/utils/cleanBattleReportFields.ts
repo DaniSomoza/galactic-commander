@@ -77,7 +77,7 @@ export default function cleanBattleReportFields({
         recovered,
         lost,
         casualties: Object.fromEntries(
-          Object.entries(casualties).filter(
+          Object.entries(casualties ?? {}).filter(
             ([index, count]) =>
               /^\d+$/.test(index) && Number(index) < stacks.length && typeof count === 'number'
           )
