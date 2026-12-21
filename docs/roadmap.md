@@ -104,6 +104,9 @@ logic is resolved. Losing units must update the perks of the units with a bonus.
 
 [Battle observers](battles.md#battle-observers) receive the outcome when an exploration
 probe arrives at the exact planet and second. Reports identify observers and their probes.
+Combatants and observers see all units and active player bonuses regardless of detection.
+The [round proposal](combat-rounds.md) covers legal targets, simultaneous fire, damage,
+draws and fighter balance.
 
 Planned rules that involve battles:
 

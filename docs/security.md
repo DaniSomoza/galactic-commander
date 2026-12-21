@@ -92,12 +92,13 @@ For the planned [incoming fleet view](battles.md#incoming-fleets-and-visibility)
 destination ownership or stationed units on every read. Only expose the filtered inbound
 manifest. This grants no access to the planet inventory or the sender's private orders.
 For [battle reports](battles.md#battle-observers), authorize each combatant and observer
-to read only their own snapshot. Test that hidden quantities cannot be inferred from
-payload totals or round events.
+to read only their own snapshot. Both roles see every unit, quantity and active player
+bonus at battle time regardless of detection. Check that outsiders cannot access reports
+by guessing IDs and that exploration and transit filters still hide invisible quantities.
 
 - [ ] Responses only include data of the player or data the player has discovered (exploration).
 - [ ] Planets of other players: no resources, no build queues, no units (only through reports).
-- [ ] Invisible units are never sent to players without the detection bonus (not even hidden in
+- [ ] In exploration and transit, invisible unit details are never sent to players without the detection bonus (not even hidden in
       the payload: the frontend is not a security boundary).
 - [ ] Reports are snapshots for the player that generated them; other players can not read them.
 - [ ] Error messages and `details` do not include data of other users (emails, ids, resources).
@@ -120,7 +121,7 @@ Every feature includes tests that try to break it, for example:
 - [ ] acting on a planet/unit/fleet/message of **another player** → error and no changes;
 - [ ] amounts `0`, negative, decimal, huge; duplicated units; unknown fields;
 - [ ] more units/resources than available, limits exceeded → task `ERROR` and no changes;
-- [ ] the response does not contain hidden data (other player resources, invisible units...).
+- [ ] the response does not contain hidden data (private balances, masked exploration units...).
 
 ## Rules by domain
 
@@ -132,7 +133,7 @@ Every feature includes tests that try to break it, for example:
 | Researches               | research something of another race; skip requirements; research two things at the same time; level up without paying                                                                                                                |
 | Units                    | build on a planet of another player; exceed population/energy; build a second hero; build units without the required researches; build with negative amounts                                                                        |
 | Fleets                   | send units of another player or from a planet without them; send defenses; exceed fleet slots or capacities; break the fleet type rules (explore = one probe, no resources); receive the units back twice; change a fleet in flight |
-| Exploration / fog of war | see an unexplored planet; see the resources/units of another player planet outside a report; see invisible units without the detection bonus                                                                                        |
+| Exploration / fog of war | see an unexplored planet; see the resources/units of another player planet outside a report; see invisible units in exploration or transit without detection                                                                        |
 | Messages                 | read, mark or delete messages of another player                                                                                                                                                                                     |
 | Tasks                    | read or cancel tasks of another player; create tasks for another player; schedule in the past                                                                                                                                       |
 

@@ -45,7 +45,7 @@ can fight. A departure later in the second must revalidate the surviving garriso
    other orders. Keep its units out of the garrison until settlement.
 2. **Prepare every planet.** Load all positive garrison quantities from `PlayerUnits`,
    including foreign players, troops and defenses. Add eligible inbound units once. Freeze
-   sides, ownership, relevant player bonuses and the rules version before resolving any
+   sides, ownership, all active player bonuses and the rules version before resolving any
    planet. Include players who submitted no command. Bring affected resource balances up
    to the simulation second once, including a passive owner's stock before any transfer.
 3. **Resolve every encounter.** Every planet with a triggering arrival uses the same
@@ -138,8 +138,10 @@ exploration report. A probe carried on a different mission does not grant observ
   observing probes. If their garrison also fights, show both roles. Only their combat
   forces affect the result. Each exploration still has its own normal report.
 - Combatants and observers see who observed and the probe unit used. They can inspect
-  sides, players, initial forces, effective stats and bonuses, rounds, losses, survivors,
-  points and mission outcomes, subject to the visibility rules below. The report grants
+  sides, players, initial forces, every unit type and count including invisible units, effective stats,
+  **all active bonuses of each participating player at the battle second**, rounds,
+  losses, survivors, points and mission outcomes. Both roles receive the same complete
+  battle information even without detection. The report grants
   no access to live orders, unrelated research or private balances.
 
 **Example.** A arrives to collect at 12:00:05. B's probe arrives at the same instant.
@@ -172,11 +174,11 @@ not imply permanent concealment. Unit detection does not automatically reveal a 
 fleet. Whether to ship this power and how to counter it remain open. Concealing travel
 does not remove a force from combat or anonymize a battle observer.
 
-Enforce visibility in the API and message projections. Never send a complete foreign
-manifest for the browser to hide. Redact hidden unit details consistently across round
-events, tooltips, bonuses and totals. Proposed timing: use current detection for live
-traffic and freeze each recipient's detection at the encounter second for historical
-reports. Opening an old report during a later activation must not reveal extra data.
+Apply detection only to incoming fleets and exploration reports. Filter live manifests
+on the server using current detection. Freeze exploration visibility when the exploration
+snapshot is taken. Later activation or expiry cannot change that snapshot. A probe can
+therefore receive a masked exploration report and a complete battle report for the same
+second. Never use detection to filter battle information.
 
 ## Combat boundary
 
@@ -184,18 +186,17 @@ Keep orchestration in the engine application layer and combat decisions in the d
 The resolver receives immutable data and performs no database writes. It must support any
 number of sides from the outset.
 
-| Input     | Required information                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------- |
-| Encounter | Planet, simulation second, rules version and a reproducible seed if randomness is introduced            |
-| Side      | Side identity and participating player IDs                                                              |
-| Force     | Owner, side, unique source (fleet leg or garrison), mission, unit type and quantity per stack           |
-| Context   | Effective bonuses and unit characteristics needed for this battle, plus cargo and origin for settlement |
+| Input     | Required information                                                                               |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| Encounter | Planet, simulation second, rules version and a stable server-controlled seed                       |
+| Side      | Side identity and participating player IDs                                                         |
+| Force     | Owner, side, unique source (fleet leg or garrison), mission, unit type and quantity per stack      |
+| Context   | All active player bonuses and effective unit characteristics, plus cargo and origin for settlement |
 
-Each round receives the surviving sides and stacks from the previous round. Its output
-is the next state and an auditable account of changes. Define a finite stopping condition
-before enabling combat. The resolver returns a winning side or a draw, surviving quantities
-and losses **per source**, plus any recorded transfers. An uncontested victory uses the same winner field as a contested victory. Target selection, initiative, damage, specials, captures, bonus formulas and
-round limits belong to a later design. No placeholder winner should reach live gameplay.
+The [round design](combat-rounds.md) defines legal targets, random selection, simultaneous
+fire, damage, lethal hits and the 100-round limit. The resolver returns a winning side or
+draw reason, round summaries, surviving quantities and losses **per source**, plus any
+recorded transfers. An uncontested victory uses the same winner field as a contested one.
 
 ## Applying the result
 
@@ -310,8 +311,9 @@ arrivals, keeping ordinary tasks unchanged:
   encounter before choosing storage limits. Never split one battle into independent fights
   to fit a database limit.
 
-Reports are private projections of the same outcome. Apply discovery and invisibility rules
-for each recipient, including allies. Never send the raw battle snapshot to the client.
+Authorize combatants and observers only. Give each the full battle report. Alliance
+membership alone grants no access. Keep the seed, private cargo and internal state out
+of the report.
 Log the encounter key, phase, participant counts, duration, retry count and outcome category.
 Alert on stalled phases, version conflicts and failed conservation checks.
 
@@ -332,4 +334,6 @@ Alert on stalled phases, version conflicts and failed conservation checks.
 5. **Enable settlement and reports together.** Verify owner and stock conservation,
    returns to an occupied origin, passive defenders and peaceful deployments.
    Test probes at T and T ± 1, duplicate observers, mixed roles, uncontested collection,
-   loss of garrison access, all-hidden manifests and detection expiry. Keep production behavior unchanged until the full path is ready.
+   loss of garrison access, all-hidden manifests and detection expiry. Verify identical
+   battle details with and without detection, including invisible casualties and bonuses
+   lost during settlement. Keep production behavior unchanged until the full path is ready.
