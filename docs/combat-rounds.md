@@ -2,7 +2,7 @@
 
 Design for the [planetary battle resolver](battles.md#combat-boundary). All rounds belong
 to the same simulation second. No new arrivals, departures or perk changes enter mid-fight.
-The current game does not run combat. Numeric examples use provisional balance values.
+The game and browser simulator share these rules. Balance values remain provisional.
 
 ## Who can attack whom
 
@@ -25,9 +25,9 @@ general reach of fighters and cruisers. Infantry can destroy an orbital battery 
 cannot fire back. Ships alone cannot clear ground defenses. Defenses never count as
 troops for surface control.
 
-Keep one defense production line. The catalog currently has a single DEFENSE subtype.
-Assign every existing defense (including the Pirate Laser Cannon) an explicit orbital
-or ground subtype in assets and persisted data before enabling combat.
+Keep one defense production line. The Pirate Laser Cannon is orbital.
+The migration updates existing cannons. Legacy DEFENSE defaults to orbital. Ground
+defenses can be tested using custom units until the catalog contains one.
 
 ## Opening sequence
 
@@ -90,7 +90,7 @@ If no legal target remains when a committed salvo resolves, it deals zero damage
 
 ## Recovery between rounds
 
-Proposed timing is once between consecutive regular rounds, after casualties and
+Recovery runs once between consecutive regular rounds, after casualties and
 termination checks. No recovery between turn 0 and round 1, after the final round or
 for destroyed units. Recover each eligible pool separately up to its effective maximum.
 
@@ -100,7 +100,7 @@ for destroyed units. Recover each eligible pool separately up to its effective m
   through `FLEET_HULL_REGENERATION_BONUS`. Piercing still damages this hull normally.
   Ordinary ship hulls and defense health receive no such recovery.
 
-The engine's percentage bonuses start at 100. Propose a rate of
+The engine's percentage bonuses start at 100. Use a rate of
 `max(0, computedPercentage - 100)` percent of the effective maximum, rounded down.
 With no bonus recovery is zero. With Fotox's +20%, a surviving organic ship at 350
 of 1000 hull enters the next round at 550. At 950 it recovers only 50. At zero it dies.

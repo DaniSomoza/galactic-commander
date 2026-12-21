@@ -92,8 +92,8 @@ mission outcomes and recovery rules.
 
 | Item                                                    | Status |
 | ------------------------------------------------------- | ------ |
-| Battle resolution                                       | ⬜     |
-| Battle reports (new message type)                       | ⬜     |
+| Battle resolution                                       | ✅     |
+| Battle reports (new message type)                       | ✅     |
 | Capture units (`FLEET_CAPTURE_BONUS` and per ship type) | ⬜     |
 
 Design direction: battles are resolved in the engine step of the arriving fleets
@@ -121,8 +121,7 @@ Planned rules that involve battles:
   capacity from survivors and leave overflow on the planet.
 - Credit enemy ship destruction to the individual attacker in the existing `points`
   collection. See [destruction points](battles.md#destruction-points).
-- The battle design proposes how to group garrisons and simultaneous arrivals. Round mechanics
-  and the fate of stranded survivors remain open.
+- See [implemented rules and limits](combat-implementation.md) for the current mission set.
 
 ### Specials
 
@@ -145,13 +144,13 @@ the player (new task types to activate and to restore them).
 | Player tasks section (pending and scheduled tasks)                                            | ⬜                                                |
 | Snackbars / notifications                                                                     | 🟡 local snackbars in the galaxy page             |
 | [Incoming fleets](battles.md#incoming-fleets-and-visibility) for owners and stationed players | ⬜                                                |
-| Battle reports                                                                                | ⬜                                                |
+| Battle reports                                                                                | ✅                                                |
 | Points / ranking section                                                                      | ⬜                                                |
 | Favorite planets                                                                              | ⬜                                                |
 | In game chat between players ❓                                                               | ⬜                                                |
 | Game alerts (news, maintenance...)                                                            | ⬜                                                |
 | Alliance                                                                                      | ⬜                                                |
-| Battle calculator (page placeholder)                                                          | ⬜                                                |
+| Battle simulator with custom units and local history                                          | ✅                                                |
 
 ### Translations
 

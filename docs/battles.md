@@ -1,9 +1,8 @@
 # Planetary battles
 
-**Design proposal · no runtime changes.** Today each arrival can claim a planet immediately.
-This proposal replaces that decision with three steps shared by all missions. Gather the
-arrivals, resolve combat, then apply mission outcomes. The [current rules](game.md#colonization)
-remain in effect until combat ships.
+The [implementation notes](combat-implementation.md) identify current and future rules.
+For colonization, gather arrivals, resolve combat, then apply mission outcomes.
+See [current rules](game.md#colonization).
 
 ## One planet, one second, one battle at most
 
@@ -293,8 +292,10 @@ fleet leg and expected version. Read units and cargo from the fleet. If ten ship
 and six survive, only six may land or return. A historical task payload is never a source
 of replacements.
 
-The current executor commits one task at a time. **Proposed exception** for grouped
-arrivals, keeping ordinary tasks unchanged:
+The engine currently groups pending finishes for destinations with a colonization
+arrival in one guarded transaction per second. It freezes every encounter before
+settlement. The following is a future scaling design for splitting this transaction
+if load requires it.
 
 - Persist an arrival phase for the open second with a fixed input boundary and progress
   through preparation, resolution and settlement. Write one record per destination with

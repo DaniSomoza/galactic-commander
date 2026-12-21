@@ -15,3 +15,27 @@ Scope follows [combat rounds](combat-rounds.md) and [planetary battles](battles.
 Live missions are the current exploration, deployment, return and colonization legs.
 Collection, conquest, alliances and activated specials require their own mission or
 membership systems. The calculator can group players and enter special effects manually.
+
+## Delivered design
+
+- The engine and the Vite worker import the same pure TypeScript resolver. No new
+  service or simulation endpoint is needed. The worker takes only scenario data and
+  can be terminated. The UI limits each run to 12 players and 100,000 units. The race
+  catalog excludes special units on the server. Custom names never trigger lookups.
+- The server constructs live inputs from persisted fleets, garrisons and perks.
+  Finish events must still match the active leg. A stable seed comes from the universe,
+  planet, second and first trigger. Fight members and observers get separate private
+  inbox copies of the same snapshot with public names and effective stats.
+- Pending finishes at potential battle destinations share the existing guarded MongoDB
+  transaction for that second. All fights are calculated before settlement. Stable planet
+  and task order breaks ties for colony slots. The planet's last battle time also makes
+  post-combat loading work after a restart. Ordinary flights keep strict validation.
+- Fully destroyed fleets lose cargo. Survivors unable to fly stay on the destination
+  with excess cargo. Surviving units return to full health for the next encounter.
+  Only ship kills grant battle points. Each participant currently represents one side
+  in live play. Orbital and ground defenses are supported. The existing laser cannon
+  is orbital and the catalog has no ground unit yet.
+- Apply the normal game-engine migrations before rollout. Monitor battle_settled
+  duration, player count and rounds. Extremely large simultaneous encounters can hit
+  transaction time or MongoDB document limits. A persistent phase split is deferred
+  until measurements justify it. See [recovery design](battles.md#persistence-and-recovery).

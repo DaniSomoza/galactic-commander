@@ -111,7 +111,7 @@ A fleet is a group of units (and optionally resources) that travels from a plane
   fleets also use a slot.
 - **Speed and duration**: the fleet moves at the speed of its slowest spaceship (star fighters
   carried by carriers do not count), increased by `FLEET_SPEED_BONUS`. The distance depends on the
-  coordinates (`domain/fleets/getFleetDistance.ts`).
+  coordinates (`domain/fleets/getFleetDistance.ts`). A trip takes at least one second.
 - A fleet needs at least one spaceship and cannot include defenses. Only non-fighter ships
   provide fighter berths and troop seats. The slowest fighters board first. Remaining fighters
   fly at their own speed and count toward the fleet minimum. Fighters can travel alone, but
@@ -134,22 +134,21 @@ Fleet types (`domain/types/IFleet.ts`):
 
 Choose **Colonize** in **Send fleet** on an explored planet. The dialog shows the used and
 available planet slots. The fleet must carry at least one troop to establish control of the
-surface. Deployment cargo, fighter and troop limits apply. All units remain stationed on success.
+surface. Deployment cargo, fighter and troop limits apply. Survivors remain stationed on success.
 
 No slot or planet is reserved. At arrival the engine checks the sender's exploration,
 the current owner and the player's planet limit. Stationed units alone do not claim a planet.
 The first successful arrival claims it, adds it to the player's colonies and starts production
 at that instant. Units join the sender's garrison and cargo is added to the existing stock.
-If the planet is taken (even by the sender) or the last slot is gone, the player receives a
-message and the fleet returns to its origin with all units and cargo. The return takes the
-same duration as the outbound trip and occupies a fleet slot.
+An occupied target sends the colonizer home intact. An unowned target triggers
+one [battle](combat-rounds.md) per destination and second. All stationed units and
+simultaneous arrivals fight except outbound exploration probes. A claim requires a
+winning side with surviving troops and a surviving claimant. Other colonizers return
+with survivors and cargo that still fit. Stranded units and excess cargo stay at the
+destination. A destroyed fleet loses its cargo and has no return leg.
 
 - **Resources**: the colonizer keeps the whole stock of the planet, both its natural resources
   and the resources that other players deposited there with their deployments.
-- **Other players' units**: until battles exist, units of other players stationed on the planet
-  do not prevent the colonization. They stay there as a foreign garrison and can no longer load
-  the planet's resources. With battles, the arrival of a colonization fleet will trigger a battle
-  against the units on the planet (see the [roadmap](roadmap.md#battles)).
 - **Returns**: a returning fleet (failed colonization, exploration...) lands on the planet it
   departed from as a deployment, whoever owns that planet now. Its units join the sender's
   garrison there and its cargo is added to the planet's stock, even if another player colonized
@@ -181,7 +180,8 @@ units, fighter berths, troop seats, cargo limit and flight duration. The cargo l
 
 - For deployment, the sender must have explored the destination. Another player's exploration does not count.
 - Ships and troops remain under the sender's command on arrival. They join that player's
-  existing garrison. The planet keeps its owner. No battle, conquest or automatic return occurs.
+  existing garrison. A deployment alone never triggers combat. If a
+  colonization arrives at the same second, only survivors join the garrison.
 - Resources are delivered to the planet, including when another player owns it. You can load
   resources at your colonies and at explored, uninhabited planets where you have ships.
   The entire local balance is shared, including resources deposited by other players.
@@ -202,21 +202,32 @@ quality, special flags and the units in the planet grouped by player.
   unit or how many. With `STEALTH_FLEETS_DETECTION_BONUS` they are fully visible.
 - The owner of the explored planet is not notified by the exploration report.
 
-The planned [observer rules](battles.md#battle-observers) cover battle reports and
-[incoming fleet visibility](battles.md#incoming-fleets-and-visibility). Whole-fleet
+The [observer rules](battles.md#battle-observers) cover battle reports.
+[Incoming fleet visibility](battles.md#incoming-fleets-and-visibility) is planned. Whole-fleet
 stealth remains an optional special, separate from invisible units.
 
 ## Messages
 
 The player inbox (`Message` model) contains:
 
-- `EXPLORATION_REPORT_MESSAGE`: exploration reports.
+- `EXPLORATION_REPORT_MESSAGE` carries exploration reports.
+- `BATTLE_REPORT_MESSAGE` records the participants, observers, effective stats, bonuses,
+  kills, points, survivors, round summaries and any successful claim.
 - `FLEET_ERROR_MESSAGE`: a fleet could not depart or a colonization failed on arrival, with the reason.
 
 Messages can be read and deleted. The frontend shows the unread count in the navigation bar.
 
+## Battle simulator
+
+Open the battle simulator in the game navigation. Add players, choose races and
+give allies the same side. Check landing for attackers. Add catalog units or enter
+custom stats, then set any extra combat bonuses. A new simulation uses a fresh seed.
+Choose a local history entry to restore its inputs and exact outcome. The browser
+retains the ten most recent simulations per universe and username. Clearing history
+does not delete real battle messages. See the [implementation notes](combat-implementation.md).
+
 ## Not implemented yet
 
-Battles and battle reports, conquest, special planets and specials, alliances,
+Conquest, special planets and specials, alliances,
 ranking/points page, the scheduling UI for researches and units, and the content of the races
 other than pirates. See the [roadmap](roadmap.md).
