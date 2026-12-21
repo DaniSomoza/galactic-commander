@@ -49,7 +49,7 @@ can fight. A departure later in the second must revalidate the surviving garriso
    planet. Include players who submitted no command. Bring affected resource balances up
    to the simulation second once, including a passive owner's stock before any transfer.
 3. **Resolve every encounter.** Every planet with a triggering arrival uses the same
-   resolver, including uncontested colonizations. At the start of round one, check the
+   resolver, including uncontested colonizations. Before the orbital volley, check the
    surviving sides before selecting targets. One side wins immediately without attacks,
    losses or points. Zero sides means no winner. With multiple sides, resolve combat.
    A planet with no trigger simply processes peaceful arrivals. Freeze all outcomes
@@ -193,8 +193,9 @@ number of sides from the outset.
 | Force     | Owner, side, unique source (fleet leg or garrison), mission, unit type and quantity per stack      |
 | Context   | All active player bonuses and effective unit characteristics, plus cargo and origin for settlement |
 
-The [round design](combat-rounds.md) defines legal targets, random selection, simultaneous
-fire, damage, lethal hits and the 100-round limit. The resolver returns a winning side or
+The [round design](combat-rounds.md) defines the orbital volley, landing delay, legal targets,
+random selection, simultaneous fire, damage, regeneration and up to 100 regular rounds.
+The resolver returns a winning side or
 draw reason, round summaries, surviving quantities and losses **per source**, plus any
 recorded transfers. An uncontested victory uses the same winner field as a contested one.
 
