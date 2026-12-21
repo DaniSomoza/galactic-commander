@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import { useEffect, useState } from 'react'
 import { useGameInfo } from '../../store/GameInfoContext'
 import { readAlliance, submitAlliance } from '../../endpoints/game/allianceEndpoints'
@@ -45,12 +46,16 @@ export default function useAlliance() {
       }
       setAlliance(await readAlliance(universe))
       return !failure
-    } catch {
-      setError('ALLY_ERROR')
+    } catch (reason) {
+      const missing =
+        command.action === 'invite' &&
+        isAxiosError(reason) &&
+        reason.response?.data?.details?.code === 'ALLY_NOT_FOUND'
+      setError(missing ? 'ALLY_NOT_FOUND' : 'ALLY_ERROR')
       return false
     } finally {
       setBusy(false)
     }
   }
-  return { alliance, busy, error, notice, send }
+  return { alliance, busy, error, notice, send, clearError: () => setError('') }
 }

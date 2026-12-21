@@ -100,3 +100,54 @@ test('accepts a live invitation using only the recipient message reference', asy
   expect(await screen.findByText('Invitación aceptada')).toBeInTheDocument()
   expect(submitAlliance).toHaveBeenCalledWith('local', { action: 'accept', messageId: 'mine' })
 })
+
+test('cancelling removal never switches the dialog to disband during exit', async () => {
+  vi.mocked(readAlliance).mockResolvedValue(alliance)
+  render(
+    <TranslationsProvider>
+      <GameAlliancePage />
+    </TranslationsProvider>
+  )
+  fireEvent.click(await screen.findByText('Expulsar'))
+  fireEvent.click(screen.getByText('Cancelar'))
+  expect(screen.queryByText(/¿Disolver/)).toBeNull()
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(submitAlliance).not.toHaveBeenCalled()
+})
+
+test('the pencil opens the description editor and cancellation discards the draft', async () => {
+  vi.mocked(readAlliance).mockResolvedValue(alliance)
+  render(
+    <TranslationsProvider>
+      <GameAlliancePage />
+    </TranslationsProvider>
+  )
+  const pencil = await screen.findByRole('button', { name: 'Editar descripción' })
+  expect(screen.queryByRole('textbox', { name: 'Descripción' })).toBeNull()
+  fireEvent.click(pencil)
+  fireEvent.change(screen.getByRole('textbox', { name: 'Descripción' }), {
+    target: { value: 'draft' }
+  })
+  fireEvent.click(screen.getByText('Cancelar'))
+  expect(screen.getByText('Hola')).toBeInTheDocument()
+  expect(submitAlliance).not.toHaveBeenCalled()
+})
+
+test('missing players show an inline error until the recipient changes', async () => {
+  vi.mocked(readAlliance).mockResolvedValue(alliance)
+  vi.mocked(submitAlliance).mockRejectedValueOnce({
+    isAxiosError: true,
+    response: { data: { details: { code: 'ALLY_NOT_FOUND' } } }
+  })
+  render(
+    <TranslationsProvider>
+      <GameAlliancePage />
+    </TranslationsProvider>
+  )
+  const input = await screen.findByLabelText('Nombre del jugador')
+  fireEvent.change(input, { target: { value: 'Missing' } })
+  fireEvent.click(screen.getByText('Invitar'))
+  expect(await screen.findByText('El jugador no existe.')).toBeInTheDocument()
+  fireEvent.change(input, { target: { value: 'Other' } })
+  expect(screen.queryByText('El jugador no existe.')).toBeNull()
+})

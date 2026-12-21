@@ -1,3 +1,5 @@
+import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
+import players from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
 import { findAlliance } from 'game-engine/dist/infrastructure/mongodb/repositories/allianceRepository'
 import tasks from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
@@ -16,6 +18,12 @@ export async function submitAlliance(
   command: AllianceCommand
 ) {
   const player = await findPlayer(username, universeName)
+  if (
+    command.action === 'invite' &&
+    !(await players.existsByUsername(command.target, player.universeId))
+  ) {
+    throw new NotFoundError('Player not found', { code: 'ALLY_NOT_FOUND' })
+  }
   const task = await tasks.saveTask(
     createTask({
       type: 'ALLIANCE_TASK',

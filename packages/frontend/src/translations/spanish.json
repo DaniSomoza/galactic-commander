@@ -1,4 +1,6 @@
 {
+  "ALLY_EDIT_DESCRIPTION": "Editar descripción",
+  "ALLY_NOT_FOUND": "El jugador no existe.",
   "ALLY_CREATE": "Crear alianza",
   "ALLY_NAME": "Nombre de la alianza",
   "ALLY_HELP": "Crea tu propia alianza o acepta una invitación desde tus mensajes. Las invitaciones duran 24 horas.",

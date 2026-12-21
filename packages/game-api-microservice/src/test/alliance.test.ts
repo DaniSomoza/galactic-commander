@@ -1,3 +1,4 @@
+import Task from 'game-engine/dist/infrastructure/mongodb/models/TaskModel'
 import { testServer } from './helpers/testServer'
 import { getTestAuthHeader, getTestPlayer } from './helpers/testData'
 import tasks from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
@@ -32,6 +33,14 @@ test('alliance commands are authenticated, validated and queued for the session 
       })
     ).statusCode
   ).toBe(400)
+  const missing = await post({
+    action: 'invite',
+    allianceId: String(player._id),
+    target: 'UnknownPlayer'
+  })
+  expect(missing.statusCode).toBe(404)
+  expect(missing.json().details.code).toBe('ALLY_NOT_FOUND')
+  expect(await Task().countDocuments({ type: 'ALLIANCE_TASK' })).toBe(0)
   const response = await post({ action: 'create', name: 'Orion' })
   expect(response.statusCode).toBe(202)
   expect(

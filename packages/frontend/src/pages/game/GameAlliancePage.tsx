@@ -20,17 +20,22 @@ import { useTranslations } from '../../store/TranslationContext'
 
 export default function GameAlliancePage() {
   const { translate: t } = useTranslations()
-  const { alliance, busy, error, notice, send } = useAlliance()
+  const { alliance, busy, error, notice, send, clearError } = useAlliance()
   const [name, setName] = useState('')
   const [target, setTarget] = useState('')
-  const [confirmation, setConfirmation] = useState<string>()
+  const [confirmation, setConfirmation] = useState('')
+  const [open, setOpen] = useState(false)
+  function confirmAction(target: string) {
+    setConfirmation(target)
+    setOpen(true)
+  }
   const canLeave = alliance && (!alliance.isFounder || alliance.members.length === 1)
   return (
     <Stack spacing={2.5} sx={{ maxWidth: 820, mx: 'auto', py: 3 }}>
       <Typography variant="overline" color="primary">
         {t('NAV_BAR_ALLIANCE')}
       </Typography>
-      {error && <Alert severity="error">{t(error)}</Alert>}
+      {error && error !== 'ALLY_NOT_FOUND' && <Alert severity="error">{t(error)}</Alert>}
       {notice && <Alert severity="success">{t(notice)}</Alert>}
       {(busy || (!error && alliance === undefined)) && <LinearProgress />}
       {alliance === null && (
@@ -95,7 +100,15 @@ export default function GameAlliancePage() {
                     size="small"
                     label={t('ALLY_PLAYER')}
                     value={target}
-                    onChange={(e) => setTarget(e.target.value)}
+                    disabled={busy}
+                    error={error === 'ALLY_NOT_FOUND'}
+                    helperText={error === 'ALLY_NOT_FOUND' ? t(error) : undefined}
+                    onChange={(e) => {
+                      setTarget(e.target.value)
+                      if (error === 'ALLY_NOT_FOUND') {
+                        clearError()
+                      }
+                    }}
                     slotProps={{ htmlInput: { maxLength: 80 } }}
                   />
                   <Button type="submit" variant="outlined" disabled={busy || !target.trim()}>
@@ -112,35 +125,36 @@ export default function GameAlliancePage() {
                     sx={{ pt: 2, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}
                   >
                     <Typography color="text.secondary">{index + 1}</Typography>
-                    <Typography sx={{ flexGrow: 1, overflowWrap: 'anywhere' }}>
-                      {member.username}
-                    </Typography>
+                    <Typography sx={{ overflowWrap: 'anywhere' }}>{member.username}</Typography>
                     {member.founder && (
                       <Chip size="small" label={t('ALLY_ADMIN')} color="primary" />
                     )}
-                    <Typography>{t('ALLY_POINTS', member.points.toLocaleString())}</Typography>
                     {alliance.isFounder && !member.founder && (
                       <Button
+                        size="small"
                         color="error"
                         disabled={busy}
-                        onClick={() => setConfirmation(member.username)}
+                        onClick={() => confirmAction(member.username)}
                       >
                         {t('ALLY_KICK')}
                       </Button>
                     )}
+                    <Typography sx={{ flexGrow: 1, textAlign: 'right' }}>
+                      {t('ALLY_POINTS', member.points.toLocaleString())}
+                    </Typography>
                   </Stack>
                 </Box>
               ))}
             </Stack>
           </Paper>
           {canLeave ? (
-            <Button color="error" disabled={busy} onClick={() => setConfirmation('')}>
+            <Button color="error" disabled={busy} onClick={() => confirmAction('')}>
               {t(alliance.isFounder ? 'ALLY_DISSOLVE' : 'ALLY_LEAVE')}
             </Button>
           ) : (
             <Typography color="text.secondary">{t('ALLIANCE_FOUNDER')}</Typography>
           )}
-          <Dialog open={confirmation !== undefined} onClose={() => setConfirmation(undefined)}>
+          <Dialog open={open} onClose={() => setOpen(false)}>
             <DialogTitle>
               {confirmation
                 ? t('ALLY_CONFIRM_KICK', confirmation)
@@ -150,12 +164,12 @@ export default function GameAlliancePage() {
                   )}
             </DialogTitle>
             <DialogActions>
-              <Button onClick={() => setConfirmation(undefined)}>{t('ALLY_CANCEL')}</Button>
+              <Button onClick={() => setOpen(false)}>{t('ALLY_CANCEL')}</Button>
               <Button
                 color="error"
                 disabled={busy}
                 onClick={() => {
-                  setConfirmation(undefined)
+                  setOpen(false)
                   void send(
                     confirmation
                       ? { action: 'kick', allianceId: alliance.id, target: confirmation }

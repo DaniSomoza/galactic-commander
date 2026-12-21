@@ -1,5 +1,16 @@
+import EditOutlined from '@mui/icons-material/EditOutlined'
 import { useState, useRef } from 'react'
-import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material'
+import {
+  Alert,
+  Box,
+  Button,
+  IconButton,
+  Tooltip,
+  Paper,
+  Stack,
+  TextField,
+  Typography
+} from '@mui/material'
 import type { AllianceView } from 'game-api-microservice/src/utils/cleanAllianceFields'
 import { useTranslations } from '../../store/TranslationContext'
 import type useAlliance from './useAlliance'
@@ -55,6 +66,7 @@ export default function AllianceProfile({
   busy
 }: { alliance: AllianceView } & Pick<ReturnType<typeof useAlliance>, 'send' | 'busy'>) {
   const { translate: t } = useTranslations()
+  const [editing, setEditing] = useState(false)
   const [description, setDescription] = useState(alliance.description)
   const [cover, setCover] = useState(alliance.cover)
   const [invalid, setInvalid] = useState(false)
@@ -137,9 +149,22 @@ export default function AllianceProfile({
           </Stack>
         )}
         {invalid && <Alert severity="warning">{t('ALLY_IMAGE_ERROR')}</Alert>}
-        <Typography variant="h5">{t('ALLY_ABOUT')}</Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Typography variant="h5">{t('ALLY_ABOUT')}</Typography>
+          {alliance.isFounder && !editing && (
+            <Tooltip title={t('ALLY_EDIT_DESCRIPTION')}>
+              <IconButton
+                size="small"
+                aria-label={t('ALLY_EDIT_DESCRIPTION')}
+                onClick={() => setEditing(true)}
+              >
+                <EditOutlined fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Stack>
         <Description text={description || t('ALLY_EMPTY')} />
-        {alliance.isFounder && (
+        {alliance.isFounder && editing && (
           <>
             <Stack direction="row">
               <Button onClick={() => format('**')}>
@@ -150,6 +175,7 @@ export default function AllianceProfile({
               </Button>
             </Stack>
             <TextField
+              autoFocus
               inputRef={input}
               label={t('ALLY_ABOUT')}
               multiline
@@ -160,17 +186,30 @@ export default function AllianceProfile({
               helperText={description.length + ' / 2000'}
             />
             <Button
-              variant="contained"
-              disabled={
-                busy ||
-                loading ||
-                (cover === alliance.cover && description === alliance.description)
-              }
-              onClick={() => send({ action: 'edit', allianceId: alliance.id, cover, description })}
+              disabled={busy}
+              onClick={() => {
+                setDescription(alliance.description)
+                setEditing(false)
+              }}
             >
-              {t('ALLY_SAVE')}
+              {t('ALLY_CANCEL')}
             </Button>
           </>
+        )}
+        {alliance.isFounder && (editing || cover !== alliance.cover) && (
+          <Button
+            variant="contained"
+            disabled={
+              busy || loading || (cover === alliance.cover && description === alliance.description)
+            }
+            onClick={async () => {
+              if (await send({ action: 'edit', allianceId: alliance.id, cover, description })) {
+                setEditing(false)
+              }
+            }}
+          >
+            {t('ALLY_SAVE')}
+          </Button>
         )}
       </Stack>
     </Paper>

@@ -1,4 +1,6 @@
 {
+  "ALLY_EDIT_DESCRIPTION": "Edit description",
+  "ALLY_NOT_FOUND": "Player not found.",
   "ALLY_CREATE": "Create alliance",
   "ALLY_NAME": "Alliance name",
   "ALLY_HELP": "Create your own alliance or accept an invitation from your inbox. Invitations last 24 hours.",
