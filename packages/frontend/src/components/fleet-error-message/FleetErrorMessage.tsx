@@ -7,7 +7,7 @@ import { FleetErrorMessageDataType } from 'game-api-microservice/src/types/Messa
 import { useTranslations } from '../../store/TranslationContext'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import formatTimestamp from '../../utils/formatTimestamp'
-import translateFleetError from '../../utils/translateFleetError'
+import translateFleetError, { fleetErrorTitle } from '../../utils/translateFleetError'
 
 type FleetErrorMessageProps = {
   fleetError: FleetErrorMessageDataType
@@ -16,14 +16,9 @@ type FleetErrorMessageProps = {
 function FleetErrorMessage({ fleetError }: FleetErrorMessageProps) {
   const { translate } = useTranslations()
 
-  const { fleetType, fromPlanetCoordinates, toPlanetCoordinates, units, failedAt, errorDetails } =
-    fleetError
+  const { fromPlanetCoordinates, units, failedAt, errorDetails } = fleetError
 
   const unknownCoordinates = '?'
-  const destination = toPlanetCoordinates
-    ? formatCoordinatesLabel(toPlanetCoordinates)
-    : unknownCoordinates
-
   return (
     <Stack
       data-testid="fleet-error-message"
@@ -32,9 +27,7 @@ function FleetErrorMessage({ fleetError }: FleetErrorMessageProps) {
       }}
     >
       <Typography variant="h6" component="h2">
-        {fleetType === 'COLONIZE_FLEET_TYPE'
-          ? translate('COLONIZE_FAILED', destination)
-          : translate('FLEET_ERROR_MESSAGE_TITLE', translate(fleetType), destination)}
+        {fleetErrorTitle(fleetError, translate)}
       </Typography>
 
       <Typography

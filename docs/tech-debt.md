@@ -34,6 +34,12 @@ should be its own pull request (propose it first). Remove the item when it is fi
 
 ## Architecture
 
+- **One universe per instance.** Each deployment runs one game universe. In a separate PR,
+  remove universe selection, redundant universe lookups, foreign keys and compound index
+  components from the API, engine, frontend, jobs and persisted documents. Preserve the
+  simulation clock, exclusive processing lock, player ownership checks and the ability
+  to resume pending tasks across restarts. Migrate existing data and indexes together.
+
 - **Late retries and stale edits.** Queue commands replace the full waiting list. After
   the first start runs, a repeated submission can mean another level or batch. A stale
   edit from another tab can also overwrite a newer waiting list. If needed, introduce

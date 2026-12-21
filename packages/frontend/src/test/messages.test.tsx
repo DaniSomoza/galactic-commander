@@ -1,3 +1,4 @@
+import FLEET_ERRORS from 'game-engine/src/domain/errors/fleetErrors'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { vi } from 'vitest'
 
@@ -181,6 +182,23 @@ describe('fleet error message', () => {
       failedAt: new Date(2024, 0, 1, 10, 0, 0).getTime()
     }
   }
+
+  it('identifies a failed return in both the inbox and detail', () => {
+    const message = {
+      ...fleetErrorMessage,
+      data: { ...fleetErrorMessage.data, errorDetails: FLEET_ERRORS.RETURN_STRANDED }
+    }
+    render(
+      <TranslationsProvider>
+        <>
+          <MessagesInbox messages={[message]} onSelectMessage={vi.fn()} />
+          <FleetErrorMessage fleetError={message.data} />
+        </>
+      </TranslationsProvider>
+    )
+    expect(screen.getAllByText('La flota se quedó en 1:2:3:4')).toHaveLength(2)
+    expect(screen.getByText(/La flota no pudo regresar/)).toBeInTheDocument()
+  })
 
   it('shows the translated fleet error', () => {
     render(

@@ -1,8 +1,11 @@
+import type { FleetErrorMessageDataType } from 'game-api-microservice/src/types/Message'
+import formatCoordinatesLabel from './formatPlanetCoordinates'
 import FLEET_ERRORS from 'game-engine/src/domain/errors/fleetErrors'
 
 type Translate = (tag: string, ...args: (string | number)[]) => string
 
 const FLEET_ERROR_TRANSLATIONS: Record<string, string> = {
+  [FLEET_ERRORS.RETURN_STRANDED]: 'FLEET_ERROR_RETURN_STRANDED',
   [FLEET_ERRORS.INVALID_FLEET_SPEED]: 'FLEET_ERROR_INVALID_FLEET_SPEED',
   [FLEET_ERRORS.INVALID_FLEET_DURATION]: 'FLEET_ERROR_INVALID_FLEET_DURATION',
   [FLEET_ERRORS.UNEXPLORED_DESTINATION]: 'DEPLOY_EXPLORE_FIRST',
@@ -33,3 +36,20 @@ function translateFleetError(errorDetails: string, translate: Translate): string
 }
 
 export default translateFleetError
+
+export function fleetErrorTitle(
+  { fleetType, errorDetails, toPlanetCoordinates }: FleetErrorMessageDataType,
+  translate: Translate,
+  inbox = false
+) {
+  const destination = toPlanetCoordinates ? formatCoordinatesLabel(toPlanetCoordinates) : '?'
+  if (errorDetails === FLEET_ERRORS.RETURN_STRANDED) {
+    return translate('FLEET_RETURN_STRANDED_TITLE', destination)
+  }
+  if (fleetType === 'COLONIZE_FLEET_TYPE') {
+    return translate('COLONIZE_FAILED', destination)
+  }
+  return inbox
+    ? translate('FLEET_ERROR_INBOX_TITLE', destination)
+    : translate('FLEET_ERROR_MESSAGE_TITLE', translate(fleetType), destination)
+}

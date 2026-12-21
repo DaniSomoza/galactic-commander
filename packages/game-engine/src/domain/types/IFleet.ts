@@ -14,7 +14,12 @@ export interface IFleetUnitsStats {
 
 export type ExploreFleetType = 'EXPLORE_FLEET_TYPE'
 
-export type FleetTypes = ExploreFleetType | 'DEPLOY_FLEET_TYPE' | 'COLONIZE_FLEET_TYPE'
+export const fleetTypes = [
+  'EXPLORE_FLEET_TYPE',
+  'DEPLOY_FLEET_TYPE',
+  'COLONIZE_FLEET_TYPE'
+] as const
+export type FleetTypes = (typeof fleetTypes)[number]
 
 export interface IFleet {
   playerId: string

@@ -1,3 +1,4 @@
+import { fleetErrorTitle } from '../../utils/translateFleetError'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
@@ -88,13 +89,7 @@ function getMessageTitle(
   }
 
   if (message.type === 'FLEET_ERROR_MESSAGE') {
-    const { toPlanetCoordinates } = message.data
-    return translate(
-      message.data.fleetType === 'COLONIZE_FLEET_TYPE'
-        ? 'COLONIZE_FAILED'
-        : 'FLEET_ERROR_INBOX_TITLE',
-      toPlanetCoordinates ? formatCoordinatesLabel(toPlanetCoordinates) : '?'
-    )
+    return fleetErrorTitle(message.data, translate, true)
   }
 
   return translate((message as MessageType).type)

@@ -1,3 +1,5 @@
+import { Types } from 'mongoose'
+import FLEET_ERRORS from '../domain/errors/fleetErrors'
 import { replayImpacts, type BattleReport } from '../domain/combat/resolveBattle'
 import {
   getFleetTestContext,
@@ -200,4 +202,141 @@ test('defender losing a perk unit keeps its pre-battle bonuses only in the repor
   const outgoing = await FleetModel.findOne({ isFinished: false }).orFail()
   expect(outgoing.units[1].amount).toBeGreaterThanOrEqual(9)
   expect(outgoing.units[1].amount).toBeLessThanOrEqual(10)
+})
+
+test('independent garrisons fight on separate sides and destroyed cargo lands exactly once', async () => {
+  const ctx = await getFleetTestContext()
+  const { player, toPlanet, fromPlanet, universe } = ctx
+  fromPlanet.resources = 900
+  await fromPlanet.save()
+  toPlanet.resources = 50
+  toPlanet.ownerId = null
+  toPlanet.exploredBy = [String(player._id)]
+  await toPlanet.save()
+  const ship = { unitName: testRaceSpaceshipUnit.name, amount: 1 }
+  const troop = { unitName: testRaceTroopUnit.name, amount: 1 }
+  await addUnitsToPlanet(player, fromPlanet, [ship, troop])
+  const ground = await UnitModel.create({
+    ...testRaceDefenseUnit,
+    name: 'TEST_GROUND',
+    subtype: 'GROUND_DEFENSE'
+  })
+  const orphans = []
+  for (const entry of [
+    { unitName: testRaceDefenseUnit.name, amount: 40 },
+    { unitName: ground.name, amount: 1 }
+  ]) {
+    const g = await addUnitsToPlanet(player, toPlanet, [entry])
+    const missing = new Types.ObjectId()
+    await PlayerUnitsModel.updateOne({ _id: g._id }, { player: missing })
+    orphans.push({ id: g._id, missing })
+  }
+  await processTestTasks(
+    [await createStartFleetTestTask(ctx, [ship, troop], 'COLONIZE_FLEET_TYPE', 700)],
+    universe
+  )
+  const arrivals = await getTaskModel().find({ status: 'PENDING' })
+  expect(arrivals).toHaveLength(1)
+  await processTestTasks(arrivals, universe)
+  await processTestTasks(arrivals, universe)
+  const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
+  expect(reports).toHaveLength(1)
+  const { result } = reports[0].data as BattleReport
+  expect(new Set(result.players.map((p) => p.side)).size).toBe(3)
+  expect(result.players.filter((p) => p.player.startsWith('NPC #'))).toMatchObject([
+    { bonuses: [] },
+    { bonuses: [] }
+  ])
+  expect(
+    result.stacks.filter((s) => s.player === player.user.username).every((s) => !s.alive)
+  ).toBe(true)
+  expect(await FleetModel.findOne({ taskId: String(arrivals[0]._id) })).toMatchObject({
+    resources: 0,
+    isFinished: true,
+    units: []
+  })
+  expect(await PlanetModel.findById(toPlanet._id)).toMatchObject({ resources: 750, ownerId: null })
+  expect(
+    await PointModel.countDocuments({
+      type: 'Battle',
+      playerId: { $in: orphans.map((o) => String(o.missing)) }
+    })
+  ).toBe(0)
+  for (const orphan of orphans) {
+    expect(String((await PlayerUnitsModel.findById(orphan.id).orFail()).player)).toBe(
+      String(orphan.missing)
+    )
+  }
+  expect(await getTaskModel().countDocuments({ status: 'PENDING' })).toBe(0)
+})
+
+test('an orphan can be explored and an impossible probe return cannot roll back a claim', async () => {
+  const ctx = await getFleetTestContext()
+  const { player, toPlanet, fromPlanet, universe } = ctx
+  toPlanet.ownerId = null
+  toPlanet.exploredBy = [String(player._id)]
+  await toPlanet.save()
+  const probe = { unitName: testRaceProbeUnit.name, amount: 1 }
+  const manifest = [
+    { unitName: testRaceSpaceshipUnit.name, amount: 1 },
+    { unitName: testRaceTroopUnit.name, amount: 1 }
+  ]
+  await PlayerModel.updateOne(
+    { _id: player._id },
+    {
+      $push: {
+        perks: {
+          type: 'Race',
+          sourceName: 'race',
+          sourceId: 'race',
+          bonus: { MAX_FLEETS_ALLOWED_BONUS: 4 }
+        }
+      }
+    }
+  )
+  await UnitModel.updateOne({ name: testRaceProbeUnit.name }, { 'stats.speed': 2000 })
+  await addUnitsToPlanet(player, fromPlanet, [...manifest, probe])
+  const orphan = await addUnitsToPlanet(player, toPlanet, [probe])
+  await PlayerUnitsModel.updateOne({ _id: orphan._id }, { player: new Types.ObjectId() })
+  await processTestTasks(
+    [
+      await createStartFleetTestTask(ctx, manifest, 'COLONIZE_FLEET_TYPE'),
+      await createStartFleetTestTask(ctx, [probe])
+    ],
+    universe
+  )
+  const arrivals = await getTaskModel().find({ status: 'PENDING' })
+  expect(arrivals).toHaveLength(2)
+  expect(arrivals[0].executeTaskAt).toBe(arrivals[1].executeTaskAt)
+  await FleetModel.updateOne(
+    { fleetType: 'EXPLORE_FLEET_TYPE' },
+    { duration: Number.MAX_SAFE_INTEGER }
+  )
+  await processTestTasks(arrivals, universe)
+  expect((await PlayerUnitsModel.findById(orphan._id).orFail()).units).toHaveLength(0)
+  expect(await PlanetModel.findById(toPlanet._id)).toMatchObject({ ownerId: String(player._id) })
+  expect(await MessageModel.countDocuments({ type: 'EXPLORATION_REPORT_MESSAGE' })).toBe(1)
+  expect(await MessageModel.findOne({ type: 'FLEET_ERROR_MESSAGE' })).toMatchObject({
+    data: { errorDetails: FLEET_ERRORS.RETURN_STRANDED }
+  })
+  expect(
+    (await PlayerUnitsModel.findOne({ planet: toPlanet._id, player: player._id }).orFail()).units
+  ).toHaveLength(3)
+  expect(await getTaskModel().countDocuments({ status: 'PENDING' })).toBe(0)
+})
+
+test('exploration reports visible units from a missing owner', async () => {
+  const ctx = await getFleetTestContext()
+  const { player, toPlanet, fromPlanet, universe } = ctx
+  const probe = { unitName: testRaceProbeUnit.name, amount: 1 }
+  await addUnitsToPlanet(player, fromPlanet, [probe])
+  const orphan = await addUnitsToPlanet(player, toPlanet, [
+    { unitName: testRaceTroopUnit.name, amount: 4 }
+  ])
+  await PlayerUnitsModel.updateOne({ _id: orphan._id }, { player: new Types.ObjectId() })
+  await processTestTasks([await createStartFleetTestTask(ctx, [probe])], universe)
+  await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), universe)
+  expect(await MessageModel.findOne({ type: 'EXPLORATION_REPORT_MESSAGE' })).toMatchObject({
+    data: { units: [{ username: 'NPC #1', units: [{ amount: 4 }] }] }
+  })
 })

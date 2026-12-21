@@ -15,10 +15,12 @@ import { FinishFleetTaskType, StartFleetTaskType } from '../../domain/types/ITas
 async function createFleetErrorMessage(
   task: ITaskTypeDocument<StartFleetTaskType | FinishFleetTaskType>,
   errorDetails: string,
-  second: number
+  second: number,
+  manifest: Pick<typeof task.data, 'units' | 'resources'> = task.data
 ): Promise<IMessageDocument<FleetErrorMessageType> | null> {
-  const { playerId, fromPlanetId, toPlanetId, units, resources, fleetType } = task.data
+  const { playerId, fromPlanetId, toPlanetId, fleetType } = task.data
 
+  const { units, resources } = manifest
   const player = await playerRepository.findForFlight(playerId)
 
   if (!player || player.universeId !== task.universeId) {

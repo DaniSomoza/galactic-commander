@@ -1,3 +1,4 @@
+import { fleetTypes } from '../../domain/types/IFleet'
 import toPlainUnit from '../../infrastructure/mongodb/toPlainUnit'
 import getFleetDuration from '../../domain/fleets/getFleetDuration'
 import fitSurvivors from '../../domain/fleets/fitSurvivors'
@@ -7,7 +8,7 @@ import getPlanetLimit from '../../domain/fleets/getPlanetLimit'
 import PlayerModel from '../../infrastructure/mongodb/models/PlayerModel'
 import createFleetErrorMessage from '../messages/createFleetErrorMessage'
 import FLEET_ERRORS from '../../domain/errors/fleetErrors'
-import completionTime from '../../domain/tasks/completionTime'
+import { tryCompletionTime } from '../../domain/tasks/completionTime'
 import { createTask, ParentTask } from './taskFactory'
 import FleetModel, { IFleetDocument } from '../../infrastructure/mongodb/models/FleetModel'
 import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
@@ -70,6 +71,9 @@ export async function loadArrival(task: ITaskTypeDocument<FinishFleetTaskType>) 
     throw new GameEngineError('INVALID_FLEET')
   }
 
+  if (!fleetTypes.includes(fleet.fleetType)) {
+    throw new GameEngineError('FLEET_TYPE_NOT_IMPLEMENTED')
+  }
   return { task, player, fromPlanet, toPlanet, fleet }
 }
 
@@ -88,6 +92,10 @@ export async function settleArrival(
   battle?: BattleResult
 ) {
   if (battle && fleet.units.length === 0) {
+    if (fleet.resources > 0) {
+      toPlanet.resources += fleet.resources
+      await toPlanet.save()
+    }
     fleet.isFinished = true
     fleet.resources = 0
     await fleet.save()
@@ -101,6 +109,7 @@ export async function settleArrival(
     })
   }
 
+  let failure: string | undefined
   if (fleet.fleetType === 'COLONIZE_FLEET_TYPE') {
     // Slots are not reserved at departure. The universe lock serializes arrivals.
     const control = battle
@@ -109,7 +118,7 @@ export async function settleArrival(
           (s) => s.side === battle.winner && s.unit.role === 'troop' && s.alive > 0
         )
       : getAmountOfTroops(fleet.units) > 0
-    const failure = control
+    failure = control
       ? colonizationFailure({ fleet, player, toPlanet })
       : FLEET_ERRORS.COLONIZATION_REQUIRES_TROOPS
     if (!failure) {
@@ -122,21 +131,29 @@ export async function settleArrival(
       )
       return landFleet({ fleet, player, toPlanet })
     }
-    const message = await createFleetErrorMessage(task, failure, second)
-    await message?.save()
-  } else if (fleet.fleetType === 'EXPLORE_FLEET_TYPE') {
-    await recordExploration({ fleet, player, fromPlanet, toPlanet, second })
-  } else {
-    throw new GameEngineError('FLEET_TYPE_NOT_IMPLEMENTED')
   }
 
-  if (battle) {
-    const original = fleet.units
-    const fitted = fitSurvivors(task.data, original, fleet.resources, player.perks)
-    const duration = getFleetDuration(toPlanet, fromPlanet, fitted.units, player)
-    if (duration === null) {
-      return landFleet({ fleet, player, toPlanet })
-    }
+  // Decide whether a return can be scheduled before depositing any overflow.
+  const original = fleet.units
+  const fitted = battle ? fitSurvivors(task.data, original, fleet.resources, player.perks) : null
+  const duration = fitted
+    ? getFleetDuration(toPlanet, fromPlanet, fitted.units, player)
+    : fleet.duration
+  const executeTaskAt =
+    duration === null ? null : tryCompletionTime(second, Math.max(1000, duration))
+  if (fleet.fleetType === 'EXPLORE_FLEET_TYPE') {
+    await recordExploration({ fleet, player, fromPlanet, toPlanet, second })
+  }
+  if (executeTaskAt === null) {
+    const message = await createFleetErrorMessage(task, FLEET_ERRORS.RETURN_STRANDED, second, fleet)
+    await message?.save()
+    return landFleet({ fleet, player, toPlanet })
+  }
+  if (failure) {
+    const message = await createFleetErrorMessage(task, failure, second, fleet)
+    await message?.save()
+  }
+  if (fitted) {
     const excess = original
       .map(({ unit, amount }) => ({
         unit,
@@ -151,9 +168,10 @@ export async function settleArrival(
       return survivor ? [{ unit, amount: survivor.amount }] : []
     })
     fleet.resources = fitted.resources
-    fleet.duration = duration
+    fleet.duration = executeTaskAt - second
   }
   return returnFleet({
+    executeTaskAt,
     parent: task,
     fleet,
     player,
@@ -237,6 +255,7 @@ type ReturnFleet = {
 }
 
 async function returnFleet({
+  executeTaskAt,
   parent,
   fleet,
   player,
@@ -244,14 +263,8 @@ async function returnFleet({
   toPlanet,
   taskData,
   second
-}: ReturnFleet) {
+}: ReturnFleet & { executeTaskAt: number }) {
   const units = fleet.units.map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount }))
-  const executeTaskAt = completionTime(
-    second,
-    Math.max(1000, fleet.duration),
-    'INVALID_FLEET_DURATION'
-  )
-
   // finish actual fleet
   fleet.isFinished = true
 

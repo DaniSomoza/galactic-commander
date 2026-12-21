@@ -112,6 +112,12 @@ colonization as an attack on an owner. Other valid triggers still count. On an u
 planet, resolve combat before checking the claimant's remaining slots. A player can win
 and still have to return because the last slot is gone.
 
+**Independent garrisons.** A garrison whose player no longer exists fights as a
+separate side without player bonuses. Its report-local NPC label is also used during
+exploration. Persist its casualties while preserving the original owner reference.
+It can inflict losses, but has no account to receive reports, ranking points or perks.
+Living players still earn the normal points for destroying its units.
+
 **Alliances.** Until alliances exist, every player is a distinct side. Later, resolve
 membership from trusted game state at the opening of the arrival phase. Give allied players
 one alliance side and each unaffiliated player a separate player side. Keep the mapping
@@ -215,8 +221,12 @@ as eliminating all enemy ships without introducing additional battle results.
   Consider only eligible claimants in the winning side. Award at most one colony, even
   to allies. Other surviving claimants return. The new owner keeps the existing stock.
   Start production at claim time. A subsequent departure does not undo a successful claim.
-- **Cargo.** Account separately for stock, landed cargo, returning cargo and any explicitly
-  lost or transferred amount. Never credit the same cargo to both a return and a planet.
+- **Cargo.** Transfer the entire resource payload of a destroyed fleet to the battle
+  planet exactly once. For a return, recalculate seats, berths and cargo space from
+  surviving transports. Excess troops and embarked fighters stay in the sender's
+  garrison. Originally autonomous fighters may fly independently. Unloaded resources
+  enter planetary stock. If a valid return time cannot be computed, land all survivors
+  and resources and send the player a notice.
 - **Resource collection.** A collection arrival triggers the same resolver as colonization.
   With one side it wins immediately and collection succeeds. With opposition, only surviving
   collectors on the winning side collect. A defeat or draw grants no stock. Apply cargo
@@ -257,7 +267,7 @@ to leave at 12:00:05. One carrier survives with five seats, two berths and 60 ca
 If all passengers and cargo survived, one carrier leaves with five troops, two fighters
 and 60 resources. Three troops, two fighters and 40 resources stay. With no viable ship,
 nothing leaves. This adjustment concerns post-battle orders. Ordinary invalid manifests
-still fail validation. Automatic returns after carrier losses need their own overflow policy.
+still fail validation. Automatic returns follow the same capacity rules.
 
 ## Destruction points
 
@@ -324,7 +334,7 @@ Alert on stalled phases, version conflicts and failed conservation checks.
 ## Review and implementation sequence
 
 1. **Decide the open rules.** Confirm exploration snapshot timing, ineligible colonizers,
-   allied claim priority, fighter intent and automatic return overflow.
+   allied claim priority and fighter intent.
    Specify how competing collectors share stock before enabling collection.
 2. **Prepare fleet authority and scheduling.** Test stale events, legacy migration,
    catch-up, zero-duration flights and duplicate deliveries.

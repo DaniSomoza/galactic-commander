@@ -30,8 +30,10 @@ membership systems. The calculator can group players and enter special effects m
   transaction for that second. All fights are calculated before settlement. Stable planet
   and task order breaks ties for colony slots. The planet's last battle time also makes
   post-combat loading work after a restart. Ordinary flights keep strict validation.
-- Fully destroyed fleets lose cargo. Survivors unable to fly stay on the destination
-  with excess cargo. Surviving units return to full health for the next encounter.
+- Fully destroyed fleets unload their cargo into the battle planet’s stock. Survivors unable to fly stay on the destination
+  with excess cargo. Validate return timing before unloading. If no return can be
+  scheduled, land the surviving manifest once and notify its owner. Database errors
+  still roll back the entire settlement. Surviving units return to full health for the next encounter.
   Every destroyed enemy unit grants its resource cost to the player landing the final hit. Each participant currently represents one side
   in live play. Orbital and ground defenses are supported. The existing laser cannon
   is orbital and the catalog has no ground unit yet.

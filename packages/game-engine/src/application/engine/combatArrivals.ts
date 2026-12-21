@@ -10,7 +10,7 @@ import PlayerModel from '../../infrastructure/mongodb/models/PlayerModel'
 import PointModel from '../../infrastructure/mongodb/models/PointModel'
 import getTaskModel, { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import { IUnitDocument } from '../../infrastructure/mongodb/models/UnitModel'
-import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
+import independentGarrison from '../../domain/units/independentGarrison'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
 import { Arrival, loadArrival, settleArrival } from '../tasks/processFinishFleetTask'
@@ -35,15 +35,18 @@ async function encounter(arrivals: Arrival[], second: number) {
   const { task, toPlanet } = trigger
   const id = String(toPlanet._id)
   const stationed = await playerUnitsRepository.findUnitsInThePlanet(id)
-  stationed.sort((a, b) => String(a._id).localeCompare(String(b._id)))
   const forces: Force[] = []
   const players = new Map<string, string>()
   const catalog = new Map<string, IUnitDocument>()
   const observers: BattleReport['observers'] = []
   type Entries = Arrival['fleet']['units']
-  function join(source: string, player: Arrival['player'], entries: Entries, landing: boolean) {
-    const name = player.user.username
-
+  function join(
+    index: number,
+    player: Pick<Arrival['player'], 'user' | '_id' | 'perks'> | null,
+    entries: Entries,
+    landing: boolean
+  ) {
+    const name = player?.user.username ?? independentGarrison(index)
     const units = entries
       .filter((u) => u.amount > 0)
       .map(({ unit, amount }) => {
@@ -51,26 +54,21 @@ async function encounter(arrivals: Arrival[], second: number) {
         return { unit: combatUnit(unit), amount }
       })
     if (units.length) {
-      players.set(name, String(player._id))
+      if (player) {
+        players.set(name, String(player._id))
+      }
       forces.push({
-        source,
+        source: (landing ? 'F' : 'G') + index,
         player: name,
         side: name,
         landing,
-        bonuses: player.perks.map((p) => p.bonus ?? {}),
+        bonuses: player?.perks.map((p) => p.bonus ?? {}) ?? [],
         units
       })
     }
   }
   for (const [index, g] of stationed.entries()) {
-    if (!g.units.some((u) => u.amount > 0)) {
-      continue
-    }
-    const player = await playerRepository.findForFlight(String(g.player._id))
-    if (!player || player.universeId !== task.universeId) {
-      throw new Error('Invalid garrison owner')
-    }
-    join('G' + index, player, g.units, false)
+    join(index, g.player, g.units, false)
   }
   for (const [index, a] of arrivals.entries()) {
     if (observing(a)) {
@@ -78,7 +76,7 @@ async function encounter(arrivals: Arrival[], second: number) {
       players.set(name, a.fleet.playerId)
       observers.push({ player: name, probe: a.fleet.units[0].unit.name })
     } else {
-      join('F' + index, a.player, a.fleet.units, true)
+      join(index, a.player, a.fleet.units, true)
     }
   }
   const seed = createHash('sha256')
@@ -90,8 +88,8 @@ async function encounter(arrivals: Arrival[], second: number) {
   const losses = new Map<string, Set<IUnitDocument>>()
   for (const stack of result.stacks) {
     const unit = catalog.get(stack.unit.name)!
-    if (stack.alive < stack.initial && hasBonus(unit.bonus)) {
-      const playerId = players.get(stack.player)!
+    const playerId = players.get(stack.player)
+    if (playerId && stack.alive < stack.initial && hasBonus(unit.bonus)) {
       const units = losses.get(playerId) ?? new Set<IUnitDocument>()
       units.add(unit)
       losses.set(playerId, units)
@@ -113,8 +111,9 @@ async function encounter(arrivals: Arrival[], second: number) {
       toPlanet.lastBattleAt = second
       await toPlanet.save()
       for (const [index, g] of stationed.entries()) {
-        g.units = survivors(g.units, 'G' + index)
-        await g.save()
+        const units = survivors(g.units, 'G' + index)
+        // A missing populated owner is null. Preserve its original reference.
+        await g.updateOne({ $set: { units } })
       }
       for (const [index, a] of arrivals.entries()) {
         if (observing(a)) {
@@ -133,11 +132,15 @@ async function encounter(arrivals: Arrival[], second: number) {
         }
       }
       for (const award of result.awards) {
+        const playerId = players.get(award.player)
+        if (!playerId) {
+          continue
+        }
         await new PointModel({
           type: 'Battle',
           second,
           points: award.points,
-          playerId: players.get(award.player),
+          playerId,
           taskId: String(task._id),
           sourceName: award.unit,
           sourceId: String(catalog.get(award.unit)!._id)

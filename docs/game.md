@@ -145,7 +145,9 @@ one [battle](combat-rounds.md) per destination and second. All stationed units a
 simultaneous arrivals fight except outbound exploration probes. A claim requires a
 winning side with surviving troops and a surviving claimant. Other colonizers return
 with survivors and cargo that still fit. Stranded units and excess cargo stay at the
-destination. A destroyed fleet loses its cargo and has no return leg.
+destination. A destroyed fleet adds its entire resource cargo to the battle planet and
+has no return leg. A second simultaneous colonization by the new owner returns home
+with its surviving manifest because the planet is already occupied.
 
 - **Resources**: the colonizer keeps the whole stock of the planet, both its natural resources
   and the resources that other players deposited there with their deployments.

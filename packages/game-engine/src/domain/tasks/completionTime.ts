@@ -7,6 +7,14 @@ export default function completionTime(
   duration: number,
   code: 'INVALID_RESEARCH_DURATION' | 'INVALID_BUILD_DURATION' | 'INVALID_FLEET_DURATION'
 ) {
+  const at = tryCompletionTime(second, duration)
+  if (at === null) {
+    throw new GameEngineError(code)
+  }
+  return at
+}
+
+export function tryCompletionTime(second: number, duration: number) {
   const end = second + duration
   if (
     !Number.isFinite(duration) ||
@@ -15,7 +23,7 @@ export default function completionTime(
     second < 0 ||
     end > Number.MAX_SAFE_INTEGER
   ) {
-    throw new GameEngineError(code)
+    return null
   }
   return getSecond(end)
 }
