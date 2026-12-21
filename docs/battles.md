@@ -92,7 +92,7 @@ battle or a silent dismissal of a live fleet.
 
 Separate **triggering combat** from **participating in combat**. Deployments and
 returns reinforce their owner's side whenever another arrival triggers combat.
-Exploration timing and future mission behavior remain proposals.
+Record outbound exploration probes separately as observers before counting sides.
 
 | Source                       | Can trigger? | If a battle occurs                     | After resolution                                            |
 | ---------------------------- | ------------ | -------------------------------------- | ----------------------------------------------------------- |
@@ -102,7 +102,8 @@ Exploration timing and future mission behavior remain proposals.
 | Returning leg of any mission | No           | Same as deployment                     | Land at the original origin regardless of its current owner |
 | Outbound exploration         | No           | Observe only                           | Report after settlement and return the probe                |
 | Future attack or conquest    | Proposed yes | Join the same encounter                | Apply mission-specific eligibility after combat             |
-| Future collection or theft   | To decide    | Define explicitly per mission          | Allocate stock only after combat                            |
+| Resource collection          | Yes          | Fight for the sender’s side            | Collect after victory, including an uncontested win         |
+| Future theft                 | To decide    | Define explicitly per mission          | Allocate stock only after combat                            |
 
 A return always takes precedence over its original mission type. No encounter starts
 solely because rival garrisons coexist. An empty owner contributes no phantom forces.
@@ -118,6 +119,64 @@ one alliance side and each unaffiliated player a separate player side. Keep the 
 fixed for every round and any replay. No friendly fire. Contributions, bonuses, losses,
 reports and mission rights remain attributable to individual players. Alliance management
 and diplomacy are outside this iteration.
+
+## Battle observers
+
+An outbound **exploration** probe arriving at the battle planet in the exact simulation
+second grants its sender access to the battle report. Use the arrival time, regardless of
+when the worker processes it. A probe one second early or late gets only its normal
+exploration report. A probe carried on a different mission does not grant observation.
+
+- Record each observer and their probe in the arrival group. Keep probes out of the
+  combat input. They cannot trigger a fight, create a side, be targeted, take losses,
+  control the surface or earn destruction points. Exploration and the return trip
+  proceed normally. The returning leg follows the ordinary return rules.
+- With no trigger, there is no battle report. With a trigger, even a one-side victory
+  produces a result that can be observed. Freeze observer identities before resolution.
+- Deliver one battle report per encounter and recipient, including on retries. Several
+  probes from the same player give no additional access. List that player once with the
+  observing probes. If their garrison also fights, show both roles. Only their combat
+  forces affect the result. Each exploration still has its own normal report.
+- Combatants and observers see who observed and the probe unit used. They can inspect
+  sides, players, initial forces, effective stats and bonuses, rounds, losses, survivors,
+  points and mission outcomes, subject to the visibility rules below. The report grants
+  no access to live orders, unrelated research or private balances.
+
+**Example.** A arrives to collect at 12:00:05. B's probe arrives at the same instant.
+Without defenders, A wins immediately and collects. B sees the result and A sees B
+listed with the probe. If C deploys at 12:00:05 on an opposing side, C fights A in
+that same battle. B still observes. Another probe arriving at 12:00:06 cannot see it.
+
+## Incoming fleets and visibility
+
+**Planned UI.** Show an incoming foreign fleet once it has departed if the viewer owns
+the destination or has at least one unit stationed there. This includes unowned planets.
+Exploration history, alliance membership alone, an empty garrison and ships still en route
+do not qualify. Recheck access on refresh and remove the entry when eligibility ends or
+the leg lands. Show the destination, arrival time and countdown. Clicking the fleet opens
+the visible manifest. Seeing an incoming fleet alone grants no battle report.
+
+| Situation                                  | What the viewer sees                                                                                                                                  |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visible fleet, ordinary units              | Incoming fleet and the visible units with quantities                                                                                                  |
+| Visible fleet, some or all units invisible | The fleet and countdown remain visible. Show ordinary units normally and an unknown-unit marker for hidden units. Hide type, quantity and attributes. |
+| Temporary unit detection active            | Reveal hidden unit types, quantities and attributes to the eligible viewer                                                                            |
+| Optional whole-fleet stealth active        | Suppress the incoming fleet entirely, including the countdown, list counts and notifications                                                          |
+
+Unit invisibility and whole-fleet stealth are independent. The existing exploration report
+already checks `STEALTH_FLEETS_DETECTION_BONUS`. A future activatable detection special
+would provide temporary unit detection only to selected races. An observer gains no
+detection by sending more probes. Whole-fleet stealth is an **optional balance proposal**,
+only through an activated special with a long cooldown. The existing Ghosts bonus must
+not imply permanent concealment. Unit detection does not automatically reveal a cloaked
+fleet. Whether to ship this power and how to counter it remain open. Concealing travel
+does not remove a force from combat or anonymize a battle observer.
+
+Enforce visibility in the API and message projections. Never send a complete foreign
+manifest for the browser to hide. Redact hidden unit details consistently across round
+events, tooltips, bonuses and totals. Proposed timing: use current detection for live
+traffic and freeze each recipient's detection at the encounter second for historical
+reports. Opening an old report during a later activation must not reveal extra data.
 
 ## Combat boundary
 
@@ -155,8 +214,13 @@ round limits belong to a later design. No placeholder winner should reach live g
   Start production at claim time. A subsequent departure does not undo a successful claim.
 - **Cargo.** Account separately for stock, landed cargo, returning cargo and any explicitly
   lost or transferred amount. Never credit the same cargo to both a return and a planet.
-- **Future missions.** A victory alone awards no resources or ownership. Collection and
-  theft must share a finite remaining balance. Conquest must follow the
+- **Resource collection.** A collection arrival triggers the same resolver as colonization.
+  With one side it wins immediately and collection succeeds. With opposition, only surviving
+  collectors on the winning side collect. A defeat or draw grants no stock. Apply cargo
+  capacity and debit the available balance once, even with multiple collectors. The surface
+  troop requirement belongs to colony claims, not collection.
+- **Future missions.** Collection and theft must share a finite remaining balance.
+  Conquest must follow the
   [24-hour rules](roadmap.md#conquest-planned), including cancellation on total loss
   and at most one active claim. Later conquest arrivals treated as deployments inherit
   deployment trigger rules.
@@ -253,9 +317,9 @@ Alert on stalled phases, version conflicts and failed conservation checks.
 
 ## Review and implementation sequence
 
-1. **Decide the open rules.** Confirm exploration timing, ineligible colonizers,
+1. **Decide the open rules.** Confirm exploration snapshot timing, ineligible colonizers,
    allied claim priority, fighter intent, automatic return overflow and the order of
-   simultaneous hits. Specify shared stock allocation before adding theft.
+   simultaneous hits. Specify how competing collectors share stock before enabling collection.
 2. **Prepare fleet authority and scheduling.** Test stale events, legacy migration,
    catch-up, zero-duration flights and duplicate deliveries.
 3. **Build grouping and recovery.** Use predetermined outcomes in tests only. Shuffle
@@ -266,5 +330,6 @@ Alert on stalled phases, version conflicts and failed conservation checks.
    surface control, victory without troops and loss of carriers. Verify kill credit
    for multiple attackers, passive defenders and settlement retries.
 5. **Enable settlement and reports together.** Verify owner and stock conservation,
-   returns to an occupied origin, passive defenders, fog of war and unchanged peaceful
-   deployments. Keep production behavior unchanged until the full path is ready.
+   returns to an occupied origin, passive defenders and peaceful deployments.
+   Test probes at T and T ± 1, duplicate observers, mixed roles, uncontested collection,
+   loss of garrison access, all-hidden manifests and detection expiry. Keep production behavior unchanged until the full path is ready.

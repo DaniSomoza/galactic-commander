@@ -88,6 +88,13 @@ Copy the relevant items into the pull request description.
 
 ### Fog of war and data exposure
 
+For the planned [incoming fleet view](battles.md#incoming-fleets-and-visibility), check
+destination ownership or stationed units on every read. Only expose the filtered inbound
+manifest. This grants no access to the planet inventory or the sender's private orders.
+For [battle reports](battles.md#battle-observers), authorize each combatant and observer
+to read only their own snapshot. Test that hidden quantities cannot be inferred from
+payload totals or round events.
+
 - [ ] Responses only include data of the player or data the player has discovered (exploration).
 - [ ] Planets of other players: no resources, no build queues, no units (only through reports).
 - [ ] Invisible units are never sent to players without the detection bonus (not even hidden in
