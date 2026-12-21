@@ -29,7 +29,7 @@ and troops. C arrives to deploy. D arrives with a second colonization fleet.
 | D arrives one second later                                | Reevaluate from the committed state, including any new owner. Never reopen the earlier battle. |
 
 Changing the order in which the engine reads the fleets must not change these results.
-The examples assume the proposed policies below. Round mechanics remain open.
+The examples assume the proposed policies below. See the [round rules](combat-rounds.md).
 
 ## Where the engine changes
 
@@ -195,9 +195,11 @@ number of sides from the outset.
 
 The [round design](combat-rounds.md) defines the orbital volley, landing delay, legal targets,
 random selection, simultaneous fire, damage, regeneration and up to 100 regular rounds.
-The resolver returns a winning side or
-draw reason, round summaries, surviving quantities and losses **per source**, plus any
-recorded transfers. An uncontested victory uses the same winner field as a contested one.
+The resolver returns either a victory with one winning side or a draw. Mutual destruction,
+stalemate and the round limit explain a draw. Return round summaries, survivors and
+losses **per source** and any recorded transfers. The engine settles mission outcomes
+separately. The frontend displays those outcomes and can highlight achievements such
+as eliminating all enemy ships without introducing additional battle results.
 
 ## Applying the result
 
@@ -273,8 +275,8 @@ the `Battle` type. Keep construction and research awards unchanged.
 - Only the player whose hit destroys the ship earns its full value, even in defeat.
   If B deals 99 damage and C removes the last hit point of a ship worth 300, C earns
   all 300 points and B earns zero. Record the first transition to destroyed per ship.
-  Later hits cannot score again. Round rules must specify a reproducible order for
-  simultaneous hits so retries always credit the same player.
+  Later hits cannot score again. The seeded shuffle orders simultaneous hits
+  reproducibly so retries always credit the same player.
 - Aggregate by credited player and destroyed ship type per encounter. Store the attacker
   in `playerId`, the destroyed unit ID and name in `sourceId` and `sourceName`, the amount
   in `points`, the simulation timestamp in `second` and `Battle` in `type`. For `taskId`,
@@ -321,8 +323,8 @@ Alert on stalled phases, version conflicts and failed conservation checks.
 ## Review and implementation sequence
 
 1. **Decide the open rules.** Confirm exploration snapshot timing, ineligible colonizers,
-   allied claim priority, fighter intent, automatic return overflow and the order of
-   simultaneous hits. Specify how competing collectors share stock before enabling collection.
+   allied claim priority, fighter intent and automatic return overflow.
+   Specify how competing collectors share stock before enabling collection.
 2. **Prepare fleet authority and scheduling.** Test stale events, legacy migration,
    catch-up, zero-duration flights and duplicate deliveries.
 3. **Build grouping and recovery.** Use predetermined outcomes in tests only. Shuffle

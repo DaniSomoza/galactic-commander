@@ -45,7 +45,7 @@ target under the usual rules. It does not fire a full salvo at every ship. Settl
 before committing round 1 fire. Ships destroyed in turn 0 never shoot. Surviving orbital
 defenses can shoot again in round 1. Skip the volley if no eligible ships exist.
 
-**Proposed landing rule.** Classify troops by source at arrival. Stationed troops and
+**Landing rule.** Classify troops by source at arrival. Stationed troops and
 arrivals on the planet owner's side defend immediately. Other arriving troops must
 land, including same-second deployments, regardless of mission label. On an unowned
 planet all arriving troops land, even with a friendly garrison. This prevents bypassing
@@ -54,6 +54,11 @@ on attack. They retain troop targeting rules. Once admitted to combat, troops ar
 individual targets and survive or die independently of their carrier.
 
 ## One round
+
+There is no initiative stat. Freeze the firing roster at the start of each phase.
+Keep committed attacks separate from the live target pool. For example, two enemies
+capable of killing each other in one hit both fire and die, in either processing order.
+If no legal target remains when a committed salvo resolves, it deals zero damage.
 
 1. **Commit fire.** Every eligible living unit with positive attack and a legal target at the
    opening of the round commits one salvo worth its effective attack. Freeze each
@@ -74,8 +79,8 @@ individual targets and survive or die independently of their carrier.
    even with shield remaining. A bypassed shield absorbs none of the excess. Track wounds per individual
    and source. At zero health remove the target immediately from future draws and
    credit the lethal hit under [destruction points](battles.md#destruction-points).
-5. **Transfer part of the excess** after a kill. Start playtesting with 10% loss per
-   jump. The next impact deals `floor(unspentDamage × 90 / 100)`. Draw another legal
+5. **Transfer part of the excess** after a kill. Use a 20% loss per
+   jump. The next impact deals `floor(unspentDamage × 80 / 100)`. Draw another legal
    living enemy. Repeat until damage runs out or no legal target remains. Shield to
    hull on the same target incurs no penalty. Never reset damage or bank it. Each extra
    draw requires a kill, bounding impacts by committed salvos plus casualties.
@@ -121,7 +126,7 @@ rules version. Never switch based on battle size or server load.
 
 ## When combat ends
 
-Check before turn 0, after turn 0 and after each regular round, in this order.
+The only outcomes are **victory** and **draw**. Check before turn 0, after turn 0 and after each regular round, in this order.
 
 1. Zero sides with surviving units means mutual destruction and a draw. One surviving
    side wins, even if it has no troops. A side is defeated only at zero surviving units.
@@ -152,14 +157,16 @@ stats. Weighting also exposes expensive heroes to more fire, which needs playtes
   10 / 11 (90.9%) under uniform selection by unit. Splitting them ten ways changes
   neither probability.
 - A Pirate Brigantine fires 700 damage at fresh Pirate Star Fighters with 15 shield and
-  260 health each. After the first kill, 425 excess becomes 382. After the second,
-  107 becomes 96. The third fighter loses 15 shield and 81 health, leaving 179 health.
+  260 health each. After the first kill, 425 excess becomes 340. After the second,
+  65 becomes 52. The third fighter loses 15 shield and 37 health, leaving 223 health.
   Both destroyed fighters still fire if they committed a salvo in this phase.
-- Test 0%, 10% and 20% loss against cheap screens. A higher loss makes swarms better
+- Compare the 20% baseline with 0% and 10% in balance tests. A higher loss makes swarms better
   at absorbing powerful shots. A per-jump penalty can be particularly costly for heroes.
 
-Before tuning, compare equal-resource, equal-energy and equal-production-time fleets separately across many
-seeds. Include pure fighters, cruisers, heavy ships, troops, mixed escorts and heroes.
+## Balance by mission and opponent
+
+Compare fleets with equal resource, energy or production budgets in separate tests
+across many seeds. Include pure fighters, cruisers, heavy ships, troops, mixed escorts and heroes.
 Measure win and draw rates, surviving resource value, rounds and mission success.
 Check whether adding fighters improves every composition. If so, tune base stats or
 costs first. Repeat with upgrades, three sides and split fleets. Keep deterministic
@@ -170,3 +177,16 @@ Also test a turn-0 wipe, a landing-only first round, airborne attackers, mixed
 garrisons and arrivals, shielded deaths, recovery caps and organic ships. Compare
 reinforcement and rebuild times across repeated battles. Production time affects
 replacement rates, while the actual duel depends on the units already present.
+
+Evaluate the same unit in scenarios that exercise its abilities. Keep the opposing
+force and budget fixed when comparing alternatives within a scenario.
+
+| Ability         | Scenario                                                               | What to measure                                                                                                 |
+| --------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Speed           | Race reinforcements to a target, alone and with a slower escort        | Arrival margin and mission success. The slowest independently flying ship limits fleet speed.                   |
+| Invisibility    | Send the same visible fleet against players with and without detection | Composition concealed before arrival and how that affects the defender's response. Fleet arrival stays visible. |
+| Shield piercing | Face shield-heavy ships and then shieldless organic Fotox ships        | Hull damage, kills and rounds to victory. Against unshielded targets, piercing grants no extra damage.          |
+
+Travel and information advantages require mission scenarios outside the round resolver.
+A specialist can justify a high cost and long build time through a decisive advantage in
+one of these situations even with a low win rate in direct combat.
