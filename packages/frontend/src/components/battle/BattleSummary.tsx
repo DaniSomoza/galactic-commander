@@ -1,15 +1,6 @@
-import {
-  Box,
-  Chip,
-  Paper,
-  Stack,
-  Typography,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell
-} from '@mui/material'
+import { useState } from 'react'
+import ImpactLog from './ImpactLog'
+import { Button, Box, Chip, Paper, Stack, Typography } from '@mui/material'
 import type { BattleReport } from 'game-engine/src/domain/combat/resolveBattle'
 import { useTranslations } from '../../store/TranslationContext'
 
@@ -20,10 +11,12 @@ export default function BattleSummary({
   report: BattleReport
   sideName?: (id: string) => string
 }) {
+  const [selected, setSelected] = useState<{ result: BattleReport['result']; turn: number }>()
+  const active = selected?.result === report.result ? selected.turn : undefined
   const { translate: t } = useTranslations()
-  const { players, stacks, rounds, winner, reason } = report.result
+  const { players, stacks, rounds, winner, reason, awards } = report.result
   return (
-    <Stack spacing={2} aria-live="polite">
+    <Stack spacing={2} aria-live="polite" sx={{ overflowWrap: 'anywhere' }}>
       <Paper
         variant="outlined"
         sx={{ p: 2, borderLeft: 4, borderColor: winner ? 'success.main' : 'warning.main' }}
@@ -46,97 +39,183 @@ export default function BattleSummary({
           </Typography>
         )}
       </Paper>
-      {players.map((p) => (
-        <Paper variant="outlined" key={p.player} sx={{ p: 2 }}>
-          <Typography variant="h6">
-            {p.player} · {sideName ? sideName(p.side) : t('SIM_SIDE') + ' ' + p.side}
-          </Typography>
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', my: 1 }}>
-            {p.bonuses.flatMap((bonus, i) =>
-              Object.entries(bonus)
-                .filter(([, v]) => v)
-                .map(([key, v]) => (
-                  <Chip key={i + key} size="small" label={t(key, typeof v === 'number' ? v : '')} />
-                ))
+      {players.map((p) => {
+        const units = stacks.filter((s) => s.player === p.player)
+        const sum = (key: 'initial' | 'alive' | 'kills' | 'points') =>
+          units.reduce((n, s) => n + s[key], 0)
+        const totals = {
+          BEFORE: sum('initial'),
+          ALIVE: sum('alive'),
+          LOSSES: sum('initial') - sum('alive'),
+          KILLS: sum('kills'),
+          POINTS: sum('points')
+        }
+        const credit = awards.filter((a) => a.player === p.player)
+        return (
+          <Paper variant="outlined" key={p.player} sx={{ p: 2 }}>
+            <Typography variant="h6">
+              {p.player} · {sideName ? sideName(p.side) : t('SIM_SIDE') + ' ' + p.side}
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', my: 1 }}>
+              {p.bonuses.flatMap((bonus, i) =>
+                Object.entries(bonus)
+                  .filter(([, v]) => v)
+                  .map(([key, v]) => (
+                    <Chip
+                      key={i + key}
+                      size="small"
+                      label={t(key, typeof v === 'number' ? v : '')}
+                    />
+                  ))
+              )}
+            </Box>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
+                gap: 1,
+                my: 2
+              }}
+            >
+              {Object.entries(totals).map(([key, value]) => (
+                <Box key={key}>
+                  <Typography color="text.secondary" variant="body2">
+                    {t('SIM_' + key)}
+                  </Typography>
+                  <Typography variant="h6" color={key === 'POINTS' ? 'primary.main' : undefined}>
+                    {value.toLocaleString()}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+            {credit.length > 0 && (
+              <Box sx={{ bgcolor: 'action.hover', borderRadius: 1, p: 1.5, mb: 2 }}>
+                <Typography variant="subtitle2">{t('SIM_DESTROYED')}</Typography>
+                {credit.map((a) => (
+                  <Box
+                    key={a.unit}
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 1
+                    }}
+                  >
+                    <Typography variant="body2">
+                      {t(a.unit)}
+                      {a.quantity != null && ' × ' + a.quantity.toLocaleString()}
+                    </Typography>
+                    <Typography variant="body2">
+                      +{a.points.toLocaleString()} {t('SIM_POINTS')}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
             )}
-          </Box>
-          <Box sx={{ overflowX: 'auto' }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  {['UNIT', 'BEFORE', 'ALIVE', 'KILLS', 'POINTS', 'ATTACK', 'SHIELD', 'HEALTH'].map(
-                    (k) => (
-                      <TableCell key={k}>{t('SIM_' + k)}</TableCell>
-                    )
-                  )}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {stacks.map(
-                  (s, i) =>
-                    s.player === p.player && (
-                      <TableRow key={i}>
-                        <TableCell>
-                          {t(s.unit.name)}
-                          <Typography variant="caption" sx={{ display: 'block' }}>
-                            {t('SIM_' + s.unit.role)} · {s.source}{' '}
-                            {(['piercing', 'airborne', 'organic', 'invisible'] as const)
-                              .filter((k) => s.unit[k])
-                              .map((k) => t('SIM_' + k))
-                              .join(' · ')}
-                          </Typography>
-                        </TableCell>
-                        {[
-                          s.initial,
-                          s.alive,
-                          s.kills,
-                          s.points,
-                          s.unit.attack,
-                          s.unit.shield,
-                          s.unit.health
-                        ].map((n, j) => (
-                          <TableCell key={j}>{n.toLocaleString()}</TableCell>
-                        ))}
-                      </TableRow>
-                    )
-                )}
-              </TableBody>
-            </Table>
-          </Box>
-        </Paper>
-      ))}
+            <Typography variant="subtitle2">{t('SIM_OWN')}</Typography>
+            {units.map((s, i) => (
+              <Box
+                key={i}
+                sx={{
+                  borderTop: 1,
+                  borderColor: 'divider',
+                  py: 1,
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 1,
+                  alignItems: 'center'
+                }}
+              >
+                <Box sx={{ flex: '1 1 240px' }}>
+                  <Typography>{t(s.unit.name)}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {[
+                      t('SIM_' + s.unit.role),
+                      !sideName &&
+                        (s.source.startsWith('G')
+                          ? t('SIM_GARRISON')
+                          : t('SIM_FLEET', Number(s.source.slice(1)) + 1)),
+                      ...(['piercing', 'airborne', 'organic', 'invisible'] as const)
+                        .filter((k) => s.unit[k])
+                        .map((k) => t('SIM_' + k))
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Typography>
+                  <Typography variant="caption">
+                    {(['attack', 'shield', 'health'] as const)
+                      .map((k) => t('SIM_' + k.toUpperCase()) + ' ' + s.unit[k].toLocaleString())
+                      .join(' · ')}
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                  {Object.entries({
+                    ALIVE: s.alive.toLocaleString() + ' / ' + s.initial.toLocaleString(),
+                    KILLS: s.kills.toLocaleString(),
+                    POINTS: s.points.toLocaleString()
+                  }).map(([key, value]) => (
+                    <Box key={key}>
+                      <Typography variant="caption" color="text.secondary">
+                        {t('SIM_' + key)}
+                      </Typography>
+                      <Typography>{value}</Typography>
+                    </Box>
+                  ))}
+                </Box>
+              </Box>
+            ))}
+          </Paper>
+        )
+      })}
       {rounds.length > 0 && (
-        <Paper variant="outlined" sx={{ p: 2, overflowX: 'auto' }}>
+        <Paper variant="outlined" sx={{ p: 2 }}>
           <details>
             <summary style={{ cursor: 'pointer' }}>
-              {t('SIM_ROUNDS')} · {rounds[rounds.length - 1].turn}
+              {t('SIM_ROUNDS')} · {rounds.length}
             </summary>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  {['TURN', 'DAMAGE', 'ABSORBED', 'RECOVER', 'LOST', 'CASUALTIES'].map((k) => (
-                    <TableCell key={k}>{t('SIM_' + k)}</TableCell>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rounds.map((r) => (
-                  <TableRow key={r.turn}>
-                    {[r.turn, r.damage, r.absorbed, r.recovered, r.lost].map((v, i) => (
-                      <TableCell key={i}>{v.toLocaleString()}</TableCell>
-                    ))}
-                    <TableCell>
-                      {Object.entries(r.casualties)
-                        .map(
-                          ([i, n]) =>
-                            stacks[+i].player + ' · ' + t(stacks[+i].unit.name) + ' × ' + n
+            {report.result.version !== 1 && <Typography>{t('SIM_REPLAY_ERROR')}</Typography>}
+            {rounds.map((r) => (
+              <Box key={r.turn} sx={{ mt: 1.5, pt: 1, borderTop: 1, borderColor: 'divider' }}>
+                <Typography variant="subtitle2">
+                  {t('SIM_TURN')} {r.turn}
+                  {r.turn === 0 && ' · ' + t('SIM_VOLLEY')}
+                </Typography>
+                <Typography variant="body2">
+                  {Object.entries(r.casualties)
+                    .map(([index, n]) => {
+                      const victim = stacks[Number(index)]
+                      return t('SIM_LOSS', victim.player, n, t(victim.unit.name))
+                    })
+                    .join(' · ') || t('SIM_NO_LOSS')}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {Object.entries({
+                    DAMAGE: r.damage,
+                    ABSORBED: r.absorbed,
+                    RECOVER: r.recovered,
+                    LOST: r.lost
+                  })
+                    .map(([key, n]) => t('SIM_' + key) + ' ' + n.toLocaleString())
+                    .join(' · ')}
+                </Typography>
+                {report.result.version === 1 && r.impacts > 0 && (
+                  <Box>
+                    <Button
+                      size="small"
+                      aria-expanded={active === r.turn}
+                      onClick={() =>
+                        setSelected(
+                          active === r.turn ? undefined : { result: report.result, turn: r.turn }
                         )
-                        .join(', ') || '—'}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                      }
+                    >
+                      {t(active === r.turn ? 'SIM_HIDE_HITS' : 'SIM_SHOW_HITS', r.impacts)}
+                    </Button>
+                    {active === r.turn && <ImpactLog result={report.result} round={r} />}
+                  </Box>
+                )}
+              </Box>
+            ))}
           </details>
         </Paper>
       )}

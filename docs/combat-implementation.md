@@ -32,10 +32,29 @@ membership systems. The calculator can group players and enter special effects m
   post-combat loading work after a restart. Ordinary flights keep strict validation.
 - Fully destroyed fleets lose cargo. Survivors unable to fly stay on the destination
   with excess cargo. Surviving units return to full health for the next encounter.
-  Only ship kills grant battle points. Each participant currently represents one side
+  Every destroyed enemy unit grants its resource cost to the player landing the final hit. Each participant currently represents one side
   in live play. Orbital and ground defenses are supported. The existing laser cannon
   is orbital and the catalog has no ground unit yet.
 - Apply the normal game-engine migrations before rollout. Monitor battle_settled
   duration, player count and rounds. Extremely large simultaneous encounters can hit
   transaction time or MongoDB document limits. A persistent phase split is deferred
   until measurements justify it. See [recovery design](battles.md#persistence-and-recovery).
+
+## Shot details in reports
+
+Version 1 saves the starting seed, ordered stacks with their effective stats and
+initial quantities, and the impact count for each turn. The inbox and simulator
+replay the same resolver in a browser worker when a reader opens a turn. Each page
+returns up to 25 impacts. Late pages replay earlier draws, trading CPU time on
+demand for bounded report size. No per-shot log is written to MongoDB or local
+storage. Replay cannot grant points or change the game.
+
+A shot number groups a primary hit and any jumps in that turn. Each hit shows its
+incoming attack, shield absorption, health damage, remaining health and shield,
+survivors and kill credit. Only excess damage continues, rounded down after the
+20% penalty. The available remainder may go unused if no legal target remains.
+Unit numbers are local to a stack. Replays track targets through slot swaps and
+freeze the firing roster before each turn, so a destroyed unit may still fire.
+
+Preserve the version 1 rules and draw order when adding another replay version.
+Reports without a supported version retain their original totals and turn summaries.

@@ -1,3 +1,4 @@
+import { replayImpacts, type BattleReport } from '../domain/combat/resolveBattle'
 import {
   getFleetTestContext,
   addUnitsToPlanet,
@@ -72,6 +73,8 @@ test('one battle includes deployment, passive defense and a probe, even on repla
   const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
   expect(reports).toHaveLength(2)
   expect(reports[0].data).toEqual(reports[1].data)
+  const report = reports[0].data as BattleReport
+  expect(replayImpacts(report.result, 0, 1).filter((hit) => hit.health === 0)).toHaveLength(2)
   expect(reports[0].data).toMatchObject({
     observers: [{ player: player.user.username, probe: probe.unitName }],
     claims: [],
@@ -118,9 +121,13 @@ test('rollback preserves the fleet and only surviving ships return after the lan
   spy.mockRestore()
   expect(await FleetModel.countDocuments({ isFinished: false })).toBe(1)
   expect(await MessageModel.countDocuments()).toBe(0)
+  expect(await PointModel.countDocuments({ type: 'Battle', playerId: String(other._id) })).toBe(0)
   expect(await getTaskModel().countDocuments({ status: 'PENDING' })).toBe(1)
   await processTestTasks(tasks, universe)
   expect(await PlanetModel.findById(toPlanet._id)).toMatchObject({ ownerId: null })
+  expect(await PointModel.find({ type: 'Battle', playerId: String(other._id) })).toMatchObject([
+    { sourceName: testRaceTroopUnit.name, points: testRaceTroopUnit.resourceCost }
+  ])
   const back = await FleetModel.findOne({ isFinished: false })
   expect(back).toMatchObject({ isReturning: true, units: [{ amount: 1 }] })
   const returning = await getTaskModel().find({ status: 'PENDING' })

@@ -98,6 +98,7 @@ function Calculator({ storage }: { storage: string }) {
   }
   const valid =
     validScenario(players) &&
+    players.every((p) => p.army.every(({ unit }) => unit.cost > 0)) &&
     sides.every((team) => team.length > 0) &&
     players.every((p) => races.some((r) => r.name === p.race))
   return (

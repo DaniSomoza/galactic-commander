@@ -1,6 +1,8 @@
+import BattleSummary from '../components/battle/BattleSummary'
+import { customUnit } from '../pages/tools/scenario'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { vi } from 'vitest'
-import resolveBattle from 'game-engine/src/domain/combat/resolveBattle'
+import resolveBattle, { replayImpacts } from 'game-engine/src/domain/combat/resolveBattle'
 import type { Force } from 'game-engine/src/domain/combat/combat'
 import BattleCalculator from '../pages/tools/BattleCalculatorPage'
 import { TranslationsProvider } from '../store/TranslationContext'
@@ -134,3 +136,45 @@ test('a hero toggles once and combines with manual and race bonuses in the worke
     { initial: 1, landing: true }
   ])
 }, 15000)
+
+test('explains points earned by a defeated player and lists casualties by turn', async () => {
+  class ReplayWorker {
+    onmessage?: (event: { data: ReturnType<typeof replayImpacts> }) => void
+    postMessage(data: import('../components/battle/replay.worker').ReplayRequest) {
+      this.onmessage?.({ data: replayImpacts(data, data.turn, data.page) })
+    }
+    terminate() {}
+  }
+  vi.stubGlobal('Worker', ReplayWorker)
+  const troop = { ...customUnit().unit, role: 'troop' as const, health: 10, cost: 25 }
+  const result = resolveBattle(
+    ['Ana', 'Leo'].map((player, i) => ({
+      player,
+      side: player,
+      source: 'F' + i,
+      landing: false,
+      bonuses: [],
+      units: [
+        {
+          unit: { ...troop, name: i ? 'Cadete' : 'Oficial', attack: i ? 10 : 23 },
+          amount: i ? 3 : 1
+        }
+      ]
+    })),
+    42
+  )
+  render(
+    <TranslationsProvider>
+      <BattleSummary report={{ result, planet: '', claims: [], observers: [] }} />
+    </TranslationsProvider>
+  )
+  expect(screen.getByText('Cadete × 2')).toBeInTheDocument()
+  expect(screen.getByText('+50 Puntos')).toBeInTheDocument()
+  expect(screen.getByText(/Leo perdió 2 × Cadete/)).toBeInTheDocument()
+  expect(screen.getByText(/Ana perdió 1 × Oficial/)).toBeInTheDocument()
+  fireEvent.click(screen.getByText(/Detalle por turno/))
+  fireEvent.click(screen.getByText('Ver impactos (3)'))
+  expect(await screen.findByText(/Salto 1 · Ataque 10/)).toBeInTheDocument()
+  expect(screen.getByText(/Exceso 13 .*−3 .*objetivo 10/)).toBeInTheDocument()
+  expect(screen.getAllByText(/Unidad destruida/)).toHaveLength(3)
+})

@@ -1,5 +1,6 @@
-import { CombatUnit, Force, Role } from '../domain/combat/combat'
-import resolveBattle from '../domain/combat/resolveBattle'
+import pirateUnits from '../assets/units/pirates/pirateUnits'
+import { combatUnit, CombatUnit, Force, Role } from '../domain/combat/combat'
+import resolveBattle, { replayImpacts } from '../domain/combat/resolveBattle'
 function army(player: string, role: Role, values: Partial<CombatUnit> = {}, amount = 1): Force {
   return {
     player,
@@ -90,4 +91,102 @@ test('the last side standing wins on round 100', () => {
   )
   expect(result.rounds).toHaveLength(100)
   expect(result.winner).toBe('a')
+})
+
+test('the losing defender scores both troop kills even when wiped out', () => {
+  const battle = resolveBattle(
+    [army('defender', 'troop', { attack: 23 }), army('attacker', 'troop', { cost: 25 }, 3)],
+    42
+  )
+  expect(battle.winner).toBe('attacker')
+  expect(battle.stacks.find((s) => s.player === 'defender')).toMatchObject({
+    alive: 0,
+    kills: 2,
+    points: 50
+  })
+  expect(battle.awards).toContainEqual({
+    player: 'defender',
+    unit: 'troop',
+    quantity: 2,
+    points: 50
+  })
+})
+
+test.each(['ground', 'orbital'] as const)(
+  'destroying a %s defense scores its full cost',
+  (role) => {
+    const battle = resolveBattle([army('a', 'troop'), army('b', role, { cost: 300 })], 1)
+    expect(battle.awards).toContainEqual({ player: 'a', unit: role, quantity: 1, points: 300 })
+  }
+)
+
+test.each(pirateUnits.filter((u) => u.isHero))(
+  'destroying hero $name awards its resource cost',
+  (hero) => {
+    const victim = combatUnit(hero)
+    const battle = resolveBattle(
+      [
+        army('a', 'cruiser', { attack: victim.health + victim.shield }),
+        army('b', victim.role, victim)
+      ],
+      1
+    )
+    expect(battle.awards).toContainEqual({
+      player: 'a',
+      unit: hero.name,
+      quantity: 1,
+      points: hero.resourceCost
+    })
+  }
+)
+
+test('replays the exact chained impacts and shield absorption from the saved report', () => {
+  const battle = resolveBattle(
+    [
+      army('a', 'ship', { attack: 700 }),
+      army('b', 'fighter', { health: 260, shield: 15, attack: 0 }, 3)
+    ],
+    3
+  )
+  const saved = JSON.stringify(battle)
+  const impacts = replayImpacts(battle, 1, 1)
+  expect(new Set(impacts.map((hit) => hit.targetId)).size).toBe(3)
+  expect(impacts.map((hit) => hit.shooterId)).toEqual([1, 1, 1])
+  expect(impacts).toMatchObject([
+    {
+      shot: 1,
+      jump: 0,
+      attack: 700,
+      absorbed: 15,
+      damage: 260,
+      health: 0,
+      excess: 425,
+      carried: 340,
+      survivors: 2
+    },
+    {
+      shot: 1,
+      jump: 1,
+      attack: 340,
+      absorbed: 15,
+      damage: 260,
+      health: 0,
+      excess: 65,
+      carried: 52,
+      survivors: 1
+    },
+    { shot: 1, jump: 2, attack: 52, absorbed: 15, damage: 37, health: 223, survivors: 1 }
+  ])
+  expect(JSON.stringify(battle)).toBe(saved)
+})
+
+test('replays later rounds in pages using effective stats and stable target IDs', () => {
+  const a = army('a', 'ship', { attack: 1, piercing: true }, 30)
+  a.bonuses = [{ FLEET_ATTACK_BONUS: 100 }]
+  const battle = resolveBattle([a, army('b', 'ship', { health: 100, attack: 0, shield: 25 })], 0)
+  const hits = [...replayImpacts(battle, 2, 1), ...replayImpacts(battle, 2, 2)]
+  expect(hits).toHaveLength(20)
+  expect(hits[0]).toMatchObject({ attack: 2, absorbed: 0, shield: 25, health: 38 })
+  expect(replayImpacts(battle, 1, 2)).toHaveLength(5)
+  expect(hits[19]).toMatchObject({ targetId: 1, health: 0 })
 })

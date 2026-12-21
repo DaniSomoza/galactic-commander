@@ -264,19 +264,19 @@ still fail validation. Automatic returns after carrier losses need their own ove
 Use the existing `PointModel` and MongoDB `points` collection. `IPoint` already supports
 the `Battle` type. Keep construction and research awards unchanged.
 
-- The resolver records the attacking **player**, victim, destroyed ship type, quantity and
-  resource cost per ship at battle time. Side totals alone cannot identify who earned points.
-  Count each destroyed enemy ship once, including kills by a losing player. No points for
+- The resolver records the attacking **player**, destroyed unit type, quantity and
+  resource cost per unit at battle time. Side totals alone cannot identify who earned points.
+  Count every enemy unit once (troops, ships, both defense types and heroes), including kills by a losing player. No points for
   friendly losses, damage alone, captures, retreats or uncontested victories.
 - Scoring follows construction's one-to-one scale. Multiply destroyed quantity
   by unit resource cost. If B destroys two enemy ships worth 300 each and ally C destroys
   one worth 300, B earns 600 and C earns 300. Neither player receives the side total.
-- Only the player whose hit destroys the ship earns its full value, even in defeat.
+- Only the player whose hit destroys the unit earns its full value, even in defeat.
   If B deals 99 damage and C removes the last hit point of a ship worth 300, C earns
-  all 300 points and B earns zero. Record the first transition to destroyed per ship.
+  all 300 points and B earns zero. Record the first transition to destroyed per unit.
   Later hits cannot score again. The seeded shuffle orders simultaneous hits
   reproducibly so retries always credit the same player.
-- Aggregate by credited player and destroyed ship type per encounter. Store the attacker
+- Aggregate by credited player and destroyed unit type per encounter. Store the attacker
   in `playerId`, the destroyed unit ID and name in `sourceId` and `sourceName`, the amount
   in `points`, the simulation timestamp in `second` and `Battle` in `type`. For `taskId`,
   use a stable representative finish task ID for the encounter (proposed first valid

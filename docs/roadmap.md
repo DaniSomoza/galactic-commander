@@ -119,7 +119,7 @@ Planned rules that involve battles:
 - **Deployments never trigger battles**, and neither do fleet returns, which land as deployments.
   Both reinforce an existing fight before same-second departures. Recalculate outgoing
   capacity from survivors and leave overflow on the planet.
-- Credit enemy ship destruction to the individual attacker in the existing `points`
+- Credit enemy unit destruction to the individual attacker in the existing `points`
   collection. See [destruction points](battles.md#destruction-points).
 - See [implemented rules and limits](combat-implementation.md) for the current mission set.
 
