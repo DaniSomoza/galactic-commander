@@ -74,7 +74,7 @@ test('one battle includes deployment, passive defense and a probe, even on repla
   expect(reports).toHaveLength(2)
   expect(reports[0].data).toEqual(reports[1].data)
   const report = reports[0].data as BattleReport
-  expect(replayImpacts(report.result, 0, 1).filter((hit) => hit.health === 0)).toHaveLength(2)
+  expect(replayImpacts(report.result, 0, 1)).toMatchObject([{ firing: 40, kills: 2, survivors: 0 }])
   expect(reports[0].data).toMatchObject({
     observers: [{ player: player.user.username, probe: probe.unitName }],
     claims: [],

@@ -6,6 +6,8 @@ import type { UnitType } from 'game-api-microservice/src/types/Unit'
 import { bonusTypes } from 'game-engine/src/domain/bonus/computedBonus'
 import upgradeBonus from 'game-engine/src/domain/bonus/upgradeBonus'
 
+export const maxSimulationUnits = 1_000_000
+
 export type Commander = {
   name: string
   side: string
@@ -64,7 +66,7 @@ export function setAmount(player: Commander, unit: UnitType, value: number) {
   if (unit.isSpecial || (player.landing && unit.type === 'DEFENSE')) {
     return player.army
   }
-  const amount = Math.max(0, Math.min(unit.isHero ? 1 : 100000, Math.trunc(value)))
+  const amount = Math.max(0, Math.min(unit.isHero ? 1 : maxSimulationUnits, Math.trunc(value)))
   const index = player.army.findIndex((e) => !e.custom && e.unit.name === unit.name)
   if (!amount) {
     return player.army.filter((_, i) => i !== index)
@@ -133,7 +135,7 @@ export function validScenario(players: Commander[]) {
             )
         )
     ) &&
-    players.flatMap((p) => p.army).reduce((sum, u) => sum + u.amount, 0) <= 100000
+    players.flatMap((p) => p.army).reduce((sum, u) => sum + u.amount, 0) <= maxSimulationUnits
   )
 }
 export function loadHistory(key: string): Simulation[] {

@@ -1,3 +1,4 @@
+import getImage from '../../utils/getImage'
 import { useState } from 'react'
 import ImpactLog from './ImpactLog'
 import { Button, Box, Chip, Paper, Stack, Typography } from '@mui/material'
@@ -126,12 +127,20 @@ export default function BattleSummary({
                   alignItems: 'center'
                 }}
               >
-                <Box sx={{ flex: '1 1 240px' }}>
+                <Box
+                  component="img"
+                  loading="lazy"
+                  src={getImage(s.unit.name)}
+                  alt=""
+                  sx={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 1 }}
+                />
+                <Box sx={{ flex: '1 1 180px' }}>
                   <Typography>{t(s.unit.name)}</Typography>
                   <Typography variant="body2" color="text.secondary">
                     {[
                       t('SIM_' + s.unit.role),
                       !sideName &&
+                        (s.origins?.length ?? 1) === 1 &&
                         (s.source.startsWith('G')
                           ? t('SIM_GARRISON')
                           : t('SIM_FLEET', Number(s.source.slice(1)) + 1)),
@@ -173,10 +182,21 @@ export default function BattleSummary({
             <summary style={{ cursor: 'pointer' }}>
               {t('SIM_ROUNDS')} · {rounds.length}
             </summary>
-            {report.result.version !== 1 && <Typography>{t('SIM_REPLAY_ERROR')}</Typography>}
+            {![1, 2].includes(report.result.version) && (
+              <Typography>{t('SIM_REPLAY_ERROR')}</Typography>
+            )}
             {rounds.map((r) => (
-              <Box key={r.turn} sx={{ mt: 1.5, pt: 1, borderTop: 1, borderColor: 'divider' }}>
-                <Typography variant="subtitle2">
+              <Box
+                key={r.turn}
+                sx={{
+                  mt: 2,
+                  p: { xs: 1, sm: 2 },
+                  border: 1,
+                  borderRadius: 2,
+                  borderColor: active === r.turn ? 'primary.main' : 'divider'
+                }}
+              >
+                <Typography variant="h6" gutterBottom>
                   {t('SIM_TURN')} {r.turn}
                   {r.turn === 0 && ' · ' + t('SIM_VOLLEY')}
                 </Typography>
@@ -188,17 +208,22 @@ export default function BattleSummary({
                     })
                     .join(' · ') || t('SIM_NO_LOSS')}
                 </Typography>
-                <Typography variant="caption" color="text.secondary">
+                <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', my: 1.5 }}>
                   {Object.entries({
                     DAMAGE: r.damage,
                     ABSORBED: r.absorbed,
                     RECOVER: r.recovered,
                     LOST: r.lost
-                  })
-                    .map(([key, n]) => t('SIM_' + key) + ' ' + n.toLocaleString())
-                    .join(' · ')}
-                </Typography>
-                {report.result.version === 1 && r.impacts > 0 && (
+                  }).map(([key, n]) => (
+                    <Box key={key}>
+                      <Typography variant="caption" color="text.secondary">
+                        {t('SIM_' + key)}
+                      </Typography>
+                      <Typography>{n.toLocaleString()}</Typography>
+                    </Box>
+                  ))}
+                </Box>
+                {[1, 2].includes(report.result.version) && r.impacts > 0 && (
                   <Box>
                     <Button
                       size="small"

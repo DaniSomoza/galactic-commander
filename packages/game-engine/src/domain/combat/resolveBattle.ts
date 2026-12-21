@@ -1,167 +1,204 @@
-import { effective, Force, Role, roles, targets } from './combat'
-import { Weights } from './weights'
+import { effective, targets, type Force } from './combat'
+import { applyVolley } from './groupDamage'
+import {
+  replayImpacts as replayLegacy,
+  impactsPerPage,
+  type BattleResult as LegacyResult,
+  type Impact as LegacyImpact
+} from './legacyBattle'
 
-type Wound = { health: number; shield: number }
-type Round = {
-  turn: number
-  impacts: number
-  damage: number
-  absorbed: number
-  recovered: number
-  lost: number
-  casualties: Record<number, number>
+export { impactsPerPage }
+type Origin = { source: string; initial: number; alive: number; landing: boolean }
+type Stack = LegacyResult['stacks'][number] & { origins?: Origin[] }
+type Round = LegacyResult['rounds'][number]
+export type BattleResult = Omit<LegacyResult, 'version' | 'stacks'> & {
+  version: 1 | 2
+  stacks: Stack[]
 }
-export type BattleResult = ReturnType<typeof resolveBattle>
 export type BattleReport = {
   planet: string
   observers: { player: string; probe: string }[]
   claims: string[]
   result: BattleResult
 }
-
-function prepare(forces: Force[]) {
-  const players = [
-    ...new Map(
-      forces.map((f) => [f.player, { player: f.player, side: f.side, bonuses: f.bonuses }])
-    ).values()
-  ]
-  const stacks = forces
-    .flatMap((f) =>
-      f.units
-        .filter((u) => u.amount > 0)
-        .map(({ unit, amount }) => ({
-          player: f.player,
-          side: f.side,
-          source: f.source,
-          unit: effective(unit, f.bonuses),
-          landing: f.landing,
-          initial: amount,
-          alive: amount,
-          points: 0,
-          kills: 0
-        }))
-    )
-    .sort((a, b) => (a.side < b.side ? -1 : a.side > b.side ? 1 : 0))
-  return { players, stacks }
-}
-
-export type Impact = {
+export type Volley = {
   shot: number
   jump: number
   attacker: number
-  shooterId: number
   victim: number
-  targetId: number
+  firing: number
+  assigned: number
+  before: number
   attack: number
   absorbed: number
   damage: number
   health: number
   shield: number
   survivors: number
+  kills: number
   excess: number
-  carried: number
+  transferredFrom: number
+}
+export type Impact = LegacyImpact | Volley
+type Trace = { turn: number; offset: number; hits: Volley[] }
+
+function random(seed: number) {
+  return (limit: number) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return Math.floor((seed / 4294967296) * limit)
+  }
 }
 
-export const impactsPerPage = 25
-type Trace = { turn: number; offset: number; hits: Impact[] }
+function groups(forces: Force[]) {
+  const map = new Map<string, Stack>()
+  for (const f of forces) {
+    for (const entry of f.units) {
+      const amount = entry.amount
+      if (amount <= 0) {
+        continue
+      }
+      const unit = effective(entry.unit, f.bonuses)
+      const key = JSON.stringify([f.side, f.player, unit])
+      const stack: Stack = map.get(key) ?? {
+        player: f.player,
+        side: f.side,
+        unit,
+        source: f.source,
+        landing: f.landing,
+        initial: 0,
+        alive: 0,
+        kills: 0,
+        points: 0,
+        origins: []
+      }
+      stack.initial += amount
+      stack.alive += amount
+      stack.origins?.push({ source: f.source, initial: amount, alive: amount, landing: f.landing })
+      map.set(key, stack)
+    }
+  }
+  return [...map.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, s]) => s)
+}
+
+// A separate random stream keeps the battle identical when a fleet is split.
+// Systematic rounding preserves the exact total and never exceeds a source's manifest.
+function distribute(stack: Stack, draw: ReturnType<typeof random>) {
+  let cumulative = 0
+  let assigned = 0
+  const offset = draw(stack.initial)
+  for (const origin of stack.origins ?? []) {
+    cumulative += origin.initial
+    const total = Number(
+      (BigInt(cumulative) * BigInt(stack.alive) + BigInt(offset)) / BigInt(stack.initial)
+    )
+    origin.alive = total - assigned
+    assigned = total
+  }
+}
 
 export default function resolveBattle(forces: Force[], seed: number) {
-  const result = run(prepare(forces), seed)
-  if (!result) {
-    throw new Error('Battle ended without a result')
+  const players = [
+    ...new Map(
+      forces.map((f) => [f.player, { player: f.player, side: f.side, bonuses: f.bonuses }])
+    ).values()
+  ]
+  const stacks = groups(forces)
+  const outcome = run(stacks, seed)
+  const draw = random(seed ^ 0x9e3779b9)
+  for (const s of stacks) {
+    distribute(s, draw)
   }
-  return result
+  return { version: 2 as const, seed, players, stacks, ...outcome }
 }
 
-// Replay frozen effective stats without applying today's bonuses or modifying the report.
 export function replayImpacts(
-  { seed, stacks, version }: Pick<BattleResult, 'seed' | 'stacks' | 'version'>,
+  input: Pick<BattleResult, 'version' | 'seed' | 'stacks'>,
   turn: number,
   page: number
-) {
-  if (version !== 1 || !Number.isSafeInteger(page) || page < 1) {
+): Impact[] {
+  if (input.version === 1) {
+    return replayLegacy({ ...input, version: 1 }, turn, page)
+  }
+  if (input.version !== 2 || !Number.isSafeInteger(page) || page < 1) {
     throw new Error('Unsupported battle replay')
   }
-  const hits: Impact[] = []
+  const hits: Volley[] = []
   run(
-    { players: [], stacks: stacks.map((s) => ({ ...s, alive: s.initial, kills: 0, points: 0 })) },
-    seed,
+    input.stacks.map((s) => ({ ...s, alive: s.initial, kills: 0, points: 0 })),
+    input.seed,
     { turn, offset: (page - 1) * impactsPerPage, hits }
   )
   return hits
 }
 
-function run({ players, stacks }: ReturnType<typeof prepare>, seed: number, trace?: Trace) {
-  const initialSeed = seed
-  // Only replays need stable target numbers across the swap on death.
-  const identities = trace && stacks.map(() => new Map<number, number>())
-  // Fixed integer generator for identical browser/server replays.
-  function draw(total: number) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    return Math.floor((seed / 4294967296) * total)
-  }
-  const wounds = stacks.map(() => new Map<number, Wound>())
-  const ranges = new Map<string, { start: number; end: number }>()
-  stacks.forEach(({ side }, i) => {
-    ranges.set(side, { start: ranges.get(side)?.start ?? i, end: i + 1 })
-  })
-  const pools = new Map<Role, Weights>()
-  for (const role of roles) {
-    pools.set(
-      role,
-      new Weights(
-        stacks.map((s) =>
-          targets[role].includes(s.unit.role) ? Math.max(1, s.unit.cost) * s.alive : 0
-        )
-      )
-    )
-  }
+function run(stacks: Stack[], seed: number, trace?: Trace) {
+  const draw = random(seed)
+  const fronts = stacks.map(({ unit }) => ({ health: unit.health, shield: unit.shield }))
   const rounds: Round[] = []
-  const awards = new Map<
-    string,
-    { player: string; unit: string; quantity: number; points: number }
-  >()
-  function eligible(i: number) {
-    const s = stacks[i]
-    const pool = pools.get(s.unit.role)!
-    const range = ranges.get(s.side)!
-    const before = pool.before(range.start)
-    const friendly = pool.before(range.end) - before
-    return { pool, before, friendly, total: pool.total - friendly }
+  const awards = new Map<string, BattleResult['awards'][number]>()
+  function eligible(a: Stack, b: Stack) {
+    return b.alive > 0 && a.side !== b.side && targets[a.unit.role].includes(b.unit.role)
   }
-  let shot = 0
-  function shoot(i: number, round: Round, shooterId: number) {
-    const attacker = stacks[i]
-    let remaining = attacker.unit.attack
-    let jump = 0
-    while (remaining > 0) {
-      const { pool, before, friendly, total } = eligible(i)
-      if (!total) {
-        break
+  function credit(a: Stack, v: Stack, kills: number) {
+    const key = JSON.stringify([a.player, v.unit.name])
+    const award = awards.get(key) ?? { player: a.player, unit: v.unit.name, quantity: 0, points: 0 }
+    const value = kills * v.unit.cost
+    award.quantity += kills
+    award.points += value
+    awards.set(key, award)
+    a.points += value
+    a.kills += kills
+  }
+
+  function fire(i: number, firing: number, shot: number, round: Round) {
+    const a = stacks[i]
+    const pool = stacks.flatMap((v, j) => (eligible(a, v) ? [j] : []))
+    if (!pool.length) {
+      return
+    }
+    const weight = (j: number) => Math.max(1, stacks[j].unit.cost) * stacks[j].alive
+    let total = pool.reduce((n, j) => n + weight(j), 0)
+    function pick() {
+      let roll = draw(total)
+      for (const j of pool) {
+        roll -= weight(j)
+        if (roll < 0) {
+          return j
+        }
       }
-      const n = draw(total)
-      const j = pool.pick(n < before ? n : n + friendly)
-      const victim = stacks[j]
-      const slot = draw(victim.alive)
-      const state = wounds[j]
-      const hit = state.get(slot) ?? { health: victim.unit.health, shield: victim.unit.shield }
-      const absorbed = attacker.unit.piercing ? 0 : Math.min(hit.shield, remaining)
-      hit.shield -= absorbed
-      remaining -= absorbed
+      throw new Error('Invalid target weights')
+    }
+    // Draw at most 100 packets of whole weapons. Merge all packets for one target.
+    const packets = pool.length === 1 ? 1 : Math.min(firing, 100)
+    const assignments = new Map<number, number>()
+    for (let k = 0; k < packets; k++) {
+      const j = pick()
+      const count = Math.floor(firing / packets) + Number(k < firing % packets)
+      assignments.set(j, (assignments.get(j) ?? 0) + count)
+    }
+    let overflow = 0
+    function hit(j: number, attack: number, assigned: number, jump: number, transferredFrom = 0) {
+      const v = stacks[j]
+      const before = v.alive
+      const { absorbed, damage, kills, excess } = applyVolley(
+        v.unit,
+        fronts[j],
+        before,
+        attack,
+        a.unit.piercing
+      )
       round.absorbed += absorbed
-      const damage = Math.min(remaining, hit.health)
-      hit.health -= damage
       round.damage += damage
-      remaining -= damage
-      if (jump === 0) {
-        shot++
+      if (kills) {
+        total -= kills * Math.max(1, v.unit.cost)
+        v.alive -= kills
+        round.casualties[j] = (round.casualties[j] ?? 0) + kills
+        credit(a, v, kills)
       }
+      overflow += excess
       round.impacts++
-      const next = Math.floor((remaining * 80) / 100)
-      const ids = identities?.[j]
       if (
-        trace &&
-        trace.turn === round.turn &&
+        trace?.turn === round.turn &&
         round.impacts > trace.offset &&
         trace.hits.length < impactsPerPage
       ) {
@@ -169,91 +206,44 @@ function run({ players, stacks }: ReturnType<typeof prepare>, seed: number, trac
           shot,
           jump,
           attacker: i,
-          shooterId,
           victim: j,
-          targetId: (ids?.get(slot) ?? slot) + 1,
-          attack: damage + absorbed + remaining,
+          firing,
+          assigned,
+          before,
+          attack,
           absorbed,
           damage,
-          health: hit.health,
-          shield: hit.shield,
-          survivors: victim.alive - Number(hit.health === 0),
-          excess: remaining,
-          carried: next
+          ...fronts[j],
+          survivors: v.alive,
+          kills,
+          excess,
+          transferredFrom
         })
       }
-      if (hit.health > 0) {
-        state.set(slot, hit)
+    }
+    // Resolve every original allocation before retargeting any unused damage.
+    for (const [j, count] of assignments) {
+      hit(j, count * a.unit.attack, count, 0)
+    }
+    let jump = 0
+    while (overflow > 0 && total > 0) {
+      const excess = overflow
+      const power = Math.floor(excess * 0.8)
+      round.lost += excess - power
+      if (!power) {
         break
       }
-      // Swap the final living slot into the hole, retaining any wounds.
-      victim.alive--
-      if (ids) {
-        ids.set(slot, ids.get(victim.alive) ?? victim.alive)
-        ids.delete(victim.alive)
-      }
-      const last = state.get(victim.alive)
-      state.delete(slot)
-      if (slot !== victim.alive && last) {
-        state.set(slot, last)
-      }
-      state.delete(victim.alive)
-      for (const [role, weights] of pools) {
-        if (targets[role].includes(victim.unit.role)) {
-          weights.remove(j, Math.max(1, victim.unit.cost))
-        }
-      }
-      round.casualties[j] = (round.casualties[j] ?? 0) + 1
-      attacker.kills++
-      const key = JSON.stringify([attacker.player, victim.unit.name])
-      const award = awards.get(key) ?? {
-        player: attacker.player,
-        unit: victim.unit.name,
-        quantity: 0,
-        points: 0
-      }
-      award.quantity++
-      award.points += victim.unit.cost
-      attacker.points += victim.unit.cost
-      awards.set(key, award)
-      jump++
-      round.lost += remaining - next
-      remaining = next
+      overflow = 0
+      hit(pick(), power, 0, ++jump, excess)
     }
   }
-  function restore(round: Round) {
-    wounds.forEach((state, i) => {
-      const unit = stacks[i].unit
-      if (!unit.recovery && !unit.shieldRecovery) {
-        return
-      }
-      for (const [slot, hit] of state) {
-        const shield = Math.min(unit.shield - hit.shield, unit.shieldRecovery)
-        const health = Math.min(unit.health - hit.health, unit.recovery)
-        hit.shield += shield
-        hit.health += health
-        round.recovered += health + shield
-        if (hit.shield === unit.shield && hit.health === unit.health) {
-          state.delete(slot)
-        }
-      }
-    })
-  }
-  function result(winner: string | null, reason: 'victory' | 'mutual' | 'stalemate' | 'limit') {
-    return {
-      version: 1 as const,
-      seed: initialSeed,
-      players,
-      stacks,
-      rounds,
-      winner,
-      reason,
-      awards: [...awards.values()]
-    }
+
+  function result(winner: string | null, reason: BattleResult['reason']) {
+    return { winner, reason, rounds, awards: [...awards.values()] }
   }
   for (let turn = 0; ; turn++) {
     const sides = new Set(stacks.filter((s) => s.alive).map((s) => s.side))
-    if (sides.size === 0) {
+    if (!sides.size) {
       return result(null, 'mutual')
     }
     if (sides.size === 1) {
@@ -262,29 +252,38 @@ function run({ players, stacks }: ReturnType<typeof prepare>, seed: number, trac
     if (turn > 100) {
       return result(null, 'limit')
     }
-    const able = stacks.map((s, i) => (s.alive && s.unit.attack && eligible(i).total ? s.alive : 0))
+    const able = stacks.map((a) =>
+      a.alive && a.unit.attack && stacks.some((b) => eligible(a, b)) ? a.alive : 0
+    )
     if (!able.some(Boolean)) {
       return result(null, 'stalemate')
     }
     if (turn > 1) {
-      restore(rounds[rounds.length - 1])
-    }
-    const shots = new Weights(
-      able.map((count, i) => {
-        const { unit, landing } = stacks[i]
-        if (turn === 0 && unit.role !== 'orbital') {
-          return 0
+      stacks.forEach(({ unit, alive }, i) => {
+        if (!alive) {
+          return
         }
-        if (turn === 1 && unit.role === 'troop' && landing && !unit.airborne) {
-          return 0
-        }
-        return count
+        const front = fronts[i]
+        const shield = Math.min(unit.shield - front.shield, unit.shieldRecovery)
+        const health = Math.min(unit.health - front.health, unit.recovery)
+        front.shield += shield
+        front.health += health
+        rounds[rounds.length - 1].recovered += shield + health
       })
-    )
-    if (turn === 0 && !shots.total) {
+    }
+    const roster = able.flatMap((amount, i) => {
+      const { unit, origins } = stacks[i]
+      if (turn === 0 && unit.role !== 'orbital') {
+        return []
+      }
+      if (amount && turn === 1 && unit.role === 'troop' && !unit.airborne) {
+        amount = origins?.reduce((n, o) => n + (o.landing ? 0 : o.initial), 0) ?? 0
+      }
+      return amount ? [{ i, amount }] : []
+    })
+    if (turn === 0 && !roster.length) {
       continue
     }
-    shot = 0
     const round: Round = {
       turn,
       impacts: 0,
@@ -295,21 +294,20 @@ function run({ players, stacks }: ReturnType<typeof prepare>, seed: number, trac
       casualties: {}
     }
     rounds.push(round)
-    // A unit killed earlier this turn still fires from the opening roster.
-    const roster =
-      trace?.turn === turn ? identities?.map((ids) => ({ ids: new Map(ids), slot: 0 })) : undefined
-    while (shots.total) {
-      const i = shots.pick(draw(shots.total))
-      shots.remove(i, 1)
-      const shooter = roster?.[i]
-      const slot = shooter ? shooter.slot++ : 0
-      shoot(i, round, (shooter?.ids.get(slot) ?? slot) + 1)
-      if (trace && trace.hits.length === impactsPerPage) {
+    let shot = 0
+    while (roster.length) {
+      const k = draw(roster.length)
+      const { i, amount } = roster[k]
+      roster[k] = roster[roster.length - 1]
+      roster.pop()
+      fire(i, amount, ++shot, round)
+      if (trace?.hits.length === impactsPerPage) {
         break
       }
     }
-    if (trace && turn === trace.turn) {
-      return undefined
+    if (trace?.turn === turn) {
+      break
     }
   }
+  return result(null, 'limit')
 }

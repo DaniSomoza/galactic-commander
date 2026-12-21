@@ -20,7 +20,7 @@ membership systems. The calculator can group players and enter special effects m
 
 - The engine and the Vite worker import the same pure TypeScript resolver. No new
   service or simulation endpoint is needed. The worker takes only scenario data and
-  can be terminated. The UI limits each run to 12 players and 100,000 units. The race
+  can be terminated. The UI limits each run to 12 players and 1,000,000 units. The race
   catalog excludes special units on the server. Custom names never trigger lookups.
 - The server constructs live inputs from persisted fleets, garrisons and perks.
   Finish events must still match the active leg. A stable seed comes from the universe,
@@ -42,19 +42,18 @@ membership systems. The calculator can group players and enter special effects m
 
 ## Shot details in reports
 
-Version 1 saves the starting seed, ordered stacks with their effective stats and
+Each version saves the starting seed, ordered stacks with their effective stats and
 initial quantities, and the impact count for each turn. The inbox and simulator
 replay the same resolver in a browser worker when a reader opens a turn. Each page
 returns up to 25 impacts. Late pages replay earlier draws, trading CPU time on
 demand for bounded report size. No per-shot log is written to MongoDB or local
 storage. Replay cannot grant points or change the game.
 
-A shot number groups a primary hit and any jumps in that turn. Each hit shows its
-incoming attack, shield absorption, health damage, remaining health and shield,
-survivors and kill credit. Only excess damage continues, rounded down after the
-20% penalty. The available remainder may go unused if no legal target remains.
-Unit numbers are local to a stack. Replays track targets through slot swaps and
-freeze the firing roster before each turn, so a destroyed unit may still fire.
+Version 2 displays one card per firing group on each page. Primary targets show
+assigned quantities, shares, damage to shields and health, losses and survivors.
+A jump shows the pooled excess and its 20% penalty. The visible attack count is
+frozen at the start of the round. The damaged survivor carries its shield and health
+into the next salvo. See [grouped combat](combat-rounds.md#one-round).
 
-Preserve the version 1 rules and draw order when adding another replay version.
-Reports without a supported version retain their original totals and turn summaries.
+Version 1 reports still replay individual shots using the original resolver and
+draw order. Earlier reports without a seed retain their original summaries.

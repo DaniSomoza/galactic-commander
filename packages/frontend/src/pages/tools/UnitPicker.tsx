@@ -3,7 +3,7 @@ import { Box, Button, Chip, Stack, TextField, Typography } from '@mui/material'
 import type { RaceType } from 'game-api-microservice/src/types/Race'
 import FleetUnitTile from '../../components/dialogs/FleetUnitTile'
 import { useTranslations } from '../../store/TranslationContext'
-import { setAmount, type Commander } from './scenario'
+import { maxSimulationUnits, setAmount, type Commander } from './scenario'
 
 const categories = [
   ['TROOP', 'NAV_BAR_TROOPS'],
@@ -84,7 +84,7 @@ export default function UnitPicker({
                   slotProps={{
                     htmlInput: {
                       min: 0,
-                      max: 100000,
+                      max: maxSimulationUnits,
                       'aria-label': t('SIM_AMOUNT') + ' · ' + t(unit.name)
                     }
                   }}

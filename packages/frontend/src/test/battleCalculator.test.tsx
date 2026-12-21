@@ -173,8 +173,34 @@ test('explains points earned by a defeated player and lists casualties by turn',
   expect(screen.getByText(/Leo perdió 2 × Cadete/)).toBeInTheDocument()
   expect(screen.getByText(/Ana perdió 1 × Oficial/)).toBeInTheDocument()
   fireEvent.click(screen.getByText(/Detalle por turno/))
-  fireEvent.click(screen.getByText('Ver impactos (3)'))
-  expect(await screen.findByText(/Salto 1 · Ataque 10/)).toBeInTheDocument()
-  expect(screen.getByText(/Exceso 13 .*−3 .*objetivo 10/)).toBeInTheDocument()
-  expect(screen.getAllByText(/Unidad destruida/)).toHaveLength(3)
+  fireEvent.click(screen.getByText('Ver impactos (2)'))
+  expect(await screen.findByText('Salva 1')).toBeInTheDocument()
+  expect(screen.getAllByRole('img', { name: 'Oficial' })).toHaveLength(2)
+  expect(screen.getAllByRole('img', { name: 'Cadete' })).toHaveLength(2)
+  expect(screen.getByText('Sobreviven 1 de 3')).toBeInTheDocument()
+  expect(screen.getByText('Grupo destruido')).toBeInTheDocument()
+  expect(screen.getByText(/Unidad dañada .*7\/10/)).toBeInTheDocument()
 })
+
+test('accepts a million ships and enforces the limit across both sides', () => {
+  vi.stubGlobal('Worker', LocalWorker)
+  render(
+    <TranslationsProvider>
+      <BattleCalculator />
+    </TranslationsProvider>
+  )
+  const fields = ['Bando defensor', 'Bando atacante 1'].map((name) => {
+    const side = within(screen.getByRole('region', { name }))
+    fireEvent.click(side.getByText('Naves'))
+    const field = side.getByLabelText('Cantidad · Scout')
+    fireEvent.change(field, { target: { value: '500000' } })
+    expect(field).toHaveValue(500000)
+    return field
+  })
+  const simulate = screen.getByText('Simular batalla')
+  fireEvent.change(fields[0], { target: { value: '500001' } })
+  expect(simulate).toBeDisabled()
+  fireEvent.change(fields[0], { target: { value: '500000' } })
+  fireEvent.click(simulate)
+  expect(screen.getByText('Resultado de la simulación')).toBeInTheDocument()
+}, 15000)
