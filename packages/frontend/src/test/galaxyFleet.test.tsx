@@ -26,6 +26,7 @@ vi.mock('../store/PlayerContext', () => ({
     selectedPlanet: home,
     player: {
       planets: { principal: home, colonies: [home] },
+      race: { maxPlanetsAllowed: 5 },
       perks: [],
       units: [
         { planet: home, units },

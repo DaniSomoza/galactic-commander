@@ -122,7 +122,7 @@ function GameGalaxiesPage() {
                 onClick={() =>
                   setOrder({
                     origin: formatCoordinatesLabel(planet.coordinates),
-                    target: player.planets.principal
+                    target: selectedPlanet
                   })
                 }
               >

@@ -5,6 +5,7 @@ import { PlayerType } from 'game-api-microservice/src/types/Player'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 import { UnitType } from 'game-api-microservice/src/types/Unit'
 
+import formatCoordinatesLabel from '../utils/formatPlanetCoordinates'
 import { useAuthorization } from './AuthorizationContext'
 import { createPlayer, getPlayer } from '../endpoints/game/playerEndpoints'
 import { useGameInfo } from './GameInfoContext'
@@ -12,6 +13,7 @@ import { useGameInfo } from './GameInfoContext'
 const initialContext = {
   player: undefined,
   selectedPlanet: undefined,
+  selectPlanet: () => {},
   loadPlayer: () => Promise.resolve({ player: {} as PlayerType }),
   createNewPlayer: () => {},
   isPlayerLoading: true,
@@ -24,6 +26,7 @@ const initialContext = {
 type playerContextValue = {
   player?: PlayerType
   selectedPlanet?: PlanetType
+  selectPlanet: (coordinates: string) => void
   loadPlayer: () => Promise<{ player: PlayerType } | undefined>
   createNewPlayer: (universeName: string, raceName: string) => void
   isPlayerLoading: boolean
@@ -54,6 +57,7 @@ function PlayerProvider({ children }: PlayerProviderProps) {
   const { selectedUniverse } = useGameInfo()
 
   const [pendingQueueWork, setPendingQueueWork] = useState(false)
+  const [selection, selectPlanet] = useState('')
   const [player, setPlayer] = useState<PlayerType>()
   const [createPlayerTaskId, setCreatePlayerTaskId] = useState<string>()
   const [isPlayerLoading, setIsPlayerLoading] = useState(true)
@@ -61,6 +65,7 @@ function PlayerProvider({ children }: PlayerProviderProps) {
   // logout
   useEffect(() => {
     if (!sessionToken) {
+      selectPlanet('')
       setPlayer(undefined)
     }
   }, [sessionToken])
@@ -73,6 +78,14 @@ function PlayerProvider({ children }: PlayerProviderProps) {
       const { player } = response.data
 
       setPendingQueueWork(response.data.pendingQueueWork)
+      selectPlanet((current) =>
+        current &&
+        player.planets.colonies.some(
+          (planet) => formatCoordinatesLabel(planet.coordinates) === current
+        )
+          ? current
+          : ''
+      )
       setPlayer(player)
       setIsPlayerLoading(false)
 
@@ -100,7 +113,13 @@ function PlayerProvider({ children }: PlayerProviderProps) {
     setCreatePlayerTaskId(taskId)
   }, [])
 
-  const selectedPlanet = player?.planets.principal
+  // Keep the address across refreshes, never a stale copy of a colony.
+  const selectedPlanet =
+    (selection &&
+      player?.planets.colonies.find(
+        (planet) => formatCoordinatesLabel(planet.coordinates) === selection
+      )) ||
+    player?.planets.principal
 
   const planetUnits = selectedPlanet?.units || []
   const raceUnits = player?.race.units || []
@@ -110,6 +129,7 @@ function PlayerProvider({ children }: PlayerProviderProps) {
   const value = {
     player,
     selectedPlanet,
+    selectPlanet,
     loadPlayer,
     createNewPlayer,
     isPlayerLoading,

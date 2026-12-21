@@ -17,6 +17,7 @@ const initialContext = {
   maxPlayerFleets: 0,
   currentPlayerFleets: 0,
   unitsInThePlanet: [],
+  colonizeFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   deployFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   explorePlanetFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>)
 }
@@ -26,6 +27,9 @@ type fleetContextValue = {
   maxPlayerFleets: number
   currentPlayerFleets: number
   unitsInThePlanet: FleetUnitsType[]
+  colonizeFleet: (
+    order: Omit<DeployFleetData, 'universeName'>
+  ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
   deployFleet: (
     order: Omit<DeployFleetData, 'universeName'>
   ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
@@ -76,10 +80,13 @@ function FleetProvider({ children }: FleetProviderProps) {
 
   const universeName = selectedUniverse?.name || ''
 
-  async function deployFleet(order: Omit<DeployFleetData, 'universeName'>) {
+  async function sendFleet(
+    endpoint: typeof fleetsEndpoints.deployFleet,
+    order: Omit<DeployFleetData, 'universeName'>
+  ) {
     const {
       data: { task }
-    } = await fleetsEndpoints.deployFleet({ ...order, universeName })
+    } = await endpoint({ ...order, universeName })
     if (order.executeTaskAt) {
       return task
     }
@@ -130,7 +137,8 @@ function FleetProvider({ children }: FleetProviderProps) {
 
     unitsInThePlanet,
 
-    deployFleet,
+    deployFleet: sendFleet.bind(null, fleetsEndpoints.deployFleet),
+    colonizeFleet: sendFleet.bind(null, fleetsEndpoints.colonizeFleet),
     explorePlanetFleet
   }
 

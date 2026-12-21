@@ -288,6 +288,34 @@ describe('deploy fleet', () => {
     await target.save()
     expect((await send(reverse)).statusCode).toBe(400)
   })
+  it('only accepts colonization of a planet explored by the authenticated sender', async () => {
+    const { player } = await getTestPlayer()
+    const target = (await planetRepository.findPlanetByCoordinates(order.toPlanetCoordinates))!
+    const colonize = (body = order) =>
+      testServer.server.inject({
+        method: 'POST',
+        url: '/fleet/colonize',
+        headers: { authorization: getTestAuthHeader() },
+        body
+      })
+    target.exploredBy = ['123456789012345678901234']
+    await target.save()
+    expect((await colonize()).statusCode).toBe(400)
+    target.exploredBy.push(String(player._id))
+    await target.save()
+    const noTroops = await colonize({ ...order, fleetUnits: [order.fleetUnits[0]] })
+    expect(noTroops.statusCode).toBe(400)
+    expect(noTroops.json().error).toBe('COLONIZATION_REQUIRES_TROOPS')
+    const response = await colonize()
+    expect(response.statusCode).toBe(201)
+    expect(response.json().task).toMatchObject({
+      status: 'PENDING',
+      data: { fleetType: 'COLONIZE_FLEET_TYPE', playerId: String(player._id), resources: 500 }
+    })
+    expect(
+      (await planetRepository.findPlanetByCoordinates(order.toPlanetCoordinates))!.ownerId
+    ).toBeNull()
+  })
   it('creates a deploy task with cargo without moving units in the API', async () => {
     const { player } = await getTestPlayer()
     const target = (await planetRepository.findPlanetByCoordinates(order.toPlanetCoordinates))!

@@ -66,7 +66,7 @@ async function submitFleet({
     throw new BadRequestError('invalid planet', { fromPlanetCoordinates, toPlanetCoordinates })
   }
 
-  if (fleetType === 'DEPLOY_FLEET_TYPE') {
+  if (fleetType !== 'EXPLORE_FLEET_TYPE') {
     const playerId = player._id.toString()
     if (!toPlanet.exploredBy.includes(playerId)) {
       throw new BadRequestError('unexplored destination', {})
@@ -97,7 +97,7 @@ async function submitFleet({
   })
 
   if (
-    fleetType === 'DEPLOY_FLEET_TYPE' &&
+    fleetType !== 'EXPLORE_FLEET_TYPE' &&
     (!fleetUnitsWithIds.some(({ unit }) => unit.type === 'SPACESHIP') ||
       fleetUnitsWithIds.some(({ unit }) => unit.type === 'DEFENSE'))
   ) {
@@ -107,7 +107,7 @@ async function submitFleet({
     throw new BadRequestError('invalid explore fleet units', { fleetUnits })
   }
 
-  const transportError = getTransportError(fleetUnitsWithIds)
+  const transportError = getTransportError(fleetUnitsWithIds, fleetType)
   if (transportError) {
     throw new BadRequestError(transportError, {})
   }

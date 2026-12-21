@@ -1,3 +1,4 @@
+import getPlanetLimit from 'game-engine/src/domain/fleets/getPlanetLimit'
 import FleetMaxButton from './FleetMaxButton'
 import FleetPlanetsLabel from '../active-fleet/FleetPlanetsLabel'
 import FleetPlanets from './FleetPlanets'
@@ -43,10 +44,18 @@ import label from '../../utils/formatPlanetCoordinates'
 import translateFleetError from '../../utils/translateFleetError'
 import formatTimer from '../../utils/formatTimer'
 
+const missionLabels = {
+  explore: {
+    scheduled: 'EXPLORE_PLANET_SCHEDULED',
+    sent: 'EXPLORE_PLANET_SUCCESS',
+    rule: 'EXPLORE_PLANET_DIALOG_RULES'
+  },
+  deploy: { scheduled: 'DEPLOY_SCHEDULED', sent: 'DEPLOY_SENT', rule: 'DEPLOY_RULE' },
+  colonize: { scheduled: 'COLONIZE_SCHEDULED', sent: 'COLONIZE_SENT', rule: 'COLONIZE_RULE' }
+}
 const plannedMissions = [
   'FLEET_TRANSPORT',
   'FLEET_COLLECT',
-  'FLEET_COLONIZE',
   'FLEET_ATTACK',
   'FLEET_CONQUER',
   'FLEET_COUNTER',
@@ -71,7 +80,8 @@ export default function SendFleetDialog({
 }: Props) {
   const { translate: t } = useTranslations()
   const { resources } = usePlayerResources()
-  const { explorePlanetFleet, deployFleet, currentPlayerFleets, maxPlayerFleets } = useFleet()
+  const { explorePlanetFleet, deployFleet, colonizeFleet, currentPlayerFleets, maxPlayerFleets } =
+    useFleet()
   const [coordinates, setCoordinates] = useState(target.coordinates)
   const destination = label(coordinates)
   const [resolved, setResolved] = useState<PlanetType | null>()
@@ -118,7 +128,7 @@ export default function SendFleetDialog({
       clearTimeout(timer)
     }
   }, [coordinates, destination, known, origin, universeName, valid])
-  const [preference, setPreference] = useState<'explore' | 'deploy'>('explore')
+  const [preference, setPreference] = useState<'explore' | 'deploy' | 'colonize'>('explore')
   const [amounts, setAmounts] = useState<Record<string, string>>({})
   const [scheduled, setScheduled] = useState(false)
   const [date, setDate] = useState(getDefaultScheduleDate)
@@ -205,8 +215,26 @@ export default function SendFleetDialog({
   const hasShip = selected.some(({ unit }) => unit.type === 'SPACESHIP')
   const canExplore = !!home && isValidExploreFleet(selected) && load === 0
   const canDeploy = planet?.isExplored && hasShip
+  const limit = getPlanetLimit(player)
+  const occupied = planet?.ownerId != null
+  const noSlots = player.planets.colonies.length >= limit
+  const restriction = occupied
+    ? 'COLONIZE_OCCUPIED'
+    : noSlots
+      ? 'COLONIZE_FULL'
+      : troops < 1
+        ? 'COLONIZE_TROOPS'
+        : null
+  const canColonize = canDeploy && !restriction
   const mission =
-    canExplore && (!canDeploy || preference === 'explore') ? 'explore' : canDeploy ? 'deploy' : ''
+    preference === 'colonize' && canDeploy
+      ? 'colonize'
+      : canExplore && (!canDeploy || preference === 'explore')
+        ? 'explore'
+        : canDeploy
+          ? 'deploy'
+          : ''
+  const colonizing = mission === 'colonize'
   const exploring = mission === 'explore'
   const duration =
     source && hasShip && valid && origin !== destination
@@ -221,6 +249,7 @@ export default function SendFleetDialog({
   const disabled =
     sending ||
     !mission ||
+    (colonizing && !canColonize) ||
     !ready ||
     !source ||
     invalidDate ||
@@ -231,7 +260,7 @@ export default function SendFleetDialog({
     troops > seats ||
     !validFleetAmount(cargo, cargoLimit, 0)
   async function send() {
-    if (disabled || !source) {
+    if (disabled || !source || !mission) {
       return
     }
     setSending(true)
@@ -245,7 +274,7 @@ export default function SendFleetDialog({
             coordinates,
             executeTaskAt
           )
-        : await deployFleet({
+        : await (colonizing ? colonizeFleet : deployFleet)({
             fromPlanetCoordinates: source.planet.coordinates,
             toPlanetCoordinates: coordinates,
             fleetUnits,
@@ -253,15 +282,9 @@ export default function SendFleetDialog({
             executeTaskAt
           })
       if (executeTaskAt && task.status === 'PENDING') {
-        onSent(
-          t(
-            exploring ? 'EXPLORE_PLANET_SCHEDULED' : 'DEPLOY_SCHEDULED',
-            destination,
-            formatTimestamp(executeTaskAt)
-          )
-        )
+        onSent(t(missionLabels[mission].scheduled, destination, formatTimestamp(executeTaskAt)))
       } else if (task.status === 'PROCESSED') {
-        onSent(t(exploring ? 'EXPLORE_PLANET_SUCCESS' : 'DEPLOY_SENT', destination))
+        onSent(t(missionLabels[mission].sent, destination))
       } else {
         setError(translateFleetError(task.errorDetails || '', t) || t('DEPLOY_FAILED'))
       }
@@ -475,7 +498,10 @@ export default function SendFleetDialog({
                       disabled={sending}
                       value={mission}
                       onChange={(event) => {
-                        setPreference(event.target.value === 'explore' ? 'explore' : 'deploy')
+                        const value = event.target.value
+                        if (value === 'explore' || value === 'deploy' || value === 'colonize') {
+                          setPreference(value)
+                        }
                         setError('')
                       }}
                     >
@@ -487,6 +513,14 @@ export default function SendFleetDialog({
                       </MenuItem>
                       <MenuItem disabled={!canDeploy} value="deploy">
                         {t('DEPLOY_FLEET_TYPE')}
+                      </MenuItem>
+                      <MenuItem disabled={!canColonize} value="colonize">
+                        {t('COLONIZE_FLEET_TYPE')}
+                        <Typography variant="caption" sx={{ ml: 1, color: 'text.secondary' }}>
+                          {restriction
+                            ? t(restriction)
+                            : t('COLONIZE_SLOTS', player.planets.colonies.length, limit)}
+                        </Typography>
                       </MenuItem>
                       {plannedMissions.map((key) => (
                         <MenuItem key={key} value={key} disabled>
@@ -500,11 +534,9 @@ export default function SendFleetDialog({
                     {hasShip && planet && (
                       <Typography variant="body2">
                         {t(
-                          exploring
-                            ? 'EXPLORE_PLANET_DIALOG_RULES'
-                            : mission === 'deploy'
-                              ? 'DEPLOY_RULE'
-                              : 'FLEET_UNEXPLORED'
+                          mission
+                            ? (colonizing && restriction) || missionLabels[mission].rule
+                            : 'FLEET_UNEXPLORED'
                         )}
                       </Typography>
                     )}

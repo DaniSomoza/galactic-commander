@@ -6,16 +6,27 @@ import { TranslationsProvider } from '../store/TranslationContext'
 import SendFleetDialog from '../components/dialogs/SendFleetDialog'
 
 const explorePlanetFleet = vi.fn()
+const colonizeFleet = vi.fn()
 const deployFleet = vi.fn()
 vi.mock('../store/FleetContext', () => ({
-  useFleet: () => ({ explorePlanetFleet, deployFleet, currentPlayerFleets: 0, maxPlayerFleets: 1 })
+  useFleet: () => ({
+    explorePlanetFleet,
+    deployFleet,
+    colonizeFleet,
+    currentPlayerFleets: 0,
+    maxPlayerFleets: 1
+  })
 }))
 vi.mock('../store/PlayerResourcesContext', () => ({
   usePlayerResources: () => ({ resources: { '1:1:1:1': 70 } })
 }))
 
 const origin = { name: 'Base', coordinates: { galaxy: 1, sector: 1, system: 1, planet: 1 } }
-const target = { isExplored: true, coordinates: { ...origin.coordinates, planet: 2 } } as PlanetType
+const target = {
+  ownerId: null,
+  isExplored: true,
+  coordinates: { ...origin.coordinates, planet: 2 }
+} as PlanetType
 function quantity(name: string) {
   return screen.getByRole('spinbutton', { name })
 }
@@ -23,9 +34,16 @@ function pick(name: string) {
   fireEvent.click(screen.getByAltText(name))
   return quantity(name)
 }
-function open(own = true, neutral = false, fighterSpeed = 0) {
+function open(
+  own = true,
+  neutral = false,
+  fighterSpeed = 0,
+  maxPlanetsAllowed = 2,
+  ownerId: string | null = null
+) {
   const player = {
     planets: { principal: own ? origin : target, colonies: own ? [origin] : [] },
+    race: { maxPlanetsAllowed },
     perks: [],
     units: [
       {
@@ -75,7 +93,7 @@ function open(own = true, neutral = false, fighterSpeed = 0) {
     <TranslationsProvider>
       <SendFleetDialog
         initialOrigin="1:1:1:1"
-        target={target}
+        target={{ ...target, ownerId }}
         player={player}
         onClose={vi.fn()}
         onSent={onSent}
@@ -190,6 +208,7 @@ function openProbeFleet(explored = true, remote = false) {
         }
       ]
     },
+    race: { maxPlanetsAllowed: 5 },
     perks: [],
     units: [
       { planet: origin, units },
@@ -357,3 +376,54 @@ it('limits max cargo by ship capacity and stock, and updates the route summary',
   expect(summary.getByText('2 × Ship')).toBeInTheDocument()
   expect(summary.getByText(/Recursos · 70/)).toBeInTheDocument()
 })
+
+it('requires troops only for colonization and keeps deployment available', () => {
+  open()
+  pick('Ship')
+  fireEvent.mouseDown(screen.getByText('Desplegar'))
+  expect(screen.getByRole('option', { name: /Colonizar.*una tropa/ })).toHaveAttribute(
+    'aria-disabled',
+    'true'
+  )
+  expect(screen.getByRole('option', { name: 'Desplegar' })).not.toHaveAttribute(
+    'aria-disabled',
+    'true'
+  )
+})
+it('sends a colonization order with the selected ships, troops and cargo', async () => {
+  colonizeFleet.mockResolvedValue({ status: 'PROCESSED' })
+  const sent = open()
+  pick('Ship')
+  pick('Troop')
+  fireEvent.change(quantity('Recursos'), { target: { value: '40' } })
+  fireEvent.mouseDown(screen.getByText('Desplegar'))
+  fireEvent.click(screen.getByRole('option', { name: /Colonizar/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar flota' }))
+  expect(colonizeFleet).toHaveBeenCalledWith(
+    expect.objectContaining({
+      resources: 40,
+      fleetUnits: [
+        { unitName: 'Ship', amount: 1 },
+        { unitName: 'Troop', amount: 1 }
+      ]
+    })
+  )
+  await waitFor(() => expect(sent).toHaveBeenCalled())
+})
+
+it.each([
+  { limit: 1, owner: null },
+  { limit: 2, owner: 'other' }
+])(
+  'disables colonization for a full empire or occupied target ($limit, $owner)',
+  ({ limit, owner }) => {
+    open(true, false, 0, limit, owner)
+    pick('Ship')
+    pick('Troop')
+    fireEvent.mouseDown(screen.getByText('Desplegar'))
+    expect(screen.getByRole('option', { name: /Colonizar/ })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+  }
+)

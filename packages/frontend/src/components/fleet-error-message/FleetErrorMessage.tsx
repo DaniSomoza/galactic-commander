@@ -20,6 +20,9 @@ function FleetErrorMessage({ fleetError }: FleetErrorMessageProps) {
     fleetError
 
   const unknownCoordinates = '?'
+  const destination = toPlanetCoordinates
+    ? formatCoordinatesLabel(toPlanetCoordinates)
+    : unknownCoordinates
 
   return (
     <Stack
@@ -29,11 +32,9 @@ function FleetErrorMessage({ fleetError }: FleetErrorMessageProps) {
       }}
     >
       <Typography variant="h6" component="h2">
-        {translate(
-          'FLEET_ERROR_MESSAGE_TITLE',
-          translate(fleetType),
-          toPlanetCoordinates ? formatCoordinatesLabel(toPlanetCoordinates) : unknownCoordinates
-        )}
+        {fleetType === 'COLONIZE_FLEET_TYPE'
+          ? translate('COLONIZE_FAILED', destination)
+          : translate('FLEET_ERROR_MESSAGE_TITLE', translate(fleetType), destination)}
       </Typography>
 
       <Typography

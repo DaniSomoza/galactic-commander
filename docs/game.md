@@ -17,7 +17,9 @@ game engine when their time arrives, even if the player is offline.
   resource type for now, `metal`).
 - A planet can be **explored** by a player (`exploredBy`). Unexplored planets are shown hidden in
   the galaxy view (no name, no data).
-- Planets can be **special** (`isSpecial`, `specials`) and give bonuses: not implemented yet.
+- Planets can be **special** (`isSpecial`, `specials`): not implemented yet. A special planet
+  follows the same rules as any other planet (exploration, deployment, colonization, conquest).
+  The only difference is that it grants special units, heroes or abilities to its owner.
 
 ## Players and races
 
@@ -44,11 +46,16 @@ game engine when their time arrives, even if the player is offline.
   `domain/units/calculateMaxPopulation.ts`) and with the `FLEET_ENERGY_BONUS` /
   `TROOPS_POPULATION_BONUS` bonuses.
 - **Planets allowed** is the maximum number of planets of the player (`maxPlanetsAllowed`, plus
-  `EXTRA_PLANETS_BONUS`; colonization is not implemented yet).
+  `EXTRA_PLANETS_BONUS`; the principal planet counts toward the limit).
 - All the races start with `10.000` resources in the principal planet.
 
 ## Resources
 
+- The planet selector lists the principal planet once and each owned colony. A remote
+  garrison does not grant control. Selecting a planet changes the local balance, production
+  quality, stationed units, build queues and default fleet origin. Switching planets leaves
+  production running. The selection survives player data refreshes and falls back to the
+  principal planet when the selected colony is lost.
 - Each owned planet produces `1 resource/second × resource quality × RESOURCE_PRODUCTION_BONUS`
   (`domain/resources/calculateResourceProduction.ts`).
 - The production is calculated lazily: when a task of the player is processed, the engine updates
@@ -74,6 +81,7 @@ units (`domain/bonus/upgradeBonus.ts`).
   time, both growing with the level (`domain/research/calculateResearchDuration.ts`,
   `domain/resources/calculateResearchResourceCost.ts`); `RESEARCH_BONUS` reduces the duration.
 - Only one research at a time per player, with a **queue** of next researches.
+  All research costs are paid from the principal planet, regardless of the selected colony.
 - Some researches unlock units (unit requirements), give bonuses, or increase the troops
   population (`isTroopsPopulationResearch`) or the fleet energy (`isFleetEnergyResearch`).
 
@@ -115,11 +123,38 @@ A fleet is a group of units (and optionally resources) that travels from a plane
 
 Fleet types (`domain/types/IFleet.ts`):
 
-| Fleet type                                                                            | Status      | Rules                                                                                                                                    |
-| ------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Explore planet                                                                        | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
-| Deploy units                                                                          | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
-| Transport, collect resources, colonize, attack, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
+| Fleet type                                                                  | Status      | Rules                                                                                                                                    |
+| --------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Explore planet                                                              | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
+| Deploy units                                                                | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
+| Colonize                                                                    | implemented | a deployment fleet with at least one troop can settle an explored, unowned planet if a slot is available at arrival                      |
+| Transport, collect resources, attack, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
+
+## Colonization
+
+Choose **Colonize** in **Send fleet** on an explored planet. The dialog shows the used and
+available planet slots. The fleet must carry at least one troop to establish control of the
+surface. Deployment cargo, fighter and troop limits apply. All units remain stationed on success.
+
+No slot or planet is reserved. At arrival the engine checks the sender's exploration,
+the current owner and the player's planet limit. Stationed units alone do not claim a planet.
+The first successful arrival claims it, adds it to the player's colonies and starts production
+at that instant. Units join the sender's garrison and cargo is added to the existing stock.
+If the planet is taken (even by the sender) or the last slot is gone, the player receives a
+message and the fleet returns to its origin with all units and cargo. The return takes the
+same duration as the outbound trip and occupies a fleet slot.
+
+- **Resources**: the colonizer keeps the whole stock of the planet, both its natural resources
+  and the resources that other players deposited there with their deployments.
+- **Other players' units**: until battles exist, units of other players stationed on the planet
+  do not prevent the colonization. They stay there as a foreign garrison and can no longer load
+  the planet's resources. With battles, the arrival of a colonization fleet will trigger a battle
+  against the units on the planet (see the [roadmap](roadmap.md#battles)).
+- **Returns**: a returning fleet (failed colonization, exploration...) lands on the planet it
+  departed from as a deployment, whoever owns that planet now. Its units join the sender's
+  garrison there and its cargo is added to the planet's stock, even if another player colonized
+  the planet in the meantime. Deployments, including these returns, never trigger battles.
+- A planet under conquest always has an owner, so it can not be colonized.
 
 ## Sending a fleet
 
@@ -140,7 +175,7 @@ Review the route, travel time, unit breakdown and resource total before departur
 cargo capacity and passenger limits update together. Pick an available mission and
 optionally schedule departure. Planned missions remain disabled.
 One probe from a colony with no cargo can explore. On an explored destination, choose
-**Deploy** to leave that probe there instead. Mixed fleets and remote origins can only deploy. The dialog shows the available
+**Deploy** to leave that probe there instead. Mixed fleets and remote garrisons can deploy or colonize. The dialog shows the available
 units, fighter berths, troop seats, cargo limit and flight duration. The cargo limit includes the player's
 `FLEET_CARGO_BONUS` and is rounded down to whole resources.
 
@@ -172,12 +207,12 @@ quality, special flags and the units in the planet grouped by player.
 The player inbox (`Message` model) contains:
 
 - `EXPLORATION_REPORT_MESSAGE`: exploration reports.
-- `FLEET_ERROR_MESSAGE`: a fleet could not depart (with the reason, e.g. no units in the planet).
+- `FLEET_ERROR_MESSAGE`: a fleet could not depart or a colonization failed on arrival, with the reason.
 
 Messages can be read and deleted. The frontend shows the unread count in the navigation bar.
 
 ## Not implemented yet
 
-Battles and battle reports, colonization and conquest, special planets and specials, alliances,
+Battles and battle reports, conquest, special planets and specials, alliances,
 ranking/points page, the scheduling UI for researches and units, and the content of the races
 other than pirates. See the [roadmap](roadmap.md).

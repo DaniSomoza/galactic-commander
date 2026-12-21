@@ -56,20 +56,34 @@ All the fleets use the same task pair: `START_FLEET_UNITS_TASK` (departure, gene
 fleet type rules) and `FINISH_FLEET_UNITS_TASK` (arrival and return). New fleet types are new
 values of `FleetTypes` with their own rules and arrival logic, not new task types.
 
-| Fleet type                      | Status | Design notes                                                                                     |
-| ------------------------------- | ------ | ------------------------------------------------------------------------------------------------ |
-| Explore planet                  | ✅     | one probe, no resources, exploration report, planet explored                                     |
-| Deploy units                    | ✅     | station ships and troops on explored planets, deliver resources and manage your own garrisons    |
-| Transport                       | ⬜     | resources/troops/star fighters to a planet, then return                                          |
-| Collect resources               | ⬜     | collect resources of a planet (after the battles of that second)                                 |
-| Colonize / planetary base       | ⬜     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`                                  |
-| Attack                          | ⬜     | battle on arrival                                                                                |
-| Conquer                         | ⬜     | arrival + battle, the conquest is resolved after **24 hours** if units remain (`isUnderConquer`) |
-| Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                                              |
-| Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)                                  |
-| Automated scout / expedition ❓ | ⬜     | not designed yet                                                                                 |
-| Invisible fleets                | ⬜     | `STEALTH_FLEETS_BONUS` (Ghosts) and detection bonus                                              |
-| Intergalactic travel            | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`                             |
+| Fleet type                      | Status | Design notes                                                                                  |
+| ------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
+| Explore planet                  | ✅     | one probe, no resources, exploration report, planet explored                                  |
+| Deploy units                    | ✅     | station ships and troops on explored planets, deliver resources and manage your own garrisons |
+| Transport                       | ⬜     | resources/troops/star fighters to a planet, then return                                       |
+| Collect resources               | ⬜     | collect resources of a planet (after the battles of that second)                              |
+| Colonize / planetary base       | ✅     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`                               |
+| Attack                          | ⬜     | battle on arrival                                                                             |
+| Conquer                         | ⬜     | see the planned conquest rules below                                                          |
+| Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                                           |
+| Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)                               |
+| Automated scout / expedition ❓ | ⬜     | not designed yet                                                                              |
+| Invisible fleets                | ⬜     | `STEALTH_FLEETS_BONUS` (Ghosts) and detection bonus                                           |
+| Intergalactic travel            | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`                          |
+
+### Conquest (planned)
+
+Only a conquest fleet can take a planet from its owner. Like colonization, conquest requires
+at least one troop aboard to control the surface. Ships alone cannot start the timer.
+On arrival, the fleet deploys its
+ships and starts a **24-hour** countdown. Only one conquest may be active on a planet.
+Later conquest fleets arriving during that period become ordinary deployments and cannot
+replace the claimant or reset the timer.
+
+If all the conquering forces are destroyed at any point during the countdown, cancel the
+conquest immediately. At expiry, ownership transfers to the initiating player only if troops
+of that player's alliance remain on the planet. Otherwise the existing owner keeps it.
+Colonization never triggers this mechanic.
 
 ### Battles
 
@@ -84,6 +98,15 @@ Design direction: battles are resolved in the engine step of the arriving fleets
 health), the attack/shield/hull bonuses and the unit flags (shield piercing, kamikaze, organic
 regeneration, airborne...). After the battles of a second, the collect resources and conquest
 logic is resolved. Losing units must update the perks of the units with a bonus.
+
+Planned rules that involve battles:
+
+- **Colonization**: the arrival of a colonization fleet triggers a battle against the units on
+  the planet. The fleet colonizes the planet only if it wins and troops survive. Otherwise the
+  surviving fleet, if any, returns to its origin.
+- **Deployments never trigger battles**, and neither do fleet returns, which land as deployments.
+- The details (several garrisons on the same planet, simultaneous arrivals, surviving units)
+  are not designed yet: adding battles complicates these rules and belongs to its own PR.
 
 ### Specials
 

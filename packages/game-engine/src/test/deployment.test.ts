@@ -1,3 +1,5 @@
+import MessageModel from '../infrastructure/mongodb/models/MessageModel'
+import RaceModel from '../infrastructure/mongodb/models/RaceModel'
 import getBaseFleetSpeed from '../domain/fleets/getBaseFleetSpeed'
 import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
 import PlayerUnitsModel from '../infrastructure/mongodb/models/PlayerUnitsModel'
@@ -253,4 +255,151 @@ it('boards the slowest groups first regardless of selection order', () => {
   expect(getBaseFleetSpeed(fleet)).toBe(50)
   expect(getBaseFleetSpeed([...fleet].reverse())).toBe(50)
   expect(getBaseFleetSpeed([...fleet, group(0, 1)])).toBe(45)
+})
+
+describe('colonization', () => {
+  async function depart() {
+    const ctx = await setup()
+    const { player, toPlanet, universe } = ctx
+    toPlanet.ownerId = null
+    await toPlanet.save()
+    const start = await createStartFleetTestTask(ctx, manifest, 'COLONIZE_FLEET_TYPE', 1600)
+    await processTestTasks([start], universe)
+    const [fleet] = await fleetRepository.findFleetsByPlayerId(player._id.toString())
+    const finish = (await tasks.findById(fleet.taskId))!
+    return { ...ctx, finish, fleet }
+  }
+
+  it('rejects ships without troops before deducting units or resources', async () => {
+    const ctx = await setup()
+    ctx.toPlanet.ownerId = null
+    await ctx.toPlanet.save()
+    const start = await createStartFleetTestTask(ctx, [ships], 'COLONIZE_FLEET_TYPE', 500)
+    await processTestTasks([start], ctx.universe)
+    expect((await tasks.findById(start._id))!.errorCode).toBe('COLONIZATION_REQUIRES_TROOPS')
+    expect((await PlanetModel.findById(ctx.fromPlanet._id))!.resources).toBe(3000)
+    const stationed = await playerUnitsRepository.findPlayerUnitsInThePlanet(
+      String(ctx.player._id),
+      String(ctx.fromPlanet._id)
+    )
+    expect(stationed!.units.find(({ unit }) => unit.name === ships.unitName)?.amount).toBe(
+      ships.amount
+    )
+  })
+  it('requires exploration by the sender at departure', async () => {
+    const ctx = await setup(false)
+    const start = await createStartFleetTestTask(ctx, manifest, 'COLONIZE_FLEET_TYPE', 1600)
+    await processTestTasks([start], ctx.universe)
+    expect((await tasks.findById(start._id))!.errorCode).toBe('UNEXPLORED_DESTINATION')
+    expect((await PlanetModel.findById(ctx.fromPlanet._id))!.resources).toBe(3000)
+  })
+  it('counts the principal and bonus, starts production on arrival and lands only once', async () => {
+    const { player, fromPlanet, toPlanet, finish, universe, fleet } = await depart()
+    await RaceModel.updateOne({ _id: player.race._id }, { maxPlanetsAllowed: 1 })
+    await PlayerModel.updateOne(
+      { _id: player._id },
+      {
+        $push: {
+          perks: {
+            bonus: { EXTRA_PLANETS_BONUS: 1 },
+            sourceId: 'extra',
+            sourceName: 'extra',
+            type: 'RESEARCH'
+          }
+        }
+      }
+    )
+    await processTestTasks([finish], universe)
+    await processTestTasks([finish], universe)
+    const updated = (await PlayerModel.findById(player._id))!
+    expect(updated.planets.colonies.map(String)).toEqual([
+      String(fromPlanet._id),
+      String(toPlanet._id)
+    ])
+    expect(String(updated.planets.principal)).toBe(String(fromPlanet._id))
+    expect(await PlanetModel.findById(toPlanet._id)).toMatchObject({
+      ownerId: String(player._id),
+      resources: 1650,
+      colonizedAt: fleet.arriveAt,
+      lastResourceProductionTime: fleet.arriveAt,
+      isPrincipal: false
+    })
+    expect(
+      (await playerUnitsRepository.findPlayerUnitsInThePlanet(
+        String(player._id),
+        String(toPlanet._id)
+      ))!.units.map((u) => u.amount)
+    ).toEqual([2, 15])
+    expect(await fleetRepository.countActive(String(player._id))).toBe(0)
+  })
+  it('settles only once when two fleets reach the same planet in the same second', async () => {
+    const ctx = await setup()
+    const { player, toPlanet, universe } = ctx
+    toPlanet.ownerId = null
+    await toPlanet.save()
+    await PlayerModel.updateOne(
+      { _id: player._id },
+      {
+        $push: {
+          perks: {
+            bonus: { MAX_FLEETS_ALLOWED_BONUS: 1 },
+            sourceId: 'extra',
+            sourceName: 'extra',
+            type: 'RESEARCH'
+          }
+        }
+      }
+    )
+    const order = () =>
+      createStartFleetTestTask(
+        ctx,
+        [
+          { ...ships, amount: 1 },
+          { ...troops, amount: 1 }
+        ],
+        'COLONIZE_FLEET_TYPE',
+        100
+      )
+    await processTestTasks([await order(), await order()], universe)
+    const arrivals = await tasks.find({ status: 'PENDING' })
+    expect(arrivals).toHaveLength(2)
+    expect(arrivals[0].executeTaskAt).toBe(arrivals[1].executeTaskAt)
+    await processTestTasks(arrivals, universe)
+    expect((await PlayerModel.findById(player._id))!.planets.colonies).toHaveLength(2)
+    expect((await PlanetModel.findById(toPlanet._id))!.resources).toBe(150)
+    expect(await fleetRepository.findFleetsByPlayerId(String(player._id))).toMatchObject([
+      { isReturning: true, resources: 100 }
+    ])
+  })
+  it.each(['occupied', 'full'])(
+    'returns all cargo and units when the destination becomes %s',
+    async (reason) => {
+      const { player, fromPlanet, toPlanet, finish, universe } = await depart()
+      const ownerId = reason === 'occupied' ? String(new Types.ObjectId()) : null
+      await PlanetModel.updateOne({ _id: toPlanet._id }, { ownerId })
+      if (reason === 'full') {
+        await RaceModel.updateOne({ _id: player.race._id }, { maxPlanetsAllowed: 1 })
+      }
+      await processTestTasks([finish], universe)
+      expect(await PlanetModel.findById(toPlanet._id)).toMatchObject({ ownerId, resources: 50 })
+      expect((await PlayerModel.findById(player._id))!.planets.colonies).toHaveLength(1)
+      expect(
+        await MessageModel.countDocuments({
+          playerId: String(player._id),
+          type: 'FLEET_ERROR_MESSAGE'
+        })
+      ).toBe(1)
+      const [back] = await fleetRepository.findFleetsByPlayerId(String(player._id))
+      expect(back).toMatchObject({ isReturning: true, resources: 1600 })
+      const landing = (await tasks.findById(back.taskId))!
+      await processTestTasks([landing], universe)
+      const garrison = await playerUnitsRepository.findPlayerUnitsInThePlanet(
+        String(player._id),
+        String(fromPlanet._id)
+      )
+      expect(garrison!.units.map((u) => u.amount).sort((a, b) => a - b)).toEqual([1, 2, 15])
+      expect((await PlanetModel.findById(fromPlanet._id))!.resources).toBeGreaterThanOrEqual(3000)
+      expect(await fleetRepository.countActive(String(player._id))).toBe(0)
+    }
+  )
 })

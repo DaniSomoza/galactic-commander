@@ -41,7 +41,7 @@ export default function planFleet(
     }
   }
 
-  const transportError = getTransportError(fleetUnits)
+  const transportError = getTransportError(fleetUnits, data.fleetType)
   if (transportError) {
     throw new GameEngineError(transportError)
   }
