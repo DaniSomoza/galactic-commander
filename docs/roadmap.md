@@ -61,14 +61,14 @@ values of `FleetTypes` with their own rules and arrival logic, not new task type
 | Explore planet                  | ✅     | one probe, no resources, exploration report, planet explored                                  |
 | Deploy units                    | ✅     | station ships and troops on explored planets, deliver resources and manage your own garrisons |
 | Transport                       | ⬜     | resources/troops/star fighters to a planet, then return                                       |
-| Collect resources               | ⬜     | collect resources of a planet (after the battles of that second)                              |
+| Collect resources               | ⬜     | triggers combat, collects after victory even with one side                                    |
 | Colonize / planetary base       | ✅     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`                               |
 | Attack                          | ⬜     | battle on arrival                                                                             |
 | Conquer                         | ⬜     | see the planned conquest rules below                                                          |
 | Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                                           |
 | Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)                               |
 | Automated scout / expedition ❓ | ⬜     | not designed yet                                                                              |
-| Invisible fleets                | ⬜     | `STEALTH_FLEETS_BONUS` (Ghosts) and detection bonus                                           |
+| Invisible fleets                | ⬜     | optional activated special with a long cooldown, separate from unit detection                 |
 | Intergalactic travel            | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`                          |
 
 ### Conquest (planned)
@@ -87,6 +87,9 @@ Colonization never triggers this mechanic.
 
 ### Battles
 
+See the [planetary battle design](battles.md) for the proposed arrival phases, sides,
+mission outcomes and recovery rules.
+
 | Item                                                    | Status |
 | ------------------------------------------------------- | ------ |
 | Battle resolution                                       | ⬜     |
@@ -99,41 +102,56 @@ health), the attack/shield/hull bonuses and the unit flags (shield piercing, kam
 regeneration, airborne...). After the battles of a second, the collect resources and conquest
 logic is resolved. Losing units must update the perks of the units with a bonus.
 
+[Battle observers](battles.md#battle-observers) receive the outcome when an exploration
+probe arrives at the exact planet and second. Reports identify observers and their probes.
+Combatants and observers see all units and active player bonuses regardless of detection.
+The [round proposal](combat-rounds.md) covers orbital and ground defenses, turn 0, troop
+landings, simultaneous fire, piercing, regeneration, draws and fighter balance.
+
 Planned rules that involve battles:
 
+- **Resource collection** triggers combat. A lone side wins immediately and collects.
+
 - **Colonization**: the arrival of a colonization fleet triggers a battle against the units on
-  the planet. The fleet colonizes the planet only if it wins and troops survive. Otherwise the
-  surviving fleet, if any, returns to its origin.
+  the planet. Only one eligible claimant can settle. Its side must win and have surviving troops
+  on the planet, including allied troops. A lone side wins before the first attack.
+  Unsuccessful claimants return with their survivors.
 - **Deployments never trigger battles**, and neither do fleet returns, which land as deployments.
-- The details (several garrisons on the same planet, simultaneous arrivals, surviving units)
-  are not designed yet: adding battles complicates these rules and belongs to its own PR.
+  Both reinforce an existing fight before same-second departures. Recalculate outgoing
+  capacity from survivors and leave overflow on the planet.
+- Credit enemy ship destruction to the individual attacker in the existing `points`
+  collection. See [destruction points](battles.md#destruction-points).
+- The battle design proposes how to group garrisons and simultaneous arrivals. Round mechanics
+  and the fate of stranded survivors remain open.
 
 ### Specials
 
-| Item                                                                   | Status |
-| ---------------------------------------------------------------------- | ------ |
-| Race specials                                                          | ⬜     |
-| Hero specials (e.g. stealth fleets for 30 minutes, cooldown of 1 week) | ⬜     |
-| Planet specials                                                        | ⬜     |
+| Item                                                  | Status |
+| ----------------------------------------------------- | ------ |
+| Race specials                                         | ⬜     |
+| Hero specials (whole-fleet stealth remains optional)  | ⬜     |
+| Temporary invisible-unit detection for selected races | ⬜     |
+| Planet specials                                       | ⬜     |
 
 Design direction: specials are activatable bonuses with a duration and a cooldown, activated by
 the player (new task types to activate and to restore them).
 
 ### Frontend and player experience
 
-| Item                                                      | Status                                            |
-| --------------------------------------------------------- | ------------------------------------------------- |
-| Messages inbox, exploration reports, fleet error messages | ✅                                                |
-| Schedule tasks                                            | 🟡 fleets only (researches and units: UI pending) |
-| Player tasks section (pending and scheduled tasks)        | ⬜                                                |
-| Snackbars / notifications                                 | 🟡 local snackbars in the galaxy page             |
-| Battle reports                                            | ⬜                                                |
-| Points / ranking section                                  | ⬜                                                |
-| Favorite planets                                          | ⬜                                                |
-| In game chat between players ❓                           | ⬜                                                |
-| Game alerts (news, maintenance...)                        | ⬜                                                |
-| Alliance                                                  | ⬜                                                |
-| Battle calculator (page placeholder)                      | ⬜                                                |
+| Item                                                                                          | Status                                            |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Messages inbox, exploration reports, fleet error messages                                     | ✅                                                |
+| Schedule tasks                                                                                | 🟡 fleets only (researches and units: UI pending) |
+| Player tasks section (pending and scheduled tasks)                                            | ⬜                                                |
+| Snackbars / notifications                                                                     | 🟡 local snackbars in the galaxy page             |
+| [Incoming fleets](battles.md#incoming-fleets-and-visibility) for owners and stationed players | ⬜                                                |
+| Battle reports                                                                                | ⬜                                                |
+| Points / ranking section                                                                      | ⬜                                                |
+| Favorite planets                                                                              | ⬜                                                |
+| In game chat between players ❓                                                               | ⬜                                                |
+| Game alerts (news, maintenance...)                                                            | ⬜                                                |
+| Alliance                                                                                      | ⬜                                                |
+| Battle calculator (page placeholder)                                                          | ⬜                                                |
 
 ### Translations
 

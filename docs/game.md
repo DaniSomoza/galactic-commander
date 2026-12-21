@@ -30,15 +30,15 @@ game engine when their time arrives, even if the player is offline.
 - There are 7 races (`assets/races`). Only the **pirates** have researches and units today; the
   other races only have their base values and bonus:
 
-| Race     | Tags                            | Fleet energy | Troops population | Planets allowed | Bonus / particularities                   |
-| -------- | ------------------------------- | ------------ | ----------------- | --------------- | ----------------------------------------- |
-| Pirates  | Aggressive, Raiders             | 100          | 10                | 4               | +20% fleet capture, +10% troops attack    |
-| Cyborgs  | Aggressive, Colonizer, Explorer | 100          | 10                | 6               | +3 simultaneous fleets                    |
-| Elders   | Aggressive, Scientist           | 150          | 50                | 4               | +20% research speed                       |
-| Fotox    | Aggressive, Colonizer           | 100          | 10                | 5               | +20% hull regeneration (organic ships)    |
-| Ghosts   | Aggressive, Stealth             | 150          | 50                | 4               | invisible fleets (`STEALTH_FLEETS_BONUS`) |
-| Humans   | Colonizer                       | 100          | 15                | 5               | none yet                                  |
-| Saurians | Aggressive, Stealth             | 100          | 15                | 4               | none yet                                  |
+| Race     | Tags                            | Fleet energy | Troops population | Planets allowed | Bonus / particularities                |
+| -------- | ------------------------------- | ------------ | ----------------- | --------------- | -------------------------------------- |
+| Pirates  | Aggressive, Raiders             | 100          | 10                | 4               | +20% fleet capture, +10% troops attack |
+| Cyborgs  | Aggressive, Colonizer, Explorer | 100          | 10                | 6               | +3 simultaneous fleets                 |
+| Elders   | Aggressive, Scientist           | 150          | 50                | 4               | +20% research speed                    |
+| Fotox    | Aggressive, Colonizer           | 100          | 10                | 5               | +20% hull regeneration (organic ships) |
+| Ghosts   | Aggressive, Stealth             | 150          | 50                | 4               | `STEALTH_FLEETS_BONUS` configured      |
+| Humans   | Colonizer                       | 100          | 15                | 5               | none yet                               |
+| Saurians | Aggressive, Stealth             | 100          | 15                | 4               | none yet                               |
 
 - **Fleet energy** and **troops population** are the base values (level 0 of the energy and
   population researches). They limit the spaceships and troops the player can have and grow
@@ -200,7 +200,11 @@ quality, special flags and the units in the planet grouped by player.
 
 - **Invisible units** are shown as _unknown units_: the report says that they exist but not which
   unit or how many. With `STEALTH_FLEETS_DETECTION_BONUS` they are fully visible.
-- The owner of the explored planet is not notified.
+- The owner of the explored planet is not notified by the exploration report.
+
+The planned [observer rules](battles.md#battle-observers) cover battle reports and
+[incoming fleet visibility](battles.md#incoming-fleets-and-visibility). Whole-fleet
+stealth remains an optional special, separate from invisible units.
 
 ## Messages
 

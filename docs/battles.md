@@ -1,0 +1,342 @@
+# Planetary battles
+
+**Design proposal · no runtime changes.** Today each arrival can claim a planet immediately.
+This proposal replaces that decision with three steps shared by all missions. Gather the
+arrivals, resolve combat, then apply mission outcomes. The [current rules](game.md#colonization)
+remain in effect until combat ships.
+
+## One planet, one second, one battle at most
+
+The key is the destination planet and **simulation second** within the universe. A batch,
+a fleet, a mission type and a pair of players are all too narrow. Three unrelated players
+fight in one encounter with three sides. A player with two fleets has one side and two
+separate manifests. Allies share a side but retain ownership of their units and cargo.
+
+### Example
+
+At 12:00:05, A has a garrison on an unowned planet. B arrives to colonize with ships
+and troops. C arrives to deploy. D arrives with a second colonization fleet.
+
+| Situation                                                 | Participants and result                                                                        |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Nobody is allied                                          | A, B, C and D form four sides in one battle.                                                   |
+| B and C are allies                                        | Three sides fight. C reinforces B while retaining ownership of its units.                      |
+| B and C win, B has only ships and C has a surviving troop | B can establish the colony if eligible. C's troop provides surface control.                    |
+| B and C win with only ships between them                  | No colony. B returns and C's surviving deployment stays.                                       |
+| Only B and D arrive, both allied, on an empty planet      | Their side wins immediately. At most one eligible claimant settles.                            |
+| D wins with troops and a free slot                        | D claims the planet. Only surviving units land or return.                                      |
+| Only C arrives                                            | Deployment alone starts no battle, even with A present.                                        |
+| D arrives one second later                                | Reevaluate from the committed state, including any new owner. Never reopen the earlier battle. |
+
+Changing the order in which the engine reads the fleets must not change these results.
+The examples assume the proposed policies below. See the [round rules](combat-rounds.md).
+
+## Where the engine changes
+
+Keep the existing universe lock, production pass, research and build phases. Replace the
+individual settlement of `FINISH_FLEET_UNITS_TASK` inside `processSecond` with a coordinated
+arrival phase. Fleet departures still follow it. A completed build available before arrivals
+can fight. A departure later in the second must revalidate the surviving garrison.
+
+1. **Close arrivals.** Collect every due fleet finish for this second before applying
+   any mission. Validate the fleet identity, current event, owner, route, universe and
+   arrival time. Exclude cancelled, duplicate and superseded events. Group the valid inbound
+   legs by destination. An arrived fleet is committed to that group and unavailable for
+   other orders. Keep its units out of the garrison until settlement.
+2. **Prepare every planet.** Load all positive garrison quantities from `PlayerUnits`,
+   including foreign players, troops and defenses. Add eligible inbound units once. Freeze
+   sides, ownership, all active player bonuses and the rules version before resolving any
+   planet. Include players who submitted no command. Bring affected resource balances up
+   to the simulation second once, including a passive owner's stock before any transfer.
+3. **Resolve every encounter.** Every planet with a triggering arrival uses the same
+   resolver, including uncontested colonizations. Before the orbital volley, check the
+   surviving sides before selecting targets. One side wins immediately without attacks,
+   losses or points. Zero sides means no winner. With multiple sides, resolve combat.
+   A planet with no trigger simply processes peaceful arrivals. Freeze all outcomes
+   before granting any mission success so losing a global bonus at one planet cannot
+   change a simultaneous battle elsewhere.
+4. **Settle missions.** Apply each planet's outcome in stable planet ID order. Within a
+   planet use stable arrival event IDs for competing claims. Recheck mutable limits at
+   settlement. If a player wins on two planets with one slot left, only the first eligible
+   claim succeeds. Finish all settlements before processing fleet departures or advancing
+   the simulation checkpoint.
+5. **Process departures.** Use the settled state, including reinforcements, losses,
+   changed owners and cargo already unloaded. The next second starts a distinct encounter
+   even at the same planet.
+
+### Closing the second across batches
+
+`processUniverse` can revisit the same second during catch-up. Immediate commands can run
+at the last checkpoint. `getFleetDuration` truncates to whole seconds and a child created
+after its phase can currently run in a later batch at the same timestamp.
+
+For example, the closest distinct planets are 70,000 distance units apart. At a hypothetical
+effective speed of 100,000, the ratio is 0.7 seconds. Truncation yields zero. A departure
+at 12:00:05 would create an arrival for 12:00:05 after that destination's battle phase
+had closed. A second batch at that timestamp is still the same simulation second.
+
+**Minimum flight time.** After validating the speed, use
+`Math.max(1, Math.trunc(distance / fleetSpeed))` seconds before converting to milliseconds.
+For example, 0.7 seconds becomes 1, while 7 and 7.9 seconds both yield 7.
+Adding one unconditionally would increase both longer trips to 8 seconds.
+Only if a valid flight would round to zero, schedule its arrival for the next
+second. This includes returns. Do not add a second to ordinary flights or change other
+task types. Use the same rule for travel estimates and stored times. Reject invalid
+speeds as today. Only the engine may create arrivals. Drain or migrate legacy zero-duration legs
+before rollout. This makes the set of arrivals complete when the phase opens. A late
+command can still depart immediately but cannot add a participant to a closed second.
+An unexpected overdue finish for a settled key requires reconciliation, never a second
+battle or a silent dismissal of a live fleet.
+
+## Who fights
+
+Separate **triggering combat** from **participating in combat**. Deployments and
+returns reinforce their owner's side whenever another arrival triggers combat.
+Record outbound exploration probes separately as observers before counting sides.
+
+| Source                       | Can trigger? | If a battle occurs                     | After resolution                                            |
+| ---------------------------- | ------------ | -------------------------------------- | ----------------------------------------------------------- |
+| Stationed forces             | No           | Fight for their owner's side           | Survivors stay with that owner                              |
+| Colonization                 | Yes          | Fight for the sender's side            | Evaluate the claim or return survivors                      |
+| Deployment                   | No           | Reinforce the sender's side on arrival | Land survivors and remaining cargo                          |
+| Returning leg of any mission | No           | Same as deployment                     | Land at the original origin regardless of its current owner |
+| Outbound exploration         | No           | Observe only                           | Report after settlement and return the probe                |
+| Future attack or conquest    | Proposed yes | Join the same encounter                | Apply mission-specific eligibility after combat             |
+| Resource collection          | Yes          | Fight for the sender’s side            | Collect after victory, including an uncontested win         |
+| Future theft                 | To decide    | Define explicitly per mission          | Allocate stock only after combat                            |
+
+A return always takes precedence over its original mission type. No encounter starts
+solely because rival garrisons coexist. An empty owner contributes no phantom forces.
+For review, a colonization fleet
+finding an already owned planet returns intact before combat. This prevents using
+colonization as an attack on an owner. Other valid triggers still count. On an unowned
+planet, resolve combat before checking the claimant's remaining slots. A player can win
+and still have to return because the last slot is gone.
+
+**Alliances.** Until alliances exist, every player is a distinct side. Later, resolve
+membership from trusted game state at the opening of the arrival phase. Give allied players
+one alliance side and each unaffiliated player a separate player side. Keep the mapping
+fixed for every round and any replay. No friendly fire. Contributions, bonuses, losses,
+reports and mission rights remain attributable to individual players. Alliance management
+and diplomacy are outside this iteration.
+
+## Battle observers
+
+An outbound **exploration** probe arriving at the battle planet in the exact simulation
+second grants its sender access to the battle report. Use the arrival time, regardless of
+when the worker processes it. A probe one second early or late gets only its normal
+exploration report. A probe carried on a different mission does not grant observation.
+
+- Record each observer and their probe in the arrival group. Keep probes out of the
+  combat input. They cannot trigger a fight, create a side, be targeted, take losses,
+  control the surface or earn destruction points. Exploration and the return trip
+  proceed normally. The returning leg follows the ordinary return rules.
+- With no trigger, there is no battle report. With a trigger, even a one-side victory
+  produces a result that can be observed. Freeze observer identities before resolution.
+- Deliver one battle report per encounter and recipient, including on retries. Several
+  probes from the same player give no additional access. List that player once with the
+  observing probes. If their garrison also fights, show both roles. Only their combat
+  forces affect the result. Each exploration still has its own normal report.
+- Combatants and observers see who observed and the probe unit used. They can inspect
+  sides, players, initial forces, every unit type and count including invisible units, effective stats,
+  **all active bonuses of each participating player at the battle second**, rounds,
+  losses, survivors, points and mission outcomes. Both roles receive the same complete
+  battle information even without detection. The report grants
+  no access to live orders, unrelated research or private balances.
+
+**Example.** A arrives to collect at 12:00:05. B's probe arrives at the same instant.
+Without defenders, A wins immediately and collects. B sees the result and A sees B
+listed with the probe. If C deploys at 12:00:05 on an opposing side, C fights A in
+that same battle. B still observes. Another probe arriving at 12:00:06 cannot see it.
+
+## Incoming fleets and visibility
+
+**Planned UI.** Show an incoming foreign fleet once it has departed if the viewer owns
+the destination or has at least one unit stationed there. This includes unowned planets.
+Exploration history, alliance membership alone, an empty garrison and ships still en route
+do not qualify. Recheck access on refresh and remove the entry when eligibility ends or
+the leg lands. Show the destination, arrival time and countdown. Clicking the fleet opens
+the visible manifest. Seeing an incoming fleet alone grants no battle report.
+
+| Situation                                  | What the viewer sees                                                                                                                                  |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visible fleet, ordinary units              | Incoming fleet and the visible units with quantities                                                                                                  |
+| Visible fleet, some or all units invisible | The fleet and countdown remain visible. Show ordinary units normally and an unknown-unit marker for hidden units. Hide type, quantity and attributes. |
+| Temporary unit detection active            | Reveal hidden unit types, quantities and attributes to the eligible viewer                                                                            |
+| Optional whole-fleet stealth active        | Suppress the incoming fleet entirely, including the countdown, list counts and notifications                                                          |
+
+Unit invisibility and whole-fleet stealth are independent. The existing exploration report
+already checks `STEALTH_FLEETS_DETECTION_BONUS`. A future activatable detection special
+would provide temporary unit detection only to selected races. An observer gains no
+detection by sending more probes. Whole-fleet stealth is an **optional balance proposal**,
+only through an activated special with a long cooldown. The existing Ghosts bonus must
+not imply permanent concealment. Unit detection does not automatically reveal a cloaked
+fleet. Whether to ship this power and how to counter it remain open. Concealing travel
+does not remove a force from combat or anonymize a battle observer.
+
+Apply detection only to incoming fleets and exploration reports. Filter live manifests
+on the server using current detection. Freeze exploration visibility when the exploration
+snapshot is taken. Later activation or expiry cannot change that snapshot. A probe can
+therefore receive a masked exploration report and a complete battle report for the same
+second. Never use detection to filter battle information.
+
+## Combat boundary
+
+Keep orchestration in the engine application layer and combat decisions in the domain.
+The resolver receives immutable data and performs no database writes. It must support any
+number of sides from the outset.
+
+| Input     | Required information                                                                               |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| Encounter | Planet, simulation second, rules version and a stable server-controlled seed                       |
+| Side      | Side identity and participating player IDs                                                         |
+| Force     | Owner, side, unique source (fleet leg or garrison), mission, unit type and quantity per stack      |
+| Context   | All active player bonuses and effective unit characteristics, plus cargo and origin for settlement |
+
+The [round design](combat-rounds.md) defines the orbital volley, landing delay, legal targets,
+random selection, simultaneous fire, damage, regeneration and up to 100 regular rounds.
+The resolver returns either a victory with one winning side or a draw. Mutual destruction,
+stalemate and the round limit explain a draw. Return round summaries, survivors and
+losses **per source** and any recorded transfers. The engine settles mission outcomes
+separately. The frontend displays those outcomes and can highlight achievements such
+as eliminating all enemy ships without introducing additional battle results.
+
+## Applying the result
+
+- **Units.** Account for every initial unit once. Survivors plus losses must equal the
+  initial count per source until transfers exist. A captured unit later needs a matching
+  debit and credit. Update unit-derived perks once. A destroyed fleet closes without an
+  empty return. Never redistribute casualties by player totals across different fleets.
+- **Colonization.** Keep the requirement to carry a troop at departure. At settlement,
+  test surface control for the **winning side** across the planet. Count surviving troops
+  from its garrisons, reinforcements and arriving forces before departures. The claimant
+  need not personally retain a troop. Ships alone cannot establish a colony. A draw
+  grants no claim. The claimant still needs a surviving colonization force (proposed),
+  personal exploration, a free planet and an available slot including race bonuses.
+  Consider only eligible claimants in the winning side. Award at most one colony, even
+  to allies. Other surviving claimants return. The new owner keeps the existing stock.
+  Start production at claim time. A subsequent departure does not undo a successful claim.
+- **Cargo.** Account separately for stock, landed cargo, returning cargo and any explicitly
+  lost or transferred amount. Never credit the same cargo to both a return and a planet.
+- **Resource collection.** A collection arrival triggers the same resolver as colonization.
+  With one side it wins immediately and collection succeeds. With opposition, only surviving
+  collectors on the winning side collect. A defeat or draw grants no stock. Apply cargo
+  capacity and debit the available balance once, even with multiple collectors. The surface
+  troop requirement belongs to colony claims, not collection.
+- **Future missions.** Collection and theft must share a finite remaining balance.
+  Conquest must follow the
+  [24-hour rules](roadmap.md#conquest-planned), including cancellation on total loss
+  and at most one active claim. Later conquest arrivals treated as deployments inherit
+  deployment trigger rules.
+
+## Departures after combat
+
+A scheduled order reserves nothing. A unit that arrives or is already stationed at the
+planet at second T remains present for the entire battle at T, even if ordered to leave at T.
+Only after settlement can it depart. Apply orders in stable task order against the remaining
+stock and garrison after each prior departure. The alliance shares combat, never inventories.
+
+1. Match the requested units against the sender's surviving, available garrison by unit
+   type and quantity. Include landed deployments and returns. Exclude units committed to
+   automatic returns. Never take extra units, substitute types or borrow allied ships.
+2. Recompute capacities from the actual departing ships and current bonuses. Load only
+   authorized resources up to the requested amount, available balance and cargo limit.
+   Load surviving troops up to seat capacity and embarked fighters up to available berths.
+   Use the original manifest order to allocate scarce seats or berths (proposed).
+3. Leave excess resources in planetary stock and excess troops and fighters in the
+   sender's garrison. Do not silently turn overflow fighters into autonomous escorts.
+   Preserve explicitly independent fighter travel where allowed. The distinction between
+   embarked and autonomous fighters needs to be represented or derived from the order.
+4. Validate the reduced mission again, including fleet slots, mobility and mandatory units.
+   Troops alone cannot fly. A colonization order without a departing troop cannot launch.
+   If invalid, deduct nothing and explain the failure. Otherwise recompute speed and arrival
+   from the final manifest. Atomically debit only what leaves and create the flight once.
+
+Example: a deployment lands at 12:00:05 and joins a battle triggered by another player.
+The sender also ordered two carriers, eight troops, four embarked fighters and 100 resources
+to leave at 12:00:05. One carrier survives with five seats, two berths and 60 cargo space.
+If all passengers and cargo survived, one carrier leaves with five troops, two fighters
+and 60 resources. Three troops, two fighters and 40 resources stay. With no viable ship,
+nothing leaves. This adjustment concerns post-battle orders. Ordinary invalid manifests
+still fail validation. Automatic returns after carrier losses need their own overflow policy.
+
+## Destruction points
+
+Use the existing `PointModel` and MongoDB `points` collection. `IPoint` already supports
+the `Battle` type. Keep construction and research awards unchanged.
+
+- The resolver records the attacking **player**, victim, destroyed ship type, quantity and
+  resource cost per ship at battle time. Side totals alone cannot identify who earned points.
+  Count each destroyed enemy ship once, including kills by a losing player. No points for
+  friendly losses, damage alone, captures, retreats or uncontested victories.
+- Scoring follows construction's one-to-one scale. Multiply destroyed quantity
+  by unit resource cost. If B destroys two enemy ships worth 300 each and ally C destroys
+  one worth 300, B earns 600 and C earns 300. Neither player receives the side total.
+- Only the player whose hit destroys the ship earns its full value, even in defeat.
+  If B deals 99 damage and C removes the last hit point of a ship worth 300, C earns
+  all 300 points and B earns zero. Record the first transition to destroyed per ship.
+  Later hits cannot score again. The seeded shuffle orders simultaneous hits
+  reproducibly so retries always credit the same player.
+- Aggregate by credited player and destroyed ship type per encounter. Store the attacker
+  in `playerId`, the destroyed unit ID and name in `sourceId` and `sourceName`, the amount
+  in `points`, the simulation timestamp in `second` and `Battle` in `type`. For `taskId`,
+  use a stable representative finish task ID for the encounter (proposed first valid
+  triggering arrival by ID). This works for stationary defenders with no incoming task.
+- Save awards in the same transaction as casualties and the settled marker. A retry must
+  not credit the same kill twice. Reconcile report totals with persisted awards and
+  actual enemy losses. Keep the attribution details private to authorized recipients.
+
+## Persistence and recovery
+
+First address [fleet authority](tech-debt.md). A finish should identify the current
+fleet leg and expected version. Read units and cargo from the fleet. If ten ships leave
+and six survive, only six may land or return. A historical task payload is never a source
+of replacements.
+
+The current executor commits one task at a time. **Proposed exception** for grouped
+arrivals, keeping ordinary tasks unchanged:
+
+- Persist an arrival phase for the open second with a fixed input boundary and progress
+  through preparation, resolution and settlement. Write one record per destination with
+  a unique universe, planet and second key. Store source IDs and versions, frozen inputs
+  and the outcome. Mark each pass complete only when all its groups are complete.
+- Keep valid finishes pending until settlement. On restart resume the open phase before
+  admitting new commands, even when the previous worker stopped between planets.
+  Reuse committed inputs and outcomes. Never reroll a battle on retry.
+- Commit each planet in one lock-guarded transaction. Verify source versions and pending
+  events, apply garrison and perk changes, stock and ownership, close inbound legs,
+  schedule survivor returns, store points, create reports, finalize included tasks and mark the group
+  settled together. A lost lock or write failure rolls back that planet. A repeated commit
+  sees the settled key and does nothing. A conflicting live source stops settlement for
+  investigation. A legitimate defeat is a processed arrival, not a task error.
+- Keep expensive round calculation outside write transactions. Renew the lease during
+  long work and verify it again before persisting results. Measure the largest supported
+  encounter before choosing storage limits. Never split one battle into independent fights
+  to fit a database limit.
+
+Authorize combatants and observers only. Give each the full battle report. Alliance
+membership alone grants no access. Keep the seed, private cargo and internal state out
+of the report.
+Log the encounter key, phase, participant counts, duration, retry count and outcome category.
+Alert on stalled phases, version conflicts and failed conservation checks.
+
+## Review and implementation sequence
+
+1. **Decide the open rules.** Confirm exploration snapshot timing, ineligible colonizers,
+   allied claim priority, fighter intent and automatic return overflow.
+   Specify how competing collectors share stock before enabling collection.
+2. **Prepare fleet authority and scheduling.** Test stale events, legacy migration,
+   catch-up, zero-duration flights and duplicate deliveries.
+3. **Build grouping and recovery.** Use predetermined outcomes in tests only. Shuffle
+   input order, split batches and interrupt each phase. Verify one encounter per key,
+   two simultaneous planets with a shared last slot, and no duplicate rewards or reports.
+4. **Specify and test rounds separately.** Cover three independent sides, allied fleets
+   and garrisons, an immediate single-side victory, a draw, total destruction, allied
+   surface control, victory without troops and loss of carriers. Verify kill credit
+   for multiple attackers, passive defenders and settlement retries.
+5. **Enable settlement and reports together.** Verify owner and stock conservation,
+   returns to an occupied origin, passive defenders and peaceful deployments.
+   Test probes at T and T ± 1, duplicate observers, mixed roles, uncontested collection,
+   loss of garrison access, all-hidden manifests and detection expiry. Verify identical
+   battle details with and without detection, including invisible casualties and bonuses
+   lost during settlement. Keep production behavior unchanged until the full path is ready.
