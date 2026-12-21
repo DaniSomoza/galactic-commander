@@ -38,7 +38,7 @@
   "SIM_JUMP": "Jump {0}",
   "SIM_SHOW_HITS": "Show impacts ({0})",
   "SIM_HIDE_HITS": "Hide impacts",
-  "SIM_REPLAY_ERROR": "Shot details are unavailable for this report.",
+  "SIM_REPORT_ERROR": "Could not load the battle report.",
   "SIM_VOLLEY_NUM": "Volley {0}",
   "SIM_POWER": "Total firepower",
   "SIM_TARGETS": "Targets hit",

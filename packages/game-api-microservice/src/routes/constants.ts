@@ -14,6 +14,6 @@ export const DEPLOY_FLEET_PATH = `${FLEET_PATH}/deploy`
 export const EXPLORE_PLANET_FLEET_PATH = `${FLEET_PATH}/explorePlanet`
 
 export const MESSAGES_PATH = '/messages'
-export const BATTLE_VOLLEYS_PATH = `${MESSAGES_PATH}/volleys`
+export const BATTLE_REPORTS_PATH = '/battle-reports'
 export const MESSAGES_READ_PATH = `${MESSAGES_PATH}/read`
 export const MESSAGES_DELETE_PATH = `${MESSAGES_PATH}/delete`

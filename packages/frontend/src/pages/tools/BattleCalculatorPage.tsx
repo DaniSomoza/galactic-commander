@@ -1,3 +1,4 @@
+import { simulationHistory, type HistoryKey } from './simulationHistory'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Box, Button, Stack, Typography, Paper } from '@mui/material'
 import { useGameInfo } from '../../store/GameInfoContext'
@@ -8,7 +9,6 @@ import CommanderEditor from './CommanderEditor'
 import {
   commander,
   forcesFor,
-  loadHistory,
   restoreSides,
   validScenario,
   type Commander,
@@ -53,16 +53,28 @@ function Calculator({ storage }: { storage: string }) {
     }
     return commander(base, index, t('SIM_PLAYER') + ' ' + n)
   }
-  const [history, setHistory] = useState(() => loadHistory(storage))
+  const [archive] = useState(() => simulationHistory(storage))
+  const [history, setHistory] = useState<HistoryKey[]>([])
   const [result, setResult] = useState<Simulation['result']>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const worker = useRef<Worker | null>(null)
   useEffect(() => () => worker.current?.terminate(), [])
-  function save(entries: Simulation[]) {
-    setHistory(entries)
+  useEffect(() => {
+    archive
+      .list()
+      .then(setHistory)
+      .catch(() => setError('SIM_STORAGE'))
+  }, [archive])
+  async function restore(key: HistoryKey) {
     try {
-      localStorage.setItem(storage, JSON.stringify(entries))
+      const saved = await archive.read(key)
+      if (!saved || !validScenario(saved.players)) {
+        setError('SIM_STORAGE')
+        return
+      }
+      setSides(restoreSides(saved.players, races))
+      setResult(saved.result)
     } catch {
       setError('SIM_STORAGE')
     }
@@ -81,7 +93,10 @@ function Calculator({ storage }: { storage: string }) {
       task.onmessage = ({ data }: MessageEvent<Simulation['result']>) => {
         stop()
         setResult(data)
-        save([{ time: Date.now(), players, result: data }, ...history].slice(0, 10))
+        archive
+          .add({ time: Date.now(), players, result: data })
+          .then(setHistory)
+          .catch(() => setError('SIM_STORAGE'))
       }
       task.onerror = () => {
         stop()
@@ -187,7 +202,6 @@ function Calculator({ storage }: { storage: string }) {
       {error && <Alert severity="warning">{t(error)}</Alert>}
       {result && (
         <BattleSummary
-          source={result}
           sideName={sideName}
           report={{ result, planet: '', observers: [], claims: [] }}
         />
@@ -196,19 +210,21 @@ function Calculator({ storage }: { storage: string }) {
         <Box>
           <Typography variant="h6">{t('SIM_HISTORY')}</Typography>
           {history.map((h) => (
-            <Button
-              key={h.time}
-              disabled={busy}
-              onClick={() => {
-                setSides(restoreSides(h.players, races))
-                setResult(h.result)
-              }}
-            >
-              {new Date(h.time).toLocaleString()} ·{' '}
-              {h.result.winner ? t('SIM_SIDE_WIN', sideName(h.result.winner)) : t('SIM_DRAW')}
+            <Button key={h[0]} disabled={busy} onClick={() => restore(h)}>
+              {new Date(h[0]).toLocaleString()} ·{' '}
+              {h[1] ? t('SIM_SIDE_WIN', sideName(h[1])) : t('SIM_DRAW')}
             </Button>
           ))}
-          <Button disabled={busy} color="warning" onClick={() => save([])}>
+          <Button
+            disabled={busy}
+            color="warning"
+            onClick={() =>
+              archive
+                .clear()
+                .then(() => setHistory([]))
+                .catch(() => setError('SIM_STORAGE'))
+            }
+          >
             {t('SIM_CLEAR')}
           </Button>
         </Box>

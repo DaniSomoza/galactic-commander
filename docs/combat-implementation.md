@@ -1,7 +1,7 @@
 # Combat implementation plan
 
 1. Build a deterministic, database-free resolver inside game-engine. Test targeting,
-   round boundaries, shields, damage transfer, kill attribution, recovery and replay.
+   round boundaries, shields, damage transfer, kill attribution, recovery and recording.
 2. Run the resolver in a browser worker on the existing calculator route. Use public
    race templates, manual bonuses and user-entered custom stats. Keep scenarios and
    results in a bounded local history per player. Never query hidden units by name.
@@ -24,8 +24,8 @@ membership systems. The calculator can group players and enter special effects m
   catalog excludes special units on the server. Custom names never trigger lookups.
 - The server constructs live inputs from persisted fleets, garrisons and perks.
   Finish events must still match the active leg. A stable seed comes from the universe,
-  planet, second and first trigger. Fight members and observers get separate private
-  inbox copies of the same snapshot with public names and effective stats.
+  planet, second and first trigger. Combatants and observers receive private
+  inbox references to a single immutable report.
 - Pending finishes at potential battle destinations share the existing guarded MongoDB
   transaction for that second. All fights are calculated before settlement. Stable planet
   and task order breaks ties for colony slots. The planet's last battle time also makes
@@ -44,18 +44,32 @@ membership systems. The calculator can group players and enter special effects m
 
 ## Shot details in reports
 
-The inbox returns public names, observers, bonuses, effective unit stats, claims,
-awards and round totals. The seed and fleet or garrison manifests stay on the
-server. The authenticated endpoint `GET /messages/volleys` takes `universeName`,
-`messageId`, `turn` and a one-based `page`. It selects the recipient's own battle
-message and validates the requested page against the recorded impact count.
-Each response contains at most 25 impacts. Attacker and victim indices refer
-only to groups in this report.
+The resolver records the attacks it actually applies. No report needs a replay.
+The engine writes one shared snapshot to `battlereports` and indexed blocks of up
+to 500 gzip-compressed impacts per turn to `battlerounds`. Settlement, points,
+the archive and all recipient messages commit together. The snapshot includes
+planet coordinates, battle time, effective stats, bonuses, claims, awards, losses
+and regeneration per group. Attacker and victim indices refer to this snapshot.
+The seed, private cargo and fleet manifests stay out of public data.
 
-The simulator runs the same replay locally in a worker. Late pages replay earlier
-draws on demand to keep report size bounded. Replay never writes to the game.
-Only grouped combat is supported. Discard pre-release test reports and simulation
-history when changing incompatible rules.
+`GET /messages` returns the planet name and report reference for each battle.
+Opening one calls `GET /battle-reports/:id?universeName=...`. The API authenticates
+the session and checks for a matching message owned by that player. It streams one
+JSON document with every round and impact in order, supporting gzip. Deleting a
+message revokes access and decrements the reader count in the same transaction.
+Deleting the last copy also removes the report and its blocks.
+
+The UI renders 25 impacts at a time from the downloaded report. Changing turns
+or pages is local. The simulator retains all impacts in its worker result and saves
+the last ten simulations in IndexedDB per account and universe. The history list
+reads only timestamps and winners until a simulation is selected.
+
+Full downloads trade first-open latency and client memory for local navigation.
+A local test with one million Pirate ships in ten groups produced 604 impacts and
+about 28 KB over gzip. A synthetic 180-group, 100-turn test produced 1,353,320
+impacts and 11.8 MB compressed, expanding to 287 MB of JSON before parsing.
+Monitor settlement time, response size and browser memory on large encounters.
+Pre-release inbox copies and local histories are incompatible with this format.
 
 Each page displays one card per firing group. Primary targets show
 assigned quantities, shares, damage to shields and health, losses and survivors.

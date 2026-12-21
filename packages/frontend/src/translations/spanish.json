@@ -38,7 +38,7 @@
   "SIM_JUMP": "Salto {0}",
   "SIM_SHOW_HITS": "Ver impactos ({0})",
   "SIM_HIDE_HITS": "Ocultar impactos",
-  "SIM_REPLAY_ERROR": "El detalle de disparos no está disponible para este informe.",
+  "SIM_REPORT_ERROR": "No se pudo cargar el informe de batalla.",
   "SIM_VOLLEY_NUM": "Salva {0}",
   "SIM_POWER": "Potencia total",
   "SIM_TARGETS": "Objetivos alcanzados",

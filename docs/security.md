@@ -92,7 +92,8 @@ For the planned [incoming fleet view](battles.md#incoming-fleets-and-visibility)
 destination ownership or stationed units on every read. Only expose the filtered inbound
 manifest. This grants no access to the planet inventory or the sender's private orders.
 For [battle reports](battles.md#battle-observers), authorize each combatant and observer
-to read only their own snapshot. Both roles see every unit, quantity and active player
+through their own inbox reference. Deleting it must revoke access even when another
+recipient retains the shared snapshot. Both roles see every unit, quantity and active player
 bonus at battle time regardless of detection. Check that outsiders cannot access reports
 by guessing IDs and that exploration and transit filters still hide invisible quantities.
 

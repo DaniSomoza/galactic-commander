@@ -1,6 +1,6 @@
 import pirateUnits from '../assets/units/pirates/pirateUnits'
 import { combatUnit, CombatUnit, Force, Role } from '../domain/combat/combat'
-import resolveBattle, { replayImpacts, impactsPerPage } from '../domain/combat/resolveBattle'
+import resolveBattle from '../domain/combat/resolveBattle'
 function army(player: string, role: Role, values: Partial<CombatUnit> = {}, amount = 1): Force {
   return {
     player,
@@ -179,8 +179,12 @@ test('mixed landing and stationed infantry commit only defenders in round one', 
     ],
     7
   )
-  expect(replayImpacts(result, 1, 1)).toMatchObject([{ firing: 2, attack: 20 }])
-  expect(replayImpacts(result, 2, 1)).toMatchObject([{ firing: 10, attack: 100 }])
+  expect(result.rounds.find((r) => r.turn === 1)!.volleys).toMatchObject([
+    { firing: 2, attack: 20 }
+  ])
+  expect(result.rounds.find((r) => r.turn === 2)!.volleys).toMatchObject([
+    { firing: 10, attack: 100 }
+  ])
 })
 
 test('overflow jumps only to eligible enemies with a 20 percent penalty', () => {
@@ -193,7 +197,7 @@ test('overflow jumps only to eligible enemies with a 20 percent penalty', () => 
     ],
     3
   )
-  expect(replayImpacts(battle, 1, 1)).toMatchObject([
+  expect(battle.rounds.find((r) => r.turn === 1)!.volleys).toMatchObject([
     { jump: 0, attack: 110, excess: 100, kills: 1 },
     { jump: 1, transferredFrom: 100, attack: 80, kills: 1 }
   ])
@@ -209,14 +213,14 @@ test('all allocations conserve fire and piercing ignores each shield', () => {
     ],
     4
   )
-  const hits = replayImpacts(battle, 1, 1)
+  const hits = battle.rounds.find((r) => r.turn === 1)!.volleys
   expect(hits).toHaveLength(2)
   expect(hits.reduce((n, h) => n + h.attack, 0)).toBe(505)
   expect(hits.every((h) => h.absorbed === 0 && h.shield === 300)).toBe(true)
   expect(battle.rounds[0].damage).toBe(505)
 })
 
-test('group replay across pages conserves fire, credits and casualties on every side', () => {
+test('grouped volley log conserves fire, credits and casualties on every side', () => {
   const armies = Array.from({ length: 9 }, (_, i) =>
     army(
       String(i),
@@ -227,12 +231,10 @@ test('group replay across pages conserves fire, credits and casualties on every 
   )
   for (let seed = 0; seed < 10; seed++) {
     const result = resolveBattle(armies, seed)
-    expect(result.rounds[0].impacts).toBeGreaterThan(impactsPerPage)
+    expect(result.rounds[0].impacts).toBeGreaterThan(25)
     let score = 0
     for (const round of result.rounds) {
-      const impacts = Array.from({ length: Math.ceil(round.impacts / impactsPerPage) }, (_, i) =>
-        replayImpacts(result, round.turn, i + 1)
-      ).flat()
+      const impacts = round.volleys
       expect(impacts).toHaveLength(round.impacts)
       expect(impacts.reduce((sum, h) => sum + h.damage, 0)).toBe(round.damage)
       expect(impacts.reduce((sum, h) => sum + h.absorbed, 0)).toBe(round.absorbed)

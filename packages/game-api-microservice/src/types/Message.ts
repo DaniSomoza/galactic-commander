@@ -68,7 +68,7 @@ export type MessageTypes =
   'BATTLE_REPORT_MESSAGE' | ExplorationReportMessageType | FleetErrorMessageType
 
 export type MessageDataType<T extends MessageTypes> = T extends 'BATTLE_REPORT_MESSAGE'
-  ? import('game-engine/dist/domain/combat/resolveBattle').PublicBattleReport
+  ? import('game-engine/dist/domain/combat/resolveBattle').BattleReference
   : T extends ExplorationReportMessageType
     ? ExplorationReportMessageDataType
     : T extends FleetErrorMessageType

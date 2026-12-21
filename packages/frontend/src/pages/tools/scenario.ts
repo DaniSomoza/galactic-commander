@@ -135,13 +135,3 @@ export function validScenario(players: Commander[]) {
     players.flatMap((p) => p.army).reduce((sum, u) => sum + u.amount, 0) <= maxSimulationUnits
   )
 }
-export function loadHistory(key: string): Simulation[] {
-  try {
-    const history = JSON.parse(localStorage.getItem(key) ?? '[]')
-    return Array.isArray(history)
-      ? history.filter((h) => h?.result?.players && validScenario(h.players)).slice(0, 10)
-      : []
-  } catch {
-    return []
-  }
-}

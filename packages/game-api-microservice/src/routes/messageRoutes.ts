@@ -1,7 +1,7 @@
 import { Route } from '../configuration/Server'
 import messageController from '../controllers/messageController'
 import {
-  BATTLE_VOLLEYS_PATH,
+  BATTLE_REPORTS_PATH,
   MESSAGES_PATH,
   MESSAGES_DELETE_PATH,
   MESSAGES_READ_PATH
@@ -26,7 +26,7 @@ const deleteMessagesRoute: Route = {
 }
 
 const messageRoutes: Route[] = [
-  { url: BATTLE_VOLLEYS_PATH, method: 'GET', handler: messageController.getBattleVolleys },
+  { url: BATTLE_REPORTS_PATH + '/:id', method: 'GET', handler: messageController.getBattleReport },
   getMessagesRoute,
   markMessagesAsReadRoute,
   deleteMessagesRoute

@@ -1,5 +1,4 @@
-import type { BattleReport } from 'game-engine/dist/domain/combat/resolveBattle'
-import cleanBattleReportFields from './cleanBattleReportFields'
+import type { BattleReference } from 'game-engine/dist/domain/combat/resolveBattle'
 import { IMessageDocument } from 'game-engine/dist/infrastructure/mongodb/models/MessageModel'
 import {
   EXPLORATION_REPORT_MESSAGE_TYPE,
@@ -25,10 +24,11 @@ function cleanMessageFields(message: IMessageDocument): MessageType {
   }
 
   if (type === 'BATTLE_REPORT_MESSAGE') {
+    const { reportId, planet } = message.data as BattleReference
     return {
       ...baseMessage,
       type,
-      data: cleanBattleReportFields(message.data as BattleReport)
+      data: { reportId, planet }
     }
   }
   if (type === FLEET_ERROR_MESSAGE_TYPE) {

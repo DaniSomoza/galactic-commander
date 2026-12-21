@@ -1,6 +1,6 @@
 import { effective, targets, type Force } from './combat'
 import { applyVolley } from './groupDamage'
-export const impactsPerPage = 25
+import type { IPlanetCoordinates } from '../types/IPlanet'
 
 type Origin = { source: string; initial: number; alive: number; landing: boolean }
 type PublicStack = {
@@ -13,7 +13,9 @@ type PublicStack = {
   points: number
 }
 type Stack = PublicStack & { origins: Origin[] }
-type Round = {
+export type Round = {
+  volleys: Volley[]
+  regeneration: { group: number; shield: number; health: number }[]
   turn: number
   impacts: number
   damage: number
@@ -30,8 +32,10 @@ export type PublicBattleResult = {
   winner: string | null
   reason: 'victory' | 'mutual' | 'limit' | 'stalemate'
 }
-export type BattleResult = Omit<PublicBattleResult, 'stacks'> & { seed: number; stacks: Stack[] }
+export type BattleResult = Omit<PublicBattleResult, 'stacks'> & { stacks: Stack[] }
 export type PublicBattleReport = {
+  coordinates?: IPlanetCoordinates
+  second?: number
   planet: string
   observers: { player: string; probe: string }[]
   claims: string[]
@@ -56,7 +60,8 @@ export type Volley = {
   excess: number
   transferredFrom: number
 }
-type Trace = { turn: number; offset: number; hits: Volley[] }
+export type BattleReference = { reportId: string; planet: string }
+type RecordVolleys = (turn: number, volleys: Volley[]) => void
 
 function random(seed: number) {
   return (limit: number) => {
@@ -110,45 +115,22 @@ function distribute(stack: Stack, draw: ReturnType<typeof random>) {
   }
 }
 
-export default function resolveBattle(forces: Force[], seed: number) {
+export default function resolveBattle(forces: Force[], seed: number, record?: RecordVolleys) {
   const players = [
     ...new Map(
       forces.map((f) => [f.player, { player: f.player, side: f.side, bonuses: f.bonuses }])
     ).values()
   ]
   const stacks = groups(forces)
-  const outcome = run(stacks, seed)
+  const outcome = run(stacks, seed, record)
   const draw = random(seed ^ 0x9e3779b9)
   for (const s of stacks) {
     distribute(s, draw)
   }
-  return { seed, players, stacks, ...outcome }
+  return { players, stacks, ...outcome }
 }
 
-export function replayImpacts(
-  input: Pick<BattleResult, 'seed' | 'stacks'>,
-  turn: number,
-  page: number
-): Volley[] {
-  if (
-    !Number.isSafeInteger(page) ||
-    page < 1 ||
-    !Number.isInteger(turn) ||
-    turn < 0 ||
-    turn > 100
-  ) {
-    throw new RangeError('Invalid battle replay page')
-  }
-  const hits: Volley[] = []
-  run(
-    input.stacks.map((s) => ({ ...s, alive: s.initial, kills: 0, points: 0 })),
-    input.seed,
-    { turn, offset: (page - 1) * impactsPerPage, hits }
-  )
-  return hits
-}
-
-function run(stacks: Stack[], seed: number, trace?: Trace) {
+function run(stacks: Stack[], seed: number, record?: RecordVolleys) {
   const draw = random(seed)
   const fronts = stacks.map(({ unit }) => ({ health: unit.health, shield: unit.shield }))
   const rounds: Round[] = []
@@ -214,29 +196,23 @@ function run(stacks: Stack[], seed: number, trace?: Trace) {
       }
       overflow += excess
       round.impacts++
-      if (
-        trace?.turn === round.turn &&
-        round.impacts > trace.offset &&
-        trace.hits.length < impactsPerPage
-      ) {
-        trace.hits.push({
-          shot,
-          jump,
-          attacker: i,
-          victim: j,
-          firing,
-          assigned,
-          before,
-          attack,
-          absorbed,
-          damage,
-          ...fronts[j],
-          survivors: v.alive,
-          kills,
-          excess,
-          transferredFrom
-        })
-      }
+      round.volleys.push({
+        shot,
+        jump,
+        attacker: i,
+        victim: j,
+        firing,
+        assigned,
+        before,
+        attack,
+        absorbed,
+        damage,
+        ...fronts[j],
+        survivors: v.alive,
+        kills,
+        excess,
+        transferredFrom
+      })
     }
     // Resolve every original allocation before retargeting any unused damage.
     for (const [j, count] of assignments) {
@@ -285,7 +261,11 @@ function run(stacks: Stack[], seed: number, trace?: Trace) {
         const health = Math.min(unit.health - front.health, unit.recovery)
         front.shield += shield
         front.health += health
-        rounds[rounds.length - 1].recovered += shield + health
+        if (shield || health) {
+          const previous = rounds[rounds.length - 1]
+          previous.recovered += shield + health
+          previous.regeneration.push({ group: i, shield, health })
+        }
       })
     }
     const roster = able.flatMap((amount, i) => {
@@ -304,6 +284,8 @@ function run(stacks: Stack[], seed: number, trace?: Trace) {
     const round: Round = {
       turn,
       impacts: 0,
+      volleys: [],
+      regeneration: [],
       damage: 0,
       absorbed: 0,
       recovered: 0,
@@ -318,13 +300,11 @@ function run(stacks: Stack[], seed: number, trace?: Trace) {
       roster[k] = roster[roster.length - 1]
       roster.pop()
       fire(i, amount, ++shot, round)
-      if (trace?.hits.length === impactsPerPage) {
-        break
-      }
     }
-    if (trace?.turn === turn) {
-      break
+    // Live battles release each turn after archiving. Simulations retain the full log.
+    if (record && round.volleys.length) {
+      record(turn, round.volleys)
+      round.volleys = []
     }
   }
-  return result(null, 'limit')
 }

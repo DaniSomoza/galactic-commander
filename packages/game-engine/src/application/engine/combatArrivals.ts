@@ -1,3 +1,4 @@
+import { battleArchive } from '../../infrastructure/mongodb/repositories/battleReportRepository'
 import { createHash } from 'node:crypto'
 import { combatUnit, Force } from '../../domain/combat/combat'
 import resolveBattle, { BattleReport } from '../../domain/combat/resolveBattle'
@@ -83,8 +84,16 @@ async function encounter(arrivals: Arrival[], second: number) {
     .update([task.universeId, id, second, task._id].join('/'))
     .digest()
     .readUInt32LE()
-  const result = resolveBattle(forces, seed)
-  const report: BattleReport = { planet: toPlanet.name, observers, claims: [], result }
+  const archive = battleArchive()
+  const result = resolveBattle(forces, seed, archive.record)
+  const report: BattleReport = {
+    planet: toPlanet.name,
+    coordinates: toPlanet.coordinates,
+    second,
+    observers,
+    claims: [],
+    result
+  }
   const losses = new Map<string, Set<IUnitDocument>>()
   for (const stack of result.stacks) {
     const unit = catalog.get(stack.unit.name)!
@@ -146,10 +155,12 @@ async function encounter(arrivals: Arrival[], second: number) {
           sourceId: String(catalog.get(award.unit)!._id)
         }).save()
       }
-      for (const playerId of new Set(players.values())) {
+      const recipients = new Set(players.values())
+      const data = await archive.save(report, recipients.size)
+      for (const playerId of recipients) {
         await new MessageModel({
           type: 'BATTLE_REPORT_MESSAGE',
-          data: report,
+          data,
           playerId,
           universeId: task.universeId,
           createdAt: second

@@ -1,5 +1,5 @@
 import { useGameInfo } from '../../store/GameInfoContext'
-import BattleSummary from '../../components/battle/BattleSummary'
+import InboxBattleReport from '../../components/battle/InboxBattleReport'
 import { useEffect, useState } from 'react'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -161,12 +161,10 @@ function GameMessagesPage() {
               </Box>
 
               {selectedMessage.type === 'BATTLE_REPORT_MESSAGE' && selectedUniverse && (
-                <BattleSummary
-                  source={{
-                    universeName: selectedUniverse.name,
-                    messageId: selectedMessage.messageId
-                  }}
-                  report={selectedMessage.data}
+                <InboxBattleReport
+                  key={selectedMessage.messageId}
+                  universeName={selectedUniverse.name}
+                  reportId={selectedMessage.data.reportId}
                 />
               )}
               {selectedMessage.type === 'EXPLORATION_REPORT_MESSAGE' && (

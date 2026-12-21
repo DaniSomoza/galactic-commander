@@ -72,7 +72,7 @@ export type MessageType =
   'BATTLE_REPORT_MESSAGE' | ExplorationReportMessageType | FleetErrorMessageType
 
 export type MessageData<T extends MessageType> = T extends 'BATTLE_REPORT_MESSAGE'
-  ? import('../combat/resolveBattle').BattleReport
+  ? import('../combat/resolveBattle').BattleReference
   : T extends ExplorationReportMessageType
     ? ExplorationReportMessageData
     : T extends FleetErrorMessageType

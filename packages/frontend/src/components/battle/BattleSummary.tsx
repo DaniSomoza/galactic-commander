@@ -1,16 +1,14 @@
 import getImage from '../../utils/getImage'
 import { useState } from 'react'
-import ImpactLog, { type ReplaySource } from './ImpactLog'
+import ImpactLog from './ImpactLog'
 import { Button, Box, Chip, Paper, Stack, Typography } from '@mui/material'
 import type { PublicBattleReport } from 'game-engine/src/domain/combat/resolveBattle'
 import { useTranslations } from '../../store/TranslationContext'
 
 export default function BattleSummary({
-  source,
   report,
   sideName
 }: {
-  source: ReplaySource
   report: PublicBattleReport
   sideName?: (id: string) => string
 }) {
@@ -24,7 +22,18 @@ export default function BattleSummary({
         variant="outlined"
         sx={{ p: 2, borderLeft: 4, borderColor: winner ? 'success.main' : 'warning.main' }}
       >
-        <Typography variant="overline">{report.planet || t('SIM_RESULT')}</Typography>
+        <Typography variant="overline">
+          {report.planet || t('SIM_RESULT')}
+          {report.coordinates &&
+            ' · [' +
+              [
+                report.coordinates.galaxy,
+                report.coordinates.sector,
+                report.coordinates.system,
+                report.coordinates.planet
+              ].join(':') +
+              ']'}
+        </Typography>
         <Typography variant="h5">
           {winner
             ? sideName
@@ -217,6 +226,17 @@ export default function BattleSummary({
                     </Box>
                   ))}
                 </Box>
+                {r.regeneration.length > 0 && (
+                  <details>
+                    <summary>{t('SIM_RECOVER')}</summary>
+                    {r.regeneration.map(({ group, shield, health }) => (
+                      <Typography key={group} variant="body2">
+                        {stacks[group].player} · {t(stacks[group].unit.name)} · {t('SIM_SHIELD')} +
+                        {shield} · {t('SIM_HEALTH')} +{health}
+                      </Typography>
+                    ))}
+                  </details>
+                )}
                 {r.impacts > 0 && (
                   <Box>
                     <Button
@@ -230,9 +250,7 @@ export default function BattleSummary({
                     >
                       {t(active === r.turn ? 'SIM_HIDE_HITS' : 'SIM_SHOW_HITS', r.impacts)}
                     </Button>
-                    {active === r.turn && (
-                      <ImpactLog source={source} result={report.result} round={r} />
-                    )}
+                    {active === r.turn && <ImpactLog result={report.result} round={r} />}
                   </Box>
                 )}
               </Box>

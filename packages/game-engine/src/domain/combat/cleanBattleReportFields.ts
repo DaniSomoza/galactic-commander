@@ -1,6 +1,6 @@
-import { bonusTypes } from 'game-engine/dist/domain/bonus/computedBonus'
-import type { BattleReport, PublicBattleReport } from 'game-engine/dist/domain/combat/resolveBattle'
-import type { IBonus } from 'game-engine/dist/domain/types/IBonus'
+import { bonusTypes } from '../bonus/computedBonus'
+import type { BattleReport, PublicBattleReport } from './resolveBattle'
+import type { IBonus } from '../types/IBonus'
 
 function cleanBonus(bonus: IBonus): IBonus {
   return Object.fromEntries(
@@ -14,6 +14,8 @@ function cleanBonus(bonus: IBonus): IBonus {
 
 export default function cleanBattleReportFields({
   planet,
+  coordinates,
+  second,
   observers,
   claims,
   result
@@ -21,6 +23,13 @@ export default function cleanBattleReportFields({
   const { winner, reason, players, stacks, rounds, awards } = result
   return {
     planet,
+    second,
+    coordinates: coordinates && {
+      galaxy: coordinates.galaxy,
+      sector: coordinates.sector,
+      system: coordinates.system,
+      planet: coordinates.planet
+    },
     observers: observers.map(({ player, probe }) => ({ player, probe })),
     claims,
     result: {
@@ -69,20 +78,28 @@ export default function cleanBattleReportFields({
           }
         }
       }),
-      rounds: rounds.map(({ turn, impacts, damage, absorbed, recovered, lost, casualties }) => ({
-        turn,
-        impacts,
-        damage,
-        absorbed,
-        recovered,
-        lost,
-        casualties: Object.fromEntries(
-          Object.entries(casualties ?? {}).filter(
-            ([index, count]) =>
-              /^\d+$/.test(index) && Number(index) < stacks.length && typeof count === 'number'
+      rounds: rounds.map(
+        ({ turn, impacts, damage, absorbed, recovered, lost, casualties, regeneration }) => ({
+          turn,
+          volleys: [],
+          regeneration: regeneration.map(({ group, shield, health }) => ({
+            group,
+            shield,
+            health
+          })),
+          impacts,
+          damage,
+          absorbed,
+          recovered,
+          lost,
+          casualties: Object.fromEntries(
+            Object.entries(casualties ?? {}).filter(
+              ([index, count]) =>
+                /^\d+$/.test(index) && Number(index) < stacks.length && typeof count === 'number'
+            )
           )
-        )
-      })),
+        })
+      ),
       awards: awards.map(({ player, unit, quantity, points }) => ({
         player,
         unit,

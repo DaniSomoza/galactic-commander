@@ -1,6 +1,8 @@
-import { Types } from 'mongoose'
+import { Types, connection } from 'mongoose'
 import FLEET_ERRORS from '../domain/errors/fleetErrors'
-import { replayImpacts, type BattleReport } from '../domain/combat/resolveBattle'
+import type { PublicBattleReport, BattleReference } from '../domain/combat/resolveBattle'
+import { openBattleReport } from '../infrastructure/mongodb/repositories/battleReportRepository'
+import { text } from 'node:stream/consumers'
 import {
   getFleetTestContext,
   addUnitsToPlanet,
@@ -21,6 +23,11 @@ import PointModel from '../infrastructure/mongodb/models/PointModel'
 import UnitModel from '../infrastructure/mongodb/models/UnitModel'
 import MessageModel from '../infrastructure/mongodb/models/MessageModel'
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
+
+async function readReport(data: unknown): Promise<PublicBattleReport> {
+  const stream = await openBattleReport((data as BattleReference).reportId)
+  return JSON.parse(await text(stream!))
+}
 
 test('one battle includes deployment, passive defense and a probe, even on replay', async () => {
   const ctx = await getFleetTestContext()
@@ -75,9 +82,9 @@ test('one battle includes deployment, passive defense and a probe, even on repla
   const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
   expect(reports).toHaveLength(2)
   expect(reports[0].data).toEqual(reports[1].data)
-  const report = reports[0].data as BattleReport
-  expect(replayImpacts(report.result, 0, 1)).toMatchObject([{ firing: 40, kills: 2, survivors: 0 }])
-  expect(reports[0].data).toMatchObject({
+  const report = await readReport(reports[0].data)
+  expect(report.result.rounds[0].volleys).toMatchObject([{ firing: 40, kills: 2, survivors: 0 }])
+  expect(report).toMatchObject({
     observers: [{ player: player.user.username, probe: probe.unitName }],
     claims: [],
     result: { winner: null, reason: 'limit' }
@@ -116,11 +123,17 @@ test('rollback preserves the fleet and only surviving ships return after the lan
     universe
   )
   const tasks = await getTaskModel().find({ status: 'PENDING' })
+  const reports = connection.collection('battlereports')
+  const rounds = connection.collection('battlerounds')
+  const initialReports = await reports.countDocuments()
+  const initialRounds = await rounds.countDocuments()
   const spy = jest
     .spyOn(MessageModel.prototype, 'save')
     .mockRejectedValueOnce(new Error('interrupted'))
   await expect(processTestTasks(tasks, universe)).rejects.toThrow('interrupted')
   spy.mockRestore()
+  expect(await reports.countDocuments()).toBe(initialReports)
+  expect(await rounds.countDocuments()).toBe(initialRounds)
   expect(await FleetModel.countDocuments({ isFinished: false })).toBe(1)
   expect(await MessageModel.countDocuments()).toBe(0)
   expect(await PointModel.countDocuments({ type: 'Battle', playerId: String(other._id) })).toBe(0)
@@ -191,7 +204,7 @@ test('defender losing a perk unit keeps its pre-battle bonuses only in the repor
     type: 'BATTLE_REPORT_MESSAGE',
     playerId: String(other._id)
   }).orFail()
-  expect(report.data).toMatchObject({
+  expect(await readReport(report.data)).toMatchObject({
     claims: [player.user.username],
     result: {
       players: expect.arrayContaining([
@@ -241,7 +254,7 @@ test('independent garrisons fight on separate sides and destroyed cargo lands ex
   await processTestTasks(arrivals, universe)
   const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
   expect(reports).toHaveLength(1)
-  const { result } = reports[0].data as BattleReport
+  const { result } = await readReport(reports[0].data)
   expect(new Set(result.players.map((p) => p.side)).size).toBe(3)
   expect(result.players.filter((p) => p.player.startsWith('NPC #'))).toMatchObject([
     { bonuses: [] },
