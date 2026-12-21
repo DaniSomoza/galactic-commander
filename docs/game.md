@@ -17,7 +17,9 @@ game engine when their time arrives, even if the player is offline.
   resource type for now, `metal`).
 - A planet can be **explored** by a player (`exploredBy`). Unexplored planets are shown hidden in
   the galaxy view (no name, no data).
-- Planets can be **special** (`isSpecial`, `specials`) and give bonuses: not implemented yet.
+- Planets can be **special** (`isSpecial`, `specials`): not implemented yet. A special planet
+  follows the same rules as any other planet (exploration, deployment, colonization, conquest).
+  The only difference is that it grants special units, heroes or abilities to its owner.
 
 ## Players and races
 
@@ -141,6 +143,18 @@ at that instant. Units join the sender's garrison and cargo is added to the exis
 If the planet is taken (even by the sender) or the last slot is gone, the player receives a
 message and the fleet returns to its origin with all units and cargo. The return takes the
 same duration as the outbound trip and occupies a fleet slot.
+
+- **Resources**: the colonizer keeps the whole stock of the planet, both its natural resources
+  and the resources that other players deposited there with their deployments.
+- **Other players' units**: until battles exist, units of other players stationed on the planet
+  do not prevent the colonization. They stay there as a foreign garrison and can no longer load
+  the planet's resources. With battles, the arrival of a colonization fleet will trigger a battle
+  against the units on the planet (see the [roadmap](roadmap.md#battles)).
+- **Returns**: a returning fleet (failed colonization, exploration...) lands on the planet it
+  departed from as a deployment, whoever owns that planet now. Its units join the sender's
+  garrison there and its cargo is added to the planet's stock, even if another player colonized
+  the planet in the meantime. Deployments, including these returns, never trigger battles.
+- A planet under conquest always has an owner, so it can not be colonized.
 
 ## Sending a fleet
 

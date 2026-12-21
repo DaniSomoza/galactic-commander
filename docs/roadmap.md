@@ -99,6 +99,15 @@ health), the attack/shield/hull bonuses and the unit flags (shield piercing, kam
 regeneration, airborne...). After the battles of a second, the collect resources and conquest
 logic is resolved. Losing units must update the perks of the units with a bonus.
 
+Planned rules that involve battles:
+
+- **Colonization**: the arrival of a colonization fleet triggers a battle against the units on
+  the planet. The fleet colonizes the planet only if it wins and troops survive. Otherwise the
+  surviving fleet, if any, returns to its origin.
+- **Deployments never trigger battles**, and neither do fleet returns, which land as deployments.
+- The details (several garrisons on the same planet, simultaneous arrivals, surviving units)
+  are not designed yet: adding battles complicates these rules and belongs to its own PR.
+
 ### Specials
 
 | Item                                                                   | Status |
