@@ -87,6 +87,9 @@ Colonization never triggers this mechanic.
 
 ### Battles
 
+See the [planetary battle design](battles.md) for the proposed arrival phases, sides,
+mission outcomes and recovery rules.
+
 | Item                                                    | Status |
 | ------------------------------------------------------- | ------ |
 | Battle resolution                                       | ⬜     |
@@ -105,8 +108,8 @@ Planned rules that involve battles:
   the planet. The fleet colonizes the planet only if it wins and troops survive. Otherwise the
   surviving fleet, if any, returns to its origin.
 - **Deployments never trigger battles**, and neither do fleet returns, which land as deployments.
-- The details (several garrisons on the same planet, simultaneous arrivals, surviving units)
-  are not designed yet: adding battles complicates these rules and belongs to its own PR.
+- The battle design proposes how to group garrisons and simultaneous arrivals. Round mechanics
+  and the fate of stranded survivors remain open.
 
 ### Specials
 

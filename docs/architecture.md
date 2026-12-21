@@ -103,6 +103,9 @@ finish transaction. The player endpoint lists only that player's garrisons.
 or creates a failure message and a return flight with the same manifest and cargo.
 Returning fleets land directly without attempting another claim.
 
+The [planetary battle design](battles.md) proposes grouping arrivals before mission settlement.
+The current engine still processes fleet finishes individually.
+
 ### Handlers
 
 | Task type                     | Handler                       | `onError`                                            |
