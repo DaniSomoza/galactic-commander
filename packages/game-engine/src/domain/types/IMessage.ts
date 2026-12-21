@@ -68,13 +68,16 @@ export type FleetErrorMessageData = {
   failedAt: number
 }
 
-export type MessageType = ExplorationReportMessageType | FleetErrorMessageType
+export type MessageType =
+  'BATTLE_REPORT_MESSAGE' | ExplorationReportMessageType | FleetErrorMessageType
 
-export type MessageData<T extends MessageType> = T extends ExplorationReportMessageType
-  ? ExplorationReportMessageData
-  : T extends FleetErrorMessageType
-    ? FleetErrorMessageData
-    : never
+export type MessageData<T extends MessageType> = T extends 'BATTLE_REPORT_MESSAGE'
+  ? import('../combat/resolveBattle').BattleReport
+  : T extends ExplorationReportMessageType
+    ? ExplorationReportMessageData
+    : T extends FleetErrorMessageType
+      ? FleetErrorMessageData
+      : never
 
 export interface IMessage<Type extends MessageType> {
   playerId: string

@@ -829,7 +829,7 @@ const pirateLaserCannon: IUnit = {
   raceName: 'PIRATES_RACE_NAME',
 
   type: 'DEFENSE',
-  subtype: 'DEFENSE',
+  subtype: 'ORBITAL_DEFENSE',
 
   resourceCost: 300,
   energyCost: 50,

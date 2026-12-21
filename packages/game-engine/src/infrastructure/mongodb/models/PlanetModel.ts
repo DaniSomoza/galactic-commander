@@ -15,6 +15,7 @@ const PlanetSchema: Schema = new Schema(
       required: false,
       default: null
     },
+    lastBattleAt: Number,
     colonizedAt: { type: Number },
 
     resources: { type: Number, required: true },
@@ -95,6 +96,7 @@ PlanetSchema.index({
 export interface IPlanetDocument extends IPlanet, Document {
   _id: mongoose.Types.ObjectId
 
+  lastBattleAt?: number
   units: IUnitDocument[]
 
   exploredBy: string[]

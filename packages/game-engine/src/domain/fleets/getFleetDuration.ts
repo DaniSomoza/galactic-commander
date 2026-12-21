@@ -19,7 +19,7 @@ function getFleetDuration(
 
   const duration = Math.trunc(distance / fleetSpeed)
 
-  return duration * 1_000
+  return Math.max(1, duration) * 1_000
 }
 
 export default getFleetDuration

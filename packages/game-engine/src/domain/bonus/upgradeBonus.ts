@@ -7,7 +7,9 @@ function upgradeBonus(bonus: IBonus, amount: number): IBonus {
     const bono = key as keyof IBonus
     const value = bonus[bono]
 
-    if (typeof value === 'number') {
+    if (typeof value === 'boolean') {
+      Object.assign(updatedBonus, { [bono]: value && amount > 0 })
+    } else if (typeof value === 'number') {
       ;(updatedBonus[bono] as number) = value * amount
     }
   })
