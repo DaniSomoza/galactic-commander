@@ -5,16 +5,15 @@ import Alliance from '../../infrastructure/mongodb/models/AllianceModel'
 import Player from '../../infrastructure/mongodb/models/PlayerModel'
 import Message from '../../infrastructure/mongodb/models/MessageModel'
 
-const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async ({
-  universeId,
-  data: { playerId, command }
-}) => {
+const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
+  { universeId, data: { playerId, command } },
+  second
+) => {
   const actor = await Player.findOne({ _id: playerId, universeId }).select('user.username')
   if (!actor) {
     throw new GameEngineError('INVALID_PLAYER')
   }
   const current = await Alliance.findOne({ universeId, members: playerId })
-  const now = Date.now()
   if (command.action === 'create' || command.action === 'accept') {
     if (current) {
       throw new GameEngineError('ALLIANCE_MEMBER')
@@ -32,7 +31,7 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async ({
         playerId,
         type: 'ALLIANCE_INVITATION',
         'data.accepted': false,
-        'data.expiresAt': { $gt: now }
+        'data.expiresAt': { $gt: second }
       })
       if (!message) {
         throw new GameEngineError('ALLIANCE_INVITE')
@@ -98,7 +97,7 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async ({
           type: 'ALLIANCE_INVITATION',
           'data.allianceId': command.allianceId,
           'data.accepted': false,
-          'data.expiresAt': { $gt: now }
+          'data.expiresAt': { $gt: second }
         })
       ) {
         throw new GameEngineError('ALLIANCE_DUPLICATE')
@@ -107,14 +106,14 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async ({
         allianceId: command.allianceId,
         name: current.name,
         sender: actor.user.username,
-        expiresAt: now + 86400000,
+        expiresAt: second + 86_400_000,
         accepted: false
       }
       await new Message({
         type: 'ALLIANCE_INVITATION',
         universeId,
         playerId: id,
-        createdAt: now,
+        createdAt: second,
         data
       }).save()
     }

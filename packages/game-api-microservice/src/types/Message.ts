@@ -71,7 +71,9 @@ export type MessageTypes =
   | FleetErrorMessageType
 
 export type MessageDataType<T extends MessageTypes> = T extends 'ALLIANCE_INVITATION'
-  ? Omit<import('game-engine/dist/domain/types/IAlliance').Invitation, 'allianceId'>
+  ? Omit<import('game-engine/dist/domain/types/IAlliance').Invitation, 'allianceId'> & {
+      expired: boolean
+    }
   : T extends 'BATTLE_REPORT_MESSAGE'
     ? import('game-engine/dist/domain/combat/resolveBattle').BattleReference
     : T extends ExplorationReportMessageType

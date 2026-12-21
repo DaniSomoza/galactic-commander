@@ -12,3 +12,4 @@ export type Invitation = {
   expiresAt: number
   accepted: boolean
 }
+export const allianceNamePattern = /^[A-Za-z0-9 _-]{2,40}$/

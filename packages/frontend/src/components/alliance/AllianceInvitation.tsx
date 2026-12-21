@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { Alert, Stack, Typography, Button } from '@mui/material'
 import type { MessageType } from 'game-api-microservice/src/types/Message'
 import { useTranslations } from '../../store/TranslationContext'
@@ -14,12 +13,7 @@ export default function AllianceInvitation({
   const { translate: t } = useTranslations()
   const { loadMessages } = useMessages()
   const { alliance, error, send, busy, notice } = useAlliance()
-  const { sender, name, accepted, expiresAt } = message.data
-  const [expired, setExpired] = useState(() => Date.now() >= expiresAt)
-  useEffect(() => {
-    const timer = setTimeout(() => setExpired(true), Math.max(0, expiresAt - Date.now()))
-    return () => clearTimeout(timer)
-  }, [expiresAt])
+  const { sender, name, accepted, expired, expiresAt } = message.data
   return (
     <Stack spacing={2} sx={{ alignItems: 'flex-start', pr: 4 }}>
       <Typography variant="h5">{name}</Typography>

@@ -1,3 +1,4 @@
+import { allianceNamePattern } from '../types/IAlliance'
 import { fleetTypes } from '../types/IFleet'
 import Joi from 'joi'
 import {
@@ -65,12 +66,7 @@ export const allianceCommand = Joi.alternatives()
   .try(
     Joi.object({
       action: Joi.valid('create').required(),
-      name: Joi.string()
-        .trim()
-        .min(2)
-        .max(40)
-        .pattern(/^[\p{L}\p{N} _-]+$/u)
-        .required()
+      name: Joi.string().trim().min(2).max(40).pattern(allianceNamePattern).required()
     }),
     Joi.object({
       action: Joi.valid('invite', 'kick').required(),

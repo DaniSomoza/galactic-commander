@@ -70,7 +70,13 @@ test('a player already in another alliance can read an invitation but cannot acc
           messageId: 'm',
           createdAt: Date.now(),
           isRead: true,
-          data: { sender: 'Guest', accepted: false, name: 'Other', expiresAt: Date.now() + 60000 }
+          data: {
+            sender: 'Guest',
+            accepted: false,
+            name: 'Other',
+            expired: false,
+            expiresAt: 1700000000000
+          }
         }}
       />
     </TranslationsProvider>
@@ -89,7 +95,13 @@ test('accepts a live invitation using only the recipient message reference', asy
           messageId: 'mine',
           createdAt: Date.now(),
           isRead: true,
-          data: { sender: 'Guest', accepted: false, name: 'Other', expiresAt: Date.now() + 60000 }
+          data: {
+            sender: 'Guest',
+            accepted: false,
+            name: 'Other',
+            expired: false,
+            expiresAt: 1700000000000
+          }
         }}
       />
     </TranslationsProvider>
@@ -150,4 +162,19 @@ test('missing players show an inline error until the recipient changes', async (
   expect(await screen.findByText('El jugador no existe.')).toBeInTheDocument()
   fireEvent.change(input, { target: { value: 'Other' } })
   expect(screen.queryByText('El jugador no existe.')).toBeNull()
+})
+
+test('alliance names reject mixed alphabets', async () => {
+  vi.mocked(readAlliance).mockResolvedValue(null)
+  render(
+    <TranslationsProvider>
+      <GameAlliancePage />
+    </TranslationsProvider>
+  )
+  const input = await screen.findByRole('textbox')
+  const submit = screen.getByRole('button', { name: 'Crear alianza' })
+  fireEvent.change(input, { target: { value: 'Pirаtes' } })
+  expect(submit).toBeDisabled()
+  fireEvent.change(input, { target: { value: 'Pirates' } })
+  expect(submit).toBeEnabled()
 })

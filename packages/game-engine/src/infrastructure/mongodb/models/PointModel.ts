@@ -16,6 +16,8 @@ const PointSchema = new Schema({
   second: { type: Number, required: true }
 })
 
+PointSchema.index({ playerId: 1, points: 1 })
+
 export interface IPointDocument extends IPoint, Document {
   _id: mongoose.Types.ObjectId
 }

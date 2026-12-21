@@ -4,7 +4,7 @@
   "ALLY_CREATE": "Crear alianza",
   "ALLY_NAME": "Nombre de la alianza",
   "ALLY_HELP": "Crea tu propia alianza o acepta una invitación desde tus mensajes. Las invitaciones duran 24 horas.",
-  "ALLY_RULES": "De 2 a 40 letras, números, espacios, guiones o guiones bajos.",
+  "ALLY_RULES": "De 2 a 40 letras (A-Z, a-z), números, espacios, guiones o guiones bajos.",
   "ALLY_COVER": "Subir portada",
   "ALLY_REMOVE": "Quitar portada",
   "ALLY_IMAGE_ERROR": "Selecciona una imagen PNG, JPEG o WebP de hasta 2 MB.",

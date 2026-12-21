@@ -1,3 +1,4 @@
+import { allianceNamePattern } from 'game-engine/dist/domain/types/IAlliance'
 import { useState } from 'react'
 import {
   Alert,
@@ -61,7 +62,7 @@ export default function GameAlliancePage() {
             <Button
               type="submit"
               variant="contained"
-              disabled={busy || !/^[\p{L}\p{N} _-]{2,40}$/u.test(name.trim())}
+              disabled={busy || !allianceNamePattern.test(name.trim())}
             >
               {t('ALLY_CREATE')}
             </Button>

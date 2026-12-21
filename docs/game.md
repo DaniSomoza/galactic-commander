@@ -211,7 +211,7 @@ stealth remains an optional special, separate from invisible units.
 ## Alliances
 
 Players without an alliance can create one with a unique name (2–40 characters,
-case insensitive). The founder can invite players by username, confirm removals,
+ASCII letters, digits, spaces, hyphens and underscores, case insensitive). The founder can invite players by username, confirm removals,
 upload or remove a cover, and edit the description. The editor supports line
 breaks, **bold** and _italics_ with a safe text preview. Choose a PNG, JPEG or
 WebP up to 2 MiB. The browser resizes it to a PNG up to 960 × 360 pixels.
@@ -221,7 +221,7 @@ points, with ties sorted by username. Members may leave at any time. The
 founder must be alone to disband. Disbanding cancels outstanding invitations.
 
 Invitations go to the recipient's inbox, even while in a different alliance.
-Each is valid for 24 hours from delivery. Leave the current alliance first to
+Each is valid for 24 simulated hours from delivery. Leave the current alliance first to
 accept. Deleting the message discards the invitation. Expired and accepted
 messages cannot be reused. Only one active invitation per alliance and player
 is allowed.

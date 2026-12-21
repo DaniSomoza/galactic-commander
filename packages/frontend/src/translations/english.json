@@ -4,7 +4,7 @@
   "ALLY_CREATE": "Create alliance",
   "ALLY_NAME": "Alliance name",
   "ALLY_HELP": "Create your own alliance or accept an invitation from your inbox. Invitations last 24 hours.",
-  "ALLY_RULES": "2–40 letters, numbers, spaces, hyphens or underscores.",
+  "ALLY_RULES": "2–40 letters (A-Z, a-z), numbers, spaces, hyphens or underscores.",
   "ALLY_COVER": "Upload cover",
   "ALLY_REMOVE": "Remove cover",
   "ALLY_IMAGE_ERROR": "Choose a PNG, JPEG or WebP up to 2 MB.",

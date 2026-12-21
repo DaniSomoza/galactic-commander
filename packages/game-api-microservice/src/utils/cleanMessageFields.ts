@@ -1,3 +1,4 @@
+import type { Invitation } from 'game-engine/dist/domain/types/IAlliance'
 import type { BattleReference } from 'game-engine/dist/domain/combat/resolveBattle'
 import { IMessageDocument } from 'game-engine/dist/infrastructure/mongodb/models/MessageModel'
 import {
@@ -14,7 +15,7 @@ import {
 } from '../types/Message'
 import cleanUnitFields from './cleanUnitFields'
 
-function cleanMessageFields(message: IMessageDocument): MessageType {
+function cleanMessageFields(message: IMessageDocument, second: number): MessageType {
   const { _id, type, isRead, createdAt } = message
 
   const baseMessage = {
@@ -24,9 +25,12 @@ function cleanMessageFields(message: IMessageDocument): MessageType {
   }
 
   if (type === 'ALLIANCE_INVITATION') {
-    const { name, sender, expiresAt, accepted } =
-      message.data as MessageType<'ALLIANCE_INVITATION'>['data']
-    return { ...baseMessage, type, data: { name, sender, expiresAt, accepted } }
+    const { name, sender, expiresAt, accepted } = message.data as Invitation
+    return {
+      ...baseMessage,
+      type,
+      data: { name, sender, expiresAt, accepted, expired: second >= expiresAt }
+    }
   }
   if (type === 'BATTLE_REPORT_MESSAGE') {
     const { reportId, planet } = message.data as BattleReference

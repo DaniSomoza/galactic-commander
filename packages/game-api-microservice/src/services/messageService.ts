@@ -1,4 +1,4 @@
-import findPlayer from './findPlayer'
+import findPlayer, { findPlayerWithUniverse } from './findPlayer'
 import { openBattleReport } from 'game-engine/dist/infrastructure/mongodb/repositories/battleReportRepository'
 import messageRepository from 'game-engine/dist/infrastructure/mongodb/repositories/messageRepository'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
@@ -6,11 +6,14 @@ import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 import { getMessagesResponseType } from '../types/Message'
 import cleanMessageFields from '../utils/cleanMessageFields'
 
-async function getPlayerMessages(playerId: string): Promise<getMessagesResponseType> {
+async function getPlayerMessages(
+  playerId: string,
+  second: number
+): Promise<getMessagesResponseType> {
   const messages = await messageRepository.findMessagesByPlayerId(playerId)
 
   return {
-    messages: messages.map(cleanMessageFields),
+    messages: messages.map((message) => cleanMessageFields(message, second)),
     unreadMessages: messages.filter(({ isRead }) => !isRead).length
   }
 }
@@ -19,9 +22,9 @@ async function getMessages(
   username: string,
   universeName: string
 ): Promise<getMessagesResponseType> {
-  const player = await findPlayer(username, universeName)
+  const { player, universe } = await findPlayerWithUniverse(username, universeName)
 
-  return getPlayerMessages(player._id.toString())
+  return getPlayerMessages(player._id.toString(), universe.lastProcessedTime)
 }
 
 async function markMessagesAsRead(
@@ -29,13 +32,13 @@ async function markMessagesAsRead(
   universeName: string,
   messageIds: string[]
 ): Promise<getMessagesResponseType> {
-  const player = await findPlayer(username, universeName)
+  const { player, universe } = await findPlayerWithUniverse(username, universeName)
   const playerId = player._id.toString()
 
   // only the messages of the player are updated
   await messageRepository.markMessagesAsRead(playerId, messageIds)
 
-  return getPlayerMessages(playerId)
+  return getPlayerMessages(playerId, universe.lastProcessedTime)
 }
 
 async function deleteMessages(
@@ -43,13 +46,13 @@ async function deleteMessages(
   universeName: string,
   messageIds: string[]
 ): Promise<getMessagesResponseType> {
-  const player = await findPlayer(username, universeName)
+  const { player, universe } = await findPlayerWithUniverse(username, universeName)
   const playerId = player._id.toString()
 
   // only the messages of the player are deleted
   await messageRepository.deleteMessages(playerId, messageIds)
 
-  return getPlayerMessages(playerId)
+  return getPlayerMessages(playerId, universe.lastProcessedTime)
 }
 
 async function getBattleReport(username: string, universeName: string, reportId: string) {

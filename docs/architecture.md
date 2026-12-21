@@ -130,8 +130,8 @@ All the tasks are processed one by one (each one sees the changes of the previou
 The engine rechecks permissions, membership and invitation ownership inside
 the task transaction. The Alliance collection has unique indexes on membership
 and name within a universe. Only membership at the arrival phase determines
-combat sides. The engine uses server wall time for invitations so catching up
-simulation time cannot extend their 24-hour lifetime.
+combat sides. Invitations use the task execution second and expire exactly 24 simulated hours later. The inbox uses the last processed game time.
+The points index covers member lookup and score aggregation by playerId and points.
 
 ### Queue conflicts and calculated times
 
