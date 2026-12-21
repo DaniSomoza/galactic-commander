@@ -64,13 +64,16 @@ export type FleetErrorMessageDataType = {
   failedAt: number
 }
 
-export type MessageTypes = ExplorationReportMessageType | FleetErrorMessageType
+export type MessageTypes =
+  'BATTLE_REPORT_MESSAGE' | ExplorationReportMessageType | FleetErrorMessageType
 
-export type MessageDataType<T extends MessageTypes> = T extends ExplorationReportMessageType
-  ? ExplorationReportMessageDataType
-  : T extends FleetErrorMessageType
-    ? FleetErrorMessageDataType
-    : never
+export type MessageDataType<T extends MessageTypes> = T extends 'BATTLE_REPORT_MESSAGE'
+  ? import('game-engine/dist/domain/combat/resolveBattle').BattleReport
+  : T extends ExplorationReportMessageType
+    ? ExplorationReportMessageDataType
+    : T extends FleetErrorMessageType
+      ? FleetErrorMessageDataType
+      : never
 
 type BaseMessageType<T extends MessageTypes> = {
   messageId: string

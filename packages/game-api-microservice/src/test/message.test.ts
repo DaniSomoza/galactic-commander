@@ -226,3 +226,29 @@ describe('messages', () => {
     expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
   })
 })
+
+it('delivers battle snapshots only to their recipients', async () => {
+  const { player, universe } = await getTestPlayer()
+  for (const playerId of [String(player._id), String(new mongoose.Types.ObjectId())]) {
+    await MessageModel.create({
+      type: 'BATTLE_REPORT_MESSAGE',
+      playerId,
+      universeId: String(universe._id),
+      createdAt: 1000,
+      data: {
+        planet: 'Base',
+        claims: [],
+        observers: [],
+        result: { winner: null, reason: 'mutual', players: [], stacks: [], awards: [], rounds: [] }
+      }
+    })
+  }
+  const response = await testServer.server.inject({
+    method: 'GET',
+    url: `/messages?universeName=${UNIVERSE_TEST_MOCK.name}`,
+    headers: { authorization: getTestAuthHeader() }
+  })
+  expect(response.json().messages).toMatchObject([
+    { type: 'BATTLE_REPORT_MESSAGE', data: { planet: 'Base', result: { reason: 'mutual' } } }
+  ])
+})

@@ -22,6 +22,13 @@ function cleanMessageFields(message: IMessageDocument): MessageType {
     createdAt
   }
 
+  if (type === 'BATTLE_REPORT_MESSAGE') {
+    return {
+      ...baseMessage,
+      type,
+      data: message.data as MessageType<'BATTLE_REPORT_MESSAGE'>['data']
+    }
+  }
   if (type === FLEET_ERROR_MESSAGE_TYPE) {
     return {
       ...baseMessage,

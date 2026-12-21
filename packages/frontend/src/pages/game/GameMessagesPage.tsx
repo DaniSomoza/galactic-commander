@@ -1,3 +1,4 @@
+import BattleSummary from '../../components/battle/BattleSummary'
 import { useEffect, useState } from 'react'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -157,6 +158,9 @@ function GameMessagesPage() {
                 </Tooltip>
               </Box>
 
+              {selectedMessage.type === 'BATTLE_REPORT_MESSAGE' && (
+                <BattleSummary report={selectedMessage.data} />
+              )}
               {selectedMessage.type === 'EXPLORATION_REPORT_MESSAGE' && (
                 <ExplorationReport report={selectedMessage.data} />
               )}

@@ -77,6 +77,9 @@ function getMessageTitle(
   message: MessageType,
   translate: (tag: string, ...args: (string | number)[]) => string
 ): string {
+  if (message.type === 'BATTLE_REPORT_MESSAGE') {
+    return translate('SIM_REPORT') + ' · ' + message.data.planet
+  }
   if (message.type === 'EXPLORATION_REPORT_MESSAGE') {
     return translate(
       'EXPLORATION_REPORT_INBOX_TITLE',
