@@ -61,6 +61,10 @@ export async function openBattleReport(reportId: string) {
 }
 
 async function* reportJSON(reportId: string, summary: PublicBattleReport) {
+  if (!summary.result.rounds.some((round) => round.impacts > 0)) {
+    yield JSON.stringify(summary)
+    return
+  }
   const { result, ...header } = summary
   const { rounds, ...outcome } = result
   yield '{"result":{"rounds":['

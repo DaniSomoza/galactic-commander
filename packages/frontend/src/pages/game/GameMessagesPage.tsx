@@ -1,3 +1,4 @@
+import AllianceInvitation from '../../components/alliance/AllianceInvitation'
 import { useGameInfo } from '../../store/GameInfoContext'
 import InboxBattleReport from '../../components/battle/InboxBattleReport'
 import { useEffect, useState } from 'react'
@@ -160,6 +161,9 @@ function GameMessagesPage() {
                 </Tooltip>
               </Box>
 
+              {selectedMessage.type === 'ALLIANCE_INVITATION' && (
+                <AllianceInvitation key={selectedMessage.messageId} message={selectedMessage} />
+              )}
               {selectedMessage.type === 'BATTLE_REPORT_MESSAGE' && selectedUniverse && (
                 <InboxBattleReport
                   key={selectedMessage.messageId}

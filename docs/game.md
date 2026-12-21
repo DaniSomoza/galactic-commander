@@ -208,10 +208,33 @@ The [observer rules](battles.md#battle-observers) cover battle reports.
 [Incoming fleet visibility](battles.md#incoming-fleets-and-visibility) is planned. Whole-fleet
 stealth remains an optional special, separate from invisible units.
 
+## Alliances
+
+Players without an alliance can create one with a unique name (2–40 characters,
+ASCII letters, digits, spaces, hyphens and underscores, case insensitive). The founder can invite players by username, confirm removals,
+upload or remove a cover, and edit the description. The editor supports line
+breaks, **bold** and _italics_ with a safe text preview. Choose a PNG, JPEG or
+WebP up to 2 MiB. The browser resizes it to a PNG up to 960 × 360 pixels.
+
+Members see the roster ordered by total research, construction and battle
+points, with ties sorted by username. Members may leave at any time. The
+founder must be alone to disband. Disbanding cancels outstanding invitations.
+
+Invitations go to the recipient's inbox, even while in a different alliance.
+Each is valid for 24 simulated hours from delivery. Leave the current alliance first to
+accept. Deleting the message discards the invitation. Expired and accepted
+messages cannot be reused. Only one active invitation per alliance and player
+is allowed.
+
+Allies share a side when combat starts. They keep separate inventories, bonuses,
+scores and report access. Surviving allied troops can secure the surface for a
+winning colonizer. Only one eligible colony claim succeeds per planet.
+
 ## Messages
 
 The player inbox (`Message` model) contains:
 
+- `ALLIANCE_INVITATION` carries a personal, single-use invitation.
 - `EXPLORATION_REPORT_MESSAGE` carries exploration reports.
 - `BATTLE_REPORT_MESSAGE` records the participants, observers, effective stats, bonuses,
   kills, points, survivors, round summaries and any successful claim.
@@ -234,6 +257,6 @@ does not delete real battle messages. See the [implementation notes](combat-impl
 
 ## Not implemented yet
 
-Conquest, special planets and specials, alliances,
+Conquest, special planets and specials,
 ranking/points page, the scheduling UI for researches and units, and the content of the races
 other than pirates. See the [roadmap](roadmap.md).

@@ -113,7 +113,7 @@ export async function settleArrival(
   if (fleet.fleetType === 'COLONIZE_FLEET_TYPE') {
     // Slots are not reserved at departure. The universe lock serializes arrivals.
     const control = battle
-      ? battle.winner === player.user.username &&
+      ? battle.stacks.some((s) => s.player === player.user.username && s.side === battle.winner) &&
         battle.stacks.some(
           (s) => s.side === battle.winner && s.unit.role === 'troop' && s.alive > 0
         )

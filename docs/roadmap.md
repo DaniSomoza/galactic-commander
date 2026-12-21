@@ -149,7 +149,7 @@ the player (new task types to activate and to restore them).
 | Favorite planets                                                                              | ⬜                                                |
 | In game chat between players ❓                                                               | ⬜                                                |
 | Game alerts (news, maintenance...)                                                            | ⬜                                                |
-| Alliance                                                                                      | ⬜                                                |
+| Alliance                                                                                      | ✅                                                |
 | Battle simulator with custom units and local history                                          | ✅                                                |
 
 ### Translations

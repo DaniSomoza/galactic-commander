@@ -95,6 +95,7 @@ export const UPDATE_RESEARCH_QUEUE = 'UPDATE_RESEARCH_QUEUE'
 export const UPDATE_BUILD_UNITS_QUEUE = 'UPDATE_BUILD_UNITS_QUEUE'
 
 export interface TaskPayloads {
+  ALLIANCE_TASK: { playerId: string; command: import('./IAlliance').AllianceCommand }
   [UPDATE_RESEARCH_QUEUE]: { playerId: string; queue: string[] }
   [UPDATE_BUILD_UNITS_QUEUE]: {
     playerId: string

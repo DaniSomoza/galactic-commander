@@ -1,3 +1,6 @@
+import { createTask } from '../application/tasks/taskFactory'
+import tasks from '../infrastructure/mongodb/repositories/taskRepository'
+import Alliance from '../infrastructure/mongodb/models/AllianceModel'
 import { Types, connection } from 'mongoose'
 import FLEET_ERRORS from '../domain/errors/fleetErrors'
 import type { PublicBattleReport, BattleReference } from '../domain/combat/resolveBattle'
@@ -353,3 +356,67 @@ test('exploration reports visible units from a missing owner', async () => {
     data: { units: [{ username: 'NPC #1', units: [{ amount: 4 }] }] }
   })
 })
+
+test.each([false, true])(
+  'combat uses membership after same-second kick (kick=%s)',
+  async (kick) => {
+    const ctx = await getFleetTestContext()
+    const { player, toPlanet, fromPlanet, universe } = ctx
+    const other = await PlayerModel.create({
+      ...player.toObject(),
+      _id: undefined,
+      user: { username: 'ally01', email: 'ally@example.org' }
+    })
+    const id = String(player._id)
+    const alliance = await Alliance.create({
+      name: 'Together',
+      members: [id, String(other._id)],
+      founder: id,
+      universeId: String(universe._id)
+    })
+    toPlanet.ownerId = null
+    toPlanet.exploredBy = [id]
+    await toPlanet.save()
+    const manifest = [
+      { unitName: testRaceSpaceshipUnit.name, amount: 1 },
+      { unitName: testRaceTroopUnit.name, amount: 1 }
+    ]
+    await addUnitsToPlanet(player, fromPlanet, manifest)
+    await addUnitsToPlanet(other, toPlanet, [{ unitName: testRaceDefenseUnit.name, amount: 40 }])
+    await processTestTasks(
+      [await createStartFleetTestTask(ctx, manifest, 'COLONIZE_FLEET_TYPE')],
+      universe
+    )
+    const arrival = await getTaskModel().findOne({ status: 'PENDING' }).orFail()
+    if (kick) {
+      const removal = await tasks.saveTask(
+        createTask({
+          type: 'ALLIANCE_TASK',
+          universeId: String(universe._id),
+          executeTaskAt: arrival.executeTaskAt,
+          data: {
+            playerId: id,
+            command: { action: 'kick', allianceId: String(alliance._id), target: 'ally01' }
+          }
+        })
+      )
+      await processTestTasks([arrival, removal], universe)
+    } else {
+      await processTestTasks([arrival], universe)
+    }
+    const message = await MessageModel.findOne({
+      type: 'BATTLE_REPORT_MESSAGE',
+      playerId: id
+    }).orFail()
+    const report = await readReport(message.data)
+    if (kick) {
+      expect(report.result.rounds.length).toBeGreaterThan(0)
+      return
+    }
+    expect(report).toMatchObject({
+      claims: [player.user.username],
+      result: { winner: '[Together]', rounds: [] }
+    })
+    expect((await PlanetModel.findById(toPlanet._id))?.ownerId).toBe(id)
+  }
+)

@@ -1,3 +1,5 @@
+import allianceController from '../controllers/allianceController'
+import { ALLIANCE_PATH } from './constants'
 import { Route } from '../configuration/Server'
 import playerRoutes from './playerRoutes'
 import researchRoutes from './researchRoutes'
@@ -9,6 +11,8 @@ import fleetRoutes from './FleetRoutes'
 import messageRoutes from './messageRoutes'
 
 const gameApiRoutes: Route[] = [
+  { url: ALLIANCE_PATH, method: 'GET', handler: allianceController },
+  { url: ALLIANCE_PATH, method: 'POST', handler: allianceController },
   ...playerRoutes,
   ...researchRoutes,
   ...buildUnitsRoutes,
