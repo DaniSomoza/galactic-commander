@@ -187,6 +187,7 @@ async function encounter(arrivals: Arrival[], second: number) {
       }
       // Loot belongs to private inbox entries, outside the shared battle archive.
       const loot = new Map<string, { origin: string; resources: number }[]>()
+      let totalLoot = 0
       // Include cargo deposited by every arrival before dividing the common balance.
       if (returns.length) {
         const planet = await planetRepository.findPlanetById(id)
@@ -198,13 +199,14 @@ async function encounter(arrivals: Arrival[], second: number) {
           returns.map(({ fleet, player }) => getFleetResourceCapacity(fleet.units, player.perks))
         )
         for (const [index, plan] of returns.entries()) {
-          planet.resources -= shares[index]
+          totalLoot += shares[index]
           const sender = plan.fleet.playerId
           const entries = loot.get(sender) ?? []
           entries.push({ origin: plan.fromPlanet.name, resources: shares[index] })
           loot.set(sender, entries)
           await returnFleet(plan, shares[index])
         }
+        planet.resources -= totalLoot
         await planet.save()
       }
       for (const award of result.awards) {
@@ -223,11 +225,20 @@ async function encounter(arrivals: Arrival[], second: number) {
         }).save()
       }
       const recipients = new Set(players.values())
+      // Include the owner in archive retention without creating a combatant.
+      const attackedOwner = attacks(task) ? owner : null
+      if (attackedOwner) {
+        recipients.add(attackedOwner)
+      }
       const data = await archive.save(report, recipients.size)
       for (const playerId of recipients) {
         await new MessageModel({
           type: 'BATTLE_REPORT_MESSAGE',
-          data: { ...data, loot: loot.get(playerId) },
+          data: {
+            ...data,
+            loot: loot.get(playerId),
+            resourcesLost: playerId === attackedOwner ? totalLoot : undefined
+          },
           playerId,
           universeId: task.universeId,
           createdAt: second

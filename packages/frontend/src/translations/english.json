@@ -394,6 +394,7 @@
   "ATTACK_FLEET_TYPE": "Attack",
   "ATTACK_SCHEDULED": "Attack on {0} scheduled for {1}.",
   "ATTACK_SENT": "Attack fleet sent to {0}.",
+  "ATTACK_RESOURCES_LOST": "Resources taken from your planet: {0}.",
   "ATTACK_LOOT": "Loot returning to {0}: {1} resources.",
   "ATTACK_EMPTY": "Attack fleets depart empty.",
   "ATTACK_RULE": "Survivors return with loot proportional to cargo capacity after victory. Your planets and allies are protected from looting.",

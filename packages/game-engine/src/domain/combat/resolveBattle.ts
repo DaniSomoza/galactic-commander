@@ -63,6 +63,7 @@ export type Volley = {
 export type BattleReference = {
   reportId: string
   planet: string
+  resourcesLost?: number
   loot?: { origin: string; resources: number }[]
 }
 type RecordVolleys = (turn: number, volleys: Volley[]) => void

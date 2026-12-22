@@ -394,6 +394,7 @@
   "ATTACK_FLEET_TYPE": "Atacar",
   "ATTACK_SCHEDULED": "Ataque a {0} programado para {1}.",
   "ATTACK_SENT": "Flota de ataque enviada a {0}.",
+  "ATTACK_RESOURCES_LOST": "Recursos saqueados de tu planeta: {0}.",
   "ATTACK_LOOT": "Botín de regreso a {0}: {1} recursos.",
   "ATTACK_EMPTY": "Las flotas de ataque salen sin recursos.",
   "ATTACK_RULE": "Tras la victoria, las naves supervivientes vuelven con botín proporcional a su capacidad de carga. Los planetas propios y aliados están protegidos del saqueo.",

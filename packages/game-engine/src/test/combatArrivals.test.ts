@@ -464,7 +464,17 @@ test.each(['neutral', 'own', 'ally', 'enemy'])(
     ])
     await processTestTasks(await pending(), universe)
     expect(await FleetModel.countDocuments({ isFinished: false })).toBe(0)
-    expect(await MessageModel.countDocuments({ type: 'BATTLE_REPORT_MESSAGE' })).toBe(1)
+    const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
+    expect(reports).toHaveLength(new Set([id, ownerId].filter(Boolean)).size)
+    if (ownerId) {
+      expect(reports.find((r) => r.playerId === ownerId)?.data).toMatchObject({
+        resourcesLost: loot
+      })
+    }
+    if (ownerId !== id) {
+      expect(reports.find((r) => r.playerId === id)?.data).not.toHaveProperty('resourcesLost')
+    }
+    expect((await readReport(message.data)).result.players).toHaveLength(1)
   }
 )
 
@@ -483,7 +493,8 @@ test('allied attack fleets split one balance by cargo capacity', async () => {
     founder: members[0],
     universeId: String(universe._id)
   })
-  Object.assign(toPlanet, { ownerId: null, exploredBy: members, resources: 100 })
+  const ownerId = String(new Types.ObjectId())
+  Object.assign(toPlanet, { ownerId, exploredBy: members, resources: 100 })
   await toPlanet.save()
   const starts = []
   for (const [index, sender] of [player, other].entries()) {
@@ -497,11 +508,19 @@ test('allied attack fleets split one balance by cargo capacity', async () => {
   await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), universe)
   const fleets = await FleetModel.find({ isReturning: true })
   expect(fleets.map((f) => f.resources).sort((a, b) => a - b)).toEqual([33, 67])
+  const ownerReport = await MessageModel.findOne({
+    playerId: ownerId,
+    type: 'BATTLE_REPORT_MESSAGE'
+  }).orFail()
+  expect(ownerReport.data).toMatchObject({ resourcesLost: 100 })
+  expect(ownerReport.data).not.toHaveProperty('loot')
+  expect(await readReport(ownerReport.data)).not.toHaveProperty('resourcesLost')
   for (const fleet of fleets) {
     const message = await MessageModel.findOne({
       playerId: fleet.playerId,
       type: 'BATTLE_REPORT_MESSAGE'
     }).orFail()
+    expect(message.data).not.toHaveProperty('resourcesLost')
     expect(message.data).toMatchObject({
       loot: [{ origin: fromPlanet.name, resources: fleet.resources }]
     })
@@ -578,6 +597,11 @@ test.each([1, 3])('only ships surviving orbital fire can carry loot (%i sent)', 
   )
   await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), universe)
   const back = await FleetModel.findOne({ isReturning: true })
+  const reports = await MessageModel.find({
+    playerId: String(defender._id),
+    type: 'BATTLE_REPORT_MESSAGE'
+  })
+  expect(reports).toMatchObject([{ data: { resourcesLost: amount === 1 ? 0 : 1000 } }])
   if (amount === 1) {
     expect(back).toBeNull()
   } else {

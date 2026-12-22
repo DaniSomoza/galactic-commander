@@ -166,6 +166,11 @@ function GameMessagesPage() {
               )}
               {selectedMessage.type === 'BATTLE_REPORT_MESSAGE' && selectedUniverse && (
                 <>
+                  {selectedMessage.data.resourcesLost !== undefined && (
+                    <Typography>
+                      {translate('ATTACK_RESOURCES_LOST', selectedMessage.data.resourcesLost)}
+                    </Typography>
+                  )}
                   {selectedMessage.data.loot?.map(({ origin, resources }, index) => (
                     <Typography key={index}>
                       {translate('ATTACK_LOOT', origin, resources)}

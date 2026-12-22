@@ -33,13 +33,14 @@ function cleanMessageFields(message: IMessageDocument, second: number): MessageT
     }
   }
   if (type === 'BATTLE_REPORT_MESSAGE') {
-    const { reportId, planet, loot } = message.data as BattleReference
+    const { reportId, planet, loot, resourcesLost } = message.data as BattleReference
     return {
       ...baseMessage,
       type,
       data: {
         reportId,
         planet,
+        resourcesLost,
         loot: loot?.map(({ origin, resources }) => ({ origin, resources }))
       }
     }

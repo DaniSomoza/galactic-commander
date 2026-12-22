@@ -387,4 +387,7 @@ and 2000, the shares are 33 and 67.
 
 Debit the planet and create matching return fleets and tasks in the same transaction.
 The origin receives the cargo only on landing. Each sender sees their own returning
-cargo in the inbox. The shared battle archive omits loot and planetary balances.
+cargo in the inbox. The planet owner at arrival receives one report even without
+a garrison. Only their inbox entry shows the total taken across all fleets, including
+zero. Receiving the report adds no forces to the battle. The shared archive omits
+loot and planetary balances.
