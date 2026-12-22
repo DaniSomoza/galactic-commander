@@ -61,9 +61,8 @@ values of `FleetTypes` with their own rules and arrival logic, not new task type
 | Explore planet                  | ✅     | one probe, no resources, exploration report, planet explored                                  |
 | Deploy units                    | ✅     | station ships and troops on explored planets, deliver resources and manage your own garrisons |
 | Transport                       | ⬜     | resources/troops/star fighters to a planet, then return                                       |
-| Collect resources               | ⬜     | triggers combat, collects after victory even with one side                                    |
 | Colonize / planetary base       | ✅     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`                               |
-| Attack                          | ⬜     | battle on arrival                                                                             |
+| Attack                          | ✅     | [Combat and proportional loot](game.md#attack)                                                |
 | Conquer                         | ⬜     | see the planned conquest rules below                                                          |
 | Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                                           |
 | Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)                               |
@@ -99,7 +98,7 @@ mission outcomes and recovery rules.
 Design direction: battles are resolved in the engine step of the arriving fleets
 (`FINISH_FLEET_UNITS_TASK`, "process all battles here"), using the unit stats (attack, shield,
 health), the attack/shield/hull bonuses and the unit flags (shield piercing, kamikaze, organic
-regeneration, airborne...). After the battles of a second, the collect resources and conquest
+regeneration, airborne...). After the battles of a second, the attack loot and conquest
 logic is resolved. Losing units must update the perks of the units with a bonus.
 
 [Battle observers](battles.md#battle-observers) receive the outcome when an exploration
@@ -108,9 +107,9 @@ Combatants and observers see all units and active player bonuses regardless of d
 The [round proposal](combat-rounds.md) covers orbital and ground defenses, turn 0, troop
 landings, simultaneous fire, piercing, regeneration, draws and fighter balance.
 
-Planned rules that involve battles:
+Rules that involve battles:
 
-- **Resource collection** triggers combat. A lone side wins immediately and collects.
+- **Attack** triggers combat even without defenders. Eligible survivors share loot by capacity.
 
 - **Colonization**: the arrival of a colonization fleet triggers a battle against the units on
   the planet. Only one eligible claimant can settle. Its side must win and have surviving troops

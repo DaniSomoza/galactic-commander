@@ -77,6 +77,7 @@ function submitFleet(fleetType: FleetTypes) {
 
 export default {
   explorePlanet: submitFleet('EXPLORE_FLEET_TYPE'),
+  attack: submitFleet('ATTACK_FLEET_TYPE'),
   colonize: submitFleet('COLONIZE_FLEET_TYPE'),
   deploy: submitFleet('DEPLOY_FLEET_TYPE')
 }

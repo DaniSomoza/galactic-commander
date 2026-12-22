@@ -1,5 +1,10 @@
 import { Route } from '../configuration/Server'
-import { COLONIZE_FLEET_PATH, DEPLOY_FLEET_PATH, EXPLORE_PLANET_FLEET_PATH } from './constants'
+import {
+  ATTACK_FLEET_PATH,
+  COLONIZE_FLEET_PATH,
+  DEPLOY_FLEET_PATH,
+  EXPLORE_PLANET_FLEET_PATH
+} from './constants'
 import fleetController from '../controllers/fleetController'
 
 const explorePlanetRoute: Route = {
@@ -14,10 +19,16 @@ const deployRoute: Route = {
   handler: fleetController.deploy
 }
 
+const attackRoute: Route = {
+  url: ATTACK_FLEET_PATH,
+  method: 'POST',
+  handler: fleetController.attack
+}
+
 const colonizeRoute: Route = {
   url: COLONIZE_FLEET_PATH,
   method: 'POST',
   handler: fleetController.colonize
 }
 
-export default [explorePlanetRoute, deployRoute, colonizeRoute]
+export default [explorePlanetRoute, deployRoute, attackRoute, colonizeRoute]

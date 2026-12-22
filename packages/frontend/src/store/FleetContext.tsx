@@ -17,6 +17,7 @@ const initialContext = {
   maxPlayerFleets: 0,
   currentPlayerFleets: 0,
   unitsInThePlanet: [],
+  attackFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   colonizeFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   deployFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   explorePlanetFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>)
@@ -27,6 +28,9 @@ type fleetContextValue = {
   maxPlayerFleets: number
   currentPlayerFleets: number
   unitsInThePlanet: FleetUnitsType[]
+  attackFleet: (
+    order: Omit<DeployFleetData, 'universeName'>
+  ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
   colonizeFleet: (
     order: Omit<DeployFleetData, 'universeName'>
   ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
@@ -138,6 +142,7 @@ function FleetProvider({ children }: FleetProviderProps) {
     unitsInThePlanet,
 
     deployFleet: sendFleet.bind(null, fleetsEndpoints.deployFleet),
+    attackFleet: sendFleet.bind(null, fleetsEndpoints.attackFleet),
     colonizeFleet: sendFleet.bind(null, fleetsEndpoints.colonizeFleet),
     explorePlanetFleet
   }

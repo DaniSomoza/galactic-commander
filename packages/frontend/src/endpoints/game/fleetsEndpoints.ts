@@ -5,6 +5,7 @@ import {
   explorePlanetFleetResponseType
 } from 'game-api-microservice/src/types/Fleets'
 import {
+  ATTACK_FLEET_PATH,
   COLONIZE_FLEET_PATH,
   DEPLOY_FLEET_PATH,
   EXPLORE_PLANET_FLEET_PATH
@@ -41,6 +42,12 @@ export async function explorePlanetFleet(
 export function deployFleet(data: DeployFleetData) {
   return Api.post<explorePlanetFleetResponseType, DeployFleetData>(
     `${gameBaseEndpoint}${DEPLOY_FLEET_PATH}`,
+    data
+  )
+}
+export function attackFleet(data: DeployFleetData) {
+  return Api.post<explorePlanetFleetResponseType, DeployFleetData>(
+    `${gameBaseEndpoint}${ATTACK_FLEET_PATH}`,
     data
   )
 }

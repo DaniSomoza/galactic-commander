@@ -53,6 +53,13 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('UNEXPLORED_DESTINATION')
   }
 
+  if (
+    task.data.fleetType === 'ATTACK_FLEET_TYPE' &&
+    (task.data.resources !== 0 || task.data.allResourcesInThePlanet)
+  ) {
+    throw new GameEngineError('INVALID_RESOURCES')
+  }
+
   // check fleet slots (returning fleets are also included)
   const activeFleetCount = await fleetRepository.countActive(player._id.toString())
 

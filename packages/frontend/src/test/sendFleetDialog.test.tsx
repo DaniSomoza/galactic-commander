@@ -6,12 +6,14 @@ import { TranslationsProvider } from '../store/TranslationContext'
 import SendFleetDialog from '../components/dialogs/SendFleetDialog'
 
 const explorePlanetFleet = vi.fn()
+const attackFleet = vi.fn()
 const colonizeFleet = vi.fn()
 const deployFleet = vi.fn()
 vi.mock('../store/FleetContext', () => ({
   useFleet: () => ({
     explorePlanetFleet,
     deployFleet,
+    attackFleet,
     colonizeFleet,
     currentPlayerFleets: 0,
     maxPlayerFleets: 1
@@ -427,3 +429,19 @@ it.each([
     )
   }
 )
+
+it('sends an attack without troops and clears previously selected cargo', async () => {
+  attackFleet.mockResolvedValue({ status: 'PROCESSED' })
+  const sent = open()
+  pick('Ship')
+  fireEvent.change(quantity('Recursos'), { target: { value: '40' } })
+  fireEvent.mouseDown(screen.getByText('Desplegar'))
+  expect(screen.queryByText('Recoger recursos')).toBeNull()
+  fireEvent.click(screen.getByRole('option', { name: 'Atacar' }))
+  expect(quantity('Recursos')).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar flota' }))
+  expect(attackFleet).toHaveBeenCalledWith(
+    expect.objectContaining({ resources: 0, fleetUnits: [{ unitName: 'Ship', amount: 1 }] })
+  )
+  await waitFor(() => expect(sent).toHaveBeenCalled())
+})

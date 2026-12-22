@@ -288,6 +288,31 @@ describe('deploy fleet', () => {
     await target.save()
     expect((await send(reverse)).statusCode).toBe(400)
   })
+  it('requires personal exploration and an empty hold for attack', async () => {
+    const { player } = await getTestPlayer()
+    const target = (await planetRepository.findPlanetByCoordinates(order.toPlanetCoordinates))!
+    const attack = (resources = 0) =>
+      testServer.server.inject({
+        method: 'POST',
+        url: '/fleet/attack',
+        headers: { authorization: getTestAuthHeader() },
+        body: { ...order, resources, fleetUnits: [order.fleetUnits[0]] }
+      })
+    target.exploredBy = ['123456789012345678901234']
+    await target.save()
+    expect((await attack()).statusCode).toBe(400)
+    target.exploredBy.push(String(player._id))
+    await target.save()
+    expect((await attack(1)).statusCode).toBe(400)
+    const response = await attack()
+    expect(response.statusCode).toBe(201)
+    expect(response.json().task.data).toMatchObject({
+      fleetType: 'ATTACK_FLEET_TYPE',
+      resources: 0,
+      playerId: String(player._id)
+    })
+  })
+
   it('only accepts colonization of a planet explored by the authenticated sender', async () => {
     const { player } = await getTestPlayer()
     const target = (await planetRepository.findPlanetByCoordinates(order.toPlanetCoordinates))!
