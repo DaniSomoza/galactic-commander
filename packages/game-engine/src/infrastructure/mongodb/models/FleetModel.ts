@@ -35,14 +35,12 @@ export const FleetSchema = new Schema({
   taskId: { type: String, required: false }
 })
 
-// active fleets of a player and fleets from/to a planet (fleetRepository)
+// One orbit per player and planet. The player index also covers the flight count.
 FleetSchema.index(
   { toPlanet: 1, playerId: 1 },
   { unique: true, partialFilterExpression: { isStationed: true, isFinished: false } }
 )
 FleetSchema.index({ playerId: 1, isFinished: 1, isStationed: 1 })
-FleetSchema.index({ fromPlanet: 1, isFinished: 1 })
-FleetSchema.index({ toPlanet: 1, isFinished: 1 })
 
 export interface IFleetDocument extends IFleet, Document {
   _id: Types.ObjectId

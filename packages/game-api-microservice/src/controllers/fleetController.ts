@@ -2,7 +2,6 @@ import { FastifyReply, FastifyRequest } from 'fastify'
 import StatusCodes from 'http-status-codes'
 import Joi from 'joi'
 
-// TODO: check package.json
 import validateInputData from 'auth-microservice/dist/utils/validateInputData'
 import handleErrorResponse from 'auth-microservice/dist/errors/handleErrorResponse'
 import { checkSessionToken, getJWTFromAuthHeader } from 'auth-microservice/dist/lib/jwt'
@@ -56,18 +55,16 @@ const transportSchema = deploySchema.keys({
 })
 
 function submitFleet(fleetType: FleetTypes) {
+  const schema = fleetType === 'TRANSPORT_FLEET_TYPE' ? transportSchema : deploySchema
   return async (request: FastifyRequest, response: FastifyReply) => {
     try {
       const data =
-        fleetType !== 'EXPLORE_FLEET_TYPE'
-          ? await validateInputData(
-              request.body as DeployFleetData,
-              fleetType === 'TRANSPORT_FLEET_TYPE' ? transportSchema : deploySchema
-            )
-          : {
+        fleetType === 'EXPLORE_FLEET_TYPE'
+          ? {
               ...(await validateInputData(request.body as ExplorePlanetData, exploreSchema)),
               resources: 0
             }
+          : await validateInputData(request.body as DeployFleetData, schema)
       const { username } = checkSessionToken(getJWTFromAuthHeader(request.headers.authorization))
       const result = await fleetService.submitFleet({
         ...data,

@@ -58,6 +58,12 @@ const missionLabels = {
   attack: { scheduled: 'ATTACK_SCHEDULED', sent: 'ATTACK_SENT', rule: 'ATTACK_RULE' },
   colonize: { scheduled: 'COLONIZE_SCHEDULED', sent: 'COLONIZE_SENT', rule: 'COLONIZE_RULE' }
 }
+type Mission = keyof typeof missionLabels
+
+function isMission(value: string): value is Mission {
+  return Object.keys(missionLabels).includes(value)
+}
+
 const plannedMissions = ['FLEET_CONQUER', 'FLEET_COUNTER', 'FLEET_PIRATE']
 type Props = {
   player: PlayerType
@@ -140,9 +146,7 @@ export default function SendFleetDialog({
       clearTimeout(timer)
     }
   }, [coordinates, destination, known, origin, universeName, valid])
-  const [preference, setPreference] = useState<
-    'explore' | 'deploy' | 'attack' | 'transport' | 'colonize'
-  >('explore')
+  const [preference, setPreference] = useState<Mission>('explore')
   const [amounts, setAmounts] = useState<Record<string, string>>({})
   const [scheduled, setScheduled] = useState(false)
   const [date, setDate] = useState(getDefaultScheduleDate)
@@ -379,23 +383,22 @@ export default function SendFleetDialog({
               disabled={sending}
               onChange={changeDestination}
             />
-            {(destinations.length > 0 || ready) && (
-              <FleetPlanets
-                planets={
-                  planet && ready && !fixed.has(destination)
-                    ? [planet, ...destinations]
-                    : destinations
+
+            <FleetPlanets
+              planets={
+                planet && ready && !fixed.has(destination)
+                  ? [planet, ...destinations]
+                  : destinations
+              }
+              role="destination"
+              selected={destination}
+              disabled={sending}
+              onSelect={(p) => {
+                if (label(p.coordinates) !== destination) {
+                  changeDestination(p.coordinates)
                 }
-                role="destination"
-                selected={destination}
-                disabled={sending}
-                onSelect={(p) => {
-                  if (label(p.coordinates) !== destination) {
-                    changeDestination(p.coordinates)
-                  }
-                }}
-              />
-            )}
+              }}
+            />
             {valid &&
               destination !== origin &&
               !planet &&
@@ -556,13 +559,7 @@ export default function SendFleetDialog({
                       value={mission}
                       onChange={(event) => {
                         const value = event.target.value
-                        if (
-                          value === 'explore' ||
-                          value === 'deploy' ||
-                          value === 'colonize' ||
-                          value === 'transport' ||
-                          value === 'attack'
-                        ) {
+                        if (isMission(value)) {
                           if (value === 'transport') {
                             setDeposit(String(load))
                           }

@@ -26,7 +26,7 @@ async function addSurface(planet: Planet, playerId: string, units: Fleet['units'
 export async function adjustFleet(
   fleet: Fleet,
   planet: Planet,
-  player: FlightPlayer | undefined,
+  player: FlightPlayer | null,
   second: number,
   mode: 'flight' | 'orbit' | 'land',
   original = fleet.units

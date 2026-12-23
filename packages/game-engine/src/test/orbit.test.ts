@@ -66,6 +66,17 @@ const active = () => Fleet.find({ isFinished: false })
 const stock = async (ctx: FleetTestContext) =>
   (await Planet.findById(ctx.toPlanet._id).orFail()).resources
 
+test('a duplicate ship cannot replace a troop in the arrival manifest', async () => {
+  const ctx = await setup()
+  const arrival = await launch(ctx, [ship(), troops()])
+  const flight = await Fleet.findOne({ taskId: String(arrival._id) }).orFail()
+  await flight.updateOne({ $set: { 'units.1.unit': flight.units[0].unit } })
+  await arrive(ctx)
+  expect((await tasks.findById(arrival._id))?.errorCode).toBe('INVALID_FLEET')
+  expect(await Fleet.countDocuments({ isStationed: true })).toBe(0)
+  expect(await Surface.countDocuments({ planet: ctx.toPlanet._id })).toBe(0)
+})
+
 test('simultaneous arrivals merge, splitting drops excess, and the next order picks up surface troops', async () => {
   const ctx = await setup()
   await launch(ctx, [ship(), troops(10)], 'DEPLOY_FLEET_TYPE', 900)

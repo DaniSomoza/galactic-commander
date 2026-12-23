@@ -1,3 +1,4 @@
+import survivorsBySource from '../../domain/combat/survivorsBySource'
 import surfaceControl from '../../domain/combat/surfaceControl'
 import { adjustFleet } from '../tasks/fleetStation'
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
@@ -80,6 +81,7 @@ async function prepareForces(arrivals: Arrival[], { task, toPlanet }: Arrival, s
   const id = String(toPlanet._id)
   const owner = toPlanet.ownerId
   const orbit = await fleetRepository.findOrbit(id)
+  const inbound: Arrival[] = []
   const stationed = await playerUnitsRepository.findUnitsInThePlanet(id)
   const forces: Force[] = []
   const players = new Map<string, string>()
@@ -116,21 +118,20 @@ async function prepareForces(arrivals: Arrival[], { task, toPlanet }: Arrival, s
     }
   }
   for (const [index, g] of stationed.entries()) {
-    join(index, g.player, g.units, 'G' + index, true)
-    presence.set('G' + index, { id: String(g._id), stationedAt: g.stationedAt ?? 0 })
+    join(index, g.player, g.units, 'surface-' + index, true)
+    presence.set('surface-' + index, { id: String(g._id), stationedAt: g.stationedAt ?? 0 })
   }
-  const orbitPlayers = new Map<string, Arrival['player']>()
+  const fleets: { fleet: Arrival['fleet']; player: Arrival['player'] | null; source: string }[] = []
   for (const [index, fleet] of orbit.entries()) {
     const player = await playerRepository.findForFlight(fleet.playerId)
     if (player && player.universeId !== task.universeId) {
       throw new GameEngineError('INVALID_PLAYER')
     }
-    if (player) {
-      orbitPlayers.set(fleet.playerId, player)
-    }
+    const source = 'orbit-' + index
+    fleets.push({ fleet, player, source })
     // Match exploration's NPC numbering across surface and orbit.
-    join(stationed.length + index, player, fleet.units, 'O' + index)
-    presence.set('O' + index, { id: String(fleet._id), stationedAt: fleet.stationedAt ?? 0 })
+    join(stationed.length + index, player, fleet.units, source)
+    presence.set(source, { id: String(fleet._id), stationedAt: fleet.stationedAt ?? 0 })
   }
   for (const [index, a] of arrivals.entries()) {
     if (observing(a)) {
@@ -138,8 +139,10 @@ async function prepareForces(arrivals: Arrival[], { task, toPlanet }: Arrival, s
       players.set(name, a.fleet.playerId)
       observers.push({ player: name, probe: a.fleet.units[0].unit.name })
     } else {
+      inbound.push(a)
       const local = a.fromPlanet._id.equals(a.toPlanet._id)
-      const source = 'F' + index
+      const source = 'arrival-' + index
+      fleets.push({ fleet: a.fleet, player: a.player, source })
       join(index, a.player, a.fleet.units, source, local && owner === a.fleet.playerId)
       if (local) {
         presence.set(source, {
@@ -178,7 +181,7 @@ async function prepareForces(arrivals: Arrival[], { task, toPlanet }: Arrival, s
     force.landing = force.side !== controller
   }
 
-  return { orbit, stationed, forces, players, catalog, observers, orbitPlayers, sides, ownerSide }
+  return { fleets, inbound, stationed, forces, players, catalog, observers, sides, ownerSide }
 }
 
 async function encounter(arrivals: Arrival[], second: number) {
@@ -191,7 +194,7 @@ async function encounter(arrivals: Arrival[], second: number) {
   const { task, toPlanet } = trigger
   const id = String(toPlanet._id)
   const owner = toPlanet.ownerId
-  const { orbit, stationed, forces, players, catalog, observers, orbitPlayers, sides, ownerSide } =
+  const { fleets, inbound, stationed, forces, players, catalog, observers, sides, ownerSide } =
     await prepareForces(arrivals, trigger, second)
   const seed = createHash('sha256')
     .update([task.universeId, id, second, task._id].join('/'))
@@ -217,109 +220,109 @@ async function encounter(arrivals: Arrival[], second: number) {
       losses.set(playerId, units)
     }
   }
-  function survivors(entries: Entries, source: string) {
-    return entries.flatMap(({ unit }) => {
-      const alive = result.stacks
-        .find((s) => s.unit.name === unit.name && s.origins.some((o) => o.source === source))
-        ?.origins.find((o) => o.source === source)?.alive
-      return alive ? [{ unit, amount: alive }] : []
-    })
-  }
-  return {
-    id,
-    report,
-    losses,
-    async settle() {
-      if (owner) {
-        await produceForPlayer(owner, task.universeId, second)
-      }
 
-      for (const [index, g] of stationed.entries()) {
-        const units = survivors(g.units, 'G' + index)
-        // A missing populated owner is null. Preserve its original reference.
-        await g.updateOne({ $set: { units } })
-      }
-      const planet = await planetRepository.findPlanetById(id)
-      if (!planet) {
-        throw new GameEngineError('INVALID_TO_PLANET')
-      }
-      planet.lastBattleAt = second
-      const inbound = arrivals.filter((a) => !observing(a))
+  async function applyLosses() {
+    const survivors = survivorsBySource(result.stacks)
+    for (const [index, g] of stationed.entries()) {
+      const units = survivors(g.units, 'surface-' + index)
+      // A missing populated owner is null. Preserve its original reference.
+      await g.updateOne({ $set: { units } })
+    }
+    const planet = await planetRepository.findPlanetById(id)
+    if (!planet) {
+      throw new GameEngineError('INVALID_TO_PLANET')
+    }
+    planet.lastBattleAt = second
 
-      // Each manifest loses its own casualties before any missions can merge.
-      for (const [index, fleet] of orbit.entries()) {
-        fleet.units = survivors(fleet.units, 'O' + index)
-        await adjustFleet(fleet, planet, orbitPlayers.get(fleet.playerId), second, 'orbit')
+    // Fit each manifest separately before any deposits, loot or merging.
+    for (const { fleet, player, source } of fleets) {
+      const original = fleet.units
+      fleet.units = survivors(original, source)
+      const wasStationed = fleet.isStationed
+      const parking =
+        wasStationed ||
+        (owner !== fleet.playerId && (fleet.isReturning || fleet.fleetType === 'DEPLOY_FLEET_TYPE'))
+      await adjustFleet(fleet, planet, player, second, parking ? 'orbit' : 'flight', original)
+      if (wasStationed) {
         await fleet.save()
       }
-      for (const [index, a] of arrivals.entries()) {
-        if (observing(a)) {
-          continue
-        }
-        const original = a.fleet.units
-        a.fleet.units = survivors(original, 'F' + index)
-        const parking =
-          owner !== a.fleet.playerId &&
-          (a.fleet.isReturning || a.fleet.fleetType === 'DEPLOY_FLEET_TYPE')
-        await adjustFleet(a.fleet, planet, a.player, second, parking ? 'orbit' : 'flight', original)
-      }
-      for (const { fleet } of inbound) {
-        unloadTransport(fleet, planet)
-      }
+    }
+    return planet
+  }
 
-      const { loot, totalLoot } = allocateLoot(planet, inbound, result.winner, ownerSide, sides)
-      await planet.save()
-
-      // Re-read ownership, colony slots and stock after each preceding mission.
-      for (const a of inbound) {
-        const current = await loadArrival(a.task)
-        await settleArrival({ ...current, fleet: a.fleet }, second, result)
-        if (
-          colonizes(a.task) &&
-          !owner &&
-          current.toPlanet.ownerId === a.fleet.playerId &&
-          !report.claims.length
-        ) {
-          report.claims.push(a.player.user.username)
-        }
-      }
-      for (const award of result.awards) {
-        const playerId = players.get(award.player)
-        if (!playerId) {
-          continue
-        }
-        await new PointModel({
-          type: 'Battle',
-          second,
-          points: award.points,
-          playerId,
-          taskId: String(task._id),
-          sourceName: award.unit,
-          sourceId: String(catalog.get(award.unit)!._id)
-        }).save()
-      }
-      const recipients = new Set(players.values())
-      // Include the owner in archive retention without creating a combatant.
-      const attackedOwner = attacks(task) ? owner : null
-      if (attackedOwner) {
-        recipients.add(attackedOwner)
-      }
-      const data = await archive.save(report, recipients.size)
-      for (const playerId of recipients) {
-        await new MessageModel({
-          type: 'BATTLE_REPORT_MESSAGE',
-          data: {
-            ...data,
-            loot: loot.get(playerId),
-            resourcesLost: playerId === attackedOwner ? totalLoot : undefined
-          },
-          playerId,
-          universeId: task.universeId,
-          createdAt: second
-        }).save()
+  async function settleMissions() {
+    // Re-read ownership, colony slots and stock after each preceding mission.
+    for (const a of inbound) {
+      const current = await loadArrival(a.task)
+      await settleArrival({ ...current, fleet: a.fleet }, second, result)
+      if (
+        colonizes(a.task) &&
+        !owner &&
+        current.toPlanet.ownerId === a.fleet.playerId &&
+        !report.claims.length
+      ) {
+        report.claims.push(a.player.user.username)
       }
     }
   }
+
+  async function awardPoints() {
+    for (const award of result.awards) {
+      const playerId = players.get(award.player)
+      if (!playerId) {
+        continue
+      }
+      await new PointModel({
+        type: 'Battle',
+        second,
+        points: award.points,
+        playerId,
+        taskId: String(task._id),
+        sourceName: award.unit,
+        sourceId: String(catalog.get(award.unit)!._id)
+      }).save()
+    }
+  }
+
+  async function deliverReports({ loot, totalLoot }: ReturnType<typeof allocateLoot>) {
+    const recipients = new Set(players.values())
+    // Include the owner in archive retention without creating a combatant.
+    const attackedOwner = attacks(task) ? owner : null
+    if (attackedOwner) {
+      recipients.add(attackedOwner)
+    }
+    const data = await archive.save(report, recipients.size)
+    for (const playerId of recipients) {
+      await new MessageModel({
+        type: 'BATTLE_REPORT_MESSAGE',
+        data: {
+          ...data,
+          loot: loot.get(playerId),
+          resourcesLost: playerId === attackedOwner ? totalLoot : undefined
+        },
+        playerId,
+        universeId: task.universeId,
+        createdAt: second
+      }).save()
+    }
+  }
+
+  async function settle() {
+    if (owner) {
+      await produceForPlayer(owner, task.universeId, second)
+    }
+    const planet = await applyLosses()
+    for (const { fleet } of inbound) {
+      unloadTransport(fleet, planet)
+    }
+    const loot = allocateLoot(planet, inbound, result.winner, ownerSide, sides)
+    await planet.save()
+    await settleMissions()
+    await awardPoints()
+    await deliverReports(loot)
+  }
+
+  return { id, report, losses, settle }
 }
 
 // Include units in transit when rebuilding a perk after a casualty.

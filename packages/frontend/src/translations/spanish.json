@@ -513,6 +513,5 @@
   "FLEET_ERROR_INVALID_AMOUNT_OF_STAR_FIGHTERS": "Faltan plazas para los cazas sin propulsión.",
   "FLEET_ERROR_INVALID_AMOUNT_OF_TROOPS": "capacidad de tropas insuficiente en la flota",
   "FLEET_ERROR_INVALID_RESOURCES": "no había recursos suficientes en el planeta de origen",
-  "FLEET_ERROR_INVALID_FLEET_RESOURCES_CAPACITY": "capacidad de carga insuficiente en la flota",
-  "FLEET_ERROR_FLEET_TYPE_NOT_IMPLEMENTED": "tipo de flota no disponible"
+  "FLEET_ERROR_INVALID_FLEET_RESOURCES_CAPACITY": "capacidad de carga insuficiente en la flota"
 }

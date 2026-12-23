@@ -5,12 +5,8 @@ import getFleetResourceCapacity from './getFleetResourceCapacity'
 import getFleetTroopsCapacity from './getFleetTroopsCapacity'
 import getFleetStarFighterCapacity from './getFleetStarFighterCapacity'
 
-// Preserve the number of autonomous fighters in each original speed group.
-export default function fitSurvivors<
-  U extends IUnit,
-  O extends { units: IFleetUnits[]; resources: number }
->(
-  order: O,
+export default function fitSurvivors<U extends IUnit>(
+  order: { units: IFleetUnits[]; resources: number },
   available: { unit: U; amount: number }[],
   stock: number,
   perks: { bonus: IBonus }[],
@@ -25,7 +21,8 @@ export default function fitSurvivors<
   })
   let seats = getFleetTroopsCapacity(units)
   let berths = getFleetStarFighterCapacity(units)
-  let original = getFleetStarFighterCapacity(order.units)
+  // Only originally autonomous fighters can return without a berth.
+  let originalBerths = getFleetStarFighterCapacity(order.units)
   for (const entry of units) {
     if (entry.unit.type === 'TROOP') {
       entry.amount = Math.min(entry.amount, seats)
@@ -35,14 +32,14 @@ export default function fitSurvivors<
   for (const fighter of order.units
     .filter((u) => u.unit.subtype === 'STAR_FIGHTER')
     .sort((a, b) => a.unit.stats.speed - b.unit.stats.speed)) {
-    const embarked = Math.min(original, fighter.amount)
-    original -= embarked
+    const embarked = Math.min(originalBerths, fighter.amount)
+    originalBerths -= embarked
+    const autonomous = mode === 'flight' ? fighter.amount - embarked : 0
     const entry = units.find((u) => u.unit.name === fighter.unit.name)
     if (entry) {
       const carried = Math.min(entry.amount, berths)
       berths -= carried
-      entry.amount =
-        mode === 'orbit' ? carried : Math.min(entry.amount, carried + fighter.amount - embarked)
+      entry.amount = Math.min(entry.amount, carried + autonomous)
     }
   }
   const resources = Math.min(

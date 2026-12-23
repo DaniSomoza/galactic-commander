@@ -1,27 +1,19 @@
 import { adjustFleet } from './fleetStation'
 import localMission from '../../domain/fleets/localMission'
-import canLoadResources from '../../domain/fleets/canLoadResources'
 import completionTime from '../../domain/tasks/completionTime'
 import planFleet from '../../domain/fleets/planFleet'
-import { createTask } from './taskFactory'
-import FleetModel from '../../infrastructure/mongodb/models/FleetModel'
-import getTaskModel, { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
+import scheduleFlight from './scheduleFlight'
+import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
-import {
-  FINISH_FLEET_TASK_TYPE,
-  FinishFleetTaskType,
-  StartFleetTaskType
-} from '../../domain/types/ITask'
+import { StartFleetTaskType } from '../../domain/types/ITask'
 import GameEngineError from '../../domain/errors/GameEngineError'
 import getFleetDuration from '../../domain/fleets/getFleetDuration'
 import hasFleetSlotsAvailable from '../../domain/fleets/hasFleetSlotsAvailable'
-import toPlainUnit from '../../infrastructure/mongodb/toPlainUnit'
 
 async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>, second: number) {
-  // get all the required data from DB
   const player = await playerRepository.findForFlight(task.data.playerId)
   const fromPlanet = await planetRepository.findPlanetById(task.data.fromPlanetId)
   const toPlanet = await planetRepository.findPlanetById(task.data.toPlanetId)
@@ -56,7 +48,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
   }
 
   const { playerId, fromPlanetId, fleetType, deposit } = task.data
-  const home = canLoadResources(fromPlanet, playerId)
+  const home = fromPlanet.ownerId === playerId
   const surface = await playerUnitsRepository.findPlayerUnitsInThePlanet(playerId, fromPlanetId)
   const orbit = home ? undefined : (await fleetRepository.findOrbit(fromPlanetId, playerId))[0]
   const afterBattle =
@@ -97,54 +89,23 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     await fromPlanet.save()
   }
 
-  const newPlayerFleet = remaining.reuse && orbit ? orbit : new FleetModel()
-  newPlayerFleet.set({
-    playerId,
-    units,
-    isStationed: false,
-    stationedAt,
-    deposit,
-    isReturning: false,
-    isFinished: false,
-    fromPlanet,
-    toPlanet,
-    startedAt: second,
-    arriveAt: executeTaskAt,
-    duration: fleetDuration,
-    fleetType,
-    resources
-  })
-
-  const finishFleetTask = createTask({
-    type: FINISH_FLEET_TASK_TYPE,
-    universeId: player.universeId,
-    data: {
-      playerId: player._id.toString(),
-      fromPlanetId: fromPlanet._id.toString(),
-      toPlanetId: toPlanet._id.toString(),
-      units: units.map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount })),
+  return scheduleFlight(
+    task,
+    {
+      playerId,
+      fromPlanet,
+      toPlanet,
+      units,
       resources,
-      deposit,
       fleetType,
-      allUnitsInThePlanet: false,
-      allResourcesInThePlanet: false,
+      deposit,
       isReturning: false,
-      arriveAt: executeTaskAt,
-      fleetId: newPlayerFleet._id.toString()
+      stationedAt,
+      startedAt: second,
+      arriveAt: executeTaskAt
     },
-    parent: task,
-    isCancellable: true,
-    executeTaskAt
-  })
-  const taskModel = getTaskModel<FinishFleetTaskType>()
-  const newTask = new taskModel(finishFleetTask)
-
-  newPlayerFleet.taskId = newTask._id.toString()
-
-  // sequential saves: the task is processed in a transaction (see processTasks)
-  await newTask.save()
-  await newPlayerFleet.save()
-  return [newTask]
+    remaining.reuse ? orbit : undefined
+  )
 }
 
 export default processStartFleetTask

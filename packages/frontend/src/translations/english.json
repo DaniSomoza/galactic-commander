@@ -513,6 +513,5 @@
   "FLEET_ERROR_INVALID_AMOUNT_OF_STAR_FIGHTERS": "Fighters without propulsion need more carrier space.",
   "FLEET_ERROR_INVALID_AMOUNT_OF_TROOPS": "not enough troops capacity in the fleet",
   "FLEET_ERROR_INVALID_RESOURCES": "not enough resources in the origin planet",
-  "FLEET_ERROR_INVALID_FLEET_RESOURCES_CAPACITY": "not enough cargo capacity in the fleet",
-  "FLEET_ERROR_FLEET_TYPE_NOT_IMPLEMENTED": "fleet type not available"
+  "FLEET_ERROR_INVALID_FLEET_RESOURCES_CAPACITY": "not enough cargo capacity in the fleet"
 }

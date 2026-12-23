@@ -12,8 +12,6 @@ export interface IFleetUnitsStats {
   amount: number
 }
 
-export type ExploreFleetType = 'EXPLORE_FLEET_TYPE'
-
 export const fleetTypes = [
   'EXPLORE_FLEET_TYPE',
   'DEPLOY_FLEET_TYPE',
