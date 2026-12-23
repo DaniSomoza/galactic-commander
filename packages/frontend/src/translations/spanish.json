@@ -474,7 +474,7 @@
   "MESSAGES_SELECT_MESSAGE": "Selecciona un mensaje para leerlo",
   "MESSAGES_MARK_ALL_AS_READ": "Marcar todos como leídos",
   "MESSAGES_DELETE_MESSAGE": "Borrar mensaje",
-  "EXPLORATION_REPORT_UNKNOWN_UNIT": "Unidad desconocida",
+  "EXPLORATION_REPORT_UNKNOWN_UNIT": "Unidad camuflada",
   "EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP": "Se ha detectado una unidad invisible, pero no ha sido posible identificarla ni saber cuántas hay",
   "SEND_FLEET_TO_PLANET_BUTTON": "Enviar flota al planeta {0}",
   "RESEARCH_HOME_COST": "Todas tus colonias comparten una cola de investigación. Los recursos se descuentan del planeta principal ({0}).",

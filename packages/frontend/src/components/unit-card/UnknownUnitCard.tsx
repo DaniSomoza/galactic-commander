@@ -1,48 +1,89 @@
+import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import Tooltip from '@mui/material/Tooltip'
+import Typography from '@mui/material/Typography'
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 
 import { useTranslations } from '../../store/TranslationContext'
 
-// A unit the player cannot detect: no name, type or amount.
-function UnknownUnitCard() {
+type UnknownUnitCardProps = {
+  height?: number
+  width?: number
+}
+
+const DEFAULT_SIZE = 120
+
+// A unit the player cannot detect: same layout as UnitCard, without name, type or amount.
+function UnknownUnitCard({ height = DEFAULT_SIZE, width = DEFAULT_SIZE }: UnknownUnitCardProps) {
   const { translate } = useTranslations()
 
   return (
     <Tooltip title={translate('EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP')} arrow>
-      <Paper variant="outlined" data-testid="unknown-unit-card">
-        <Stack
-          sx={{
-            height: 120,
-            width: 120,
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: 1
-          }}
-        >
-          <VisibilityOffIcon color="disabled" fontSize="large" />
-          <Typography
-            variant="body2"
+      <Box sx={{ position: 'relative' }} data-testid="unknown-unit-card">
+        <Paper variant="outlined">
+          {/* image: the unit is hidden */}
+          <Stack
+            role="img"
+            aria-label={translate('EXPLORATION_REPORT_UNKNOWN_UNIT')}
             sx={{
-              fontSize: 12,
-              textAlign: 'center'
+              height,
+              width,
+              justifyContent: 'center',
+              alignItems: 'center',
+              borderRadius: '4px',
+              backgroundColor: 'action.hover',
+              // keep the icon visible below the name label
+              paddingTop: 5
             }}
           >
-            {translate('EXPLORATION_REPORT_UNKNOWN_UNIT')}
-          </Typography>
-          <Typography
-            variant="body2"
+            <VisibilityOffIcon color="disabled" sx={{ fontSize: 32 }} />
+          </Stack>
+
+          {/* Unit name */}
+          <Box
             sx={{
-              fontSize: 12,
-              fontWeight: 500
+              position: 'absolute',
+              top: 0,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              padding: 1,
+              maxWidth: width
             }}
           >
-            ?
-          </Typography>
-        </Stack>
-      </Paper>
+            <Paper variant="outlined">
+              <Typography
+                variant="body1"
+                sx={{
+                  fontSize: 12,
+                  textAlign: 'center',
+                  padding: 0.4,
+                  paddingLeft: 0.6,
+                  paddingRight: 0.8
+                }}
+              >
+                {translate('EXPLORATION_REPORT_UNKNOWN_UNIT')}
+              </Typography>
+            </Paper>
+          </Box>
+
+          {/* Amount of units (unknown, as its type: no type icon) */}
+          <Box
+            sx={{
+              position: 'absolute',
+              right: 0,
+              bottom: 0,
+              padding: 1
+            }}
+          >
+            <Paper variant="outlined">
+              <Typography sx={{ fontSize: 12, padding: 0.4, paddingLeft: 0.8, paddingRight: 0.8 }}>
+                ???
+              </Typography>
+            </Paper>
+          </Box>
+        </Paper>
+      </Box>
     </Tooltip>
   )
 }

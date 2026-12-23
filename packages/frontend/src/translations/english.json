@@ -474,7 +474,7 @@
   "MESSAGES_SELECT_MESSAGE": "Select a message to read it",
   "MESSAGES_MARK_ALL_AS_READ": "Mark all as read",
   "MESSAGES_DELETE_MESSAGE": "Delete message",
-  "EXPLORATION_REPORT_UNKNOWN_UNIT": "Unknown unit",
+  "EXPLORATION_REPORT_UNKNOWN_UNIT": "Cloaked unit",
   "EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP": "An invisible unit has been detected, but it was not possible to identify it or know how many there are",
   "SEND_FLEET_TO_PLANET_BUTTON": "Send fleet to planet {0}",
   "RESEARCH_HOME_COST": "All colonies share one research queue. Research uses resources from the home planet ({0}).",

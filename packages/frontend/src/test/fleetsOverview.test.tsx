@@ -178,6 +178,8 @@ it('shows hostile fleets without hidden data and allied fleets with their cargo'
 
   const hostile = fleetItem('Hostil · raider')
   expect(hostile.getAllByTestId('unknown-unit-card')).toHaveLength(2)
+  expect(hostile.getAllByText('Unidad camuflada')).toHaveLength(2)
+  expect(hostile.getAllByText('???')).toHaveLength(2)
   expect(hostile.getByAltText('Probe')).toBeInTheDocument()
   expect(hostile.queryByText('Recursos')).not.toBeInTheDocument()
 
