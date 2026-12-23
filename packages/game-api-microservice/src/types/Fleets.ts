@@ -32,6 +32,30 @@ export interface FleetType {
   taskId?: string
 }
 
+// A flight of another player heading to a planet the viewer owns or has units on.
+// Allies share everything. Others never see the cargo or units the viewer cannot detect.
+export interface IncomingFleetType {
+  fleetId: string
+  username: string
+  allianceName?: string
+  isAllied: boolean
+
+  fleetType: FleetTypes
+  isReturning: boolean
+
+  fromPlanet: PlanetType
+  toPlanet: PlanetType
+
+  startedAt: number
+  arriveAt: number
+
+  units: FleetUnitsType[]
+  invisibleUnits: number
+  resources?: number
+}
+
+export type getIncomingFleetsResponseType = { fleets: IncomingFleetType[] }
+
 export type ExplorePlanetData = {
   universeName: string
   fromPlanetCoordinates: PlanetCoordinatesType

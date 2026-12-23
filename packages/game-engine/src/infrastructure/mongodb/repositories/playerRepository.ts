@@ -73,6 +73,14 @@ async function findForFlight(playerId: string) {
     .exec()
 }
 
+// Username of each given player of the universe.
+async function findUsernames(playerIds: string[], universeId: string) {
+  const players = await PlayerModel.find({ _id: { $in: playerIds }, universeId })
+    .select('user.username')
+    .lean()
+  return new Map(players.map((player) => [String(player._id), player.user.username]))
+}
+
 async function findPlayer(
   filter: { _id: string } | { 'user.username': string; universeId: string }
 ) {
@@ -140,7 +148,8 @@ const playerRepository = {
   findForFlight,
   findForResearch,
   findPlayerByUsername,
-  findPlayerById
+  findPlayerById,
+  findUsernames
 }
 
 export default playerRepository

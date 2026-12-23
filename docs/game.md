@@ -259,8 +259,9 @@ quality, special flags and units grouped by player and location. Orbital cargo i
 - The owner of the explored planet is not notified by the exploration report.
 
 The [observer rules](battles.md#battle-observers) cover battle reports.
-[Incoming fleet visibility](battles.md#incoming-fleets-and-visibility) is planned. Whole-fleet
-stealth remains an optional special, separate from invisible units.
+The main interface shows the player's flights, the units deployed on other planets (with a
+button to move them) and the [incoming fleets](battles.md#incoming-fleets-and-visibility) of
+other players. Whole-fleet stealth remains an optional special, separate from invisible units.
 
 ## Alliances
 

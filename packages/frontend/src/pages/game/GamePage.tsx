@@ -24,6 +24,7 @@ import ActiveUnitsBuild from '../../components/active-units-build/ActiveUnitsBui
 import DefensesLabel from '../../components/defenses-label/DefensesLabel'
 import { FleetProvider } from '../../store/FleetContext'
 import { MessagesProvider } from '../../store/MessagesContext'
+import FleetsOverview from '../../components/fleets-overview/FleetsOverview'
 
 function GamePage() {
   const { logout, sessionToken } = useAuthorization()
@@ -151,6 +152,9 @@ function GamePage() {
                 />
               </Box>
             </Stack>
+
+            {/* Own flights, deployed units and incoming fleets */}
+            <FleetsOverview />
           </Stack>
 
           {/* current selected Page */}

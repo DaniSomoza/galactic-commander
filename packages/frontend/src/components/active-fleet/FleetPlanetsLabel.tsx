@@ -18,7 +18,18 @@ function Endpoint({ planet, showCoordinates }: { planet: PlanetType; showCoordin
     <Tooltip arrow title={address}>
       <Stack sx={{ alignItems: 'center', gap: 0.5 }}>
         <Image src={planet.imgUrl} alt={planet.name || address} height={size} width={size} border />
-        {showCoordinates && <Typography variant="caption">{address}</Typography>}
+        {showCoordinates && (
+          <Stack sx={{ alignItems: 'center', maxWidth: 96 }}>
+            {planet.name && (
+              <Typography variant="caption" noWrap sx={{ maxWidth: '100%', lineHeight: 1.3 }}>
+                {planet.name}
+              </Typography>
+            )}
+            <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.3 }}>
+              {address}
+            </Typography>
+          </Stack>
+        )}
       </Stack>
     </Tooltip>
   )

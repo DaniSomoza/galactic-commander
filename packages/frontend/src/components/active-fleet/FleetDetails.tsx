@@ -1,0 +1,62 @@
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+
+import { FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
+
+import UnitCard from '../unit-card/UnitCard'
+import UnknownUnitCard from '../unit-card/UnknownUnitCard'
+
+export type FleetDetail = {
+  label: string
+  value: string
+}
+
+type FleetDetailsProps = {
+  units: FleetUnitsType[]
+  invisibleUnits?: number
+  details: FleetDetail[]
+}
+
+// The expanded view of a fleet: its data and a card for each kind of unit.
+function FleetDetails({ units, invisibleUnits = 0, details }: FleetDetailsProps) {
+  return (
+    <Stack sx={{ gap: 2 }}>
+      <Stack direction={'row'} component="dl" sx={{ gap: 3, flexWrap: 'wrap', margin: 0 }}>
+        {details.map(({ label, value }) => (
+          <Stack key={label} sx={{ gap: 0.25 }}>
+            <Typography component="dt" variant="caption" color="text.secondary">
+              {label}
+            </Typography>
+            <Typography component="dd" variant="body2" sx={{ margin: 0 }}>
+              {value}
+            </Typography>
+          </Stack>
+        ))}
+      </Stack>
+
+      <Stack
+        direction={'row'}
+        sx={{
+          gap: 1,
+          flexWrap: 'wrap'
+        }}
+      >
+        {units.map(({ unit, amount }) => (
+          <UnitCard
+            key={unit.name}
+            unit={unit}
+            amount={amount}
+            height={120}
+            width={120}
+            isAvailable
+          />
+        ))}
+        {Array.from({ length: invisibleUnits }).map((_, index) => (
+          <UnknownUnitCard key={`unknown-unit-${index}`} />
+        ))}
+      </Stack>
+    </Stack>
+  )
+}
+
+export default FleetDetails

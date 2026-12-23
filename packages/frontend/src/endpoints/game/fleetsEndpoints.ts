@@ -2,14 +2,16 @@ import { AxiosResponse } from 'axios'
 
 import {
   DeployFleetData,
-  explorePlanetFleetResponseType
+  explorePlanetFleetResponseType,
+  getIncomingFleetsResponseType
 } from 'game-api-microservice/src/types/Fleets'
 import {
   TRANSPORT_FLEET_PATH,
   ATTACK_FLEET_PATH,
   COLONIZE_FLEET_PATH,
   DEPLOY_FLEET_PATH,
-  EXPLORE_PLANET_FLEET_PATH
+  EXPLORE_PLANET_FLEET_PATH,
+  INCOMING_FLEETS_PATH
 } from 'game-api-microservice/src/routes/constants'
 import { PlanetCoordinatesType } from 'game-api-microservice/src/types/Planet'
 
@@ -62,5 +64,11 @@ export function colonizeFleet(data: DeployFleetData) {
   return Api.post<explorePlanetFleetResponseType, DeployFleetData>(
     `${gameBaseEndpoint}${COLONIZE_FLEET_PATH}`,
     data
+  )
+}
+
+export function getIncomingFleets(universeName: string) {
+  return Api.get<getIncomingFleetsResponseType>(
+    `${gameBaseEndpoint}${INCOMING_FLEETS_PATH}?universeName=${universeName}`
   )
 }

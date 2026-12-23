@@ -26,3 +26,17 @@ export async function findAlliance(playerId: string, universeId: string) {
       .sort((a, b) => b.points - a.points || a.username.localeCompare(b.username))
   }
 }
+
+// Alliance name of each given player that belongs to one.
+export async function findAllianceNames(universeId: string, playerIds: string[]) {
+  const alliances = await Alliance.find({ universeId, members: { $in: playerIds } })
+    .select('name members')
+    .lean()
+  const names = new Map<string, string>()
+  for (const alliance of alliances) {
+    for (const memberId of alliance.members) {
+      names.set(memberId, alliance.name)
+    }
+  }
+  return names
+}

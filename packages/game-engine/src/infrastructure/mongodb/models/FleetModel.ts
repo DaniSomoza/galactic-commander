@@ -41,6 +41,8 @@ FleetSchema.index(
   { unique: true, partialFilterExpression: { isStationed: true, isFinished: false } }
 )
 FleetSchema.index({ playerId: 1, isFinished: 1, isStationed: 1 })
+// Incoming flights of a planet (fleetRepository.findIncoming).
+FleetSchema.index({ toPlanet: 1, isFinished: 1, isStationed: 1 })
 
 export interface IFleetDocument extends IFleet, Document {
   _id: Types.ObjectId

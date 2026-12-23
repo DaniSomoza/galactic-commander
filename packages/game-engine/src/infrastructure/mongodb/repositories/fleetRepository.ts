@@ -24,6 +24,18 @@ async function findFleetById(fleetId: string) {
   return FleetModel.findById(fleetId).populate(fleetPaths())
 }
 
+// Flights of other players heading to the given planets (incoming fleets).
+function findIncoming(planetIds: string[], playerId: string) {
+  return FleetModel.find({
+    toPlanet: { $in: planetIds },
+    playerId: { $ne: playerId },
+    isStationed: false,
+    isFinished: false
+  })
+    .sort({ arriveAt: 1, _id: 1 })
+    .populate(fleetPaths())
+}
+
 function findOrbit(toPlanet: string, playerId?: string) {
   return FleetModel.find({
     toPlanet,
@@ -37,6 +49,7 @@ function findOrbit(toPlanet: string, playerId?: string) {
 
 const fleetRepository = {
   findOrbit,
+  findIncoming,
   countActive,
   findFleetById,
   findFleetsByPlayerId

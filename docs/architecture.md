@@ -16,9 +16,10 @@
 - **auth-microservice** (Fastify): `POST /user` (register + activation email), `POST
 /user/activate`, `POST /user/session` (login, returns a JWT), `GET /user`. Database `auth`.
 - **game-api-microservice** (Fastify): game endpoints (`/game`, `/player`, `/research`, `/units`,
-  `/galaxy`, `/fleet/explorePlanet`, `/fleet/deploy`, `/fleet/transport`, `/fleet/attack`, `/fleet/colonize`, `/messages`, `/task`, see `src/routes/constants.ts`). It
+  `/galaxy`, `/fleet/explorePlanet`, `/fleet/deploy`, `/fleet/transport`, `/fleet/attack`, `/fleet/colonize`, `/fleet/incoming`, `/messages`, `/task`, see `src/routes/constants.ts`). It
   validates the JWT with the auth library and **creates tasks**; it must not change the game
-  state. Database `game`.
+  state. Read endpoints such as `GET /fleet/incoming` filter what the player may see on the
+  server. Database `game`.
 - **game-engine**: a Node process (`src/index.ts`) that runs `gameEngine()` every second. It also
   contains the shared game code: models, repositories, types, game formulas and migrations.
 - **frontend**: React 18 + Vite + MUI SPA, served by nginx in Docker

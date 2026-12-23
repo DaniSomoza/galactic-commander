@@ -4,8 +4,6 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import Divider from '@mui/material/Divider'
 import Chip from '@mui/material/Chip'
-import Tooltip from '@mui/material/Tooltip'
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 import { green, orange } from '@mui/material/colors'
 
 import { ExplorationReportMessageDataType } from 'game-api-microservice/src/types/Message'
@@ -16,6 +14,7 @@ import formatTimestamp from '../../utils/formatTimestamp'
 import formatNumber from '../../utils/formatNumber'
 import Image from '../image/Image'
 import UnitCard from '../unit-card/UnitCard'
+import UnknownUnitCard from '../unit-card/UnknownUnitCard'
 
 type ExplorationReportProps = {
   report: ExplorationReportMessageDataType
@@ -196,46 +195,6 @@ function ExplorationReport({ report }: ExplorationReportProps) {
 }
 
 export default ExplorationReport
-
-function UnknownUnitCard() {
-  const { translate } = useTranslations()
-
-  return (
-    <Tooltip title={translate('EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP')} arrow>
-      <Paper variant="outlined" data-testid="unknown-unit-card">
-        <Stack
-          sx={{
-            height: 120,
-            width: 120,
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: 1
-          }}
-        >
-          <VisibilityOffIcon color="disabled" fontSize="large" />
-          <Typography
-            variant="body2"
-            sx={{
-              fontSize: 12,
-              textAlign: 'center'
-            }}
-          >
-            {translate('EXPLORATION_REPORT_UNKNOWN_UNIT')}
-          </Typography>
-          <Typography
-            variant="body2"
-            sx={{
-              fontSize: 12,
-              fontWeight: 500
-            }}
-          >
-            ?
-          </Typography>
-        </Stack>
-      </Paper>
-    </Tooltip>
-  )
-}
 
 type ReportFieldProps = {
   label: string

@@ -13,6 +13,7 @@ import {
 } from 'game-engine/dist/domain/types/IPlanet'
 
 import fleetService from '../services/fleetService'
+import incomingFleetsService from '../services/incomingFleetsService'
 import { ExplorePlanetData, DeployFleetData, FleetTypes } from '../types/Fleets'
 
 const fleetFields = {
@@ -79,7 +80,27 @@ function submitFleet(fleetType: FleetTypes) {
   }
 }
 
+const incomingFleetsSchema = Joi.object<{ universeName: string }>({
+  universeName: Joi.string().required()
+})
+
+async function getIncomingFleets(request: FastifyRequest, response: FastifyReply) {
+  try {
+    const { username } = checkSessionToken(getJWTFromAuthHeader(request.headers.authorization))
+    const { universeName } = await validateInputData(
+      request.query as { universeName: string },
+      incomingFleetsSchema
+    )
+    const result = await incomingFleetsService.getIncomingFleets(username, universeName)
+    return response.code(StatusCodes.OK).send(result)
+  } catch (error) {
+    const { code, body } = handleErrorResponse(error)
+    return response.code(code).send(body)
+  }
+}
+
 export default {
+  getIncomingFleets,
   explorePlanet: submitFleet('EXPLORE_FLEET_TYPE'),
   transport: submitFleet('TRANSPORT_FLEET_TYPE'),
   attack: submitFleet('ATTACK_FLEET_TYPE'),
