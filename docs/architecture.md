@@ -104,15 +104,6 @@ order. `station` lands at home or merges remotely. Local flights retain presence
 and settle in one second. Colony claims absorb the winner's orbit. Other returns
 create a linked finish at the original planet.
 
-The stationed-fleets migration runs before the engine. With writers stopped, take
-a backup before upgrading. Each existing surface record gets the universe's simulation
-time. Foreign ships and passengers that fit move into an empty-cargo orbit in the
-same transaction as the surface update. Independent garrisons stay on the ground.
-Retries skip migrated records. The flight-status migration sets
-`isStationed: false` on unfinished legacy flights missing the field so they count
-immediately. Existing flights settle under the new rules.
-Roll back by restoring the backup.
-
 ### Handlers
 
 | Task type                     | Handler                       | `onError`                                            |

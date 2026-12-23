@@ -99,9 +99,9 @@ Follow [Git and pull requests](docs/development.md#git-and-pull-requests) for ev
    single statement. Use Prettier (`printWidth` 100, no semicolons, single quotes, no trailing commas),
    ESLint, TypeScript `strict`. Every file of the repository is formatted with Prettier and
    `yarn lint:check` checks all of them (code, configuration and documentation).
-7. **Game content is code + migrations**: races, researches and units live in
-   `game-engine/src/assets` and are inserted by `game-engine/src/migrations`. Changing an asset
-   does not update an existing database: add a migration when needed.
+7. **Game content and data** — Update the assets in `game-engine/src/assets` or the model
+   defaults. Until the game is in production, apply changes by resetting the local database
+   and letting the existing content migrations seed it. Do not add new migrations.
 8. **Errors**: the engine throws `GameEngineError` with a code of the `gameErrors` catalog
    (`domain/errors/`): the task stores it in `errorCode` and its message in `errorDetails`. Add new
    codes to the domain error constants. The API throws the `auth-microservice/dist/errors/*` errors

@@ -1,12 +1,9 @@
 import fleetRepository from '../infrastructure/mongodb/repositories/fleetRepository'
-import { up as markFlights } from '../migrations/20260202000000-flight-status'
 import Alliance from '../infrastructure/mongodb/models/AllianceModel'
 import { text } from 'node:stream/consumers'
 import { openBattleReport } from '../infrastructure/mongodb/repositories/battleReportRepository'
 import { BattleReference, PublicBattleReport } from '../domain/combat/resolveBattle'
 import Unit from '../infrastructure/mongodb/models/UnitModel'
-import { connection } from 'mongoose'
-import { up } from '../migrations/20260201000000-stationed-fleets'
 import { FleetTypes } from '../domain/types/IFleet'
 import surfaceControl from '../domain/combat/surfaceControl'
 import {
@@ -209,24 +206,7 @@ test('a successful claim lands the existing orbit with its cargo and ends the fl
   })
 })
 
-test('migration fits passengers, leaves orphans and does not repeat on retry', async () => {
-  const ctx = await setup()
-  await addUnitsToPlanet(ctx.player, ctx.toPlanet, [ship(), troops(12)])
-  for (let i = 0; i < 2; i++) {
-    await up(connection.db!, connection.getClient())
-  }
-  expect(await active()).toMatchObject([
-    { isStationed: true, resources: 0, units: [{ amount: 1 }, { amount: 10 }] }
-  ])
-  expect(await Surface.findOne({ planet: ctx.toPlanet._id })).toMatchObject({
-    units: [{ amount: 2 }]
-  })
-  expect(await Surface.findOne({ planet: ctx.fromPlanet._id })).toMatchObject({
-    units: [{ amount: 8 }, { amount: 25 }]
-  })
-})
-
-test('two migrated orbits can move in turn with one flight slot', async () => {
+test('two orbits can move in turn with one flight slot', async () => {
   const ctx = await setup()
   const { player, toPlanet } = ctx
   await Player.updateOne({ _id: player._id }, { perks: [] })
@@ -235,15 +215,26 @@ test('two migrated orbits can move in turn with one flight slot', async () => {
     _id: undefined,
     coordinates: { ...toPlanet.toObject().coordinates, sector: 4 }
   })
-  await addUnitsToPlanet(player, toPlanet, [ship()])
-  await addUnitsToPlanet(player, other, [ship()])
-  await up(connection.db!, connection.getClient())
-  expect(await active()).toHaveLength(2)
   const id = String(player._id)
+  const unit = await Unit.findOne({ name: ship().unitName }).orFail()
+  const since = ctx.universe.lastProcessedTime
+  for (const planet of [toPlanet, other]) {
+    await Fleet.create({
+      playerId: id,
+      fromPlanet: ctx.fromPlanet,
+      toPlanet: planet,
+      units: [{ unit, amount: 1 }],
+      isStationed: true,
+      stationedAt: since,
+      startedAt: since,
+      arriveAt: since,
+      duration: 0,
+      fleetType: 'DEPLOY_FLEET_TYPE'
+    })
+  }
+  expect(await active()).toHaveLength(2)
   expect(await fleetRepository.countActive(id)).toBe(0)
   await launch({ ...ctx, fromPlanet: toPlanet, toPlanet: ctx.fromPlanet }, [ship()])
-  await Fleet.updateOne({ isStationed: false }, { $unset: { isStationed: 1 } })
-  await markFlights(connection.db!)
   expect(await fleetRepository.countActive(id)).toBe(1)
   await arrive(ctx)
   expect(await active()).toMatchObject([{ isStationed: true, toPlanet: other._id }])
