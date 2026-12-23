@@ -75,7 +75,7 @@ export const TASK_HANDLER: TaskHandlerType = {
     priority: 40
   },
   [FINISH_FLEET_TASK_TYPE]: {
-    handler: undefined, // The entire phase runs in combatArrivals.
+    handler: undefined, // The entire phase runs in processArrivals.
     priority: 60
   },
   [START_FLEET_TASK_TYPE]: {

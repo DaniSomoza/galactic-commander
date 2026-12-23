@@ -1,4 +1,4 @@
-import combatArrivals from './combatArrivals'
+import processArrivals from './processArrivals'
 import { FINISH_FLEET_TASK_TYPE, FinishFleetTaskType } from '../../domain/types/ITask'
 import { ITaskTypeDocument, ITaskDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import { taskOrder } from '../tasks/taskRegistry'
@@ -32,7 +32,7 @@ export default async function processSecond(
   for (const type of taskOrder) {
     const phase = batch.filter((task) => task.type === type)
     if (type === FINISH_FLEET_TASK_TYPE) {
-      await combatArrivals(phase as ITaskTypeDocument<FinishFleetTaskType>[], second, transact)
+      await processArrivals(phase as ITaskTypeDocument<FinishFleetTaskType>[], second, transact)
       continue
     }
     phase.sort((a, b) => a._id.toString().localeCompare(b._id.toString()))

@@ -16,7 +16,9 @@ import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel
 import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
-import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
+import playerRepository, {
+  FlightPlayer
+} from '../../infrastructure/mongodb/repositories/playerRepository'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
 import { FinishFleetTaskType } from '../../domain/types/ITask'
 import GameEngineError from '../../domain/errors/GameEngineError'
@@ -24,7 +26,8 @@ import createExplorationReport from '../messages/createExplorationReport'
 
 export async function loadArrival(
   task: ITaskTypeDocument<FinishFleetTaskType>,
-  fleet: IFleetDocument | undefined
+  fleet: IFleetDocument | undefined,
+  playersById: Map<string, FlightPlayer | null>
 ) {
   if (
     !fleet ||
@@ -35,6 +38,11 @@ export async function loadArrival(
     !Number.isSafeInteger(fleet.duration) ||
     fleet.duration < 0
   ) {
+    throw new GameEngineError('INVALID_FLEET')
+  }
+
+  // Population returns null when a referenced unit no longer exists.
+  if (fleet.units.some(({ unit }) => !unit)) {
     throw new GameEngineError('INVALID_FLEET')
   }
 
@@ -49,7 +57,10 @@ export async function loadArrival(
   }
 
   const { fromPlanet, toPlanet } = fleet
-  const player = await playerRepository.findForFlight(fleet.playerId)
+  if (!playersById.has(fleet.playerId)) {
+    playersById.set(fleet.playerId, await playerRepository.findForFlight(fleet.playerId))
+  }
+  const player = playersById.get(fleet.playerId)
   if (!player || player.universeId !== task.universeId) {
     throw new GameEngineError('INVALID_PLAYER')
   }
@@ -103,7 +114,11 @@ export async function settleArrival(arrival: Arrival, second: number, battle?: B
     throw new GameEngineError('INVALID_TO_PLANET')
   }
   let player = arrival.player
-  if (fleet.fleetType === 'COLONIZE_FLEET_TYPE' || fleet.fleetType === 'EXPLORE_FLEET_TYPE') {
+  // Claims need current colony slots and reports need post-battle bonuses.
+  if (
+    !fleet.isReturning &&
+    (fleet.fleetType === 'COLONIZE_FLEET_TYPE' || fleet.fleetType === 'EXPLORE_FLEET_TYPE')
+  ) {
     const current = await playerRepository.findForFlight(fleet.playerId)
     if (!current) {
       throw new GameEngineError('INVALID_PLAYER')

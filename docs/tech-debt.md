@@ -17,6 +17,15 @@ should be its own pull request (propose it first). Remove the item when it is fi
   including active research, construction and flights. Provide audited operator repair and
   idempotent retry. Test crashes, ambiguous commits, permanent failures, restarts and recovery
   without duplicate charges or rewards.
+- **Recover flights after a rejected arrival.** If the current finish task is
+  rejected, the fleet can remain in flight with no pending arrival. It still uses a
+  slot and the owner receives no inbox notification. A stale duplicate with a
+  different task ID can safely fail while the real arrival remains pending.
+  Check the fleet's current `taskId`, arrival time and task status before intervening.
+  Never replay an old leg or credit cargo or units manually. A follow-up should
+  reconcile the current leg atomically, notify the owner and test that a retry
+  cannot duplicate units, loot or deposits. Unexpected transaction failures already
+  retry pending work and need no replacement task.
 - **Measure database cost.** Profile query counts and transaction latency for production,
   research, builds and flights before reducing remaining population of related documents.
 

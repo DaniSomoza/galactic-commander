@@ -1,3 +1,4 @@
+import playerRepository from '../infrastructure/mongodb/repositories/playerRepository'
 import fleetRepository from '../infrastructure/mongodb/repositories/fleetRepository'
 import Alliance from '../infrastructure/mongodb/models/AllianceModel'
 import { text } from 'node:stream/consumers'
@@ -76,6 +77,19 @@ test('a transport cannot authorize a deposit larger than the cargo', async () =>
   expect(await stock(ctx)).toBe(before)
 })
 
+test('a missing unit reference rejects only its arrival and leaves other missions intact', async () => {
+  const ctx = await setup()
+  const broken = await launch(ctx, [ship(), troops()], 'ATTACK_FLEET_TYPE')
+  const valid = await launch(ctx, [ship()])
+  expect(broken.executeTaskAt).toBe(valid.executeTaskAt)
+  await Unit.deleteOne({ name: troops().unitName })
+  await arrive(ctx)
+  expect((await tasks.findById(broken._id))?.errorCode).toBe('INVALID_FLEET')
+  expect((await tasks.findById(valid._id))?.status).toBe('PROCESSED')
+  expect(await Fleet.countDocuments({ isStationed: true })).toBe(1)
+  expect(await Message.countDocuments({ type: 'BATTLE_REPORT_MESSAGE' })).toBe(0)
+})
+
 test('a duplicate unit in the flight still fails without an arrival snapshot', async () => {
   const ctx = await setup()
   const arrival = await launch(ctx, [ship(), troops()])
@@ -112,7 +126,14 @@ test('simultaneous arrivals merge, splitting drops excess, and the next order pi
   const ctx = await setup()
   await launch(ctx, [ship(), troops(10)], 'DEPLOY_FLEET_TYPE', 900)
   await launch(ctx, [ship(), troops(5)], 'DEPLOY_FLEET_TYPE', 900)
-  await arrive(ctx)
+  const reads = jest.spyOn(playerRepository, 'findForFlight')
+  try {
+    await arrive(ctx)
+    expect(reads).toHaveBeenCalledTimes(1)
+    expect(reads).toHaveBeenCalledWith(String(ctx.player._id))
+  } finally {
+    reads.mockRestore()
+  }
   const since = ctx.universe.lastProcessedTime
   expect(await active()).toMatchObject([
     {

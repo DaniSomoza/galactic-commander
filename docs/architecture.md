@@ -105,10 +105,13 @@ reference fails with `INVALID_FLEET` before it can trigger combat or transfer un
 `GET /task` checks the referenced fleet's owner in the task universe, even after
 landing. Battle and exploration reports keep their own snapshots.
 
-At each second, finishes precede starts. In one transaction, `combatArrivals`
+At each second, finishes precede starts. In one transaction, `processArrivals`
 loads the referenced fleets in bulk, validates pending tasks in ascending ID order
-and groups valid arrivals by the fleet's destination. It freezes surface, orbit and
-arrival forces. [Surface control and settlement](battles.md#surface-control-and-settlement)
+and groups valid arrivals by the fleet's destination. Arrivals share the initial
+player read per owner within one transaction attempt. Colony claims and exploration
+reports refresh mutable player state during settlement.
+
+Before settlement, the engine freezes surface, orbit and arrival forces. [Surface control and settlement](battles.md#surface-control-and-settlement)
 govern the first volley of troops and the transaction order. Apply losses,
 `fitFleet`, transport deposits, proportional loot and mission outcomes in that
 order. `station` lands at home or merges remotely. Local flights retain presence
@@ -130,7 +133,7 @@ the previous flight and its pending task intact.
 | `FINISH_BUILD_UNITS_TASK`     | `processFinishBuildUnitsTask` |                                                      |
 | `ALLIANCE_TASK`               | `processAlliance`             |                                                      |
 | `START_FLEET_UNITS_TASK`      | `processStartFleetTask`       | `FLEET_ERROR_MESSAGE` to the player                  |
-| `FINISH_FLEET_UNITS_TASK`     | `combatArrivals`              |                                                      |
+| `FINISH_FLEET_UNITS_TASK`     | `processArrivals`             |                                                      |
 
 Outside the arrival batch, each task sees the changes committed by earlier tasks.
 
@@ -197,7 +200,7 @@ Unexpected factory errors still abort the transaction so a broken child cannot c
 - In transactional repositories, set `ordered: true` on populate paths when loading multiple
   paths or models. A single awaited query can otherwise start concurrent reads on the same
   session. Apply the rule independently to nested groups. One path with one fixed model
-  already issues a single read. See the driver concurrency test in `processFinishFleetTask.test.ts`.
+  already issues a single read. See the driver concurrency test in `fleetArrival.test.ts`.
 - Rules for handlers: queries and saves are **sequential** (no `Promise.all` inside a
   transaction); never write and then throw (the writes are rolled back: use `onError` for the
   side effects of a failed task); a transaction can be retried (write conflicts), so the handler
@@ -291,6 +294,9 @@ docker compose logs --no-log-prefix game-engine | jq -R 'fromjson? | select(.eve
   Malformed or unsupported tasks become `ERROR` without invoking either handler.
 - For `task_failed`, inspect `stage`, driver code, task ID and database status before intervening.
   `attempts` counts handler invocations within this execution, including transaction retries.
+  For `stage: arrival_batch`, each entry identifies an affected task. The underlying
+  failure may be shared. Check the universe and simulation second together. A failed
+  attempt leaves uncommitted arrivals pending for the next cycle.
   `task_skipped` indicates a failed pending-status precondition. Never replay blindly.
 - Alert on repeated failures for one ID, `production_failed`, `cycle_failed`, lock failures or
   sustained `catch_up_limit`. Inspect cycle logs by `cycleId` and compare simulation seconds.

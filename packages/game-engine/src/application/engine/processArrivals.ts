@@ -18,17 +18,13 @@ import getTaskModel, { ITaskTypeDocument } from '../../infrastructure/mongodb/mo
 import { IUnitDocument } from '../../infrastructure/mongodb/models/UnitModel'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
-import {
-  Arrival,
-  loadArrival,
-  settleArrival,
-  unloadTransport
-} from '../tasks/processFinishFleetTask'
-import { Transaction } from '../tasks/taskExecutor'
+import { Arrival, loadArrival, settleArrival, unloadTransport } from '../tasks/fleetArrival'
+import { recordTaskFailure, Transaction } from '../tasks/taskExecutor'
 import upgradeBonus from '../../domain/bonus/upgradeBonus'
 import hasBonus from '../../domain/shared/hasBonus'
 import { produceForPlayer } from './processResourceProduction'
 import getTotalAmountOfUnits from '../../domain/units/getTotalAmountOfUnits'
+import type { FlightPlayer } from '../../infrastructure/mongodb/repositories/playerRepository'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
 
 type Finish = ITaskTypeDocument<FinishFleetTaskType>
@@ -245,7 +241,7 @@ async function updatePerks(
 
 // Read and settle the entire arrival phase in one transaction. A retry rebuilds
 // the batch from pending tasks and current fleets before applying any effects.
-export default async function combatArrivals(
+export default async function processArrivals(
   tasks: Finish[],
   second: number,
   transact: Transaction
@@ -256,10 +252,12 @@ export default async function combatArrivals(
   const universeId = tasks[0].universeId
   const started = Date.now()
   let attempts = 0
-  const stats = await transact(async () => {
+  let pending = tasks
+
+  async function settleBatch() {
     attempts++
     const completed: { task: Finish; error?: GameEngineError }[] = []
-    const pending = await getTaskModel<FinishFleetTaskType>()
+    pending = await getTaskModel<FinishFleetTaskType>()
       .find({
         _id: { $in: tasks.map((t) => t._id) },
         universeId,
@@ -284,10 +282,12 @@ export default async function combatArrivals(
     const fleets = await fleetRepository.findArrivingFleets(
       pending.map((task) => task.data.fleetId)
     )
+    // A retry starts with fresh player data. Same-owner arrivals share the opening state.
+    const playersById = new Map<string, FlightPlayer | null>()
     for (const task of pending) {
       try {
         const fleet = fleets.get(task.data.fleetId.toLowerCase())
-        arrivals.push(await loadArrival(task, fleet))
+        arrivals.push(await loadArrival(task, fleet, playersById))
       } catch (error) {
         if (!(error instanceof GameEngineError)) {
           throw error
@@ -346,6 +346,15 @@ export default async function combatArrivals(
         players: report.result.players.length
       }))
     }
+  }
+
+  // A failure affects the whole batch. Log only after transaction retries are exhausted.
+  const stats = await transact(settleBatch).catch((error: unknown) => {
+    const durationMs = Date.now() - started
+    for (const task of pending) {
+      recordTaskFailure(taskContext(task, second), error, 'arrival_batch', durationMs, attempts)
+    }
+    throw error
   })
   for (const { task, error } of stats.completed) {
     const context = taskContext(task, second)

@@ -1,3 +1,4 @@
+import { logger } from '../infrastructure/logging/engineLogger'
 import { createTask } from '../application/tasks/taskFactory'
 import tasks from '../infrastructure/mongodb/repositories/taskRepository'
 import Alliance from '../infrastructure/mongodb/models/AllianceModel'
@@ -148,11 +149,30 @@ test('rollback preserves the fleet and only surviving ships return after the lan
   const rounds = connection.collection('battlerounds')
   const initialReports = await reports.countDocuments()
   const initialRounds = await rounds.countDocuments()
-  const spy = jest
-    .spyOn(MessageModel.prototype, 'save')
-    .mockRejectedValueOnce(new Error('interrupted'))
-  await expect(processTestTasks(tasks, universe)).rejects.toThrow('interrupted')
-  spy.mockRestore()
+  const errors = jest.spyOn(logger, 'error')
+  const info = jest.spyOn(logger, 'info')
+  const failure = new Error('private@example.org')
+  const spy = jest.spyOn(MessageModel.prototype, 'save').mockRejectedValueOnce(failure)
+  try {
+    await expect(processTestTasks(tasks, universe)).rejects.toThrow(failure)
+    expect(errors).toHaveBeenCalledTimes(1)
+    expect(errors).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'task_failed',
+        stage: 'arrival_batch',
+        taskId: String(tasks[0]._id),
+        correlationId: tasks[0].correlationId,
+        simulationSecond: tasks[0].executeTaskAt,
+        attempts: 1
+      })
+    )
+    expect(JSON.stringify(errors.mock.calls)).not.toMatch(/private@|fleetId|resources/)
+    expect(info).not.toHaveBeenCalled()
+  } finally {
+    spy.mockRestore()
+    errors.mockRestore()
+    info.mockRestore()
+  }
   expect(await reports.countDocuments()).toBe(initialReports)
   expect(await rounds.countDocuments()).toBe(initialRounds)
   const original = await FleetModel.findOne({ taskId: String(tasks[0]._id) }).orFail()
