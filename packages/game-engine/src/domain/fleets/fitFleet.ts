@@ -5,16 +5,13 @@ import getFleetResourceCapacity from './getFleetResourceCapacity'
 import getFleetTroopsCapacity from './getFleetTroopsCapacity'
 import getFleetStarFighterCapacity from './getFleetStarFighterCapacity'
 
-export default function fitSurvivors<U extends IUnit>(
+export default function fitFleet<U extends IUnit>(
   order: { units: IFleetUnits[]; resources: number },
   available: { unit: U; amount: number }[],
   stock: number,
   perks: { bonus: IBonus }[],
-  mode: 'flight' | 'orbit' | 'land' = 'flight'
+  mode: 'flight' | 'orbit' = 'flight'
 ) {
-  if (mode === 'land') {
-    return { units: [], resources: 0, excess: available, dropped: stock }
-  }
   // Keep the order's priority, but use the actual survivors and their current stats.
   const units: { unit: U; amount: number }[] = []
   for (const requested of order.units) {
@@ -34,26 +31,7 @@ export default function fitSurvivors<U extends IUnit>(
     }
   }
 
-  // Reconstruct the original boarding order even for fighter groups wiped out in combat.
-  // Slow fighters boarded first. Only those that flew independently can keep doing so.
-  const fighters = order.units
-    .filter(({ unit }) => unit.subtype === 'STAR_FIGHTER')
-    .sort((a, b) => a.unit.stats.speed - b.unit.stats.speed)
-  let originalBerths = getFleetStarFighterCapacity(order.units)
-  let remainingBerths = getFleetStarFighterCapacity(units)
-  for (const fighter of fighters) {
-    const originallyAboard = Math.min(originalBerths, fighter.amount)
-    originalBerths -= originallyAboard
-
-    const survivors = units.find(({ unit }) => unit.name === fighter.unit.name)
-    if (!survivors) {
-      continue
-    }
-    const aboard = Math.min(survivors.amount, remainingBerths)
-    remainingBerths -= aboard
-    const independent = mode === 'flight' ? fighter.amount - originallyAboard : 0
-    survivors.amount = Math.min(survivors.amount, aboard + independent)
-  }
+  fitFighters(order.units, units, mode)
 
   const resources = Math.min(
     order.resources,
@@ -72,5 +50,28 @@ export default function fitSurvivors<U extends IUnit>(
     units: units.filter((entry) => entry.amount > 0),
     excess,
     dropped: stock - resources
+  }
+}
+
+function fitFighters(original: IFleetUnits[], units: IFleetUnits[], mode: 'flight' | 'orbit') {
+  // Reconstruct the original boarding order even for fighter groups wiped out in combat.
+  // Slow fighters boarded first. Only those that flew independently can keep doing so.
+  const fighters = original
+    .filter(({ unit }) => unit.subtype === 'STAR_FIGHTER')
+    .sort((a, b) => a.unit.stats.speed - b.unit.stats.speed)
+  let originalBerths = getFleetStarFighterCapacity(original)
+  let remainingBerths = getFleetStarFighterCapacity(units)
+  for (const fighter of fighters) {
+    const originallyAboard = Math.min(originalBerths, fighter.amount)
+    originalBerths -= originallyAboard
+
+    const survivors = units.find(({ unit }) => unit.name === fighter.unit.name)
+    if (!survivors) {
+      continue
+    }
+    const aboard = Math.min(survivors.amount, remainingBerths)
+    remainingBerths -= aboard
+    const independent = mode === 'flight' ? fighter.amount - originallyAboard : 0
+    survivors.amount = Math.min(survivors.amount, aboard + independent)
   }
 }

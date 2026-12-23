@@ -99,7 +99,7 @@ The fleet context uses the same flight list for its timers and slot counter.
 At each second, finishes precede starts. `combatArrivals` freezes surface, orbit and
 arrival forces. [Surface control and settlement](battles.md#surface-control-and-settlement)
 govern the first volley of troops and the transaction order. Apply losses,
-`fitSurvivors`, transport deposits, proportional loot and mission outcomes in that
+`fitFleet`, transport deposits, proportional loot and mission outcomes in that
 order. `station` lands at home or merges remotely. Local flights retain presence
 and settle in one second. Colony claims absorb the winner's orbit. Other returns
 create a linked finish at the original planet.

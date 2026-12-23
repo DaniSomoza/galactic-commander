@@ -1,4 +1,4 @@
-import fitSurvivors from '../../domain/fleets/fitSurvivors'
+import fitFleet from '../../domain/fleets/fitFleet'
 import mergeUnits from '../../domain/fleets/mergeUnits'
 import { IFleetDocument } from '../../infrastructure/mongodb/models/FleetModel'
 import PlayerUnitsModel from '../../infrastructure/mongodb/models/PlayerUnitsModel'
@@ -22,16 +22,29 @@ async function addSurface(planet: Planet, playerId: string, units: Fleet['units'
   await surface.save()
 }
 
+async function landFleet(fleet: Fleet, planet: Planet, second: number) {
+  await addSurface(planet, fleet.playerId, fleet.units, fleet.stationedAt ?? second)
+  planet.resources += fleet.resources
+  fleet.units = []
+  fleet.resources = 0
+  fleet.isFinished = true
+  fleet.isStationed = false
+}
+
+type FleetFitOptions = {
+  player: FlightPlayer | null
+  second: number
+  mode: 'flight' | 'orbit'
+  original?: Fleet['units']
+}
+
 // The caller commits stock after all adjustments on this planet.
-export async function adjustFleet(
+export async function applyFleetFit(
   fleet: Fleet,
   planet: Planet,
-  player: FlightPlayer | null,
-  second: number,
-  mode: 'flight' | 'orbit' | 'land',
-  original = fleet.units
+  { player, second, mode, original = fleet.units }: FleetFitOptions
 ) {
-  const fit = fitSurvivors(
+  const fit = fitFleet(
     { units: original, resources: fleet.resources },
     fleet.units,
     fleet.resources,
@@ -61,10 +74,14 @@ export async function station(fleet: Fleet, planet: Planet, player: FlightPlayer
   const target = orbit ?? fleet
   target.stationedAt ??= second
   target.isReturning = false
-  target.isStationed = !home
   target.taskId = undefined
   target.deposit = undefined
-  await adjustFleet(target, planet, player, second, home ? 'land' : 'orbit')
+  if (home) {
+    await landFleet(target, planet, second)
+  } else {
+    target.isStationed = true
+    await applyFleetFit(target, planet, { player, second, mode: 'orbit' })
+  }
   await target.save()
   await planet.save()
   return []

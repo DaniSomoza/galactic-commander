@@ -8,7 +8,8 @@ import { StartFleetTaskData } from '../types/ITask'
 import { IUnit } from '../types/IUnit'
 import mergeUnits from './mergeUnits'
 import splitFleet from './splitFleet'
-import fitSurvivors from './fitSurvivors'
+import isValidDeposit from './isValidDeposit'
+import fitFleet from './fitFleet'
 import GameEngineError from '../errors/GameEngineError'
 
 type Entry<U> = { unit: U; amount: number }
@@ -25,7 +26,7 @@ export default function planFleet<U extends IUnit>(
   const aboard = orbit?.units ?? []
   const available = mergeUnits(aboard, surface)
   const balance = orbit?.resources ?? stock
-  const data = afterBattle ? fitSurvivors(order, available, balance, perks) : order
+  const data = afterBattle ? fitFleet(order, available, balance, perks) : order
   // units present in the planet (enough amount), no defenses and at least one spaceship
   const fleetUnitAmounts = data.units.map(({ unit, amount }) => ({
     unitName: unit.name,
@@ -68,10 +69,7 @@ export default function planFleet<U extends IUnit>(
   if (resources > getFleetResourceCapacity(fleetUnits, perks)) {
     throw new GameEngineError('INVALID_FLEET_RESOURCES_CAPACITY')
   }
-  if (
-    order.fleetType === 'TRANSPORT_FLEET_TYPE' &&
-    (order.deposit === undefined || order.deposit > resources)
-  ) {
+  if (order.fleetType === 'TRANSPORT_FLEET_TYPE' && !isValidDeposit(order.deposit, resources)) {
     throw new GameEngineError('INVALID_RESOURCES')
   }
   return { units: fleetUnits, remaining, resources }

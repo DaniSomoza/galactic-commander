@@ -1,3 +1,4 @@
+import isValidDeposit from '../../domain/fleets/isValidDeposit'
 import matchesManifest from '../../domain/fleets/matchesManifest'
 import scheduleFlight from './scheduleFlight'
 import getFleetDuration from '../../domain/fleets/getFleetDuration'
@@ -60,6 +61,14 @@ export async function loadArrival(task: ITaskTypeDocument<FinishFleetTaskType>) 
     Number.isSafeInteger(fleet.duration) &&
     fleet.duration >= 0
   if (!sameRoute || !sameFlight || !matchesManifest(fleet, task.data)) {
+    throw new GameEngineError('INVALID_FLEET')
+  }
+
+  if (
+    fleet.fleetType === 'TRANSPORT_FLEET_TYPE' &&
+    !fleet.isReturning &&
+    !isValidDeposit(fleet.deposit, fleet.resources)
+  ) {
     throw new GameEngineError('INVALID_FLEET')
   }
 

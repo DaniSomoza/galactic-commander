@@ -1,6 +1,6 @@
 import prepareForces, { observing } from './prepareForces'
 import survivorsBySource from '../../domain/combat/survivorsBySource'
-import { adjustFleet } from '../tasks/fleetStation'
+import { applyFleetFit } from '../tasks/fleetStation'
 import shareLoot from '../../domain/fleets/shareLoot'
 import getFleetResourceCapacity from '../../domain/fleets/getFleetResourceCapacity'
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
@@ -44,7 +44,7 @@ function allocateLoot(
   inbound: Arrival[],
   winner: string | null,
   ownerSide: string | null | undefined,
-  sides: Map<string, string>
+  sideByPlayerId: Map<string, string>
 ) {
   const winners: Arrival[] = []
   for (const arrival of inbound) {
@@ -52,7 +52,7 @@ function allocateLoot(
     if (!attacks(task) || fleet.isFinished) {
       continue
     }
-    const side = sides.get(fleet.playerId) ?? player.user.username
+    const side = sideByPlayerId.get(fleet.playerId) ?? player.user.username
     if (side === winner && side !== ownerSide) {
       winners.push(arrival)
     }
@@ -86,8 +86,17 @@ async function encounter(arrivals: Arrival[], second: number) {
   const { task, toPlanet } = trigger
   const id = String(toPlanet._id)
   const owner = toPlanet.ownerId
-  const { fleets, inbound, stationed, forces, players, catalog, observers, sides, ownerSide } =
-    await prepareForces(arrivals, trigger, second)
+  const {
+    fleets,
+    inbound,
+    stationed,
+    forces,
+    playerIdByName,
+    catalog,
+    observers,
+    sideByPlayerId,
+    ownerSide
+  } = await prepareForces(arrivals, trigger, second)
   const seed = createHash('sha256')
     .update([task.universeId, id, second, task._id].join('/'))
     .digest()
@@ -105,7 +114,7 @@ async function encounter(arrivals: Arrival[], second: number) {
   const losses = new Map<string, Set<IUnitDocument>>()
   for (const stack of result.stacks) {
     const unit = catalog.get(stack.unit.name)!
-    const playerId = players.get(stack.player)
+    const playerId = playerIdByName.get(stack.player)
     if (playerId && stack.alive < stack.initial && hasBonus(unit.bonus)) {
       const units = losses.get(playerId) ?? new Set<IUnitDocument>()
       units.add(unit)
@@ -134,7 +143,7 @@ async function encounter(arrivals: Arrival[], second: number) {
       const endsHere = fleet.isReturning || fleet.fleetType === 'DEPLOY_FLEET_TYPE'
       const staysInOrbit = wasStationed || (endsHere && owner !== fleet.playerId)
       const mode = staysInOrbit ? 'orbit' : 'flight'
-      await adjustFleet(fleet, planet, player, second, mode, original)
+      await applyFleetFit(fleet, planet, { player, second, mode, original })
       if (wasStationed) {
         await fleet.save()
       }
@@ -161,7 +170,7 @@ async function encounter(arrivals: Arrival[], second: number) {
 
   async function awardPoints() {
     for (const award of result.awards) {
-      const playerId = players.get(award.player)
+      const playerId = playerIdByName.get(award.player)
       if (!playerId) {
         continue
       }
@@ -178,7 +187,7 @@ async function encounter(arrivals: Arrival[], second: number) {
   }
 
   async function deliverReports({ loot, totalLoot }: ReturnType<typeof allocateLoot>) {
-    const recipients = new Set(players.values())
+    const recipients = new Set(playerIdByName.values())
     // Include the owner in archive retention without creating a combatant.
     const attackedOwner = attacks(task) ? owner : null
     if (attackedOwner) {
@@ -208,7 +217,7 @@ async function encounter(arrivals: Arrival[], second: number) {
     for (const { fleet } of inbound) {
       unloadTransport(fleet, planet)
     }
-    const loot = allocateLoot(planet, inbound, result.winner, ownerSide, sides)
+    const loot = allocateLoot(planet, inbound, result.winner, ownerSide, sideByPlayerId)
     await planet.save()
     await settleMissions()
     await awardPoints()

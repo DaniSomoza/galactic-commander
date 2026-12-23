@@ -26,8 +26,7 @@ cannot fire back. Ships alone cannot clear ground defenses. Defenses never count
 troops for surface control.
 
 Keep one defense production line. The Pirate Laser Cannon is orbital.
-The migration updates existing cannons. Ground
-defenses can be tested using custom units until the catalog contains one.
+Ground defenses can be tested using custom units until the catalog contains one.
 
 ## Opening sequence
 

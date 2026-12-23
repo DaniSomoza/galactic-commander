@@ -1,4 +1,4 @@
-import { adjustFleet } from './fleetStation'
+import { applyFleetFit } from './fleetStation'
 import localMission from '../../domain/fleets/localMission'
 import completionTime from '../../domain/tasks/completionTime'
 import planFleet from '../../domain/fleets/planFleet'
@@ -83,7 +83,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
   if (orbit) {
     orbit.units = remaining.aboard
     orbit.resources -= resources
-    await adjustFleet(orbit, fromPlanet, player, second, 'orbit')
+    await applyFleetFit(orbit, fromPlanet, { player, second, mode: 'orbit' })
     if (!remaining.reuse) {
       await orbit.save()
     }

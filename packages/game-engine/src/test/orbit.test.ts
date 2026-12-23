@@ -66,6 +66,17 @@ const active = () => Fleet.find({ isFinished: false })
 const stock = async (ctx: FleetTestContext) =>
   (await Planet.findById(ctx.toPlanet._id).orFail()).resources
 
+test('matching manifests cannot authorize a deposit larger than the cargo', async () => {
+  const ctx = await setup()
+  const arrival = await launch(ctx, [ship()], 'TRANSPORT_FLEET_TYPE', 100, 50)
+  const before = await stock(ctx)
+  await Fleet.updateOne({ taskId: String(arrival._id) }, { $set: { deposit: 101 } })
+  await tasks.updateOne({ _id: arrival._id }, { $set: { 'data.deposit': 101 } })
+  await arrive(ctx)
+  expect((await tasks.findById(arrival._id))?.errorCode).toBe('INVALID_FLEET')
+  expect(await stock(ctx)).toBe(before)
+})
+
 test('a duplicate ship cannot replace a troop in the arrival manifest', async () => {
   const ctx = await setup()
   const arrival = await launch(ctx, [ship(), troops()])
@@ -354,36 +365,43 @@ test.each([true, false])(
   }
 )
 
-test.each(['allied', 'neutral'])('round one belongs to the controlling side (%s)', async (kind) => {
-  const ctx = await setup()
-  await launch(ctx, [ship(), troops()], 'DEPLOY_FLEET_TYPE')
-  await arrive(ctx)
-  const [orbit] = await active()
-  const other = await presence(ctx, orbit.stationedAt! + 1, 0)
-  const owner = await Player.create({
-    ...ctx.player.toObject(),
-    _id: undefined,
-    user: { username: 'owner1', email: 'owner@test.org' }
-  })
-  if (kind === 'allied') {
-    await Planet.updateOne({ _id: ctx.toPlanet._id }, { ownerId: String(owner._id) })
-    await Alliance.create({
-      name: 'Together',
-      members: [String(owner._id), String(other._id)],
-      founder: String(owner._id),
-      universeId: String(ctx.universe._id)
+test.each(['allied', 'neutral', 'undated visitor'])(
+  'round one belongs to the controlling side (%s)',
+  async (kind) => {
+    const ctx = await setup()
+    await launch(ctx, [ship(), troops()], 'DEPLOY_FLEET_TYPE')
+    await arrive(ctx)
+    const [orbit] = await active()
+    const other = await presence(ctx, orbit.stationedAt! + 1, 0)
+    if (kind === 'undated visitor') {
+      await Fleet.updateOne({ playerId: String(other._id) }, { $unset: { stationedAt: 1 } })
+      await addUnitsToPlanet(other, ctx.toPlanet, [troops()])
+    }
+    const owner = await Player.create({
+      ...ctx.player.toObject(),
+      _id: undefined,
+      user: { username: 'owner1', email: 'owner@test.org' }
     })
+    if (kind === 'allied') {
+      await Planet.updateOne({ _id: ctx.toPlanet._id }, { ownerId: String(owner._id) })
+      await Alliance.create({
+        name: 'Together',
+        members: [String(owner._id), String(other._id)],
+        founder: String(owner._id),
+        universeId: String(ctx.universe._id)
+      })
+    }
+    await Unit.updateOne({ name: ship().unitName }, { 'stats.attack': 0 })
+    await Unit.updateOne({ name: troops().unitName }, { 'stats.health': 100 })
+    await launch({ ...ctx, fromPlanet: ctx.toPlanet }, [ship(), troops()], 'ATTACK_FLEET_TYPE')
+    await arrive(ctx)
+    const { result } = await battleReport(ctx)
+    const first = result.rounds.find((r) => r.turn === 1)!
+    expect(first.volleys.map((v) => result.stacks[v.attacker].player)).toEqual([
+      kind === 'allied' ? 'visitor' : ctx.player.user.username
+    ])
   }
-  await Unit.updateOne({ name: ship().unitName }, { 'stats.attack': 0 })
-  await Unit.updateOne({ name: troops().unitName }, { 'stats.health': 100 })
-  await launch({ ...ctx, fromPlanet: ctx.toPlanet }, [ship(), troops()], 'ATTACK_FLEET_TYPE')
-  await arrive(ctx)
-  const { result } = await battleReport(ctx)
-  const first = result.rounds.find((r) => r.turn === 1)!
-  expect(first.volleys.map((v) => result.stacks[v.attacker].player)).toEqual([
-    kind === 'allied' ? 'visitor' : ctx.player.user.username
-  ])
-})
+)
 
 test('a deleted orbital owner fights as an independent NPC without blocking settlement', async () => {
   const ctx = await setup()

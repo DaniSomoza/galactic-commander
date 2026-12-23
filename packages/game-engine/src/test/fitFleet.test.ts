@@ -1,4 +1,4 @@
-import fitSurvivors from '../domain/fleets/fitSurvivors'
+import fitFleet from '../domain/fleets/fitFleet'
 import { testRaceTroopUnit, testRaceSpaceshipUnit, testRaceProbeUnit } from './mocks/unitMocks'
 import getFleetDuration from '../domain/fleets/getFleetDuration'
 import { PRINCIPAL_PLANET_TEST_1, AVAILABLE_PLANET_TEST_1 } from './mocks/planetMocks'
@@ -14,7 +14,7 @@ test('post-battle loading leaves excess passengers and cargo behind', () => {
     { unit: testRaceTroopUnit, amount: 15 },
     { unit: fighter, amount: 5 }
   ]
-  const order = fitSurvivors(
+  const order = fitFleet(
     { units, resources: 1500 },
     [{ unit: carrier, amount: 1 }, ...units.slice(1)],
     1500,

@@ -20,7 +20,7 @@ type Participant = {
   units: Arrival['fleet']['units']
   surface: boolean
   npcIndex: number
-  presence?: { id: string; stationedAt: number }
+  presence?: { id: string; stationedAt?: number }
 }
 
 export default async function prepareForces(
@@ -34,7 +34,7 @@ export default async function prepareForces(
   const inbound: Arrival[] = []
   const stationed = await playerUnitsRepository.findUnitsInThePlanet(id)
   const forces: Force[] = []
-  const players = new Map<string, string>()
+  const playerIdByName = new Map<string, string>()
   const catalog = new Map<string, IUnitDocument>()
   const observers: BattleReport['observers'] = []
   const previousOccupants: { id: string; stationedAt: number; force: Force; troops: number }[] = []
@@ -54,7 +54,7 @@ export default async function prepareForces(
 
     const name = player?.user.username ?? independentGarrison(npcIndex)
     if (player) {
-      players.set(name, String(player._id))
+      playerIdByName.set(name, String(player._id))
     }
     // Start unaffiliated. Assign alliance sides once we know all participants.
     const force: Force = {
@@ -67,8 +67,15 @@ export default async function prepareForces(
       units: combatants
     }
     forces.push(force)
-    if (presence && presence.stationedAt < second) {
-      previousOccupants.push({ ...presence, force, troops: getAmountOfTroops(units) })
+    // Undated forces fight, but cannot claim prior presence on a neutral planet.
+    const since = presence?.stationedAt
+    if (presence && since != null && since < second) {
+      previousOccupants.push({
+        id: presence.id,
+        stationedAt: since,
+        force,
+        troops: getAmountOfTroops(units)
+      })
     }
   }
 
@@ -79,7 +86,7 @@ export default async function prepareForces(
       units: garrison.units,
       surface: true,
       npcIndex: index,
-      presence: { id: String(garrison._id), stationedAt: garrison.stationedAt ?? 0 }
+      presence: { id: String(garrison._id), stationedAt: garrison.stationedAt }
     })
   }
 
@@ -98,7 +105,7 @@ export default async function prepareForces(
       units: fleet.units,
       surface: false,
       npcIndex: stationed.length + index,
-      presence: { id: String(fleet._id), stationedAt: fleet.stationedAt ?? 0 }
+      presence: { id: String(fleet._id), stationedAt: fleet.stationedAt }
     })
   }
 
@@ -106,7 +113,7 @@ export default async function prepareForces(
     const { player, fleet, fromPlanet } = arrival
     if (observing(arrival)) {
       const name = player.user.username
-      players.set(name, fleet.playerId)
+      playerIdByName.set(name, fleet.playerId)
       observers.push({ player: name, probe: fleet.units[0].unit.name })
       continue
     }
@@ -122,31 +129,29 @@ export default async function prepareForces(
       units: fleet.units,
       npcIndex: index,
       surface: local && owner === fleet.playerId,
-      presence: local
-        ? { id: String(fleet._id), stationedAt: fleet.stationedAt ?? second }
-        : undefined
+      presence: local ? { id: String(fleet._id), stationedAt: fleet.stationedAt } : undefined
     })
   }
 
   const alliances = await Alliance.find({
     universeId: task.universeId,
-    members: { $in: [...players.values()] }
+    members: { $in: [...playerIdByName.values()] }
   }).select('name members')
-  const sides = new Map<string, string>()
+  const sideByPlayerId = new Map<string, string>()
   for (const alliance of alliances) {
     for (const memberId of alliance.members) {
-      sides.set(memberId, '[' + alliance.name + ']')
+      sideByPlayerId.set(memberId, '[' + alliance.name + ']')
     }
   }
   // An absent owner still controls the surface through any participating allies.
   // Reserve null for neutral planets, where seniority decides control.
-  let ownerSide = owner ? sides.get(owner) : null
+  let ownerSide = owner ? sideByPlayerId.get(owner) : null
   for (const force of forces) {
-    const playerId = players.get(force.player)
+    const playerId = playerIdByName.get(force.player)
     if (!playerId) {
       continue
     }
-    force.side = sides.get(playerId) ?? force.player
+    force.side = sideByPlayerId.get(playerId) ?? force.player
     if (playerId === owner) {
       ownerSide = force.side
     }
@@ -163,5 +168,15 @@ export default async function prepareForces(
     force.landing = force.side !== controller
   }
 
-  return { fleets, inbound, stationed, forces, players, catalog, observers, sides, ownerSide }
+  return {
+    fleets,
+    inbound,
+    stationed,
+    forces,
+    playerIdByName,
+    catalog,
+    observers,
+    sideByPlayerId,
+    ownerSide
+  }
 }

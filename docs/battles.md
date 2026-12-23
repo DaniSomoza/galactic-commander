@@ -214,8 +214,9 @@ does not kill its passengers.
 
 The owner's side controls an owned planet, even without a garrison. On a neutral
 planet compare existing surface and orbit records with at least one troop by
-`stationedAt` and then document ID. Earliest wins. Without such a record nobody
-controls. A new arrival cannot establish control this second. A local mission keeps
+`stationedAt` and then document ID. Earliest wins. Units without a timestamp fight
+but cannot establish prior presence. Without a dated troop presence nobody controls.
+A new arrival cannot establish control this second. A local mission keeps
 its presence. Merging keeps the earliest timestamp. Control affects firing time,
 whereas a colony claim depends on surviving forces after battle.
 

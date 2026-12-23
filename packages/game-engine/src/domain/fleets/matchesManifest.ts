@@ -10,13 +10,6 @@ export default function matchesManifest(fleet: IFleet, expected: FinishFleetTask
   ) {
     return false
   }
-  if (
-    fleet.fleetType === 'TRANSPORT_FLEET_TYPE' &&
-    !fleet.isReturning &&
-    (fleet.deposit === undefined || fleet.deposit > fleet.resources)
-  ) {
-    return false
-  }
 
   // The validated task has unique names. Check every expected unit against the fleet.
   const amounts = new Map(fleet.units.map(({ unit, amount }) => [unit.name, amount]))
