@@ -165,6 +165,11 @@ manifest. Fleets of the viewer's alliance share their cargo and all their units.
 never show their cargo and follow the table below. Seeing an incoming fleet alone grants no
 battle report.
 
+The same endpoint returns the units of other players already on those planets: fleets in orbit
+and units on the surface, including independent garrisons of deleted players. They follow the
+same rules: allies share everything, other players never show their cargo and hide the units
+the viewer cannot detect.
+
 | Situation                                  | What the viewer sees                                                                                                                                  |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Visible fleet, ordinary units              | Incoming fleet and the visible units with quantities                                                                                                  |

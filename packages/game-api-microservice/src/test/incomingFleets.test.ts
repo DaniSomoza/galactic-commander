@@ -18,7 +18,9 @@ import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositori
 import unitRepository from 'game-engine/dist/infrastructure/mongodb/repositories/unitRepository'
 import { FleetTypes } from 'game-engine/dist/domain/types/IFleet'
 
-import { IncomingFleetType } from '../types/Fleets'
+import PlayerUnitsModel from 'game-engine/dist/infrastructure/mongodb/models/PlayerUnitsModel'
+
+import { ForeignUnitsType, IncomingFleetType } from '../types/Fleets'
 import { testServer } from './helpers/testServer'
 import { addTestUnitsToPlanet, getTestAuthHeader, getTestPlayer } from './helpers/testData'
 
@@ -37,6 +39,31 @@ async function readIncomingFleets(): Promise<IncomingFleetType[]> {
   const response = await getIncomingFleets()
   expect(response.statusCode).toEqual(StatusCodes.OK)
   return JSON.parse(response.body).fleets
+}
+
+async function readForeignUnits(): Promise<ForeignUnitsType[]> {
+  const response = await getIncomingFleets()
+  expect(response.statusCode).toEqual(StatusCodes.OK)
+  return JSON.parse(response.body).foreignUnits
+}
+
+async function createSurfaceUnits(
+  playerId: string,
+  coordinates: typeof PRINCIPAL_PLANET_TEST_1.coordinates,
+  units: { unitName: string; amount: number }[]
+) {
+  const allUnits = await unitRepository.findUnits()
+  const planet = await planetRepository.findPlanetByCoordinates(coordinates)
+  const garrison = new PlayerUnitsModel({
+    planet: planet!._id,
+    units: units.map(({ unitName, amount }) => ({
+      unit: allUnits.find((unit) => unit.name === unitName)!._id,
+      amount
+    }))
+  })
+  // only the id: the player may have been deleted
+  garrison.set('player', playerId)
+  return garrison.save()
 }
 
 async function createOtherPlayer(username: string) {
@@ -245,5 +272,111 @@ describe('incoming fleets', () => {
       headers: { authorization: getTestAuthHeader() }
     })
     expect(missingUniverse.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+  })
+})
+
+describe('units of other players on watched planets', () => {
+  it('shows enemy orbits on an owned planet without their cargo or invisible units', async () => {
+    const enemy = await createOtherPlayer('enemy')
+    await createFlight({
+      playerId: enemy._id.toString(),
+      fleetType: 'DEPLOY_FLEET_TYPE',
+      isStationed: true,
+      resources: 700,
+      units: [
+        { unitName: testRaceSpaceshipUnit.name, amount: 4 },
+        { unitName: testInvisibleUnit.name, amount: 1 }
+      ]
+    })
+
+    const [orbit, ...others] = await readForeignUnits()
+
+    expect(others).toHaveLength(0)
+    expect(orbit).toMatchObject({
+      username: 'enemy',
+      isAllied: false,
+      isOrbit: true,
+      invisibleUnits: 1,
+      units: [{ amount: 4, unit: { name: testRaceSpaceshipUnit.name } }]
+    })
+    expect(orbit.resources).toBeUndefined()
+    expect(orbit.planet.coordinates).toEqual(PRINCIPAL_PLANET_TEST_1.coordinates)
+    expect(JSON.stringify(orbit)).not.toContain(testInvisibleUnit.name)
+    // a parked fleet is not an incoming flight
+    expect(await readIncomingFleets()).toHaveLength(0)
+  })
+
+  it('shares the cargo and every unit of allied orbits', async () => {
+    const { player } = await getTestPlayer()
+    const ally = await createOtherPlayer('ally')
+    await Alliance.create({
+      name: 'Together',
+      members: [player._id.toString(), ally._id.toString()],
+      founder: player._id.toString(),
+      universeId: player.universeId
+    })
+    await createFlight({
+      playerId: ally._id.toString(),
+      fleetType: 'DEPLOY_FLEET_TYPE',
+      isStationed: true,
+      resources: 700,
+      units: [{ unitName: testInvisibleUnit.name, amount: 1 }]
+    })
+
+    expect(await readForeignUnits()).toMatchObject([
+      {
+        username: 'ally',
+        allianceName: 'Together',
+        isAllied: true,
+        isOrbit: true,
+        resources: 700,
+        invisibleUnits: 0,
+        units: [{ amount: 1, unit: { name: testInvisibleUnit.name } }]
+      }
+    ])
+  })
+
+  it('shows units of other players and independent garrisons on the surface', async () => {
+    const enemy = await createOtherPlayer('enemy')
+    await createSurfaceUnits(enemy._id.toString(), PRINCIPAL_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceSpaceshipUnit.name, amount: 2 }
+    ])
+    // units of a deleted player
+    await createSurfaceUnits(new Types.ObjectId().toString(), PRINCIPAL_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceProbeUnit.name, amount: 1 }
+    ])
+    // an empty garrison is ignored
+    await createSurfaceUnits(enemy._id.toString(), PRINCIPAL_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceProbeUnit.name, amount: 0 }
+    ])
+
+    const foreignUnits = await readForeignUnits()
+
+    expect(foreignUnits).toHaveLength(2)
+    expect(foreignUnits).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ username: 'enemy', isOrbit: false, isAllied: false }),
+        expect.objectContaining({ username: 'NPC #2', isOrbit: false, isAllied: false })
+      ])
+    )
+    expect(foreignUnits.every(({ resources }) => resources === undefined)).toBe(true)
+  })
+
+  it('shows units on a foreign planet only while the viewer has units there', async () => {
+    const enemy = await createOtherPlayer('enemy')
+    await createFlight({
+      playerId: enemy._id.toString(),
+      toCoordinates: AVAILABLE_PLANET_TEST_1.coordinates,
+      fleetType: 'DEPLOY_FLEET_TYPE',
+      isStationed: true
+    })
+    expect(await readForeignUnits()).toHaveLength(0)
+
+    await addTestUnitsToPlanet(AVAILABLE_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceProbeUnit.name, amount: 1 }
+    ])
+
+    // the units of the viewer are deployments, never foreign units
+    expect(await readForeignUnits()).toMatchObject([{ username: 'enemy', isOrbit: true }])
   })
 })

@@ -261,8 +261,8 @@ quality, special flags and units grouped by player and location. Orbital cargo i
 
 The [observer rules](battles.md#battle-observers) cover battle reports.
 The main interface shows the player's flights, the units deployed on other planets (with a
-button to move them) and the [incoming fleets](battles.md#incoming-fleets-and-visibility) of
-other players. Whole-fleet stealth remains an optional special, separate from invisible units.
+button to move them), the [incoming fleets](battles.md#incoming-fleets-and-visibility) of
+other players and the units of other players already on the player's planets and deployments. Whole-fleet stealth remains an optional special, separate from invisible units.
 
 ## Alliances
 

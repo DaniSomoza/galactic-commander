@@ -427,6 +427,8 @@
   "FLEETS_OVERVIEW_IN_FLIGHT": "Flotas en vuelo ({0})",
   "FLEETS_OVERVIEW_DEPLOYED": "Unidades desplegadas en otros planetas ({0})",
   "FLEETS_OVERVIEW_INCOMING": "Flotas entrantes ({0})",
+  "FLEETS_OVERVIEW_FOREIGN": "Unidades de otros jugadores en tus planetas y despliegues ({0})",
+  "FLEET_OWNER": "Propietario",
   "FLEET_DEPARTED_AT": "Salida",
   "FLEET_ARRIVES_AT": "Llegada",
   "FLEET_ARRIVAL_TOOLTIP": "Llegada: {0}",

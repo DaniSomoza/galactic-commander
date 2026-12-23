@@ -46,7 +46,15 @@ async function findPlayerUnitsInThePlanet(playerId: string, planetId: string) {
   }).populate(playerUnitPaths())
 }
 
+// Units of other players (or of deleted players) on the surface of the given planets.
+async function findForeignUnits(planetIds: string[], playerId: string) {
+  return PlayerUnitsModel.find({ planet: { $in: planetIds }, player: { $ne: playerId } })
+    .sort({ _id: 1 })
+    .populate(playerUnitPaths())
+}
+
 const playerUnitsRepository = {
+  findForeignUnits,
   findPlayerUnitsById,
   findPlayerUnits,
   findUnitsInThePlanet,

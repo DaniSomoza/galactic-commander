@@ -17,15 +17,17 @@ import ActiveFleet from '../active-fleet/ActiveFleet'
 import SendFleetDialog from '../dialogs/SendFleetDialog'
 import DeployedUnits from './DeployedUnits'
 import IncomingFleet from './IncomingFleet'
+import ForeignUnits from './ForeignUnits'
 
-// Fleet overview of the main interface: own flights, units deployed on foreign planets and
-// fleets of other players heading to planets of the player or where it has units.
+// Fleet overview of the main interface: own flights, units deployed on foreign planets, fleets
+// of other players heading to planets of the player (or where it has units) and units of other
+// players already there.
 function FleetsOverview() {
   const { translate } = useTranslations()
   const { player, selectedPlanet, loadPlayer } = usePlayer()
   const { fleets } = useFleet()
   const { selectedUniverse } = useGameInfo()
-  const { incomingFleets, loadIncomingFleets } = useIncomingFleets()
+  const { incomingFleets, foreignUnits, loadIncomingFleets } = useIncomingFleets()
   const [movingFrom, setMovingFrom] = useState<Deployment>()
   const [sentMessage, setSentMessage] = useState('')
 
@@ -67,6 +69,14 @@ function FleetsOverview() {
         <FleetsSection title={translate('FLEETS_OVERVIEW_INCOMING', incomingFleets.length)}>
           {incomingFleets.map((fleet) => (
             <IncomingFleet key={fleet.fleetId} fleet={fleet} onArrive={onIncomingFleetArrive} />
+          ))}
+        </FleetsSection>
+      )}
+
+      {foreignUnits.length > 0 && (
+        <FleetsSection title={translate('FLEETS_OVERVIEW_FOREIGN', foreignUnits.length)}>
+          {foreignUnits.map((units) => (
+            <ForeignUnits key={units.id} foreignUnits={units} />
           ))}
         </FleetsSection>
       )}

@@ -3,9 +3,11 @@ import fleetRepository from 'game-engine/dist/infrastructure/mongodb/repositorie
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import playerUnitsRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerUnitsRepository'
 import { findAllianceNames } from 'game-engine/dist/infrastructure/mongodb/repositories/allianceRepository'
+import independentGarrison from 'game-engine/dist/domain/units/independentGarrison'
 
 import findPlayer from './findPlayer'
 import cleanIncomingFleetFields from '../utils/cleanIncomingFleetFields'
+import cleanForeignUnitsFields from '../utils/cleanForeignUnitsFields'
 
 // The planets the player can watch: owned planets and planets with any of its units
 // (on the surface or in an orbit). Exploring a planet or an ally alone does not count.
@@ -27,6 +29,8 @@ async function findWatchedPlanets(playerId: string, ownedPlanets: string[]) {
   return [...watched]
 }
 
+// Flights of other players heading to the watched planets and units of other players already
+// there (in orbit or on the surface). Units of deleted players are independent garrisons.
 async function getIncomingFleets(username: string, universeName: string) {
   const player = await findPlayer(username, universeName)
   const playerId = player._id.toString()
@@ -35,24 +39,65 @@ async function getIncomingFleets(username: string, universeName: string) {
 
   const watchedPlanets = await findWatchedPlanets(playerId, ownedPlanets)
   const fleets = await fleetRepository.findIncoming(watchedPlanets, playerId)
+  const orbits = await fleetRepository.findForeignOrbits(watchedPlanets, playerId)
+  const garrisons = (await playerUnitsRepository.findForeignUnits(watchedPlanets, playerId)).filter(
+    (garrison) => garrison.planet && garrison.units.some(({ amount }) => amount > 0)
+  )
 
-  const senderIds = [...new Set(fleets.map((fleet) => fleet.playerId))]
-  const usernames = await playerRepository.findUsernames(senderIds, player.universeId)
-  const allianceNames = await findAllianceNames(player.universeId, [playerId, ...senderIds])
+  const otherPlayerIds = [
+    ...new Set([
+      ...fleets.map((fleet) => fleet.playerId),
+      ...orbits.map((fleet) => fleet.playerId),
+      ...garrisons.flatMap((garrison) => (garrison.player ? [garrison.player._id.toString()] : []))
+    ])
+  ]
+  const usernames = await playerRepository.findUsernames(otherPlayerIds, player.universeId)
+  const allianceNames = await findAllianceNames(player.universeId, [playerId, ...otherPlayerIds])
   const playerAlliance = allianceNames.get(playerId)
+
+  function otherPlayer(otherPlayerId: string | undefined, npcIndex: number) {
+    const username = otherPlayerId && usernames.get(otherPlayerId)
+    if (!otherPlayerId || !username) {
+      return { username: independentGarrison(npcIndex), isAllied: false }
+    }
+    const allianceName = allianceNames.get(otherPlayerId)
+    return { username, allianceName, isAllied: !!playerAlliance && allianceName === playerAlliance }
+  }
 
   const canDetectInvisibleUnits = !!computedBonus(player.perks, 'STEALTH_FLEETS_DETECTION_BONUS')
 
+  const orbitUnits = orbits.map((fleet, index) =>
+    cleanForeignUnitsFields(
+      {
+        id: fleet._id.toString(),
+        planet: fleet.toPlanet,
+        units: fleet.units,
+        resources: fleet.resources
+      },
+      player,
+      otherPlayer(fleet.playerId, index),
+      canDetectInvisibleUnits
+    )
+  )
+  const surfaceUnits = garrisons.map((garrison, index) =>
+    cleanForeignUnitsFields(
+      { id: garrison._id.toString(), planet: garrison.planet, units: garrison.units },
+      player,
+      otherPlayer(garrison.player?._id.toString(), orbits.length + index),
+      canDetectInvisibleUnits
+    )
+  )
+
   return {
-    fleets: fleets.map((fleet) => {
-      const allianceName = allianceNames.get(fleet.playerId)
-      const sender = {
-        username: usernames.get(fleet.playerId) ?? '',
-        allianceName,
-        isAllied: !!playerAlliance && allianceName === playerAlliance
-      }
-      return cleanIncomingFleetFields(fleet, player, sender, canDetectInvisibleUnits)
-    })
+    fleets: fleets.map((fleet, index) =>
+      cleanIncomingFleetFields(
+        fleet,
+        player,
+        otherPlayer(fleet.playerId, index),
+        canDetectInvisibleUnits
+      )
+    ),
+    foreignUnits: [...orbitUnits, ...surfaceUnits]
   }
 }
 

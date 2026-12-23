@@ -70,6 +70,28 @@ const incoming = [
   }
 ]
 
+const foreignUnits = [
+  {
+    id: 'enemy-orbit',
+    username: 'raider',
+    isAllied: false,
+    isOrbit: true,
+    planet: home,
+    units: [{ amount: 5, unit: probe }],
+    invisibleUnits: 1
+  },
+  {
+    id: 'allied-surface',
+    username: 'friend',
+    allianceName: 'Orion',
+    isAllied: true,
+    isOrbit: false,
+    planet: away,
+    units: [{ amount: 9, unit: troop }],
+    invisibleUnits: 0
+  }
+]
+
 vi.mock('../store/PlayerContext', () => ({
   usePlayer: () => ({
     selectedPlanet: home,
@@ -93,7 +115,7 @@ vi.mock('../store/PlayerResourcesContext', () => ({
   usePlayerResources: () => ({ resources: {} })
 }))
 vi.mock('../endpoints/game/fleetsEndpoints', () => ({
-  getIncomingFleets: async () => ({ data: { fleets: incoming } })
+  getIncomingFleets: async () => ({ data: { fleets: incoming, foreignUnits } })
 }))
 vi.mock('../endpoints/game/galaxyEndpoints', () => ({
   getGalaxy: async () => ({ data: { planets: [target] } })
@@ -192,4 +214,25 @@ it('shows hostile fleets without hidden data and allied fleets with their cargo'
   expect(allied.queryByTestId('unknown-unit-card')).not.toBeInTheDocument()
   expect(allied.getByText('Recursos')).toBeInTheDocument()
   expect(allied.getByText('800')).toBeInTheDocument()
+})
+
+it('shows the units of other players on watched planets with their relation', async () => {
+  renderOverview()
+  await screen.findByRole('region', { name: /Unidades de otros jugadores en tus planetas/ })
+  const foreignSection = section(/Unidades de otros jugadores/)
+  const [hostile, allied] = foreignSection
+    .getAllByTestId('foreign-units')
+    .map((card) => within(card))
+
+  const hostileLabel = hostile.getByLabelText('Hostil · raider')
+  expect(within(hostileLabel).getByText('Órbita')).toHaveStyle({ color: 'rgb(211, 47, 47)' })
+  fireEvent.click(hostile.getByRole('button', { name: 'Ver las unidades en Base' }))
+  expect(hostile.getByText('raider')).toHaveStyle({ color: 'rgb(211, 47, 47)' })
+  expect(hostile.getByTestId('unknown-unit-card')).toBeInTheDocument()
+  expect(hostile.queryByText('Recursos')).not.toBeInTheDocument()
+
+  const alliedLabel = allied.getByLabelText('Aliada · friend [Orion]')
+  expect(within(alliedLabel).getByText('Superficie')).toHaveStyle({ color: 'rgb(46, 125, 50)' })
+  // only the player's own deployments can be moved
+  expect(allied.queryByRole('button', { name: /Mover unidades/ })).not.toBeInTheDocument()
 })

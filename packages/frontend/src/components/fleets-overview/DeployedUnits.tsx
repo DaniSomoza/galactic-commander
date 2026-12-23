@@ -1,13 +1,5 @@
-import { useState } from 'react'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
-import Collapse from '@mui/material/Collapse'
-import Divider from '@mui/material/Divider'
-import IconButton from '@mui/material/IconButton'
-import Paper from '@mui/material/Paper'
 import Tooltip from '@mui/material/Tooltip'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 
 import isMobileFighter from 'game-engine/src/domain/fleets/isMobileFighter'
 
@@ -15,9 +7,8 @@ import { useTranslations } from '../../store/TranslationContext'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import formatNumber from '../../utils/formatNumber'
 import { Deployment } from '../../utils/getDeployments'
-import FleetPlanetImage from '../active-fleet/FleetPlanetImage'
-import FleetDetails, { FleetDetail } from '../active-fleet/FleetDetails'
-import { AmountOfUnitsLabel } from '../active-fleet/FleetLabels'
+import { FleetDetail } from '../active-fleet/FleetDetails'
+import PlanetUnitsCard from './PlanetUnitsCard'
 
 type DeployedUnitsProps = {
   deployment: Deployment
@@ -25,14 +16,11 @@ type DeployedUnitsProps = {
 }
 
 // Units of the player on a foreign planet: a fleet in orbit or units left on the surface.
-// A card instead of an accordion: the move button cannot be nested in the expand button.
 function DeployedUnits({ deployment, onMove }: DeployedUnitsProps) {
   const { translate } = useTranslations()
-  const [isExpanded, setIsExpanded] = useState(false)
   const { planet, units, cargo } = deployment
   const isOrbit = cargo !== undefined
   const address = formatCoordinatesLabel(planet.coordinates)
-  const planetName = planet.name || translate('FLEET_UNKNOWN')
 
   // Units on the surface need ships to leave, except fighters that fly on their own.
   const canMove = isOrbit || units.some(isMobileFighter)
@@ -42,25 +30,13 @@ function DeployedUnits({ deployment, onMove }: DeployedUnitsProps) {
     : []
 
   return (
-    <Paper data-testid="deployed-units">
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'auto minmax(0, 1fr) auto auto auto',
-          alignItems: 'center',
-          gap: 1.5,
-          paddingX: 1.5,
-          paddingY: 0.75
-        }}
-      >
-        <FleetPlanetImage planet={planet} />
-
-        <Box>
-          <Chip size="small" variant="outlined" label={translate(isOrbit ? 'ORBIT' : 'SURFACE')} />
-        </Box>
-
-        <AmountOfUnitsLabel fleetUnits={units} />
-
+    <PlanetUnitsCard
+      testId="deployed-units"
+      planet={planet}
+      isOrbit={isOrbit}
+      units={units}
+      details={details}
+      action={
         <Tooltip title={canMove ? '' : translate('FLEET_MOVE_NEEDS_SHIPS')} arrow>
           <span>
             <Button
@@ -75,29 +51,8 @@ function DeployedUnits({ deployment, onMove }: DeployedUnitsProps) {
             </Button>
           </span>
         </Tooltip>
-
-        <IconButton
-          size="small"
-          aria-expanded={isExpanded}
-          aria-label={translate('FLEET_SHOW_UNITS', planetName)}
-          onClick={() => setIsExpanded((isExpanded) => !isExpanded)}
-        >
-          <ExpandMoreIcon
-            sx={{
-              transform: isExpanded ? 'rotate(180deg)' : 'none',
-              transition: 'transform 150ms'
-            }}
-          />
-        </IconButton>
-      </Box>
-
-      <Collapse in={isExpanded} unmountOnExit>
-        <Divider />
-        <Box sx={{ padding: 1.5, paddingTop: 1 }}>
-          <FleetDetails units={units} details={details} />
-        </Box>
-      </Collapse>
-    </Paper>
+      }
+    />
   )
 }
 

@@ -36,6 +36,18 @@ function findIncoming(planetIds: string[], playerId: string) {
     .populate(fleetPaths())
 }
 
+// Fleets of other players parked in orbit of the given planets.
+function findForeignOrbits(planetIds: string[], playerId: string) {
+  return FleetModel.find({
+    toPlanet: { $in: planetIds },
+    playerId: { $ne: playerId },
+    isStationed: true,
+    isFinished: false
+  })
+    .sort({ _id: 1 })
+    .populate(fleetPaths())
+}
+
 function findOrbit(toPlanet: string, playerId?: string) {
   return FleetModel.find({
     toPlanet,
@@ -50,6 +62,7 @@ function findOrbit(toPlanet: string, playerId?: string) {
 const fleetRepository = {
   findOrbit,
   findIncoming,
+  findForeignOrbits,
   countActive,
   findFleetById,
   findFleetsByPlayerId
