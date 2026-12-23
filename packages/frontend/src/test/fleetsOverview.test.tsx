@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { vi } from 'vitest'
 import { TranslationsProvider } from '../store/TranslationContext'
 import FleetsOverview from '../components/fleets-overview/FleetsOverview'
+import { getIncomingFleets } from '../endpoints/game/fleetsEndpoints'
 
 const home = {
   name: 'Base',
@@ -94,7 +95,10 @@ const foreignUnits = [
     isAllied: false,
     isOrbit: true,
     planet: home,
-    units: [{ amount: 5, unit: probe }],
+    units: [
+      { amount: 5, unit: probe },
+      { amount: 3, unit: { ...probe, type: 'DEFENSE', name: 'Cannon' } }
+    ],
     invisibleUnits: 1
   },
   {
@@ -135,7 +139,7 @@ vi.mock('../store/PlayerResourcesContext', () => ({
   usePlayerResources: () => ({ resources: {} })
 }))
 vi.mock('../endpoints/game/fleetsEndpoints', () => ({
-  getIncomingFleets: async () => ({ data: { fleets: incoming, foreignUnits } })
+  getIncomingFleets: vi.fn(async () => ({ data: { fleets: incoming, foreignUnits } }))
 }))
 vi.mock('../endpoints/game/galaxyEndpoints', () => ({
   getGalaxy: async () => ({ data: { planets: [target] } })
@@ -268,17 +272,49 @@ it('lists fleets leaving a watched planet in their own section', async () => {
   expect(section(/Flotas entrantes/).queryByLabelText('Hostil · scout')).not.toBeInTheDocument()
 })
 
-it('reloads the player shortly after a fleet of another player lands', async () => {
-  const landed = { ...incoming[0], fleetId: 'landed-fleet', arriveAt: Date.now() - 1_000 }
-  incoming.push(landed)
+it('reloads the player once, shortly after simultaneous arrivals of other players', async () => {
+  const landed = [1, 2].map((index) => ({
+    ...incoming[0],
+    fleetId: `landed-fleet-${index}`,
+    arriveAt: Date.now() - 1_000
+  }))
+  incoming.push(...landed)
   loadPlayer.mockClear()
   try {
     renderOverview()
     // the periodic refresh loads the player once when the overview is shown
     await waitFor(() => expect(loadPlayer).toHaveBeenCalledTimes(1))
-    // the landing refreshes again once the engine had time to settle the battle
+    // both landings share one refresh, once the engine had time to settle the battle
     await waitFor(() => expect(loadPlayer).toHaveBeenCalledTimes(2), { timeout: 3_000 })
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    expect(loadPlayer).toHaveBeenCalledTimes(2)
   } finally {
-    incoming.pop()
+    incoming.splice(-landed.length)
   }
+})
+
+it('counts hidden units as ships or troops and shows defenses only when there are any', async () => {
+  renderOverview()
+  await screen.findByRole('region', { name: /Unidades de otros jugadores/ })
+  // 5 visible ships, 3 defenses and 1 hidden unit
+  const [hostile, allied] = section(/Unidades de otros jugadores/)
+    .getAllByTestId('foreign-units')
+    .map((card) => within(card))
+  expect(hostile.getByText('5 + ?')).toBeInTheDocument()
+  expect(hostile.getByText('?')).toBeInTheDocument()
+  expect(within(hostile.getByTestId('FortIcon').parentElement!).getByText('3')).toBeInTheDocument()
+  // no hidden units: plain amounts and no defenses counter
+  expect(allied.getByText('9')).toBeInTheDocument()
+  expect(allied.queryByText(/\?/)).not.toBeInTheDocument()
+  expect(allied.queryByTestId('FortIcon')).not.toBeInTheDocument()
+})
+
+it('warns when the fleets could not be updated', async () => {
+  vi.mocked(getIncomingFleets).mockRejectedValueOnce(new Error('network'))
+  renderOverview()
+  expect(
+    await screen.findByText(
+      'No se han podido actualizar las flotas: la información puede estar desactualizada.'
+    )
+  ).toBeInTheDocument()
 })

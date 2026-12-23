@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import GroupIcon from '@mui/icons-material/Group'
 import RocketIcon from '@mui/icons-material/Rocket'
+import FortIcon from '@mui/icons-material/Fort'
 
 import { FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
 
@@ -38,22 +40,29 @@ export function FleetTypeLabel({ fleetType, color, tooltip = '' }: FleetTypeLabe
   )
 }
 
-export function AmountOfUnitsLabel({ fleetUnits }: { fleetUnits: FleetUnitsType[] }) {
-  const spaceships = fleetUnits.reduce((troops, { unit, amount }) => {
-    if (unit.type === 'SPACESHIP') {
-      return troops + amount
+type AmountOfUnitsLabelProps = {
+  fleetUnits: FleetUnitsType[]
+  // units the player cannot detect: they can be ships or troops
+  invisibleUnits?: number
+}
+
+// Ships and troops of a fleet (and defenses, only when there are any).
+export function AmountOfUnitsLabel({ fleetUnits, invisibleUnits = 0 }: AmountOfUnitsLabelProps) {
+  function amountOf(type: FleetUnitsType['unit']['type']) {
+    return fleetUnits.reduce(
+      (total, { unit, amount }) => total + (unit.type === type ? amount : 0),
+      0
+    )
+  }
+  // "?" or "x + ?" when hidden units may be of this type
+  function withHidden(amount: number) {
+    if (!invisibleUnits) {
+      return String(amount)
     }
+    return amount ? `${amount} + ?` : '?'
+  }
 
-    return troops
-  }, 0)
-
-  const troops = fleetUnits.reduce((troops, { unit, amount }) => {
-    if (unit.type === 'TROOP') {
-      return troops + amount
-    }
-
-    return troops
-  }, 0)
+  const defenses = amountOf('DEFENSE')
 
   return (
     <Paper variant="outlined">
@@ -66,44 +75,38 @@ export function AmountOfUnitsLabel({ fleetUnits }: { fleetUnits: FleetUnitsType[
           paddingRight: 1
         }}
       >
-        <Stack
-          direction={'row'}
-          sx={{
-            alignItems: 'center',
-            gap: 0.5
-          }}
-        >
-          <RocketIcon fontSize="small" />
-          <Typography
-            variant="body1"
-            sx={{
-              fontSize: 12,
-              textAlign: 'center'
-            }}
-          >
-            {spaceships}
-          </Typography>
-        </Stack>
-
-        <Stack
-          direction={'row'}
-          sx={{
-            alignItems: 'center',
-            gap: 0.5
-          }}
-        >
-          <GroupIcon fontSize="small" />
-          <Typography
-            variant="body1"
-            sx={{
-              fontSize: 12,
-              textAlign: 'center'
-            }}
-          >
-            {troops}
-          </Typography>
-        </Stack>
+        <UnitsAmount
+          icon={<RocketIcon fontSize="small" />}
+          amount={withHidden(amountOf('SPACESHIP'))}
+        />
+        <UnitsAmount icon={<GroupIcon fontSize="small" />} amount={withHidden(amountOf('TROOP'))} />
+        {defenses > 0 && (
+          <UnitsAmount icon={<FortIcon fontSize="small" />} amount={String(defenses)} />
+        )}
       </Stack>
     </Paper>
+  )
+}
+
+function UnitsAmount({ icon, amount }: { icon: ReactNode; amount: string }) {
+  return (
+    <Stack
+      direction={'row'}
+      sx={{
+        alignItems: 'center',
+        gap: 0.5
+      }}
+    >
+      {icon}
+      <Typography
+        variant="body1"
+        sx={{
+          fontSize: 12,
+          textAlign: 'center'
+        }}
+      >
+        {amount}
+      </Typography>
+    </Stack>
   )
 }

@@ -9,7 +9,8 @@ function cleanVisibleUnits(
   units: IFleetDocument['units'],
   canSeeEverything: boolean
 ): { units: FleetUnitsType[]; invisibleUnits: number } {
-  const presentUnits = units.filter(({ amount }) => amount > 0)
+  // a unit removed from the catalog is populated as null
+  const presentUnits = units.filter(({ unit, amount }) => unit && amount > 0)
   const visibleUnits = presentUnits.filter(({ unit }) => canSeeEverything || !unit.isInvisible)
 
   return {

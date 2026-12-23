@@ -65,7 +65,9 @@ function IncomingFleet({ fleet, onArrive }: IncomingFleetProps) {
               />
             </>
           }
-          units={<AmountOfUnitsLabel fleetUnits={fleet.units} />}
+          units={
+            <AmountOfUnitsLabel fleetUnits={fleet.units} invisibleUnits={fleet.invisibleUnits} />
+          }
           route={<FleetPlanetsLabel fromPlanet={fleet.fromPlanet} toPlanet={fleet.toPlanet} />}
           countdown={<FleetCountdown countdown={countdown} arriveAt={fleet.arriveAt} />}
         />

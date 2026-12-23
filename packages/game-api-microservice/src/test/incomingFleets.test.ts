@@ -284,6 +284,26 @@ describe('incoming fleets', () => {
     expect(fleets[0].toPlanet.coordinates).toEqual(otherCoordinates)
   })
 
+  it('ignores units and fleets whose references no longer exist', async () => {
+    const enemy = await createOtherPlayer('enemy')
+    const fleet = await createFlight({ playerId: enemy._id.toString() })
+    // a unit removed from the catalog
+    fleet.units.push({ unit: new Types.ObjectId(), amount: 5 } as never)
+    await fleet.save()
+    // a flight to a planet that no longer exists
+    const lost = await createFlight({ playerId: enemy._id.toString() })
+    await FleetModel.updateOne({ _id: lost._id }, { $set: { fromPlanet: new Types.ObjectId() } })
+
+    const fleets = await readIncomingFleets()
+
+    expect(fleets).toHaveLength(1)
+    expect(fleets[0]).toMatchObject({
+      fleetId: fleet._id.toString(),
+      invisibleUnits: 0,
+      units: [{ amount: 3, unit: { name: testRaceSpaceshipUnit.name } }]
+    })
+  })
+
   it('omits own fleets, parked fleets and finished flights', async () => {
     const { player } = await getTestPlayer()
     const enemy = await createOtherPlayer('enemy')

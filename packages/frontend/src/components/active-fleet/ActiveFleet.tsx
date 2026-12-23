@@ -10,7 +10,6 @@ import { FleetType } from 'game-api-microservice/src/types/Fleets'
 
 import { useTranslations } from '../../store/TranslationContext'
 import useCountdown from '../../hooks/useCountdown'
-import { usePlayer } from '../../store/PlayerContext'
 import waitTaskToFinish from '../../utils/waitTaskToFinish'
 import formatTimestamp from '../../utils/formatTimestamp'
 import formatNumber from '../../utils/formatNumber'
@@ -23,7 +22,8 @@ import { AmountOfUnitsLabel, FleetTypeLabel } from './FleetLabels'
 
 type FleetProps = {
   fleet: FleetType
-  onFinishFleet?: () => void
+  // reloads the player once the arrival has been settled
+  onFinishFleet: () => void
 }
 
 // A flight of the player: route, countdown and, when expanded, its units and cargo.
@@ -31,21 +31,18 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
   const { translate } = useTranslations()
   const { taskId } = fleet
 
-  const { loadPlayer } = usePlayer()
-
   const fleetCountdown = useCountdown(fleet.arriveAt)
 
   useEffect(() => {
     async function updatePlayer() {
       if (fleetCountdown === 0 && taskId) {
         await waitTaskToFinish(taskId)
-        await loadPlayer()
-        onFinishFleet?.()
+        onFinishFleet()
       }
     }
 
     updatePlayer()
-  }, [fleetCountdown, loadPlayer, taskId, onFinishFleet])
+  }, [fleetCountdown, taskId, onFinishFleet])
 
   const details: FleetDetail[] = [
     { label: translate('FLEET_DEPARTED_AT'), value: formatTimestamp(fleet.startedAt) },

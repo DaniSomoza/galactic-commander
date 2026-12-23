@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { ForeignUnitsType, IncomingFleetType } from 'game-api-microservice/src/types/Fleets'
 
@@ -13,16 +13,18 @@ function useIncomingFleets() {
   const [incomingFleets, setIncomingFleets] = useState<IncomingFleetType[]>([])
   const [foreignUnits, setForeignUnits] = useState<ForeignUnitsType[]>([])
 
+  const lastRequest = useRef(0)
+
+  // Errors reach the caller. A response older than the last request is ignored.
   const loadIncomingFleets = useCallback(async () => {
     if (!universeName) {
       return
     }
-    try {
-      const response = await getIncomingFleets(universeName)
+    const request = ++lastRequest.current
+    const response = await getIncomingFleets(universeName)
+    if (request === lastRequest.current) {
       setIncomingFleets(response.data.fleets)
       setForeignUnits(response.data.foreignUnits)
-    } catch {
-      // keep the last known list until the next refresh
     }
   }, [universeName])
 

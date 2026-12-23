@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
 import Paper from '@mui/material/Paper'
@@ -35,23 +35,30 @@ function FleetsOverview() {
   const [movingFrom, setMovingFrom] = useState<Deployment>()
   const [sentMessage, setSentMessage] = useState('')
 
+  const [isOutdated, setIsOutdated] = useState(false)
+
   // Other players can change the units of the player at any time (battles, loot...): reload the
-  // player too, not only the fleets of other players.
+  // player too, not only the fleets of other players. On error, keep the data but say it.
   const refreshFleets = useCallback(async () => {
     try {
       await loadPlayer()
       await loadIncomingFleets()
+      setIsOutdated(false)
     } catch {
-      // keep the last known data until the next refresh
+      setIsOutdated(true)
     }
   }, [loadPlayer, loadIncomingFleets])
 
   usePolling(refreshFleets, REFRESH_INTERVAL)
 
-  // The engine settles an arrival (and its battle) after its second: wait a moment.
-  const onIncomingFleetArrive = useCallback(() => {
-    setTimeout(refreshFleets, ARRIVAL_REFRESH_DELAY)
+  // The engine settles an arrival (and its battle) after its second: refresh a moment later.
+  // One shared timer: simultaneous arrivals refresh once, after the last one.
+  const arrivalRefresh = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const onFleetArrive = useCallback(() => {
+    clearTimeout(arrivalRefresh.current)
+    arrivalRefresh.current = setTimeout(refreshFleets, ARRIVAL_REFRESH_DELAY)
   }, [refreshFleets])
+  useEffect(() => () => clearTimeout(arrivalRefresh.current), [])
 
   if (!player || !selectedPlanet) {
     return null
@@ -63,10 +70,16 @@ function FleetsOverview() {
 
   return (
     <>
+      {isOutdated && (
+        <Alert severity="warning" variant="outlined">
+          {translate('FLEETS_OVERVIEW_OUTDATED')}
+        </Alert>
+      )}
+
       {fleets.length > 0 && (
         <FleetsSection title={translate('FLEETS_OVERVIEW_IN_FLIGHT', fleets.length)}>
           {fleets.map((fleet) => (
-            <ActiveFleet key={fleet.taskId} fleet={fleet} onFinishFleet={loadIncomingFleets} />
+            <ActiveFleet key={fleet.taskId} fleet={fleet} onFinishFleet={refreshFleets} />
           ))}
         </FleetsSection>
       )}
@@ -75,7 +88,7 @@ function FleetsOverview() {
         <FleetsSection title={translate('FLEETS_OVERVIEW_DEPLOYED', deployments.length)}>
           {deployments.map((deployment) => (
             <DeployedUnits
-              key={formatCoordinatesLabel(deployment.planet.coordinates) + deployment.cargo}
+              key={`${formatCoordinatesLabel(deployment.planet.coordinates)}-${deployment.cargo === undefined ? 'surface' : 'orbit'}`}
               deployment={deployment}
               onMove={() => setMovingFrom(deployment)}
             />
@@ -86,7 +99,7 @@ function FleetsOverview() {
       {arriving.length > 0 && (
         <FleetsSection title={translate('FLEETS_OVERVIEW_INCOMING', arriving.length)}>
           {arriving.map((fleet) => (
-            <IncomingFleet key={fleet.fleetId} fleet={fleet} onArrive={onIncomingFleetArrive} />
+            <IncomingFleet key={fleet.fleetId} fleet={fleet} onArrive={onFleetArrive} />
           ))}
         </FleetsSection>
       )}
@@ -94,7 +107,7 @@ function FleetsOverview() {
       {leaving.length > 0 && (
         <FleetsSection title={translate('FLEETS_OVERVIEW_OUTGOING', leaving.length)}>
           {leaving.map((fleet) => (
-            <IncomingFleet key={fleet.fleetId} fleet={fleet} onArrive={onIncomingFleetArrive} />
+            <IncomingFleet key={fleet.fleetId} fleet={fleet} onArrive={onFleetArrive} />
           ))}
         </FleetsSection>
       )}

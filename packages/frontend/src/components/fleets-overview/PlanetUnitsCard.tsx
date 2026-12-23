@@ -68,7 +68,7 @@ function PlanetUnitsCard({
           />
         </Box>
 
-        <AmountOfUnitsLabel fleetUnits={units} />
+        <AmountOfUnitsLabel fleetUnits={units} invisibleUnits={invisibleUnits} />
 
         {action}
 

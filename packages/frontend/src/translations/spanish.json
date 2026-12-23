@@ -428,6 +428,7 @@
   "FLEETS_OVERVIEW_DEPLOYED": "Unidades desplegadas en otros planetas ({0})",
   "FLEETS_OVERVIEW_INCOMING": "Flotas entrantes ({0})",
   "FLEETS_OVERVIEW_OUTGOING": "Flotas salientes ({0})",
+  "FLEETS_OVERVIEW_OUTDATED": "No se han podido actualizar las flotas: la información puede estar desactualizada.",
   "FLEETS_OVERVIEW_FOREIGN": "Unidades de otros jugadores en tus planetas y despliegues ({0})",
   "FLEET_OWNER": "Propietario",
   "FLEET_DEPARTED_AT": "Salida",

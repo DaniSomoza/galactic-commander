@@ -12,21 +12,9 @@ import cleanForeignUnitsFields from '../utils/cleanForeignUnitsFields'
 // The planets the player can watch: owned planets and planets with any of its units
 // (on the surface or in an orbit). Exploring a planet or an ally alone does not count.
 async function findWatchedPlanets(playerId: string, ownedPlanets: string[]) {
-  const watched = new Set(ownedPlanets)
-
-  for (const garrison of await playerUnitsRepository.findPlayerUnits(playerId)) {
-    if (garrison.planet && garrison.units.some(({ amount }) => amount > 0)) {
-      watched.add(garrison.planet._id.toString())
-    }
-  }
-
-  for (const fleet of await fleetRepository.findFleetsByPlayerId(playerId)) {
-    if (fleet.isStationed && fleet.toPlanet) {
-      watched.add(fleet.toPlanet._id.toString())
-    }
-  }
-
-  return [...watched]
+  const surfaces = await playerUnitsRepository.findPlanetIdsWithUnits(playerId)
+  const orbits = await fleetRepository.findOrbitPlanetIds(playerId)
+  return [...new Set([...ownedPlanets, ...[...surfaces, ...orbits].map(String)])]
 }
 
 // Flights of other players heading to or leaving the watched planets and units of other players
@@ -38,8 +26,13 @@ async function getIncomingFleets(username: string, universeName: string) {
   const ownedPlanets = [principal, ...colonies].map((planet) => planet._id.toString())
 
   const watchedPlanets = await findWatchedPlanets(playerId, ownedPlanets)
-  const fleets = await fleetRepository.findFlightsOfOthers(watchedPlanets, playerId)
-  const orbits = await fleetRepository.findForeignOrbits(watchedPlanets, playerId)
+  // a planet that no longer exists is populated as null
+  const fleets = (await fleetRepository.findFlightsOfOthers(watchedPlanets, playerId)).filter(
+    (fleet) => fleet.fromPlanet && fleet.toPlanet
+  )
+  const orbits = (await fleetRepository.findForeignOrbits(watchedPlanets, playerId)).filter(
+    (fleet) => fleet.toPlanet
+  )
   const garrisons = (await playerUnitsRepository.findForeignUnits(watchedPlanets, playerId)).filter(
     (garrison) => garrison.planet && garrison.units.some(({ amount }) => amount > 0)
   )
