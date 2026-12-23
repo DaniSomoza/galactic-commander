@@ -666,11 +666,7 @@ export default function SendFleetDialog({
                       p: 2
                     }}
                   >
-                    <FleetPlanetsLabel
-                      fromPlanet={source.planet}
-                      toPlanet={planet}
-                      showCoordinates
-                    />
+                    <FleetPlanetsLabel fromPlanet={source.planet} toPlanet={planet} size={72} />
                     <Stack spacing={0.5} sx={{ flex: 2, fontVariantNumeric: 'tabular-nums' }}>
                       <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                         {t('EXPLORE_PLANET_DIALOG_DURATION', formatTimer(duration / 1000))}

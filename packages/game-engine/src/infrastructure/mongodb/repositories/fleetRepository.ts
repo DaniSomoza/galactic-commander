@@ -24,6 +24,35 @@ async function findFleetById(fleetId: string) {
   return FleetModel.findById(fleetId).populate(fleetPaths())
 }
 
+// Flights of other players heading to or leaving the given planets.
+function findFlightsOfOthers(planetIds: string[], playerId: string) {
+  return FleetModel.find({
+    $or: [{ toPlanet: { $in: planetIds } }, { fromPlanet: { $in: planetIds } }],
+    playerId: { $ne: playerId },
+    isStationed: false,
+    isFinished: false
+  })
+    .sort({ arriveAt: 1, _id: 1 })
+    .populate(fleetPaths())
+}
+
+// Planets where the player has a fleet in orbit (only their ids).
+function findOrbitPlanetIds(playerId: string): Promise<unknown[]> {
+  return FleetModel.distinct('toPlanet', { playerId, isStationed: true, isFinished: false }).exec()
+}
+
+// Fleets of other players parked in orbit of the given planets.
+function findForeignOrbits(planetIds: string[], playerId: string) {
+  return FleetModel.find({
+    toPlanet: { $in: planetIds },
+    playerId: { $ne: playerId },
+    isStationed: true,
+    isFinished: false
+  })
+    .sort({ _id: 1 })
+    .populate(fleetPaths())
+}
+
 function ownsFleet(playerId: string, fleetId: string) {
   return FleetModel.exists({ _id: fleetId, playerId })
 }
@@ -48,6 +77,9 @@ const fleetRepository = {
   ownsFleet,
   findArrivingFleets,
   findOrbit,
+  findFlightsOfOthers,
+  findForeignOrbits,
+  findOrbitPlanetIds,
   countActive,
   findFleetById,
   findFleetsByPlayerId

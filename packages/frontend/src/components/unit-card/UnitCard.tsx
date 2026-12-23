@@ -15,6 +15,7 @@ import { useTranslations } from '../../store/TranslationContext'
 import getImage from '../../utils/getImage'
 import Image from '../image/Image'
 import formatNumber from '../../utils/formatNumber'
+import fitFontSize from '../../utils/fitFontSize'
 
 type UnitCardProps = {
   showNameLabel?: boolean
@@ -50,6 +51,10 @@ function UnitCard({
 
   const UnitIconComponent = unitIcon[unit.type]
 
+  // the name always fits in a single line: the card padding, the label padding and the hero icon
+  const unitName = translate(unit.name)
+  const nameWidth = width - 30 - (unit.isHero ? 22 : 0)
+
   return (
     <Box sx={{ position: 'relative' }}>
       <Paper variant={disableBorder ? 'elevation' : 'outlined'}>
@@ -61,7 +66,7 @@ function UnitCard({
         >
           <Image
             src={getImage(unit.name)}
-            alt={translate(unit.name)}
+            alt={unitName}
             height={`${height}px`}
             width={`${width}px`}
             border={!disableBorder}
@@ -93,11 +98,14 @@ function UnitCard({
                   <Typography
                     variant="body1"
                     sx={{
-                      fontSize: 12,
-                      textAlign: 'center'
+                      fontSize: fitFontSize(unitName, nameWidth),
+                      textAlign: 'center',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis'
                     }}
                   >
-                    {translate(unit.name)}
+                    {unitName}
                   </Typography>
                 </Stack>
               </Paper>
@@ -110,7 +118,7 @@ function UnitCard({
               position: 'absolute',
               right: 0,
               bottom: 0,
-              padding: 1
+              padding: 0.75
             }}
           >
             <Paper variant="outlined">
@@ -121,18 +129,18 @@ function UnitCard({
                 <Stack
                   direction={'row'}
                   sx={{
-                    gap: 0.5,
-                    padding: 0.4,
-                    paddingLeft: 0.6,
-                    paddingRight: 0.8,
+                    gap: 0.25,
+                    padding: 0.25,
+                    paddingLeft: 0.5,
+                    paddingRight: 0.6,
                     alignItems: 'center'
                   }}
                 >
-                  {unit.isHero && <StarsIcon fontSize="small" color="info" />}
-                  <UnitIconComponent fontSize="small" />
+                  {unit.isHero && <StarsIcon color="info" sx={{ fontSize: 16 }} />}
+                  <UnitIconComponent sx={{ fontSize: 16 }} />
                   <Typography
                     sx={{
-                      fontSize: 12
+                      fontSize: 11
                     }}
                   >
                     {formatNumber(amount, true)}

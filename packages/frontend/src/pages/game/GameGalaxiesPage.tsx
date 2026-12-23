@@ -1,4 +1,3 @@
-import isMobileFighter from 'game-engine/src/domain/fleets/isMobileFighter'
 import { useCallback, useEffect, useState } from 'react'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -28,13 +27,13 @@ import { useGameInfo } from '../../store/GameInfoContext'
 import { useTranslations } from '../../store/TranslationContext'
 import { useFleet } from '../../store/FleetContext'
 import { getGalaxy } from '../../endpoints/game/galaxyEndpoints'
-import ActiveFleet from '../../components/active-fleet/ActiveFleet'
 import PlanetCard from '../../components/planet-card/PlanetCard'
 import Loader from '../../components/loader/Loader'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import SendFleetDialog from '../../components/dialogs/SendFleetDialog'
 import ExplorePlanetDialog from '../../components/dialogs/ExplorePlanetDialog'
 import useExplorePlanet, { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
+import getDeployments from '../../utils/getDeployments'
 
 function GameGalaxiesPage() {
   const { translate } = useTranslations()
@@ -71,73 +70,23 @@ function GameGalaxiesPage() {
     }
   }, [galaxy, sector, system, universeName])
 
+  // Reload the system when a flight of the player starts or lands (exploration, colonies...).
+  const flightsKey = fleets.map((fleet) => fleet.taskId).join()
   useEffect(() => {
     refreshPlanets()
-  }, [refreshPlanets])
+  }, [refreshPlanets, flightsKey])
 
   if (!player || isPlayerLoading || !selectedPlanet) {
     return <Loader isLoading />
   }
 
-  const surface = player.units.filter(
-    ({ planet, units }) =>
-      units.some(({ amount }) => amount > 0) &&
-      !player.planets.colonies.some((colony) => isPlanetCoordinates(colony, planet.coordinates))
-  )
-  const away = [
-    ...(player.fleets ?? [])
-      .filter((fleet) => fleet.isStationed)
-      .map((fleet) => ({ planet: fleet.toPlanet, units: fleet.units, cargo: fleet.resources })),
-    ...surface.map(({ planet, units }) => ({ planet, units, cargo: undefined }))
-  ]
+  const deployments = getDeployments(player)
   return (
     <Stack
       sx={{
         gap: 1
       }}
     >
-      {away.length > 0 && (
-        <Paper variant="outlined" sx={{ p: 2 }}>
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>
-            {translate('DEPLOY_AWAY')}
-          </Typography>
-          {away.map(({ planet, units, cargo }) => (
-            <Stack
-              key={formatCoordinatesLabel(planet.coordinates) + String(cargo !== undefined)}
-              direction="row"
-              sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}
-            >
-              <Button
-                size="small"
-                onClick={() => {
-                  setGalaxy(planet.coordinates.galaxy)
-                  setSector(planet.coordinates.sector)
-                  setSystem(planet.coordinates.system)
-                }}
-              >
-                {planet.name} · {formatCoordinatesLabel(planet.coordinates)}
-              </Button>
-              <Typography variant="body2">
-                {cargo === undefined ? translate('SURFACE') : translate('ORBIT_CARGO', cargo)} ·{' '}
-                {units.map(({ amount, unit }) => amount + ' × ' + translate(unit.name)).join(' · ')}
-              </Typography>
-              <Button
-                size="small"
-                variant="outlined"
-                disabled={cargo === undefined && !units.some(isMobileFighter)}
-                onClick={() =>
-                  setOrder({
-                    origin: formatCoordinatesLabel(planet.coordinates),
-                    target: selectedPlanet
-                  })
-                }
-              >
-                {translate('FLEET_MOVE')}
-              </Button>
-            </Stack>
-          ))}
-        </Paper>
-      )}
       <Paper variant="outlined">
         <Box
           sx={{
@@ -358,7 +307,7 @@ function GameGalaxiesPage() {
       >
         {planets.map((planet) => {
           const planetLabel = formatCoordinatesLabel(planet.coordinates)
-          const stationed = away
+          const stationed = deployments
             .filter(({ planet: location }) => isPlanetCoordinates(location, planet.coordinates))
             .flatMap(({ units }) => units)
             .reduce((count, item) => count + item.amount, 0)
@@ -487,22 +436,6 @@ function GameGalaxiesPage() {
           {explorePlanetResult?.message}
         </Alert>
       </Snackbar>
-
-      <Stack
-        sx={{
-          gap: 1
-        }}
-      >
-        {fleets.map((planetFleet) => {
-          return (
-            <ActiveFleet
-              key={planetFleet.taskId}
-              fleet={planetFleet}
-              onFinishFleet={refreshPlanets}
-            />
-          )
-        })}
-      </Stack>
     </Stack>
   )
 }

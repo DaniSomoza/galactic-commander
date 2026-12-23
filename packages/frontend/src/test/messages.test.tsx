@@ -118,7 +118,8 @@ describe('exploration report', () => {
     )
 
     expect(screen.getAllByTestId('unknown-unit-card')).toHaveLength(2)
-    expect(screen.getAllByText('Unidad desconocida')).toHaveLength(2)
+    expect(screen.getAllByText('Unidad camuflada')).toHaveLength(2)
+    expect(screen.getAllByText('???')).toHaveLength(2)
   })
 
   it('shows the empty planet info', () => {

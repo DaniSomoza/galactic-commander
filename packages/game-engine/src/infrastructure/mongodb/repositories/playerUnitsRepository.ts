@@ -46,7 +46,24 @@ async function findPlayerUnitsInThePlanet(playerId: string, planetId: string) {
   }).populate(playerUnitPaths())
 }
 
+// Planets where the player has at least one unit on the surface (only their ids).
+function findPlanetIdsWithUnits(playerId: string): Promise<unknown[]> {
+  return PlayerUnitsModel.distinct('planet', {
+    player: playerId,
+    units: { $elemMatch: { amount: { $gt: 0 } } }
+  }).exec()
+}
+
+// Units of other players (or of deleted players) on the surface of the given planets.
+async function findForeignUnits(planetIds: string[], playerId: string) {
+  return PlayerUnitsModel.find({ planet: { $in: planetIds }, player: { $ne: playerId } })
+    .sort({ _id: 1 })
+    .populate(playerUnitPaths())
+}
+
 const playerUnitsRepository = {
+  findForeignUnits,
+  findPlanetIdsWithUnits,
   findPlayerUnitsById,
   findPlayerUnits,
   findUnitsInThePlanet,

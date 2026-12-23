@@ -154,12 +154,22 @@ that same battle. B still observes. Another probe arriving at 12:00:06 cannot se
 
 ## Incoming fleets and visibility
 
-**Planned UI.** Show an incoming foreign fleet once it has departed if the viewer owns
-the destination or has at least one unit stationed there. This includes unowned planets.
-Exploration history, alliance membership alone, an empty garrison and ships still en route
-do not qualify. Recheck access on refresh and remove the entry when eligibility ends or
-the leg lands. Show the destination, arrival time and countdown. Clicking the fleet opens
-the visible manifest. Seeing an incoming fleet alone grants no battle report.
+**Fleet overview.** The main interface lists the player's flights, its units deployed on other
+planets and the incoming fleets of other players (`GET /fleet/incoming`). It shows an incoming
+foreign fleet once it has departed if the viewer owns the destination or has at least one unit
+stationed there, on the surface or in orbit. A foreign fleet leaving such a planet is shown as
+outgoing until it lands (a flight between two watched planets is incoming). This includes unowned planets. Exploration history,
+alliance membership alone, an empty garrison and ships still en route do not qualify. The list
+is refreshed periodically and when a fleet lands. Each entry shows the sender, the mission, the
+origin and destination, the arrival time and countdown. Expanding the fleet shows the visible
+manifest. Fleets of the viewer's alliance share their cargo and all their units. Other fleets
+never show their cargo and follow the table below. Seeing an incoming fleet alone grants no
+battle report.
+
+The same endpoint returns the units of other players already on those planets: fleets in orbit
+and units on the surface, including independent garrisons of deleted players. They follow the
+same rules: allies share everything, other players never show their cargo and hide the units
+the viewer cannot detect.
 
 | Situation                                  | What the viewer sees                                                                                                                                  |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |

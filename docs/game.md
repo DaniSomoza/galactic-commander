@@ -254,13 +254,15 @@ When an explore fleet arrives, the player receives an **exploration report** (a 
 snapshot of the planet at that moment: name, coordinates, owner and race, resources, resource
 quality, special flags and units grouped by player and location. Orbital cargo is private.
 
-- **Invisible units** are shown as _unknown units_: the report says that they exist but not which
-  unit or how many. With `STEALTH_FLEETS_DETECTION_BONUS` they are fully visible.
+- **Invisible units** are shown as _cloaked units_ (same card as any unit, with `???` as the
+  amount): the report says that they exist but not which unit or how many. With
+  `STEALTH_FLEETS_DETECTION_BONUS` they are fully visible.
 - The owner of the explored planet is not notified by the exploration report.
 
 The [observer rules](battles.md#battle-observers) cover battle reports.
-[Incoming fleet visibility](battles.md#incoming-fleets-and-visibility) is planned. Whole-fleet
-stealth remains an optional special, separate from invisible units.
+The main interface shows the player's flights, the units deployed on other planets (with a
+button to move them), the [incoming and outgoing fleets](battles.md#incoming-fleets-and-visibility)
+of other players and the units of other players already on the player's planets and deployments. Whole-fleet stealth remains an optional special, separate from invisible units.
 
 ## Alliances
 

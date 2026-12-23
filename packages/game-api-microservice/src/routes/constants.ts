@@ -14,6 +14,7 @@ export const ATTACK_FLEET_PATH = `${FLEET_PATH}/attack`
 export const COLONIZE_FLEET_PATH = `${FLEET_PATH}/colonize`
 export const DEPLOY_FLEET_PATH = `${FLEET_PATH}/deploy`
 export const EXPLORE_PLANET_FLEET_PATH = `${FLEET_PATH}/explorePlanet`
+export const INCOMING_FLEETS_PATH = `${FLEET_PATH}/incoming`
 
 export const MESSAGES_PATH = '/messages'
 export const BATTLE_REPORTS_PATH = '/battle-reports'

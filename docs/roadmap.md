@@ -145,7 +145,7 @@ the player (new task types to activate and to restore them).
 | Schedule tasks                                                                                | 🟡 fleets only (researches and units: UI pending) |
 | Player tasks section (pending and scheduled tasks)                                            | ⬜                                                |
 | Snackbars / notifications                                                                     | 🟡 local snackbars in the galaxy page             |
-| [Incoming fleets](battles.md#incoming-fleets-and-visibility) for owners and stationed players | ⬜                                                |
+| [Incoming fleets](battles.md#incoming-fleets-and-visibility) for owners and stationed players | ✅                                                |
 | Battle reports                                                                                | ✅                                                |
 | Points / ranking section                                                                      | ⬜                                                |
 | Favorite planets                                                                              | ⬜                                                |
