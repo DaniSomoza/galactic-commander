@@ -72,7 +72,7 @@ function FleetProvider({ children }: FleetProviderProps) {
   const { selectedUniverse } = useGameInfo()
   const { player, selectedPlanet, loadPlayer } = usePlayer()
 
-  const fleets = useMemo(() => player?.fleets || [], [player])
+  const fleets = useMemo(() => player?.fleets.filter((fleet) => !fleet.isStationed) ?? [], [player])
 
   const unitsInThePlanet = useMemo(() => {
     if (!selectedPlanet || !player) {
@@ -139,7 +139,7 @@ function FleetProvider({ children }: FleetProviderProps) {
   const currentPlayerFleets = fleets.length
 
   const value = {
-    fleets: fleets.filter((fleet) => !fleet.isStationed),
+    fleets,
     maxPlayerFleets,
     currentPlayerFleets,
 

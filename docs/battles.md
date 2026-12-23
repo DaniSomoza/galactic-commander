@@ -23,7 +23,7 @@ and troops. C arrives to deploy. D arrives with a second colonization fleet.
 | B and C win, B has only ships and C has a surviving troop | B can establish the colony if eligible. C's troop provides surface control.                    |
 | B and C win with only ships between them                  | No colony. B returns and C's surviving deployment stays.                                       |
 | Only B and D arrive, both allied, on an empty planet      | Their side wins immediately. At most one eligible claimant settles.                            |
-| D wins with troops and a free slot                        | D claims the planet. Only surviving units land or return.                                      |
+| D wins with troops and a free colony slot                 | D claims the planet. Only surviving units land or return.                                      |
 | Only C arrives                                            | Deployment alone starts no battle, even with A present.                                        |
 | D arrives one second later                                | Reevaluate from the committed state, including any new owner. Never reopen the earlier battle. |
 
@@ -56,7 +56,7 @@ can fight. A departure later in the second must revalidate the surviving garriso
    change a simultaneous battle elsewhere.
 4. **Settle missions.** Apply each planet's outcome in stable planet ID order. Within a
    planet use stable arrival event IDs for competing claims. Recheck mutable limits at
-   settlement. If a player wins on two planets with one slot left, only the first eligible
+   settlement. If a player wins on two planets with one colony slot left, only the first eligible
    claim succeeds. Finish all settlements before processing fleet departures or advancing
    the simulation checkpoint.
 5. **Process departures.** Use the settled state, including reinforcements, losses,
@@ -108,7 +108,7 @@ Record outbound exploration probes separately as observers before counting sides
 A return always takes precedence over its original mission type. No encounter starts
 solely because rival garrisons coexist. An empty owner contributes no phantom forces.
 Colonization alone cannot trigger combat on an occupied planet. Its fleet still participates if another arrival triggers combat. On an unowned
-planet, resolve combat before checking the claimant's remaining slots. A player can win
+planet, resolve combat before checking the claimant's remaining colony slots. A player can win
 and still have to return because the last slot is gone.
 
 **Independent garrisons.** A surface garrison or orbital fleet whose player no longer exists fights as a
@@ -223,7 +223,7 @@ whereas a colony claim depends on surviving forces after battle.
 2. Fit each fleet separately. Drop excess cargo into stock and put excess troops and fighters on the surface. With no ships, drop everything and close the fleet.
 3. Unload surviving transports up to the amount ordered.
 4. Divide stock among eligible winning attacks by free cargo space, including on neutral planets. Cargo that still fits stays protected.
-5. Apply claims, returns and deployments. Merge each player's visiting fleets. At home land units and cargo and release slots. Finally process exploration snapshots and departures.
+5. Apply claims, returns and deployments. Merge each player's visiting fleets. At home land units and cargo. Finally process exploration snapshots and departures.
 
 ## Applying the result
 
@@ -258,6 +258,11 @@ A scheduled order reserves nothing. A unit that arrives or is already stationed 
 planet at second T remains present for the entire battle at T, even if ordered to leave at T.
 Only after settlement can it depart. Apply orders in stable task order against the remaining
 stock and garrison after each prior departure. The alliance shares combat, never inventories.
+
+Only flights occupy fleet slots. A return keeps its slot until arrival. Landing or
+parking makes it available to departures that same second. With every slot in use,
+a stationed fleet cannot escape, split or start a one-second local mission. The
+number of planets with stationed forces is unrestricted.
 
 1. Match the requested units against the sender's surviving, available garrison by unit
    type and quantity. Include the orbit and surface after deployments and returns. Exclude units committed to
@@ -353,7 +358,7 @@ Alert on stalled phases, version conflicts and failed conservation checks.
    catch-up, zero-duration flights and duplicate deliveries.
 3. **Build grouping and recovery.** Use predetermined outcomes in tests only. Shuffle
    input order, split batches and interrupt each phase. Verify one encounter per key,
-   two simultaneous planets with a shared last slot, and no duplicate rewards or reports.
+   two simultaneous planets with a shared last colony slot, and no duplicate rewards or reports.
 4. **Specify and test rounds separately.** Cover three independent sides, allied fleets
    and garrisons, an immediate single-side victory, a draw, total destruction, allied
    surface control, victory without troops and loss of carriers. Verify kill credit

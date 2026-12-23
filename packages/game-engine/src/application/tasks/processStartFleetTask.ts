@@ -69,10 +69,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     player.perks,
     afterBattle
   )
-  if (
-    !remaining.reuse &&
-    !hasFleetSlotsAvailable(player, await fleetRepository.countActive(playerId))
-  ) {
+  if (!hasFleetSlotsAvailable(player, await fleetRepository.countActive(playerId))) {
     throw new GameEngineError('NO_FLEET_SLOTS_AVAILABLE')
   }
   const fleetDuration = getFleetDuration(fromPlanet, toPlanet, units, player)

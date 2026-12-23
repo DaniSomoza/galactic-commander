@@ -89,8 +89,12 @@ At departure the engine checks personal exploration, ownership, slots and the
 sender's combined surface and orbital inventory. `planFleet` allocates aboard units
 first. A split creates a new flight, while a full departure reuses the orbit document.
 Stock supplies only the owner. A partial unique index allows one active stationary
-fleet per player and destination. Stationary fleets count toward limits without a
-pending finish. Only flights have an active arrival task.
+fleet per player and destination. Only flights have an active arrival task.
+Every start checks the same flight limit inside its transaction, including full
+orbital departures, splits and one-second local missions. `countActive` counts
+unfinished, non-stationary documents for the player, including returns. Surface
+units and orbits consume no slots. Reusing a document never bypasses this check.
+The fleet context uses the same flight list for its timers and slot counter.
 
 At each second, finishes precede starts. `combatArrivals` freezes surface, orbit and
 arrival forces. [Surface control and settlement](battles.md#surface-control-and-settlement)
@@ -104,7 +108,9 @@ The stationed-fleets migration runs before the engine. With writers stopped, tak
 a backup before upgrading. Each existing surface record gets the universe's simulation
 time. Foreign ships and passengers that fit move into an empty-cargo orbit in the
 same transaction as the surface update. Independent garrisons stay on the ground.
-Retries skip migrated records. Existing flights settle under the new rules.
+Retries skip migrated records. The flight-status migration sets
+`isStationed: false` on unfinished legacy flights missing the field so they count
+immediately. Existing flights settle under the new rules.
 Roll back by restoring the backup.
 
 ### Handlers

@@ -56,6 +56,11 @@ All the fleets use the same task pair: `START_FLEET_UNITS_TASK` (departure, gene
 fleet type rules) and `FINISH_FLEET_UNITS_TASK` (arrival and return). New fleet types are new
 values of `FleetTypes` with their own rules and arrival logic, not new task types.
 
+[Flight slots](game.md#fleets) limit simultaneous travel, including returns and
+one-second local missions. Every departure needs a free slot, even a full orbit
+trying to escape. Players may maintain one merged orbit on each of any number
+of planets. Surface units and parked fleets use no slots.
+
 | Fleet type                      | Status | Design notes                                                                  |
 | ------------------------------- | ------ | ----------------------------------------------------------------------------- |
 | Explore planet                  | ✅     | one probe, no resources, exploration report, planet explored                  |

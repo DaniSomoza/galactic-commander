@@ -107,17 +107,20 @@ Units are built on a planet and belong to the race (or are special units):
 
 A fleet travels or waits in orbit. Three inventories can coexist at a planet.
 
-| Inventory | Contents                                                          | Fleet slots                   |
-| --------- | ----------------------------------------------------------------- | ----------------------------- |
-| Surface   | The owner's units and other players' stranded troops and fighters | None                          |
-| Orbit     | A visiting player's ships, passengers and cargo                   | One per player at this planet |
-| Stock     | Planet resources available for spending or looting                | None                          |
+| Inventory | Contents                                                          | Fleet slots |
+| --------- | ----------------------------------------------------------------- | ----------- |
+| Surface   | The owner's units and other players' stranded troops and fighters | None        |
+| Orbit     | A visiting player's ships, passengers and cargo                   | None        |
+| Stock     | Planet resources available for spending or looting                | None        |
 
 Production, construction and research use only stock. Orbital cargo stays aboard until
 unloaded, carried away or dropped by ships that lose capacity. See [battle settlement](battles.md#surface-control-and-settlement).
 
-- **Fleet slots**: a player can have `1 + MAX_FLEETS_ALLOWED_BONUS` active fleets. Returns and
-  stationary fleets count. An over-limit player keeps all units but cannot add a fleet.
+- **Fleet slots**: a player can have `1 + MAX_FLEETS_ALLOWED_BONUS` flights at once.
+  Outbound trips, returns and one-second local missions occupy a slot while travelling.
+  Surface units and parked fleets use none. You can station fleets on any number of
+  planets, with one merged orbit per player on each. Every departure requires a free
+  slot. When all slots are busy, even a whole orbit must wait and cannot flee an attack.
 - **Speed and duration**: the fleet moves at the speed of its slowest spaceship (star fighters
   carried by carriers do not count), increased by `FLEET_SPEED_BONUS`. The distance depends on the
   coordinates (`domain/fleets/getFleetDistance.ts`). A trip takes at least one second.
@@ -180,7 +183,7 @@ Choose **Colonize** in **Send fleet** on an explored planet. The dialog shows th
 available planet slots. The fleet must carry at least one troop to establish control of the
 surface. Deployment cargo, fighter and troop limits apply. Survivors remain stationed on success.
 
-No slot or planet is reserved. At arrival the engine checks the sender's exploration,
+No colony slot or planet is reserved. At arrival the engine checks the sender's exploration,
 the current owner and the player's planet limit. Stationed units alone do not claim a planet.
 The first successful arrival claims it, adds it to the player's colonies and starts production
 at that instant. Units join the sender's garrison and cargo is added to the existing stock.
@@ -193,15 +196,13 @@ destination. A destroyed fleet adds its entire resource cargo to the battle plan
 has no return leg. A second simultaneous colonization by the new owner returns home
 with its surviving manifest because the planet is already occupied.
 
-On success the new owner also lands their existing orbit here. Both fleets release
-their slots, passengers and ships join the surface and their cargo enters stock.
+On success the new owner also lands their existing orbit here. Passengers and ships join the surface and their cargo enters stock.
 Other players retain their orbits. A planet under conquest already has an owner.
 
 ## Deploy and transport
 
 All missions except exploration require personal exploration by departure.
-**Deploy** and all returns use the owner at arrival. At home the fleet releases its slot
-and delivers everything to the surface and stock. Elsewhere it stays in orbit, even
+**Deploy** and all returns use the owner at arrival. At home the fleet delivers everything to the surface and stock. Elsewhere it stays in orbit, even
 at allied and neutral planets. Two orbits belonging to the same player merge after
 combat, combining units and cargo and keeping the earlier arrival time.
 
@@ -239,8 +240,8 @@ units, fighter berths, troop seats, cargo limit and flight duration. The cargo l
 
 In Galaxies, **Move units** opens orders from an orbit. Only colonies supply cargo
 from stock. From orbit, select ships and the portion of their existing cargo to take.
-Moving the whole fleet carries the entire hold and uses its current slot. A split
-needs a free slot. For example, leaving 800 cargo with only 500 capacity drops 300
+Moving the whole fleet carries the entire hold. Both a split and a full departure
+need a free slot. For example, leaving 800 cargo with only 500 capacity drops 300
 into stock. The same adjustment applies after losses. Troops and fighters without
 seats or hangars stay on the surface. If no ships remain, all cargo drops and
 the fleet closes. Mobile fighters can depart from the surface at their own speed

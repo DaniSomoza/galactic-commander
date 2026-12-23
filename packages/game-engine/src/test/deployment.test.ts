@@ -48,20 +48,21 @@ async function setup(explored = true, withFighters = false) {
   return ctx
 }
 
-it('keeps cargo in orbit and reuses the whole fleet at the slot limit', async () => {
+it('parking frees the slot and a full departure reuses the fleet with all cargo', async () => {
   const ctx = await setup()
   const { universe, player, toPlanet, fromPlanet } = ctx
   const id = String(player._id)
   const start = await createStartFleetTestTask(ctx, manifest, 'DEPLOY_FLEET_TYPE', 1600)
   await processTestTasks([start], universe)
   const [out] = await fleetRepository.findFleetsByPlayerId(id)
+  expect(await fleetRepository.countActive(id)).toBe(1)
   const finish = await tasks.findById(out.taskId).orFail()
   await processTestTasks([finish], universe)
   await processTestTasks([finish], universe)
   expect(await fleetRepository.findOrbit(String(toPlanet._id), id)).toMatchObject([
     { resources: 1600, units: [{ amount: 2 }, { amount: 15 }] }
   ])
-  expect(await fleetRepository.countActive(id)).toBe(1)
+  expect(await fleetRepository.countActive(id)).toBe(0)
   expect((await PlanetModel.findById(toPlanet._id))?.resources).toBe(50)
   const back = await createStartFleetTestTask(
     { ...ctx, fromPlanet: toPlanet, toPlanet: fromPlanet },
@@ -70,6 +71,7 @@ it('keeps cargo in orbit and reuses the whole fleet at the slot limit', async ()
   )
   await processTestTasks([back], universe)
   const [returning] = await fleetRepository.findFleetsByPlayerId(id)
+  expect(await fleetRepository.countActive(id)).toBe(1)
   expect(returning._id).toEqual(out._id)
   expect(returning.resources).toBe(1600)
   await processTestTasks([await tasks.findById(returning.taskId).orFail()], universe)
@@ -226,6 +228,16 @@ it('relaunches mobile fighters from a foreign surface without an orbit or access
   const id = String(player._id)
   expect(await fleetRepository.countActive(id)).toBe(0)
   const back = { ...ctx, fromPlanet: toPlanet, toPlanet: fromPlanet }
+  const outbound = await createStartFleetTestTask(
+    { ...ctx, toPlanet: fromPlanet },
+    [ships],
+    'ATTACK_FLEET_TYPE'
+  )
+  await processTestTasks([outbound], universe)
+  const blocked = await createStartFleetTestTask(back, [fighters], 'DEPLOY_FLEET_TYPE')
+  await processTestTasks([blocked], universe)
+  expect((await tasks.findById(blocked._id))?.errorCode).toBe('NO_FLEET_SLOTS_AVAILABLE')
+  await processTestTasks(await tasks.find({ status: 'PENDING' }), universe)
   const invalid = await createStartFleetTestTask(back, [fighters], 'DEPLOY_FLEET_TYPE', 1)
   await processTestTasks([invalid], universe)
   expect((await tasks.findById(invalid._id))?.errorCode).toBe('INVALID_RESOURCES')

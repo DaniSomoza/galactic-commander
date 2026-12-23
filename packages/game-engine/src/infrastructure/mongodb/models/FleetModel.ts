@@ -15,7 +15,7 @@ const FleetUnitsSchema = new Schema(
 export const FleetSchema = new Schema({
   playerId: { type: String, required: true },
 
-  isStationed: Boolean,
+  isStationed: { type: Boolean, default: false },
   stationedAt: Number,
   deposit: Number,
   units: [FleetUnitsSchema],
@@ -40,7 +40,7 @@ FleetSchema.index(
   { toPlanet: 1, playerId: 1 },
   { unique: true, partialFilterExpression: { isStationed: true, isFinished: false } }
 )
-FleetSchema.index({ playerId: 1, isFinished: 1 })
+FleetSchema.index({ playerId: 1, isFinished: 1, isStationed: 1 })
 FleetSchema.index({ fromPlanet: 1, isFinished: 1 })
 FleetSchema.index({ toPlanet: 1, isFinished: 1 })
 

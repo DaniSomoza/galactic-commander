@@ -276,7 +276,7 @@ export default function SendFleetDialog({
     (chosen.length !== Object.keys(amounts).length ||
       chosen.some(({ unit, amount }) => !validFleetAmount(amounts[unit.name], amount)))
   const cargoLimit = canLoad ? Math.max(0, Math.floor(Math.min(stock, capacity))) : 0
-  const full = !reuse && currentPlayerFleets >= maxPlayerFleets
+  const full = currentPlayerFleets >= maxPlayerFleets
   const disabled =
     sending ||
     !mission ||

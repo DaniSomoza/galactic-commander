@@ -144,7 +144,9 @@ describe('explore planet dialog', () => {
 
     expect(getSendButton()).toBeEnabled()
     expect(
-      screen.getByText('Ahora mismo no tienes flotas disponibles (1 / 1): la exploración fallará')
+      screen.getByText(
+        'Ahora mismo no tienes huecos de flota libres (1 / 1): la exploración fallará'
+      )
     ).toBeInTheDocument()
   })
 
@@ -248,7 +250,7 @@ describe('explore planet dialog', () => {
 
     expect(
       await screen.findByText(
-        'No se pudo enviar la sonda al planeta 1:1:1:2: no había flotas disponibles'
+        'No se pudo enviar la sonda al planeta 1:1:1:2: no había huecos de flota libres'
       )
     ).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()

@@ -31,7 +31,7 @@ export async function up(db: Db, client: MongoClient) {
       }
       return { unit: found, amount }
     })
-    // Independent NPC garrisons have no player or fleet slots.
+    // Independent NPC garrisons have no player.
     const player = await db
       .collection('players')
       .findOne({ _id: row.player, universeId: planet.universeId }, { projection: { _id: 1 } })

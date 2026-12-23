@@ -5,6 +5,7 @@ import type { PlanetType } from 'game-api-microservice/src/types/Planet'
 import { TranslationsProvider } from '../store/TranslationContext'
 import SendFleetDialog from '../components/dialogs/SendFleetDialog'
 
+let currentPlayerFleets = 0
 const explorePlanetFleet = vi.fn()
 const transportFleet = vi.fn()
 const attackFleet = vi.fn()
@@ -17,7 +18,7 @@ vi.mock('../store/FleetContext', () => ({
     transportFleet,
     attackFleet,
     colonizeFleet,
-    currentPlayerFleets: 0,
+    currentPlayerFleets,
     maxPlayerFleets: 1
   })
 }))
@@ -162,6 +163,19 @@ it('requires a future departure when scheduling a deployment', async () => {
     expect.objectContaining({ executeTaskAt: new Date(future).getTime() })
   )
   await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.stringContaining('programado')))
+})
+
+it('blocks even a whole orbit departure when the only flight slot is occupied', () => {
+  currentPlayerFleets = 1
+  try {
+    open(false, true)
+    fireEvent.change(pick('Ship'), { target: { value: '2' } })
+    expect(quantity('Recursos')).toHaveValue(12)
+    expect(screen.getByText('No hay huecos de flota libres (1 / 1)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar flota' })).toBeDisabled()
+  } finally {
+    currentPlayerFleets = 0
+  }
 })
 
 it('limits departing cargo to the orbit balance and requires one berth per immobile fighter', () => {

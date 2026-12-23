@@ -13,7 +13,7 @@ function fleetPaths() {
 }
 
 async function countActive(playerId: string) {
-  return FleetModel.countDocuments({ playerId, isFinished: false }).exec()
+  return FleetModel.countDocuments({ playerId, isFinished: false, isStationed: false }).exec()
 }
 
 function activeFleets(

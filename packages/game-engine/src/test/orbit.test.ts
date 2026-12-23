@@ -1,3 +1,5 @@
+import fleetRepository from '../infrastructure/mongodb/repositories/fleetRepository'
+import { up as markFlights } from '../migrations/20260202000000-flight-status'
 import Alliance from '../infrastructure/mongodb/models/AllianceModel'
 import { text } from 'node:stream/consumers'
 import { openBattleReport } from '../infrastructure/mongodb/repositories/battleReportRepository'
@@ -83,23 +85,12 @@ test('simultaneous arrivals merge, splitting drops excess, and the next order pi
   ])
   const reverse = { ...ctx, fromPlanet: ctx.toPlanet, toPlanet: ctx.fromPlanet }
   await Player.updateOne({ _id: ctx.player._id }, { perks: [] })
-  const blocked = await createStartFleetTestTask(reverse, [ship()], 'DEPLOY_FLEET_TYPE')
-  await processTestTasks([blocked], ctx.universe)
-  expect((await tasks.findById(blocked._id))?.errorCode).toBe('NO_FLEET_SLOTS_AVAILABLE')
-  await Player.updateOne(
-    { _id: ctx.player._id },
-    {
-      $push: {
-        perks: {
-          type: 'Race',
-          sourceName: 'race',
-          sourceId: 'race',
-          bonus: { MAX_FLEETS_ALLOWED_BONUS: 1 }
-        }
-      }
-    }
-  )
+  const [orbit] = await active()
   await launch(reverse, [ship()])
+  expect((await Fleet.findOne({ isStationed: false, isFinished: false }).orFail())._id).not.toEqual(
+    orbit._id
+  )
+  expect(await fleetRepository.countActive(String(ctx.player._id))).toBe(1)
   expect(await active()).toHaveLength(2)
   expect(await stock(ctx)).toBe(800)
   expect(await Surface.findOne({ planet: ctx.toPlanet._id })).toMatchObject({
@@ -116,21 +107,58 @@ test('simultaneous arrivals merge, splitting drops excess, and the next order pi
   expect((await Surface.findOne({ planet: ctx.toPlanet._id }))?.units).toHaveLength(0)
 })
 
+test('a flight blocks whole, split and local departures from orbit', async () => {
+  const ctx = await setup()
+  const { player, universe, toPlanet, fromPlanet } = ctx
+  await Player.updateOne({ _id: player._id }, { perks: [] })
+  await launch(ctx, [ship(2)], 'DEPLOY_FLEET_TYPE', 900)
+  await arrive(ctx)
+  const [orbit] = await active()
+  await launch(ctx, [ship()])
+  for (const [amount, destination, mission] of [
+    [2, fromPlanet, 'DEPLOY_FLEET_TYPE'],
+    [1, fromPlanet, 'DEPLOY_FLEET_TYPE'],
+    [2, toPlanet, 'ATTACK_FLEET_TYPE'],
+    [2, toPlanet, 'TRANSPORT_FLEET_TYPE']
+  ] as const) {
+    const order = await createStartFleetTestTask(
+      { ...ctx, fromPlanet: toPlanet, toPlanet: destination },
+      [ship(amount)],
+      mission,
+      0,
+      undefined,
+      mission === 'TRANSPORT_FLEET_TYPE' ? 0 : undefined
+    )
+    await processTestTasks([order], universe)
+    expect((await tasks.findById(order._id))?.errorCode).toBe('NO_FLEET_SLOTS_AVAILABLE')
+  }
+  expect(await Fleet.findById(orbit._id)).toMatchObject({
+    isStationed: true,
+    resources: 900,
+    units: [{ amount: 2 }]
+  })
+  expect(await fleetRepository.countActive(String(player._id))).toBe(1)
+})
+
 test('transport deposits once and returns the remainder, including a one second orbital unload', async () => {
   const ctx = await setup()
   await launch(ctx, [ship()], 'TRANSPORT_FLEET_TYPE', 700, 250)
   await arrive(ctx)
+  const id = String(ctx.player._id)
+  expect(await fleetRepository.countActive(id)).toBe(1)
   expect(await stock(ctx)).toBe(250)
   expect(await active()).toMatchObject([{ isReturning: true, resources: 450 }])
   await arrive(ctx)
-  expect(await active()).toHaveLength(0)
+  expect(await fleetRepository.countActive(id)).toBe(0)
   await launch(ctx, [ship(), troops()], 'DEPLOY_FLEET_TYPE', 600)
   await arrive(ctx)
   const [orbit] = await active()
   const local = { ...ctx, fromPlanet: ctx.toPlanet }
   const arrival = await launch(local, [ship(), troops()], 'TRANSPORT_FLEET_TYPE', 600, 400)
   expect(arrival.executeTaskAt).toBe(ctx.universe.lastProcessedTime + 1000)
+  expect(await fleetRepository.countActive(id)).toBe(1)
   await arrive(ctx)
+  expect(await fleetRepository.countActive(id)).toBe(0)
   expect(await stock(ctx)).toBe(650)
   expect(await active()).toMatchObject([
     { _id: orbit._id, isStationed: true, stationedAt: orbit.stationedAt, resources: 200 }
@@ -168,7 +196,7 @@ test.each([500, 1000])(
   }
 )
 
-test('a successful claim lands the existing orbit with its cargo and releases both slots', async () => {
+test('a successful claim lands the existing orbit with its cargo and ends the flight', async () => {
   const ctx = await setup()
   await launch(ctx, [ship()], 'DEPLOY_FLEET_TYPE', 200)
   await arrive(ctx)
@@ -198,9 +226,9 @@ test('migration fits passengers, leaves orphans and does not repeat on retry', a
   })
 })
 
-test('migration preserves over-limit orbits and only blocks new fleets', async () => {
+test('two migrated orbits can move in turn with one flight slot', async () => {
   const ctx = await setup()
-  const { player, toPlanet, universe } = ctx
+  const { player, toPlanet } = ctx
   await Player.updateOne({ _id: player._id }, { perks: [] })
   const other = await Planet.create({
     ...toPlanet.toObject(),
@@ -211,12 +239,16 @@ test('migration preserves over-limit orbits and only blocks new fleets', async (
   await addUnitsToPlanet(player, other, [ship()])
   await up(connection.db!, connection.getClient())
   expect(await active()).toHaveLength(2)
-  const blocked = await createStartFleetTestTask(ctx, [ship()], 'DEPLOY_FLEET_TYPE')
-  await processTestTasks([blocked], universe)
-  expect((await tasks.findById(blocked._id))?.errorCode).toBe('NO_FLEET_SLOTS_AVAILABLE')
+  const id = String(player._id)
+  expect(await fleetRepository.countActive(id)).toBe(0)
   await launch({ ...ctx, fromPlanet: toPlanet, toPlanet: ctx.fromPlanet }, [ship()])
+  await Fleet.updateOne({ isStationed: false }, { $unset: { isStationed: 1 } })
+  await markFlights(connection.db!)
+  expect(await fleetRepository.countActive(id)).toBe(1)
   await arrive(ctx)
   expect(await active()).toMatchObject([{ isStationed: true, toPlanet: other._id }])
+  await launch({ ...ctx, fromPlanet: other, toPlanet: ctx.fromPlanet }, [ship()])
+  expect(await fleetRepository.countActive(id)).toBe(1)
 })
 
 test('surface control uses ownership, then oldest troops and stable ties', () => {
