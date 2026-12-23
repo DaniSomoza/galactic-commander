@@ -17,7 +17,6 @@ import {
 import {
   ERROR_TASK_STATUS,
   FINISH_FLEET_TASK_TYPE,
-  FinishFleetTaskData,
   PENDING_TASK_STATUS,
   PROCESSED_TASK_STATUS
 } from '../domain/types/ITask'
@@ -116,28 +115,58 @@ describe('process finish fleet task', () => {
   })
 
   describe('explore fleets', () => {
-    it('does not recreate units when a fleet and its scheduled arrival disagree', async () => {
+    it('rejects legacy snapshot fields before settlement', async () => {
       const context = await getFleetTestContext()
       const { fleet, finishFleetTask } = await startExploreFleet(context)
-      await fleet.updateOne({ $set: { 'units.0.amount': 0 } })
-      await processTestTasks([finishFleetTask], context.universe)
-      expect((await taskRepository.findTaskById(finishFleetTask._id))!.errorCode).toBe(
-        'INVALID_FLEET'
-      )
-      expect(await getTaskModel().countDocuments({ type: FINISH_FLEET_TASK_TYPE })).toBe(1)
-      expect((await fleetRepository.findFleetById(fleet._id.toString()))!.isFinished).toBe(false)
+      await finishFleetTask.updateOne({ $set: { 'data.resources': 0 } })
+      const task = await getTaskModel().findById(finishFleetTask._id).orFail()
+      await processTestTasks([task], context.universe)
+      expect((await taskRepository.findTaskById(task._id))?.errorCode).toBe('INVALID_TASK')
+      expect((await fleetRepository.findFleetById(String(fleet._id)))?.isFinished).toBe(false)
     })
+
+    it.each(['missing', 'finished', 'stationed', 'superseded', 'wrong time'])(
+      'rejects a %s flight without changing the fleet or planet',
+      async (state) => {
+        const context = await getFleetTestContext()
+        const { fleet, finishFleetTask } = await startExploreFleet(context)
+        if (state === 'missing') {
+          await fleet.deleteOne()
+        } else {
+          await fleet.updateOne({
+            isFinished: state === 'finished',
+            isStationed: state === 'stationed',
+            taskId: state === 'superseded' ? String(new mongoose.Types.ObjectId()) : fleet.taskId,
+            arriveAt: state === 'wrong time' ? fleet.arriveAt + 1000 : fleet.arriveAt
+          })
+        }
+        const readFlight = () => fleetRepository.findFleetById(String(fleet._id))
+        const before = (await readFlight())?.toObject()
+        await processTestTasks([finishFleetTask], context.universe)
+        expect((await taskRepository.findTaskById(finishFleetTask._id))?.errorCode).toBe(
+          'INVALID_FLEET'
+        )
+        expect((await readFlight())?.toObject()).toEqual(before)
+        expect(await getTaskModel().countDocuments({ type: FINISH_FLEET_TASK_TYPE })).toBe(1)
+        expect(await messageRepository.findMessagesByPlayerId(fleet.playerId)).toHaveLength(0)
+        expect(
+          (await planetRepository.findPlanetById(String(context.toPlanet._id)))?.isExplored
+        ).toBe(false)
+      }
+    )
 
     it('rejects a second finish task for the same flight without creating another return', async () => {
       const context = await getFleetTestContext()
       const { fleet, finishFleetTask } = await startExploreFleet(context)
       const duplicate = await getTaskModel().create({
         ...finishFleetTask.toObject(),
-        executeTaskAt: fleet.arriveAt - 1000,
         _id: undefined
       })
       await processTestTasks([duplicate], context.universe)
-      expect((await taskRepository.findTaskById(duplicate._id))!.status).toBe(ERROR_TASK_STATUS)
+      expect(await taskRepository.findTaskById(duplicate._id)).toMatchObject({
+        status: ERROR_TASK_STATUS,
+        errorCode: 'INVALID_FLEET'
+      })
       expect((await fleetRepository.findFleetById(fleet._id.toString()))!.isFinished).toBe(false)
       await processTestTasks([finishFleetTask], context.universe)
       const active = await fleetRepository.findFleetsByPlayerId(context.player._id.toString())
@@ -184,10 +213,7 @@ describe('process finish fleet task', () => {
       expect(returningFleetTask.status).toBe(PENDING_TASK_STATUS)
       expect(returningFleetTask._id.toString()).toBe(returningFleet.taskId)
 
-      const returningTaskData = returningFleetTask.data as FinishFleetTaskData
-      expect(returningTaskData.isReturning).toBe(true)
-      expect(returningTaskData.fromPlanetId).toBe(toPlanet._id.toString())
-      expect(returningTaskData.toPlanetId).toBe(fromPlanet._id.toString())
+      expect(returningFleetTask.data).toEqual({ fleetId: String(returningFleet._id) })
 
       // planet explored by the player
       const exploredPlanet = await planetRepository.findPlanetById(toPlanet._id.toString())

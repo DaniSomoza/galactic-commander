@@ -84,5 +84,4 @@ export async function station(fleet: Fleet, planet: Planet, player: FlightPlayer
   }
   await target.save()
   await planet.save()
-  return []
 }

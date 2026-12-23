@@ -125,12 +125,7 @@ export const schemas = {
     }).required()
   }),
   [START_FLEET_TASK_TYPE]: Joi.object(flight),
-  [FINISH_FLEET_TASK_TYPE]: Joi.object({
-    ...flight,
-    fleetId: id,
-    isReturning: Joi.boolean().required(),
-    arriveAt: value.integer()
-  })
+  [FINISH_FLEET_TASK_TYPE]: Joi.object({ fleetId: id })
 } satisfies Record<TaskType, Joi.ObjectSchema>
 
 export function validateTask(task: ITask<TaskType>): GameEngineError | undefined {

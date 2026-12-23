@@ -8,7 +8,7 @@ import { IUnitDocument } from '../../infrastructure/mongodb/models/UnitModel'
 import independentGarrison from '../../domain/units/independentGarrison'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
-import type { Arrival } from '../tasks/processFinishFleetTask'
+import type { Arrival } from '../tasks/fleetArrival'
 import type { BattleReport } from '../../domain/combat/resolveBattle'
 
 export const observing = ({ fleet }: Arrival) =>

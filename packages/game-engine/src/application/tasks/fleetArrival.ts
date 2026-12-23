@@ -1,5 +1,5 @@
+import isValidFleetUnits from '../../domain/fleets/isValidFleetUnits'
 import isValidDeposit from '../../domain/fleets/isValidDeposit'
-import matchesManifest from '../../domain/fleets/matchesManifest'
 import scheduleFlight from './scheduleFlight'
 import getFleetDuration from '../../domain/fleets/getFleetDuration'
 import localMission from '../../domain/fleets/localMission'
@@ -16,18 +16,51 @@ import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel
 import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
-import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
+import playerRepository, {
+  FlightPlayer
+} from '../../infrastructure/mongodb/repositories/playerRepository'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
 import { FinishFleetTaskType } from '../../domain/types/ITask'
 import GameEngineError from '../../domain/errors/GameEngineError'
 import createExplorationReport from '../messages/createExplorationReport'
 
-export async function loadArrival(task: ITaskTypeDocument<FinishFleetTaskType>) {
-  const player = await playerRepository.findForFlight(task.data.playerId)
-  const fromPlanet = await planetRepository.findPlanetById(task.data.fromPlanetId)
-  const toPlanet = await planetRepository.findPlanetById(task.data.toPlanetId)
-  const fleet = await fleetRepository.findFleetById(task.data.fleetId)
+export async function loadArrival(
+  task: ITaskTypeDocument<FinishFleetTaskType>,
+  fleet: IFleetDocument | undefined,
+  playersById: Map<string, FlightPlayer | null>
+) {
+  if (
+    !fleet ||
+    fleet.isFinished ||
+    fleet.isStationed ||
+    fleet.taskId !== String(task._id) ||
+    fleet.arriveAt !== task.executeTaskAt ||
+    !Number.isSafeInteger(fleet.duration) ||
+    fleet.duration < 0
+  ) {
+    throw new GameEngineError('INVALID_FLEET')
+  }
 
+  // Population returns null when a referenced unit no longer exists.
+  if (fleet.units.some(({ unit }) => !unit)) {
+    throw new GameEngineError('INVALID_FLEET')
+  }
+
+  // Check the live manifest itself. Casualties can change its quantities.
+  const amounts = fleet.units.map(({ unit, amount }) => ({ unitName: unit.name, amount }))
+  if (
+    !isValidFleetUnits(amounts, fleet.units) ||
+    !Number.isSafeInteger(fleet.resources) ||
+    fleet.resources < 0
+  ) {
+    throw new GameEngineError('INVALID_FLEET')
+  }
+
+  const { fromPlanet, toPlanet } = fleet
+  if (!playersById.has(fleet.playerId)) {
+    playersById.set(fleet.playerId, await playerRepository.findForFlight(fleet.playerId))
+  }
+  const player = playersById.get(fleet.playerId)
   if (!player || player.universeId !== task.universeId) {
     throw new GameEngineError('INVALID_PLAYER')
   }
@@ -40,27 +73,11 @@ export async function loadArrival(task: ITaskTypeDocument<FinishFleetTaskType>) 
     throw new GameEngineError('INVALID_TO_PLANET')
   }
 
-  if (toPlanet._id.equals(fromPlanet._id) && !localMission(task.data.fleetType)) {
+  if (toPlanet._id.equals(fromPlanet._id) && !localMission(fleet.fleetType)) {
     throw new GameEngineError('INVALID_PLANET')
   }
 
-  if (!fleet || fleet.isFinished || fleet.isStationed) {
-    throw new GameEngineError('INVALID_FLEET')
-  }
-
-  const sameRoute =
-    fromPlanet.universeId === task.universeId &&
-    toPlanet.universeId === task.universeId &&
-    fleet.fromPlanet?._id.equals(fromPlanet._id) &&
-    fleet.toPlanet?._id.equals(toPlanet._id)
-  const sameFlight =
-    fleet.taskId === String(task._id) &&
-    fleet.playerId === task.data.playerId &&
-    fleet.arriveAt === task.data.arriveAt &&
-    task.executeTaskAt === fleet.arriveAt &&
-    Number.isSafeInteger(fleet.duration) &&
-    fleet.duration >= 0
-  if (!sameRoute || !sameFlight || !matchesManifest(fleet, task.data)) {
+  if (fromPlanet.universeId !== task.universeId || toPlanet.universeId !== task.universeId) {
     throw new GameEngineError('INVALID_FLEET')
   }
 
@@ -77,13 +94,6 @@ export async function loadArrival(task: ITaskTypeDocument<FinishFleetTaskType>) 
 
 export type Arrival = Awaited<ReturnType<typeof loadArrival>>
 
-async function processFinishFleetTask(
-  task: ITaskTypeDocument<FinishFleetTaskType>,
-  second: number
-) {
-  return settleArrival(await loadArrival(task), second)
-}
-
 export function unloadTransport(fleet: IFleetDocument, planet: IPlanetDocument) {
   if (fleet.fleetType === 'TRANSPORT_FLEET_TYPE' && !fleet.isReturning) {
     const amount = Math.min(fleet.deposit!, fleet.resources)
@@ -92,14 +102,28 @@ export function unloadTransport(fleet: IFleetDocument, planet: IPlanetDocument) 
   }
 }
 
-export async function settleArrival(
-  { task, player, fromPlanet, toPlanet, fleet }: Arrival,
-  second: number,
-  battle?: BattleResult
-) {
+export async function settleArrival(arrival: Arrival, second: number, battle?: BattleResult) {
+  const { task, fleet, fromPlanet } = arrival
   if (fleet.isFinished) {
     await fleet.save()
-    return []
+    return
+  }
+  // Earlier missions may have changed ownership, stock and available colonies.
+  const toPlanet = await planetRepository.findPlanetById(String(arrival.toPlanet._id))
+  if (!toPlanet) {
+    throw new GameEngineError('INVALID_TO_PLANET')
+  }
+  let player = arrival.player
+  // Claims need current colony slots and reports need post-battle bonuses.
+  if (
+    !fleet.isReturning &&
+    (fleet.fleetType === 'COLONIZE_FLEET_TYPE' || fleet.fleetType === 'EXPLORE_FLEET_TYPE')
+  ) {
+    const current = await playerRepository.findForFlight(fleet.playerId)
+    if (!current) {
+      throw new GameEngineError('INVALID_PLAYER')
+    }
+    player = current
   }
   if (!battle) {
     unloadTransport(fleet, toPlanet)
@@ -120,14 +144,15 @@ export async function settleArrival(
     // Slots are not reserved at departure. The universe lock serializes arrivals.
     failure = colonizationFailure({ fleet, player, toPlanet }, battle)
     if (!failure) {
-      toPlanet.ownerId = task.data.playerId
+      toPlanet.ownerId = fleet.playerId
       toPlanet.colonizedAt = second
       toPlanet.lastResourceProductionTime = second
       await PlayerModel.updateOne(
         { _id: player._id, universeId: task.universeId },
         { $addToSet: { 'planets.colonies': toPlanet._id } }
       )
-      return station(fleet, toPlanet, player, second)
+      await station(fleet, toPlanet, player, second)
+      return player.user.username
     }
   }
 
@@ -150,7 +175,7 @@ export async function settleArrival(
   }
   fleet.isFinished = true
   await fleet.save()
-  return scheduleFlight(task, {
+  await scheduleFlight(task, {
     playerId: fleet.playerId,
     fleetType: fleet.fleetType,
     units: fleet.units,
@@ -162,8 +187,6 @@ export async function settleArrival(
     arriveAt: executeTaskAt
   })
 }
-
-export default processFinishFleetTask
 
 function colonizationFailure(
   { fleet, player, toPlanet }: Pick<Arrival, 'fleet' | 'player' | 'toPlanet'>,

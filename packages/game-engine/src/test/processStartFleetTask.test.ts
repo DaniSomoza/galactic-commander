@@ -11,7 +11,6 @@ import { FLEET_ERROR_MESSAGE_TYPE, FleetErrorMessageData } from '../domain/types
 import {
   ERROR_TASK_STATUS,
   FINISH_FLEET_TASK_TYPE,
-  FinishFleetTaskData,
   PENDING_TASK_STATUS,
   PROCESSED_TASK_STATUS,
   StartFleetTaskType
@@ -95,15 +94,7 @@ describe('process start fleet task', () => {
       expect(finishFleetTask.status).toBe(PENDING_TASK_STATUS)
       expect(finishFleetTask.executeTaskAt).toBe(fleet.arriveAt)
 
-      const finishFleetTaskData = finishFleetTask.data as FinishFleetTaskData
-
-      expect(finishFleetTaskData.playerId).toBe(player._id.toString())
-      expect(finishFleetTaskData.fromPlanetId).toBe(fromPlanet._id.toString())
-      expect(finishFleetTaskData.toPlanetId).toBe(toPlanet._id.toString())
-      expect(finishFleetTaskData.fleetId).toBe(fleet._id.toString())
-      expect(finishFleetTaskData.isReturning).toBe(false)
-      expect(finishFleetTaskData.units[0].unit.name).toBe(testRaceProbeUnit.name)
-      expect(finishFleetTaskData.units[0].amount).toBe(1)
+      expect(finishFleetTask.data).toEqual({ fleetId: String(fleet._id) })
     })
 
     it('removes the unit from the planet if all the units are sent', async () => {
