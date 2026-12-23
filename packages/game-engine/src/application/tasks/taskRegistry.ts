@@ -21,7 +21,6 @@ import {
 import processStartBuildUnitsTask from './processStartBuildUnitsTask'
 import processFinishBuildUnitsTask from './processFinishBuildUnitsTask'
 import processStartFleetTask from './processStartFleetTask'
-import processFinishFleetTask from './processFinishFleetTask'
 import processStartFleetTaskError from './processStartFleetTaskError'
 import processStartResearchTaskError from './processStartResearchTaskError'
 import processStartBuildUnitsTaskError from './processStartBuildUnitsTaskError'
@@ -41,13 +40,13 @@ export type TaskErrorHandler<Type extends TaskType> = (
 
 type TaskHandlerType = {
   [Type in TaskType]: {
-    handler: TaskHandler<Type>
+    handler: TaskHandler<Type> | (Type extends typeof FINISH_FLEET_TASK_TYPE ? undefined : never)
     onError?: TaskErrorHandler<Type>
     priority: number
   }
 }
 
-// The tasks are processed one by one, each one in its own transaction (see processTasks)
+// Fleet arrivals share a transaction. Other handlers run one task at a time.
 export const TASK_HANDLER: TaskHandlerType = {
   ALLIANCE_TASK: { handler: processAlliance, priority: 55 },
   // Apply edits before a finish can consume the waiting list in this second.
@@ -76,7 +75,7 @@ export const TASK_HANDLER: TaskHandlerType = {
     priority: 40
   },
   [FINISH_FLEET_TASK_TYPE]: {
-    handler: processFinishFleetTask,
+    handler: undefined, // The entire phase runs in processArrivals.
     priority: 60
   },
   [START_FLEET_TASK_TYPE]: {

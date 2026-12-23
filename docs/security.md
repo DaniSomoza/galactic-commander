@@ -34,7 +34,8 @@ What we protect:
    request never contains a `playerId` to act as.
 3. **Ownership is checked against the database.** Planets, units, fleets, messages, tasks: the
    resource must belong to the player of the session (`ownerId`, `PlayerUnits.player`,
-   `fleet.playerId`, `message.playerId`, `task.data.playerId`).
+   `fleet.playerId`, `message.playerId`, `task.data.playerId`). For an arrival task,
+   check the referenced fleet's owner in the session player's universe, even after landing.
 4. **The engine re-validates everything when the task is executed** (see the validation rule in
    `AGENTS.md`): resources, units, limits and ownership at that second, using database data,
    never the copies stored in the task (`task.data.units` may be stale or forged).
@@ -83,8 +84,9 @@ Copy the relevant items into the pull request description.
       again).
 - [ ] The rules of the specific type (e.g. explore fleet = one probe, no resources) are validated
       in the engine too, not only in the API.
-- [ ] If the task fails, nothing is changed (validate everything first, then apply the changes) and
-      the player is informed (`errorDetails`, `onError` message).
+- [ ] Validate before applying effects. Record rule rejections in `errorDetails` and
+      send notifications where supported. Track [rejected arrivals](tech-debt.md)
+      that leave a flight without a pending task.
 
 ### Fog of war and data exposure
 
@@ -106,9 +108,12 @@ by guessing IDs and that exploration and transit filters still hide invisible qu
 
 ### Concurrency and timing
 
-- [ ] Two identical requests at the same time (double click, scripts) can not spend the same
-      resources/units twice: the engine processes the tasks one by one, each one in a
-      transaction, and only one engine cycle processes a universe at a time (universe lock).
+- [ ] Duplicate requests cannot spend units or resources twice. Hold the universe
+      lock and commit each task with its effects. All fleet arrivals for one second
+      share a transaction. Check the active flight, task ID and arrival time before
+      including a fleet. A stale arrival cannot trigger combat or change the fleet.
+- [ ] Unexpected failures abort the batch. Log affected arrivals without payloads,
+      propagate the error and retry pending work before advancing simulation time.
 - [ ] A failure in the middle of a handler leaves no partial changes (transaction): there is a
       test that forces an error after the first write.
 - [ ] Scheduled tasks do not reserve anything: they are validated at execution time.

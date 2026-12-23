@@ -79,13 +79,16 @@ cd packages/frontend && npx tsc -b && npx eslint src
 
 ### New fleet type
 
-1. `domain/types/IFleet.ts`: add the fleet type to `FleetTypes` (and to the API `types/Fleets.ts`).
-2. Rules of the fleet type as a pure function (like `domain/fleets/isValidExploreFleet.ts`).
-3. `processStartFleetTask`: validate the fleet type rules (common checks are already there) and
-   add a `processStart<Type>FleetTask` branch. Throw errors defined in `domain/errors/fleetErrors.ts`.
-4. `processFinishFleetTask`: arrival logic (reports, battles...) and the returning fleet.
-5. API endpoint (static rules only), frontend dialog/actions and the translations of the fleet
-   type and of the new errors (`frontend/src/utils/translateFleetError.ts`).
+1. Add the mission to `fleetTypes` in `domain/types/IFleet.ts`. The API reuses `FleetTypes`.
+2. Put pure rules in `domain/fleets`. Check the order in `planFleet` and the departure
+   in `processStartFleetTask`. Use the existing fleet error codes.
+3. Use `scheduleFlight` for both legs. Store the journey on the fleet and only
+   `{ fleetId }` in the arrival task data.
+4. Define combat participation in `application/engine/processArrivals.ts` and
+   `prepareForces.ts` where needed. Validate the flight in `loadArrival` and handle
+   the mission in `settleArrival`, both in `application/tasks/fleetArrival.ts`.
+5. Add the API endpoint with static validation, frontend actions and translations.
+   Test simultaneous arrivals, stale tasks and rollback with the other missions.
 
 ### New message type
 

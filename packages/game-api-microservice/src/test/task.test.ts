@@ -1,11 +1,14 @@
 import StatusCodes from 'http-status-codes'
 import mongoose from 'mongoose'
 
+import FleetModel from 'game-engine/dist/infrastructure/mongodb/models/FleetModel'
+import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
 import createStartResearchTask from 'game-engine/dist/application/tasks/factories/createStartResearchTask'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import PIRATE_FLEET_ATTACK_RESEARCH from 'game-engine/dist/assets/researches/pirates/pirate-fleet-attack-research'
 import { PLAYER_TEST_1_PIRATE } from 'game-engine/dist/test/mocks/playerMocks'
 import {
+  FINISH_FLEET_TASK_TYPE,
   ITask,
   NEW_PLAYER_TASK_TYPE,
   NewPlayerTaskType,
@@ -62,6 +65,37 @@ async function createNewPlayerTask(username: string, email: string) {
 }
 
 describe('get task', () => {
+  it('authorizes arrival polling through the fleet, including after landing', async () => {
+    const { universe, player } = await getTestPlayer()
+    const fleet = await FleetModel.create({
+      playerId: String(player._id),
+      fromPlanet: player.planets.principal,
+      toPlanet: player.planets.principal,
+      fleetType: 'ATTACK_FLEET_TYPE',
+      startedAt: 0,
+      arriveAt: 1000,
+      duration: 1000
+    })
+    const data = { fleetId: String(fleet._id) }
+    const task = await taskRepository.saveTask(
+      createTask({
+        type: FINISH_FLEET_TASK_TYPE,
+        universeId: String(universe._id),
+        data,
+        executeTaskAt: 1000
+      })
+    )
+    const poll = () => getTaskRequest(String(task._id), getTestAuthHeader())
+    expect((await poll()).json().task.data).toEqual(data)
+    await fleet.updateOne({ isFinished: true })
+    await task.updateOne({ status: 'PROCESSED' })
+    expect((await poll()).json().task.status).toBe('PROCESSED')
+    await fleet.updateOne({ playerId: String(new mongoose.Types.ObjectId()) })
+    expect((await poll()).statusCode).toBe(StatusCodes.NOT_FOUND)
+    await fleet.deleteOne()
+    expect((await poll()).statusCode).toBe(StatusCodes.NOT_FOUND)
+  })
+
   it('returns a task of the player', async () => {
     const { player } = await getTestPlayer()
     const task = await createPlayerResearchTask()

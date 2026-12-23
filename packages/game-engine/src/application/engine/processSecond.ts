@@ -1,4 +1,4 @@
-import combatArrivals from './combatArrivals'
+import processArrivals from './processArrivals'
 import { FINISH_FLEET_TASK_TYPE, FinishFleetTaskType } from '../../domain/types/ITask'
 import { ITaskTypeDocument, ITaskDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import { taskOrder } from '../tasks/taskRegistry'
@@ -30,17 +30,13 @@ export default async function processSecond(
   // Never re-query external commands after production. Only committed children can
   // enter a later phase. Earlier or same-phase children stay pending for the next batch.
   for (const type of taskOrder) {
-    const phase = batch
-      .filter((task) => task.type === type)
-      .sort((a, b) => a._id.toString().localeCompare(b._id.toString()))
-    const handled =
-      type === FINISH_FLEET_TASK_TYPE
-        ? await combatArrivals(phase as ITaskTypeDocument<FinishFleetTaskType>[], second, transact)
-        : undefined
+    const phase = batch.filter((task) => task.type === type)
+    if (type === FINISH_FLEET_TASK_TYPE) {
+      await processArrivals(phase as ITaskTypeDocument<FinishFleetTaskType>[], second, transact)
+      continue
+    }
+    phase.sort((a, b) => a._id.toString().localeCompare(b._id.toString()))
     for (const task of phase) {
-      if (handled && 'toPlanetId' in task.data && handled.has(task.data.toPlanetId)) {
-        continue
-      }
       const children = await executeTask(task, second, transact)
       for (const child of children) {
         if (child.parentTaskId === task._id.toString() && child.executeTaskAt === second) {

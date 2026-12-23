@@ -48,12 +48,16 @@ applies the changes (often creating the next task, like `FINISH_*`). See
 - The **engine** validates the game state when the task is executed: resources, units in the
   planet, fleet slots, active builds, requirements... A player can schedule a task that is not
   valid _yet_ (e.g. a fleet with a probe that is still being built).
-- When a task fails, the player must be able to see why (task `errorDetails` and, for fleets, a
-  `FLEET_ERROR_MESSAGE` in the inbox through the `onError` task handler).
-- **Consistency**: each task is processed in a MongoDB transaction (handler changes + task
-  status) and each universe is locked while it is processed. Handlers use sequential queries and
-  saves (no `Promise.all`) and never save before throwing: the side effects of a failed task go
-  to `onError`. See [docs/architecture.md](docs/architecture.md#consistency-locks-and-transactions).
+- Rule rejections store `errorDetails`. A rejected fleet departure also sends a
+  `FLEET_ERROR_MESSAGE` through `onError`. Rejected arrivals currently have no inbox notification.
+- **Consistency** — Hold the universe lock and commit state changes with task statuses.
+  Each task has its own MongoDB transaction except fleet arrivals, which share one
+  transaction per simulation second in `processArrivals`. Validate individual arrivals
+  before applying effects. On unexpected failure, log and rethrow so the next cycle can
+  retry pending work. Keep queries and saves sequential inside transactions (no
+  `Promise.all`). Validate before writing and put rejection side effects in `onError`
+  for handlers that run individually.
+  See [consistency and recovery](docs/architecture.md#consistency-locks-and-transactions).
 
 ## Commands
 

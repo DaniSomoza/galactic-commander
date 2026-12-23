@@ -100,11 +100,9 @@ mission outcomes and recovery rules.
 | Battle reports (new message type)                       | ✅     |
 | Capture units (`FLEET_CAPTURE_BONUS` and per ship type) | ⬜     |
 
-Design direction: battles are resolved in the engine step of the arriving fleets
-(`FINISH_FLEET_UNITS_TASK`, "process all battles here"), using the unit stats (attack, shield,
-health), the attack/shield/hull bonuses and the unit flags (shield piercing, kamikaze, organic
-regeneration, airborne...). After the battles of a second, the attack loot and conquest
-logic is resolved. Losing units must update the perks of the units with a bonus.
+Each simulation second, `processArrivals` groups valid flights by destination.
+It resolves all encounters before applying losses, deposits, loot and mission
+outcomes. See [battle settlement](battles.md#surface-control-and-settlement).
 
 [Battle observers](battles.md#battle-observers) receive the outcome when an exploration
 probe arrives at the exact planet and second. Reports identify observers and their probes.
@@ -178,11 +176,12 @@ the player (new task types to activate and to restore them).
 
 - **Mechanics are tasks** processed by the engine; the API only validates the request (see
   `AGENTS.md`). Scheduling must work for every new action.
-- **New fleet types** extend `FleetTypes`, `processStartFleetTask` and `processFinishFleetTask`;
-  reuse the fleet helpers (`domain/fleets`) and the fleet errors.
+- **New fleet types** follow the [fleet recipe](development.md#new-fleet-type).
+  Keep journey data on the fleet. `processArrivals` coordinates the batch and
+  `settleArrival` in `fleetArrival.ts` applies each mission's outcome.
 - **Reports are messages** (`IMessage`): battle reports, conquest results, special activations...
   are new message types with snapshot data.
 - **Bonuses drive the differences between races**: prefer a new bonus in `IBonus` +
   `computedBonus` over race specific code.
-- **Content is data** (`assets` + migrations): new races, units and specials should need no new
-  code unless they introduce a new mechanic.
+- **Content is data** — Until production, update assets and reset the local database
+  to apply content changes. Only new mechanics should require new code.

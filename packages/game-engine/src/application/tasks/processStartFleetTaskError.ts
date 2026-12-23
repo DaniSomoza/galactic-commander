@@ -9,7 +9,7 @@ async function processStartFleetTaskError(
   error: GameEngineError,
   second: number
 ) {
-  const fleetErrorMessage = await createFleetErrorMessage(task, error.message, second)
+  const fleetErrorMessage = await createFleetErrorMessage(task, error.message, second, task.data)
 
   return fleetErrorMessage?.save()
 }

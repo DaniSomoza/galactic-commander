@@ -1,3 +1,4 @@
+import playerRepository from '../infrastructure/mongodb/repositories/playerRepository'
 import fleetRepository from '../infrastructure/mongodb/repositories/fleetRepository'
 import Alliance from '../infrastructure/mongodb/models/AllianceModel'
 import { text } from 'node:stream/consumers'
@@ -66,18 +67,30 @@ const active = () => Fleet.find({ isFinished: false })
 const stock = async (ctx: FleetTestContext) =>
   (await Planet.findById(ctx.toPlanet._id).orFail()).resources
 
-test('matching manifests cannot authorize a deposit larger than the cargo', async () => {
+test('a transport cannot authorize a deposit larger than the cargo', async () => {
   const ctx = await setup()
   const arrival = await launch(ctx, [ship()], 'TRANSPORT_FLEET_TYPE', 100, 50)
   const before = await stock(ctx)
   await Fleet.updateOne({ taskId: String(arrival._id) }, { $set: { deposit: 101 } })
-  await tasks.updateOne({ _id: arrival._id }, { $set: { 'data.deposit': 101 } })
   await arrive(ctx)
   expect((await tasks.findById(arrival._id))?.errorCode).toBe('INVALID_FLEET')
   expect(await stock(ctx)).toBe(before)
 })
 
-test('a duplicate ship cannot replace a troop in the arrival manifest', async () => {
+test('a missing unit reference rejects only its arrival and leaves other missions intact', async () => {
+  const ctx = await setup()
+  const broken = await launch(ctx, [ship(), troops()], 'ATTACK_FLEET_TYPE')
+  const valid = await launch(ctx, [ship()])
+  expect(broken.executeTaskAt).toBe(valid.executeTaskAt)
+  await Unit.deleteOne({ name: troops().unitName })
+  await arrive(ctx)
+  expect((await tasks.findById(broken._id))?.errorCode).toBe('INVALID_FLEET')
+  expect((await tasks.findById(valid._id))?.status).toBe('PROCESSED')
+  expect(await Fleet.countDocuments({ isStationed: true })).toBe(1)
+  expect(await Message.countDocuments({ type: 'BATTLE_REPORT_MESSAGE' })).toBe(0)
+})
+
+test('a duplicate unit in the flight still fails without an arrival snapshot', async () => {
   const ctx = await setup()
   const arrival = await launch(ctx, [ship(), troops()])
   const flight = await Fleet.findOne({ taskId: String(arrival._id) }).orFail()
@@ -88,11 +101,39 @@ test('a duplicate ship cannot replace a troop in the arrival manifest', async ()
   expect(await Surface.countDocuments({ planet: ctx.toPlanet._id })).toBe(0)
 })
 
+test('arrival uses current units, cargo and deposit from the flight', async () => {
+  const ctx = await setup()
+  const arrival = await launch(ctx, [ship(2), troops(3)], 'TRANSPORT_FLEET_TYPE', 900, 600)
+  const before = await stock(ctx)
+  await Fleet.updateOne(
+    { taskId: String(arrival._id) },
+    {
+      $set: { 'units.0.amount': 1, 'units.1.amount': 2, resources: 400, deposit: 150 }
+    }
+  )
+  await arrive(ctx)
+  expect(await stock(ctx)).toBe(before + 150)
+  const [back] = await active()
+  expect(back).toMatchObject({
+    isReturning: true,
+    resources: 250,
+    units: [{ amount: 1 }, { amount: 2 }]
+  })
+  expect((await tasks.findById(back.taskId).orFail()).data).toEqual({ fleetId: String(back._id) })
+})
+
 test('simultaneous arrivals merge, splitting drops excess, and the next order picks up surface troops', async () => {
   const ctx = await setup()
   await launch(ctx, [ship(), troops(10)], 'DEPLOY_FLEET_TYPE', 900)
   await launch(ctx, [ship(), troops(5)], 'DEPLOY_FLEET_TYPE', 900)
-  await arrive(ctx)
+  const reads = jest.spyOn(playerRepository, 'findForFlight')
+  try {
+    await arrive(ctx)
+    expect(reads).toHaveBeenCalledTimes(1)
+    expect(reads).toHaveBeenCalledWith(String(ctx.player._id))
+  } finally {
+    reads.mockRestore()
+  }
   const since = ctx.universe.lastProcessedTime
   expect(await active()).toMatchObject([
     {

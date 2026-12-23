@@ -9,6 +9,24 @@ import { TASK_HANDLER } from './taskRegistry'
 export type Transaction = <T>(work: () => Promise<T>) => Promise<T>
 class TaskAlreadyProcessedError extends Error {}
 
+export function recordTaskFailure(
+  context: ReturnType<typeof taskContext>,
+  error: unknown,
+  stage: string,
+  durationMs: number,
+  attempts: number
+) {
+  recordTask('failed', context.lagMs, durationMs, attempts)
+  logger.error({
+    ...context,
+    ...failureContext(error),
+    event: 'task_failed',
+    stage,
+    durationMs,
+    attempts
+  })
+}
+
 export default async function executeTask<T extends TaskType>(
   task: ITaskTypeDocument<T>,
   second: number,
@@ -41,7 +59,11 @@ export default async function executeTask<T extends TaskType>(
         const saved = await transact(async () => {
           stage = 'handler'
           attempts++
-          const changes = await TASK_HANDLER[task.type].handler(task, second)
+          const handler = TASK_HANDLER[task.type].handler
+          if (!handler) {
+            throw new Error('Fleet arrivals must run together')
+          }
+          const changes = await handler(task, second)
           await complete()
           return changes
         })
@@ -82,15 +104,7 @@ export default async function executeTask<T extends TaskType>(
       recordTask('skipped', context.lagMs, Date.now() - started, attempts)
       logger.warn({ ...context, event: 'task_skipped' })
     } else {
-      recordTask('failed', context.lagMs, Date.now() - started, attempts)
-      logger.error({
-        ...context,
-        ...failureContext(error),
-        event: 'task_failed',
-        stage,
-        durationMs: Date.now() - started,
-        attempts
-      })
+      recordTaskFailure(context, error, stage, Date.now() - started, attempts)
       throw error
     }
   }

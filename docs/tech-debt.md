@@ -17,18 +17,15 @@ should be its own pull request (propose it first). Remove the item when it is fi
   including active research, construction and flights. Provide audited operator repair and
   idempotent retry. Test crashes, ambiguous commits, permanent failures, restarts and recovery
   without duplicate charges or rewards.
-- **Remove duplicate finish payloads.** A finish payload duplicates units and cargo.
-  Battle settlement now uses surviving fleet units for landings and return legs.
-  A mismatch before combat still fails with INVALID_FLEET.
-  This can leave an active fleet without a pending arrival. Inspect both documents and the
-  flight history before reconciliation. Do not copy the snapshot back into the fleet.
-  In a separate PR store owner, route, state, surviving units, cargo and version on Fleet.
-  Schedule only fleetId and an expected version or event ID. Read and conditionally transition
-  the fleet in the arrival transaction, credit survivors exactly once and keep snapshots only
-  for reports. Define combat vs arrival ordering, replace obsolete arrivals on state changes
-  and close destroyed fleets without returning units. Drain or migrate legacy tasks before
-  switching formats. Test partial and total losses, cargo changes, duplicate and stale finishes,
-  rollback and conservation of units across both planets and fleets.
+- **Recover flights after a rejected arrival.** If the current finish task is
+  rejected, the fleet can remain in flight with no pending arrival. It still uses a
+  slot and the owner receives no inbox notification. A stale duplicate with a
+  different task ID can safely fail while the real arrival remains pending.
+  Check the fleet's current `taskId`, arrival time and task status before intervening.
+  Never replay an old leg or credit cargo or units manually. A follow-up should
+  reconcile the current leg atomically, notify the owner and test that a retry
+  cannot duplicate units, loot or deposits. Unexpected transaction failures already
+  retry pending work and need no replacement task.
 - **Measure database cost.** Profile query counts and transaction latency for production,
   research, builds and flights before reducing remaining population of related documents.
 

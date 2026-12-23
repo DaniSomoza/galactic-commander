@@ -48,6 +48,15 @@ function findForeignOrbits(planetIds: string[], playerId: string) {
     .populate(fleetPaths())
 }
 
+function ownsFleet(playerId: string, fleetId: string) {
+  return FleetModel.exists({ _id: fleetId, playerId })
+}
+
+async function findArrivingFleets(ids: string[]) {
+  const fleets = await FleetModel.find({ _id: { $in: ids } }).populate(fleetPaths())
+  return new Map(fleets.map((fleet) => [String(fleet._id), fleet]))
+}
+
 function findOrbit(toPlanet: string, playerId?: string) {
   return FleetModel.find({
     toPlanet,
@@ -60,6 +69,8 @@ function findOrbit(toPlanet: string, playerId?: string) {
 }
 
 const fleetRepository = {
+  ownsFleet,
+  findArrivingFleets,
   findOrbit,
   findFlightsOfOthers,
   findForeignOrbits,
