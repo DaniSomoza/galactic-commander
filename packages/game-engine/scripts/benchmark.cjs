@@ -5,6 +5,30 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { mock } = require('node:test')
 
+const net = require('node:net')
+
+// Direct connections keep replica-set discovery from bypassing the proxy.
+async function delayedMongo(uri) {
+  const target = new URL(uri)
+  const port = Number(target.port)
+  const server = net.createServer((client) => {
+    const mongo = net.connect(port, target.hostname)
+    client.setNoDelay()
+    mongo.setNoDelay()
+    function forward(from, to) {
+      from.on('data', (chunk) => setTimeout(() => to.write(chunk), 1))
+      from.on('error', () => to.destroy())
+      from.on('close', () => to.destroy())
+    }
+    forward(client, mongo)
+    forward(mongo, client)
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  target.port = String(server.address().port)
+  target.searchParams.set('directConnection', 'true')
+  return { server, uri: target.href }
+}
+
 async function run() {
   const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } })
   process.env.MONGO_URI = mongo.getUri()
@@ -12,6 +36,7 @@ async function run() {
   process.env.ENGINE_LOG_LEVEL = 'silent'
   const client = await mongoose.mongo.MongoClient.connect(process.env.MONGO_URI)
   const db = client.db('benchmark')
+  const proxy = process.env.BENCH_LATENCY ? await delayedMongo(process.env.MONGO_URI) : null
   try {
     for (const file of fs
       .readdirSync('dist/migrations')
@@ -19,7 +44,10 @@ async function run() {
       .sort()) {
       await require('../dist/migrations/' + file).up(db)
     }
-    await mongoose.connect(process.env.MONGO_URI, { dbName: 'benchmark', monitorCommands: true })
+    await mongoose.connect(proxy?.uri ?? process.env.MONGO_URI, {
+      dbName: 'benchmark',
+      monitorCommands: true
+    })
     for (const m of ['Research', 'Unit', 'Fleet', 'PlayerUnits', 'Message']) {
       require('../dist/infrastructure/mongodb/models/' + m + 'Model')
     }
@@ -53,7 +81,14 @@ async function run() {
         await tasks.countDocuments({ _id: { $in: ids }, status: 'PROCESSED' }),
         ids.length
       )
-      console.log({ label, tasks: ids.length, ms, commands })
+      console.log({
+        label,
+        tasks: ids.length,
+        ms,
+        commands,
+        tasksPerSecond: Number(((1000 * ids.length) / ms).toFixed(2)),
+        commandsPerTask: Number((commands / ids.length).toFixed(2))
+      })
     }
     await measure(
       'join',
@@ -92,10 +127,82 @@ async function run() {
     )
     mock.timers.tick(86400000)
     await measure('attack')
+    mock.timers.tick(10000)
+    await measure(
+      'scout send',
+      'START_FLEET_UNITS_TASK',
+      builds.map(({ playerId, planetId }, i) => ({
+        playerId,
+        fromPlanetId: planetId,
+        toPlanetId: builds[(i + 1) % builds.length].planetId,
+        fleetType: 'EXPLORE_FLEET_TYPE',
+        units: [{ unit: { name: unit.name }, amount: 1 }],
+        resources: 0
+      }))
+    )
+    mock.timers.tick(60000)
+    // Synchronize travel times so each cycle measures exactly one arrival batch.
+    const arriveAt = Math.floor(Date.now() / 1000) * 1000
+    await db
+      .collection('fleets')
+      .updateMany({ isFinished: false }, { $set: { duration: 60000, arriveAt } })
+    await tasks.updateMany({ status: 'PENDING' }, { $set: { executeTaskAt: arriveAt } })
+    await measure('explore')
+    mock.timers.tick(60000)
+    await measure('return')
+    const research = await db
+      .collection('researches')
+      .findOne({ name: 'PIRATE_FLEET_ATTACK_RESEARCH_NAME' })
+    mock.timers.tick(10000)
+    await measure(
+      'research',
+      'START_RESEARCH_TASK',
+      builds.map(({ playerId }) => ({ playerId, researchId: String(research._id) }))
+    )
+    mock.timers.tick(86400000)
+    await measure('finish research')
+
+    // Each player attacks the next player's garrison at the same instant.
+    const ship = await db.collection('units').findOne({ subtype: 'CRUISER' })
+    assert.equal(await db.collection('playerunits').countDocuments(), players.length)
+    await db
+      .collection('playerunits')
+      .updateMany({}, { $set: { units: [{ unit: ship._id, amount: 10 }] } })
+    mock.timers.tick(60000)
+    const battleAt = Math.floor(Date.now() / 1000) * 1000
+    const flights = players.map((player, i) => ({
+      _id: new mongoose.Types.ObjectId(),
+      playerId: String(player._id),
+      fromPlanet: player.planets.principal,
+      toPlanet: players[(i + 1) % players.length].planets.principal,
+      units: [{ unit: ship._id, amount: 10 }],
+      resources: 0,
+      fleetType: 'ATTACK_FLEET_TYPE',
+      isReturning: false,
+      isStationed: false,
+      isFinished: false,
+      startedAt: battleAt - 60000,
+      arriveAt: battleAt,
+      duration: 60000,
+      taskId: String(new mongoose.Types.ObjectId())
+    }))
+    await db.collection('fleets').insertMany(flights)
+    await tasks.insertMany(
+      flights.map((fleet) => ({
+        _id: new mongoose.Types.ObjectId(fleet.taskId),
+        ...createTask({
+          type: 'FINISH_FLEET_UNITS_TASK',
+          executeTaskAt: battleAt,
+          data: { fleetId: String(fleet._id) }
+        })
+      }))
+    )
+    await measure('battle')
   } finally {
     mock.timers.reset()
     await mongoose.disconnect()
     await client.close()
+    proxy?.server.close()
     await mongo.stop()
   }
 }

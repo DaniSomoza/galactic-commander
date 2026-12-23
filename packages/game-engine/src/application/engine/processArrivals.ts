@@ -22,7 +22,7 @@ import { Arrival, loadArrival, settleArrival, unloadTransport } from '../tasks/f
 import { recordTaskFailure, Transaction } from '../tasks/taskExecutor'
 import upgradeBonus from '../../domain/bonus/upgradeBonus'
 import hasBonus from '../../domain/shared/hasBonus'
-import { produceForPlayer } from './processResourceProduction'
+import { produceForPlayers } from './processResourceProduction'
 import getTotalAmountOfUnits from '../../domain/units/getTotalAmountOfUnits'
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
@@ -198,9 +198,6 @@ async function encounter(
   }
 
   async function settle() {
-    if (owner) {
-      await produceForPlayer(owner, second)
-    }
     const planet = await applyLosses()
     for (const { fleet } of inbound) {
       unloadTransport(fleet, planet)
@@ -217,7 +214,7 @@ async function encounter(
 
 // Include units in transit when rebuilding a perk after a casualty.
 async function updatePerks(playerId: string, units: Set<IUnitDocument>, second: number) {
-  await produceForPlayer(playerId, second)
+  await produceForPlayers([playerId], second)
   const player = await PlayerModel.findById(playerId).orFail()
   const garrisons = await playerUnitsRepository.findPlayerUnits(playerId)
   const flights = await fleetRepository.findFleetsByPlayerId(playerId)
@@ -291,11 +288,9 @@ export default async function processArrivals(
       }
     }
 
-    // Finish tasks have no playerId in the earlier production phase.
-    const owners = new Set(arrivals.map(({ fleet }) => fleet.playerId))
-    for (const playerId of owners) {
-      await produceForPlayer(playerId, second)
-    }
+    // Finish tasks have no playerId in the earlier production phase. Include
+    // attacked owners so the stock used for loot is current before settlement.
+    const productionOwners = new Set(arrivals.map(({ fleet }) => fleet.playerId))
 
     const byPlanet = new Map<string, Arrival[]>()
     for (const arrival of arrivals) {
@@ -309,12 +304,16 @@ export default async function processArrivals(
       const trigger = battleTrigger(group)
       if (trigger) {
         triggers.set(id, trigger)
+        if (trigger.toPlanet.ownerId) {
+          productionOwners.add(trigger.toPlanet.ownerId)
+        }
       }
     }
+    await produceForPlayers([...productionOwners], second)
     const battles = []
     if (triggers.size) {
       const ids = [...triggers.keys()].sort()
-      const presence = await loadBattleForces(ids, [...owners])
+      const presence = await loadBattleForces(ids, [...productionOwners])
       for (const id of ids) {
         battles.push(
           await encounter(byPlanet.get(id)!, triggers.get(id)!, second, presence.get(id)!)

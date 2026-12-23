@@ -54,14 +54,14 @@ async function existsByUsername(username: string) {
   return PlayerModel.exists({ 'user.username': username })
 }
 
-async function findForProduction(playerId: string) {
-  return PlayerModel.findOne({ _id: playerId })
+async function findForProduction(playerIds: string[], second: number) {
+  return PlayerModel.find({ _id: { $in: playerIds } })
     .select('perks planets.colonies')
     .populate({
       path: 'planets.colonies',
       model: 'Planet',
-      select: 'resources lastResourceProductionTime resourceQuality',
-      match: { ownerId: playerId }
+      select: 'ownerId resources lastResourceProductionTime resourceQuality',
+      match: { lastResourceProductionTime: { $lt: second } }
     })
     .lean()
     .exec()

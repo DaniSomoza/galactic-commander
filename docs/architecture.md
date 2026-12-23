@@ -190,10 +190,14 @@ Unexpected factory errors still abort the transaction so a broken child cannot c
   conditionally on the lock ID and expiry. This prevents a stale worker from committing after
   takeover. The engine also renews the lock at each completed second and releases it at the
   end. A crashed worker's lock expires after 60 seconds.
-- **Production** runs before handlers for players named in task data. The arrival
-  batch advances production for valid flight owners before settlement. Planet clocks
-  prevent double production during the same second or on retry. One bulk write per
-  player updates the owned colonies in the same transaction as the production read.
+- **Production** runs before handlers in one lock-guarded transaction for all players
+  named in the batch. Read their bonuses and colony IDs, then load only colonies
+  with clocks earlier than the simulation second. Check ownership before computing
+  production and in the bulk write. A retry rereads the clocks, so a colony cannot
+  earn twice or move backwards. A failure rolls back the whole production pass.
+  Arrival tasks only contain fleet IDs. Their transaction advances valid flight
+  owners and attacked planet owners together before settlement. Casualty-related
+  perk changes still advance the affected player before changing their bonus.
 - Construction and research share a read-only snapshot of race definitions, units
   and research requirements for one batch. These definitions come from the seed
   scripts. Each handler still reads mutable state, including perks, inventory,
