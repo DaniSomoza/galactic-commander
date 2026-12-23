@@ -68,7 +68,8 @@ export async function createStartFleetTestTask(
   fleetUnits: { unitName: string; amount: number }[],
   fleetType: FleetTypes = 'EXPLORE_FLEET_TYPE',
   resources = 0,
-  executeTaskAt?: number
+  executeTaskAt?: number,
+  deposit?: number
 ) {
   const allUnits = await unitRepository.findUnits()
 
@@ -83,6 +84,7 @@ export async function createStartFleetTestTask(
         amount
       })),
       resources,
+      deposit,
       fleetType
     },
     executeTaskAt

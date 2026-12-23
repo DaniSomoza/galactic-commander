@@ -22,6 +22,9 @@ function cleanFleetFields(fleet: IFleetDocument, player: IPlayerDocument): Fleet
 
   return {
     playerId: fleet.playerId,
+    isStationed: fleet.isStationed,
+    stationedAt: fleet.stationedAt,
+    deposit: fleet.deposit,
 
     units: units.map((fleetUnits) => ({
       amount: fleetUnits.amount,

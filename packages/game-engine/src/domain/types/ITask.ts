@@ -72,6 +72,7 @@ export type StartFleetTaskData = {
   resources: number
   fleetType: FleetTypes
   allUnitsInThePlanet?: boolean
+  deposit?: number
   allResourcesInThePlanet?: boolean
 }
 
@@ -85,6 +86,7 @@ export type FinishFleetTaskData = {
   resources: number
   fleetType: FleetTypes
   allUnitsInThePlanet?: boolean
+  deposit?: number
   allResourcesInThePlanet?: boolean
   isReturning: boolean
   arriveAt: number

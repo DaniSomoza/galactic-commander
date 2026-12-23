@@ -12,7 +12,7 @@
    regression suites and large scenarios before merging.
 
 Scope follows [combat rounds](combat-rounds.md) and [planetary battles](battles.md).
-Live missions are the current exploration, deployment, attack, return and colonization legs.
+Live missions are the current exploration, deployment, transport, attack, return and colonization legs.
 Conquest and activated specials remain planned. The calculator can group players and enter special effects manually.
 
 ## Delivered design

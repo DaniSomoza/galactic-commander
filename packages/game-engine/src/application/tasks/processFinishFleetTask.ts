@@ -1,7 +1,8 @@
 import { fleetTypes } from '../../domain/types/IFleet'
 import toPlainUnit from '../../infrastructure/mongodb/toPlainUnit'
 import getFleetDuration from '../../domain/fleets/getFleetDuration'
-import fitSurvivors from '../../domain/fleets/fitSurvivors'
+import localMission from '../../domain/fleets/localMission'
+import { station } from './fleetStation'
 import type { BattleResult } from '../../domain/combat/resolveBattle'
 import getAmountOfTroops from '../../domain/fleets/getAmountOfTroops'
 import getPlanetLimit from '../../domain/fleets/getPlanetLimit'
@@ -13,7 +14,6 @@ import { createTask, ParentTask } from './taskFactory'
 import FleetModel, { IFleetDocument } from '../../infrastructure/mongodb/models/FleetModel'
 import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
 import { FlightPlayer } from '../../infrastructure/mongodb/repositories/playerRepository'
-import PlayerUnitsModel from '../../infrastructure/mongodb/models/PlayerUnitsModel'
 import getTaskModel, { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
@@ -42,13 +42,18 @@ export async function loadArrival(task: ITaskTypeDocument<FinishFleetTaskType>) 
     throw new GameEngineError('INVALID_TO_PLANET')
   }
 
-  if (toPlanet._id.equals(fromPlanet._id)) {
+  if (toPlanet._id.equals(fromPlanet._id) && !localMission(task.data.fleetType)) {
     throw new GameEngineError('INVALID_PLANET')
   }
 
   if (
     !fleet ||
     fleet.isFinished ||
+    fleet.isStationed ||
+    fleet.deposit !== task.data.deposit ||
+    (fleet.fleetType === 'TRANSPORT_FLEET_TYPE' &&
+      !fleet.isReturning &&
+      (fleet.deposit === undefined || fleet.deposit > fleet.resources)) ||
     fleet.taskId !== task._id.toString() ||
     fleet.playerId !== task.data.playerId ||
     fleet.isReturning !== task.data.isReturning ||
@@ -86,28 +91,35 @@ async function processFinishFleetTask(
   return settleArrival(await loadArrival(task), second)
 }
 
+export function unloadTransport(fleet: IFleetDocument, planet: IPlanetDocument) {
+  if (fleet.fleetType === 'TRANSPORT_FLEET_TYPE' && !fleet.isReturning) {
+    const amount = Math.min(fleet.deposit!, fleet.resources)
+    planet.resources += amount
+    fleet.resources -= amount
+  }
+}
+
 export async function settleArrival(
   { task, player, fromPlanet, toPlanet, fleet }: Arrival,
   second: number,
-  battle?: BattleResult,
-  lootReturns?: PlannedReturn[]
+  battle?: BattleResult
 ) {
-  if (battle && fleet.units.length === 0) {
-    if (fleet.resources > 0) {
-      toPlanet.resources += fleet.resources
-      await toPlanet.save()
-    }
-    fleet.isFinished = true
-    fleet.resources = 0
+  if (fleet.isFinished) {
     await fleet.save()
     return []
   }
-  if (task.data.isReturning || fleet.fleetType === 'DEPLOY_FLEET_TYPE') {
-    return landFleet({
-      fleet,
-      player,
-      toPlanet
-    })
+  if (!battle) {
+    unloadTransport(fleet, toPlanet)
+    if (toPlanet.isModified('resources')) {
+      await toPlanet.save()
+    }
+  }
+  if (
+    fleet.isReturning ||
+    fleet.fleetType === 'DEPLOY_FLEET_TYPE' ||
+    fromPlanet._id.equals(toPlanet._id)
+  ) {
+    return station(fleet, toPlanet, player, second)
   }
 
   let failure: string | undefined
@@ -130,15 +142,12 @@ export async function settleArrival(
         { _id: player._id, universeId: task.universeId },
         { $addToSet: { 'planets.colonies': toPlanet._id } }
       )
-      return landFleet({ fleet, player, toPlanet })
+      return station(fleet, toPlanet, player, second)
     }
   }
 
-  // Decide whether a return can be scheduled before depositing any overflow.
-  const original = fleet.units
-  const fitted = battle ? fitSurvivors(task.data, original, fleet.resources, player.perks) : null
-  const duration = fitted
-    ? getFleetDuration(toPlanet, fromPlanet, fitted.units, player)
+  const duration = battle
+    ? getFleetDuration(toPlanet, fromPlanet, fleet.units, player)
     : fleet.duration
   const executeTaskAt =
     duration === null ? null : tryCompletionTime(second, Math.max(1000, duration))
@@ -148,30 +157,14 @@ export async function settleArrival(
   if (executeTaskAt === null) {
     const message = await createFleetErrorMessage(task, FLEET_ERRORS.RETURN_STRANDED, second, fleet)
     await message?.save()
-    return landFleet({ fleet, player, toPlanet })
+    return station(fleet, toPlanet, player, second)
   }
   if (failure) {
     const message = await createFleetErrorMessage(task, failure, second, fleet)
     await message?.save()
   }
-  if (fitted) {
-    const excess = original
-      .map(({ unit, amount }) => ({
-        unit,
-        amount: amount - (fitted.units.find((u) => u.unit.name === unit.name)?.amount ?? 0)
-      }))
-      .filter((u) => u.amount > 0)
-    if (excess.length || fleet.resources > fitted.resources) {
-      await deposit({ fleet, player, toPlanet }, excess, fleet.resources - fitted.resources)
-    }
-    fleet.units = original.flatMap(({ unit }) => {
-      const survivor = fitted.units.find((u) => u.unit.name === unit.name)
-      return survivor ? [{ unit, amount: survivor.amount }] : []
-    })
-    fleet.resources = fitted.resources
-    fleet.duration = executeTaskAt - second
-  }
-  const plan = {
+  fleet.duration = executeTaskAt - second
+  return returnFleet({
     executeTaskAt,
     parent: task,
     fleet,
@@ -180,12 +173,7 @@ export async function settleArrival(
     toPlanet,
     taskData: task.data,
     second
-  }
-  if (lootReturns) {
-    lootReturns.push(plan)
-    return []
-  }
-  return returnFleet(plan)
+  })
 }
 
 export default processFinishFleetTask
@@ -208,48 +196,6 @@ function colonizationFailure({ fleet, player, toPlanet }: Landing) {
   }
 }
 
-async function landFleet(landing: Landing) {
-  await deposit(landing, landing.fleet.units, landing.fleet.resources)
-  landing.fleet.isFinished = true
-  await landing.fleet.save()
-  return []
-}
-
-async function deposit(
-  { player, toPlanet }: Landing,
-  units: IFleetDocument['units'],
-  resources: number
-) {
-  const playerUnitsInThePlanet = await playerUnitsRepository.findPlayerUnitsInThePlanet(
-    player._id.toString(),
-    toPlanet._id.toString()
-  )
-
-  const unitsInThePlanet =
-    playerUnitsInThePlanet ||
-    new PlayerUnitsModel({
-      planet: toPlanet,
-      player,
-      units: []
-    })
-
-  // Merge only into the sender's garrison, regardless of who owns the planet.
-  for (const { unit, amount } of units) {
-    const stationed = unitsInThePlanet.units.find((item) => item.unit.name === unit.name)
-    if (stationed) {
-      stationed.amount += amount
-    } else {
-      unitsInThePlanet.units.push({ unit, amount })
-    }
-  }
-
-  // planet resources
-  toPlanet.resources += resources
-  await unitsInThePlanet.save()
-  await toPlanet.save()
-  return []
-}
-
 type ReturnFleet = {
   parent: ParentTask
   fleet: IFleetDocument
@@ -260,12 +206,16 @@ type ReturnFleet = {
   second: number
 }
 
-export type PlannedReturn = ReturnFleet & { executeTaskAt: number }
-
-export async function returnFleet(
-  { executeTaskAt, parent, fleet, player, fromPlanet, toPlanet, taskData, second }: PlannedReturn,
-  loot = 0
-) {
+async function returnFleet({
+  executeTaskAt,
+  parent,
+  fleet,
+  player,
+  fromPlanet,
+  toPlanet,
+  taskData,
+  second
+}: ReturnFleet & { executeTaskAt: number }) {
   const units = fleet.units.map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount }))
   // finish actual fleet
   fleet.isFinished = true
@@ -282,7 +232,7 @@ export async function returnFleet(
     arriveAt: executeTaskAt,
     duration: executeTaskAt - second,
     fleetType: taskData.fleetType,
-    resources: fleet.resources + loot
+    resources: fleet.resources
   })
 
   const finishFleetTask = createTask({
@@ -293,7 +243,7 @@ export async function returnFleet(
       fromPlanetId: toPlanet._id.toString(),
       toPlanetId: fromPlanet._id.toString(),
       units,
-      resources: fleet.resources + loot,
+      resources: fleet.resources,
       fleetType: taskData.fleetType,
       allUnitsInThePlanet: taskData.allUnitsInThePlanet,
       allResourcesInThePlanet: taskData.allResourcesInThePlanet,
@@ -330,11 +280,19 @@ async function recordExploration({
     : null
   const unitsInThePlanet = await playerUnitsRepository.findUnitsInThePlanet(toPlanet._id.toString())
 
+  const orbital = []
+  for (const fleet of await fleetRepository.findOrbit(String(toPlanet._id))) {
+    orbital.push({
+      player: await playerRepository.findForFlight(fleet.playerId),
+      units: fleet.units,
+      orbit: true
+    })
+  }
   const explorationReport = createExplorationReport({
     player,
     planet: toPlanet,
     planetOwner,
-    unitsInThePlanet,
+    unitsInThePlanet: [...unitsInThePlanet, ...orbital],
     fleetId: fleet._id.toString(),
     fromPlanetCoordinates: fromPlanet.coordinates,
     second

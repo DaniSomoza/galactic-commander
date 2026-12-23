@@ -16,7 +16,7 @@
 - **auth-microservice** (Fastify): `POST /user` (register + activation email), `POST
 /user/activate`, `POST /user/session` (login, returns a JWT), `GET /user`. Database `auth`.
 - **game-api-microservice** (Fastify): game endpoints (`/game`, `/player`, `/research`, `/units`,
-  `/galaxy`, `/fleet/explorePlanet`, `/fleet/deploy`, `/fleet/attack`, `/fleet/colonize`, `/messages`, `/task`, see `src/routes/constants.ts`). It
+  `/galaxy`, `/fleet/explorePlanet`, `/fleet/deploy`, `/fleet/transport`, `/fleet/attack`, `/fleet/colonize`, `/messages`, `/task`, see `src/routes/constants.ts`). It
   validates the JWT with the auth library and **creates tasks**; it must not change the game
   state. Database `game`.
 - **game-engine**: a Node process (`src/index.ts`) that runs `gameEngine()` every second. It also
@@ -77,36 +77,35 @@ directly with the engine pending a separate package (see [technical debt](tech-d
    again. Investigate repeated failures in the engine logs, as they can delay later tasks.
    A finish task must match the active research, build or flight by task ID.
 
-```
-API ──creates──► START_FLEET (PENDING, executeTaskAt?)
-                     │ engine: units in planet? fleet slots? explore rules?
-                     ├── ERROR ──► onError: FLEET_ERROR_MESSAGE to the player
-                     ▼
-               Fleet (travelling) + FINISH_FLEET (executeTaskAt = arrival)
-                     ├── DEPLOY ──► merge sender’s garrison, deliver cargo, finish
-                     │ EXPLORE: exploration report, planet explored
-                     ▼
-               returning Fleet + FINISH_FLEET (isReturning)
-                     │ engine: units back to the origin planet
-                     ▼
-                  fleet finished
-```
+### Fleet lifecycle
 
-`POST /fleet/deploy` takes the same coordinates, unit names and positive quantities as
-exploration plus `resources` (non-negative integer) and optional `executeTaskAt`. The route
-sets `DEPLOY_FLEET_TYPE` and the JWT identifies the sender. The engine rechecks exploration,
-uses the sender's stationed units and debits cargo only at an owned or explored uninhabited origin. Landing reads
-the persisted fleet and updates the sender's `PlayerUnits`, the planet and the fleet in the
-finish transaction. The player endpoint lists only that player's garrisons.
+The API authenticates, checks the request and creates a start task. Deployment,
+attack, colonization and transport use the same coordinates, unit selection,
+integer `resources` and optional future `executeTaskAt`. Only `POST /fleet/transport`
+takes `deposit`, an integer between zero and `resources`. Local routes are limited
+to attack and transport. Exploration retains its single-probe contract.
 
-`POST /fleet/colonize` uses the deployment payload with a server-selected
-`COLONIZE_FLEET_TYPE`. `POST /fleet/attack` uses that payload with zero resources and sets
-`ATTACK_FLEET_TYPE`. Both require personal exploration. Before departures the engine
-groups finish events by destination and second. An attack always triggers combat.
-Colonization triggers it only on an unowned planet. The engine then applies the
-surviving manifests and any returns. These grouped finishes share a guarded transaction.
-Other tasks retain individual transactions. See [combat implementation](combat-implementation.md)
-for the pure resolver shared with the browser worker and its operating limits.
+At departure the engine checks personal exploration, ownership, slots and the
+sender's combined surface and orbital inventory. `planFleet` allocates aboard units
+first. A split creates a new flight, while a full departure reuses the orbit document.
+Stock supplies only the owner. A partial unique index allows one active stationary
+fleet per player and destination. Stationary fleets count toward limits without a
+pending finish. Only flights have an active arrival task.
+
+At each second, finishes precede starts. `combatArrivals` freezes surface, orbit and
+arrival forces. [Surface control and settlement](battles.md#surface-control-and-settlement)
+govern the first volley of troops and the transaction order. Apply losses,
+`fitSurvivors`, transport deposits, proportional loot and mission outcomes in that
+order. `station` lands at home or merges remotely. Local flights retain presence
+and settle in one second. Colony claims absorb the winner's orbit. Other returns
+create a linked finish at the original planet.
+
+The stationed-fleets migration runs before the engine. With writers stopped, take
+a backup before upgrading. Each existing surface record gets the universe's simulation
+time. Foreign ships and passengers that fit move into an empty-cargo orbit in the
+same transaction as the surface update. Independent garrisons stay on the ground.
+Retries skip migrated records. Existing flights settle under the new rules.
+Roll back by restoring the backup.
 
 ### Handlers
 
@@ -205,20 +204,20 @@ the task) and must be checked against the database.
 
 ## Data model (MongoDB, Mongoose)
 
-| Model         | Collection      | Notes                                                                  |
-| ------------- | --------------- | ---------------------------------------------------------------------- |
-| `Universe`    | universes       | `lastProcessedTime`, processing lock (`isProcessingInProgress`...)     |
-| `Planet`      | planets         | coordinates, owner, resources, build lines (`unitBuild`), `exploredBy` |
-| `Player`      | players         | user, race (ref), planets (refs), perks, researches (+ active, queue)  |
-| `Race`        | races           | game content (refs to researches and units)                            |
-| `Research`    | researches      | game content                                                           |
-| `Unit`        | units           | game content                                                           |
-| `PlayerUnits` | playerunits     | units of a player in a planet (`{ unit, amount }[]`)                   |
-| `Fleet`       | fleets          | travelling units, from/to planet, arrival, `isReturning`, `isFinished` |
-| `Task`        | tasks           | `data` is `Mixed` (typed by `TaskData<Type>`)                          |
-| `Message`     | messages        | player inbox; `data` is `Mixed` (typed by `MessageData<Type>`)         |
-| `Point`       | points          | points earned by researches and units                                  |
-| `User`        | users (auth db) | auth microservice                                                      |
+| Model         | Collection      | Notes                                                                         |
+| ------------- | --------------- | ----------------------------------------------------------------------------- |
+| `Universe`    | universes       | `lastProcessedTime`, processing lock (`isProcessingInProgress`...)            |
+| `Planet`      | planets         | coordinates, owner, resources, build lines (`unitBuild`), `exploredBy`        |
+| `Player`      | players         | user, race (ref), planets (refs), perks, researches (+ active, queue)         |
+| `Race`        | races           | game content (refs to researches and units)                                   |
+| `Research`    | researches      | game content                                                                  |
+| `Unit`        | units           | game content                                                                  |
+| `PlayerUnits` | playerunits     | surface units per player and planet, with `stationedAt`                       |
+| `Fleet`       | fleets          | flight or orbit, cargo, `isStationed`, `stationedAt`, return and finish flags |
+| `Task`        | tasks           | `data` is `Mixed` (typed by `TaskData<Type>`)                                 |
+| `Message`     | messages        | player inbox; `data` is `Mixed` (typed by `MessageData<Type>`)                |
+| `Point`       | points          | points earned by researches and units                                         |
+| `User`        | users (auth db) | auth microservice                                                             |
 
 - Indexes are declared in the schemas (`Schema.index`) and created by Mongoose when the services
   start (Task, Fleet, PlayerUnits, Planet, Player, Message).

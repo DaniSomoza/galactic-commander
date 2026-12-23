@@ -149,13 +149,12 @@ from the list when fixed.
 
 ## Deployment authorization
 
-A foreign planet can host units from several players. Always scope garrison reads and
-writes by **both** player and planet. A player may send their own ships from there with
-zero cargo. On an explored, uninhabited planet, expose the balance only to players with
-a nonempty garrison through the player endpoint. Recheck ownership, stock and all three
-capacities at departure before deducting units or resources. Require the sender's ID in the destination's `exploredBy` at submission and
-departure. Never expose a foreign resource balance, build queue or another garrison through
-the player endpoint. See `deployment.test.ts` and the API's `fleet.test.ts`.
+Scope surface and orbit queries by player and planet for orders. The engine
+validates personal discovery at departure, including scheduled starts. The API
+checks mission shape and route. Only an owner may load from planetary stock.
+Visiting players can move their own orbital cargo. Never expose a foreign stock
+balance through the player endpoint or orbital cargo in public reports. Validate
+the linked flight and delivery amount before settlement.
 
 ## Engine task boundary
 

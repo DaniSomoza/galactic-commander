@@ -28,10 +28,8 @@ vi.mock('../store/PlayerContext', () => ({
       planets: { principal: home, colonies: [home] },
       race: { maxPlanetsAllowed: 5 },
       perks: [],
-      units: [
-        { planet: home, units },
-        { planet: away, units }
-      ]
+      units: [{ planet: home, units }],
+      fleets: [{ isStationed: true, toPlanet: away, units, resources: 0 }]
     }
   })
 }))
@@ -95,7 +93,8 @@ it.each([true, false])(
       fireEvent.change(dialog.getByRole('spinbutton', { name: 'Sector' }), {
         target: { value: '1' }
       })
-      expect(dialog.getByRole('button', { name: 'Enviar flota' })).toBeDisabled()
+      expect(dialog.getByRole('button', { name: 'Enviar flota' })).toBeEnabled()
+      expect(dialog.getByText('Atacar')).toBeInTheDocument()
       fireEvent.change(dialog.getByRole('spinbutton', { name: 'Planeta' }), {
         target: { value: '3' }
       })

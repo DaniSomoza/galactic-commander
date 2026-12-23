@@ -10,13 +10,20 @@ export interface FleetUnitsType {
 export type ExploreFleetType = 'EXPLORE_FLEET_TYPE'
 
 export type FleetTypes =
-  ExploreFleetType | 'DEPLOY_FLEET_TYPE' | 'ATTACK_FLEET_TYPE' | 'COLONIZE_FLEET_TYPE'
+  | ExploreFleetType
+  | 'DEPLOY_FLEET_TYPE'
+  | 'TRANSPORT_FLEET_TYPE'
+  | 'ATTACK_FLEET_TYPE'
+  | 'COLONIZE_FLEET_TYPE'
 
 export interface FleetType {
   playerId: string
 
   units: FleetUnitsType[]
 
+  isStationed?: boolean
+  stationedAt?: number
+  deposit?: number
   isReturning: boolean
   isFinished: boolean
 
@@ -42,6 +49,6 @@ export type ExplorePlanetData = {
   executeTaskAt?: number
 }
 
-export type DeployFleetData = ExplorePlanetData & { resources: number }
+export type DeployFleetData = ExplorePlanetData & { resources: number; deposit?: number }
 
 export type explorePlanetFleetResponseType = { task: TaskType<StartFleetTaskType> }

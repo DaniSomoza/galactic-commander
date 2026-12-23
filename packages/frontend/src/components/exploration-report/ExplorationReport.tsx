@@ -145,7 +145,7 @@ function ExplorationReport({ report }: ExplorationReportProps) {
       )}
 
       {units.map((playerUnits) => (
-        <Paper key={playerUnits.playerId} variant="outlined">
+        <Paper key={playerUnits.playerId + String(!!playerUnits.orbit)} variant="outlined">
           <Box
             sx={{
               padding: 1
@@ -160,7 +160,7 @@ function ExplorationReport({ report }: ExplorationReportProps) {
             >
               {translate(
                 'EXPLORATION_REPORT_PLAYER_UNITS',
-                playerUnits.username,
+                playerUnits.username + ' · ' + translate(playerUnits.orbit ? 'ORBIT' : 'SURFACE'),
                 translate(playerUnits.raceName)
               )}
             </Typography>

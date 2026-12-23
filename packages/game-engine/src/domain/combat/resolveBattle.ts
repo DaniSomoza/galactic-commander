@@ -4,6 +4,8 @@ import type { IPlanetCoordinates } from '../types/IPlanet'
 
 type Origin = { source: string; initial: number; alive: number; landing: boolean }
 type PublicStack = {
+  surface?: number
+  orbit?: number
   player: string
   side: string
   unit: ReturnType<typeof effective>
@@ -94,6 +96,10 @@ function groups(forces: Force[]) {
         kills: 0,
         points: 0,
         origins: []
+      }
+      if (f.surface !== undefined) {
+        stack.surface = (stack.surface ?? 0) + (f.surface ? amount : 0)
+        stack.orbit = (stack.orbit ?? 0) + (f.surface ? 0 : amount)
       }
       stack.initial += amount
       stack.alive += amount
@@ -278,7 +284,7 @@ function run(stacks: Stack[], seed: number, record?: RecordVolleys) {
       if (turn === 0 && unit.role !== 'orbital') {
         return []
       }
-      if (amount && turn === 1 && unit.role === 'troop' && !unit.airborne) {
+      if (amount && turn === 1 && unit.role === 'troop') {
         amount = origins.reduce((n, o) => n + (o.landing ? 0 : o.initial), 0)
       }
       return amount ? [{ i, amount }] : []

@@ -6,6 +6,7 @@ import { TranslationsProvider } from '../store/TranslationContext'
 import SendFleetDialog from '../components/dialogs/SendFleetDialog'
 
 const explorePlanetFleet = vi.fn()
+const transportFleet = vi.fn()
 const attackFleet = vi.fn()
 const colonizeFleet = vi.fn()
 const deployFleet = vi.fn()
@@ -13,6 +14,7 @@ vi.mock('../store/FleetContext', () => ({
   useFleet: () => ({
     explorePlanetFleet,
     deployFleet,
+    transportFleet,
     attackFleet,
     colonizeFleet,
     currentPlayerFleets: 0,
@@ -90,6 +92,13 @@ function open(
       }
     ]
   } as unknown as PlayerType
+  if (!own && neutral) {
+    const stack = player.units[0]
+    player.fleets = [
+      { toPlanet: stack.planet, isStationed: true, resources: 12, units: stack.units.slice(0, 1) }
+    ] as PlayerType['fleets']
+    stack.units = stack.units.slice(1)
+  }
   const onSent = vi.fn()
   render(
     <TranslationsProvider>
@@ -155,7 +164,7 @@ it('requires a future departure when scheduling a deployment', async () => {
   await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.stringContaining('programado')))
 })
 
-it('limits pickups to neutral stock and requires one berth per immobile fighter', () => {
+it('limits departing cargo to the orbit balance and requires one berth per immobile fighter', () => {
   open(false, true)
   const ship = pick('Ship'),
     fighter = pick('Fighter'),
@@ -172,7 +181,7 @@ it('limits pickups to neutral stock and requires one berth per immobile fighter'
 })
 
 it('allows autonomous fighters alone and with partially available berths', () => {
-  open(false, true, 50)
+  open(true, true, 50)
   const fighter = pick('Fighter')
   const submit = screen.getByRole('button', { name: 'Enviar flota' })
   fireEvent.change(fighter, { target: { value: '3' } })
@@ -212,10 +221,8 @@ function openProbeFleet(explored = true, remote = false) {
     },
     race: { maxPlanetsAllowed: 5 },
     perks: [],
-    units: [
-      { planet: origin, units },
-      { planet: station, units }
-    ]
+    units: [{ planet: origin, units }],
+    fleets: [{ toPlanet: station, units, isStationed: true, resources: 0 }]
   } as unknown as PlayerType
   render(
     <TranslationsProvider>
@@ -318,7 +325,7 @@ it('lists unavailable missions without allowing invalid orders', () => {
   openProbeFleet(true, true)
   fireEvent.mouseDown(screen.getByRole('combobox'))
   expect(screen.getByRole('option', { name: /Espionaje/ })).toHaveAttribute('aria-disabled', 'true')
-  expect(screen.getByRole('option', { name: /Transportar/ })).toHaveAttribute(
+  expect(screen.getByRole('option', { name: /Transportar/ })).not.toHaveAttribute(
     'aria-disabled',
     'true'
   )
@@ -333,7 +340,7 @@ it('lists empty colonies and resets quantities when switching origins', () => {
   expect(screen.getAllByRole('button', { name: 'Origen Base · 1:1:1:1' })).toHaveLength(1)
   expect(screen.getByRole('button', { name: 'Destino Empty · 1:3:1:1' })).toBeEnabled()
   fireEvent.click(screen.getByRole('button', { name: 'Origen Empty · 1:3:1:1' }))
-  expect(screen.queryByRole('button', { name: 'Destino Empty · 1:3:1:1' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Destino Empty · 1:3:1:1' })).toBeEnabled()
   expect(screen.getByText('No hay unidades móviles en este planeta.')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Origen Station · 1:2:1:1' }))
   expect(screen.queryByRole('spinbutton', { name: 'Probe' })).not.toBeInTheDocument()
@@ -430,7 +437,7 @@ it.each([
   }
 )
 
-it('sends an attack without troops and clears previously selected cargo', async () => {
+it('sends an attack without troops and keeps previously selected cargo', async () => {
   attackFleet.mockResolvedValue({ status: 'PROCESSED' })
   const sent = open()
   pick('Ship')
@@ -438,10 +445,29 @@ it('sends an attack without troops and clears previously selected cargo', async 
   fireEvent.mouseDown(screen.getByText('Desplegar'))
   expect(screen.queryByText('Recoger recursos')).toBeNull()
   fireEvent.click(screen.getByRole('option', { name: 'Atacar' }))
-  expect(quantity('Recursos')).toBeDisabled()
+  expect(quantity('Recursos')).toBeEnabled()
   fireEvent.click(screen.getByRole('button', { name: 'Enviar flota' }))
   expect(attackFleet).toHaveBeenCalledWith(
-    expect.objectContaining({ resources: 0, fleetUnits: [{ unitName: 'Ship', amount: 1 }] })
+    expect.objectContaining({ resources: 40, fleetUnits: [{ unitName: 'Ship', amount: 1 }] })
+  )
+  await waitFor(() => expect(sent).toHaveBeenCalled())
+})
+
+it('separates the transported cargo from the amount to deposit', async () => {
+  transportFleet.mockResolvedValue({ status: 'PROCESSED' })
+  const sent = open()
+  pick('Ship')
+  fireEvent.change(quantity('Recursos'), { target: { value: '40' } })
+  fireEvent.mouseDown(screen.getByText('Desplegar'))
+  fireEvent.click(screen.getByRole('option', { name: 'Transportar recursos' }))
+  const deposit = quantity('Recursos a depositar')
+  const send = screen.getByRole('button', { name: 'Enviar flota' })
+  fireEvent.change(deposit, { target: { value: '41' } })
+  expect(send).toBeDisabled()
+  fireEvent.change(deposit, { target: { value: '15' } })
+  fireEvent.click(send)
+  expect(transportFleet).toHaveBeenCalledWith(
+    expect.objectContaining({ resources: 40, deposit: 15 })
   )
   await waitFor(() => expect(sent).toHaveBeenCalled())
 })

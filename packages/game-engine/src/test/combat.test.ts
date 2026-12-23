@@ -43,7 +43,7 @@ test('orbital kill prevents round one and ordinary landing cannot fire until rou
   expect(resolveBattle([attack, army('b', 'ground')], 1).winner).toBe('b')
   expect(resolveBattle([attack, army('b', 'orbital')], 1).rounds.map((r) => r.turn)).toEqual([1, 2])
   attack.units[0].unit.airborne = true
-  expect(resolveBattle([attack, army('b', 'ground')], 1).reason).toBe('mutual')
+  expect(resolveBattle([attack, army('b', 'ground')], 1).winner).toBe('b')
 })
 test('multiple kills in the same group do not incur a transfer penalty', () => {
   const battle = resolveBattle(
@@ -255,4 +255,14 @@ test('grouped volley log conserves fire, credits and casualties on every side', 
     expect(score).toBe(result.awards.reduce((n, a) => n + a.points, 0))
     expect(score).toBe(result.stacks.reduce((n, s) => n + (s.initial - s.alive) * s.unit.cost, 0))
   }
+})
+
+test('destroying a carrier in round one leaves landing infantry able to fire in round two', () => {
+  const force = { ...army('a', 'ship', { attack: 0 }), landing: true }
+  force.units.push(...army('a', 'troop', { health: 100 }).units)
+  const result = resolveBattle([force, army('b', 'cruiser')], 1)
+  expect(result.rounds[0].volleys).toMatchObject([{ kills: 1 }])
+  expect(
+    result.rounds[1].volleys.some((v) => result.stacks[v.attacker].unit.role === 'troop')
+  ).toBe(true)
 })

@@ -249,13 +249,13 @@ describe('deploy fleet', () => {
       body
     })
   }
-  it('requires authentication and exploration by the sender', async () => {
+  it('requires authentication, leaving personal discovery checks to the engine', async () => {
     expect((await send(order, '')).statusCode).toBe(StatusCodes.UNAUTHORIZED)
     const result = await send(order)
-    expect(result.statusCode).toBe(400)
-    expect(result.json().error).toBe('unexplored destination')
+    expect(result.statusCode).toBe(201)
+    expect(result.json().task.status).toBe('PENDING')
   })
-  it('allows loading neutral stock only while the planet remains unowned', async () => {
+  it('hides neutral stock and leaves orbital cargo checks to departure', async () => {
     const { player } = await getTestPlayer()
     const target = (await planetRepository.findPlanetByCoordinates(order.toPlanetCoordinates))!
     const home = (await planetRepository.findPlanetByCoordinates(order.fromPlanetCoordinates))!
@@ -274,7 +274,7 @@ describe('deploy fleet', () => {
       })
       return response.json().player.units[0]?.planet.resources
     }
-    expect(await readStock()).toBe(500)
+    expect(await readStock()).toBeFalsy()
     const reverse = {
       ...order,
       fromPlanetCoordinates: order.toPlanetCoordinates,
@@ -286,9 +286,9 @@ describe('deploy fleet', () => {
     expect(await readStock()).toBeFalsy()
     target.ownerId = '123456789012345678901234'
     await target.save()
-    expect((await send(reverse)).statusCode).toBe(400)
+    expect((await send(reverse)).statusCode).toBe(201)
   })
-  it('requires personal exploration and an empty hold for attack', async () => {
+  it('queues loaded attacks for the authenticated sender', async () => {
     const { player } = await getTestPlayer()
     const target = (await planetRepository.findPlanetByCoordinates(order.toPlanetCoordinates))!
     const attack = (resources = 0) =>
@@ -300,10 +300,10 @@ describe('deploy fleet', () => {
       })
     target.exploredBy = ['123456789012345678901234']
     await target.save()
-    expect((await attack()).statusCode).toBe(400)
+    expect((await attack()).statusCode).toBe(201)
     target.exploredBy.push(String(player._id))
     await target.save()
-    expect((await attack(1)).statusCode).toBe(400)
+    expect((await attack(1)).statusCode).toBe(201)
     const response = await attack()
     expect(response.statusCode).toBe(201)
     expect(response.json().task.data).toMatchObject({
@@ -313,7 +313,46 @@ describe('deploy fleet', () => {
     })
   })
 
-  it('only accepts colonization of a planet explored by the authenticated sender', async () => {
+  it('accepts local transport and attack, rejects forged amounts and other local missions', async () => {
+    const { player } = await getTestPlayer()
+    const home = (await planetRepository.findPlanetByCoordinates(order.fromPlanetCoordinates))!
+    home.exploredBy = [String(player._id)]
+    await home.save()
+    const body = { ...order, toPlanetCoordinates: order.fromPlanetCoordinates }
+    function request(mission: string, extra: object = {}, token = getTestAuthHeader()) {
+      return testServer.server.inject({
+        method: 'POST',
+        url: '/fleet/' + mission,
+        headers: { authorization: token },
+        body: { ...body, ...extra }
+      })
+    }
+    expect((await request('transport', { deposit: 1 }, '')).statusCode).toBe(401)
+    for (const invalid of [
+      {},
+      { deposit: 501 },
+      { deposit: -1 },
+      { deposit: 0.1 },
+      { deposit: 1, playerId: String(player._id) }
+    ]) {
+      expect((await request('transport', invalid)).statusCode).toBe(400)
+    }
+    for (const mission of ['deploy', 'colonize']) {
+      expect((await request(mission)).statusCode).toBe(400)
+    }
+    expect((await request('attack')).statusCode).toBe(201)
+    const result = await request('transport', { deposit: 200 })
+    expect(result.statusCode).toBe(201)
+    expect(result.json().task.data).toMatchObject({
+      fleetType: 'TRANSPORT_FLEET_TYPE',
+      resources: 500,
+      deposit: 200,
+      playerId: String(player._id)
+    })
+    expect(await FleetModel.countDocuments()).toBe(0)
+  })
+
+  it('requires troops even for a pending colonization', async () => {
     const { player } = await getTestPlayer()
     const target = (await planetRepository.findPlanetByCoordinates(order.toPlanetCoordinates))!
     const colonize = (body = order) =>
@@ -325,7 +364,7 @@ describe('deploy fleet', () => {
       })
     target.exploredBy = ['123456789012345678901234']
     await target.save()
-    expect((await colonize()).statusCode).toBe(400)
+    expect((await colonize()).statusCode).toBe(201)
     target.exploredBy.push(String(player._id))
     await target.save()
     const noTroops = await colonize({ ...order, fleetUnits: [order.fleetUnits[0]] })

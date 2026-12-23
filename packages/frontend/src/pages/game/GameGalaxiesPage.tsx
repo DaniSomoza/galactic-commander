@@ -78,11 +78,17 @@ function GameGalaxiesPage() {
     return <Loader isLoading />
   }
 
-  const away = player.units.filter(
+  const surface = player.units.filter(
     ({ planet, units }) =>
       units.some(({ amount }) => amount > 0) &&
       !player.planets.colonies.some((colony) => isPlanetCoordinates(colony, planet.coordinates))
   )
+  const away = [
+    ...(player.fleets ?? [])
+      .filter((fleet) => fleet.isStationed)
+      .map((fleet) => ({ planet: fleet.toPlanet, units: fleet.units, cargo: fleet.resources })),
+    ...surface.map(({ planet, units }) => ({ planet, units, cargo: undefined }))
+  ]
   return (
     <Stack
       sx={{
@@ -94,9 +100,9 @@ function GameGalaxiesPage() {
           <Typography variant="subtitle2" sx={{ mb: 1 }}>
             {translate('DEPLOY_AWAY')}
           </Typography>
-          {away.map(({ planet, units }) => (
+          {away.map(({ planet, units, cargo }) => (
             <Stack
-              key={formatCoordinatesLabel(planet.coordinates)}
+              key={formatCoordinatesLabel(planet.coordinates) + String(cargo !== undefined)}
               direction="row"
               sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}
             >
@@ -111,14 +117,13 @@ function GameGalaxiesPage() {
                 {planet.name} · {formatCoordinatesLabel(planet.coordinates)}
               </Button>
               <Typography variant="body2">
+                {cargo === undefined ? translate('SURFACE') : translate('ORBIT_CARGO', cargo)} ·{' '}
                 {units.map(({ amount, unit }) => amount + ' × ' + translate(unit.name)).join(' · ')}
               </Typography>
               <Button
                 size="small"
                 variant="outlined"
-                disabled={
-                  !units.some(({ unit, amount }) => unit.type === 'SPACESHIP' && amount > 0)
-                }
+                disabled={cargo === undefined}
                 onClick={() =>
                   setOrder({
                     origin: formatCoordinatesLabel(planet.coordinates),
@@ -352,10 +357,10 @@ function GameGalaxiesPage() {
       >
         {planets.map((planet) => {
           const planetLabel = formatCoordinatesLabel(planet.coordinates)
-          const garrison = away.find((entry) =>
-            isPlanetCoordinates(entry.planet, planet.coordinates)
-          )
-          const stationed = garrison?.units.reduce((count, item) => count + item.amount, 0)
+          const stationed = away
+            .filter(({ planet: location }) => isPlanetCoordinates(location, planet.coordinates))
+            .flatMap(({ units }) => units)
+            .reduce((count, item) => count + item.amount, 0)
 
           return (
             <Box key={planetLabel}>
@@ -421,7 +426,6 @@ function GameGalaxiesPage() {
                               <IconButton
                                 aria-label={translate('SEND_FLEET_TO_PLANET_BUTTON', planetLabel)}
                                 size="small"
-
                                 onClick={() =>
                                   setOrder({
                                     origin: formatCoordinatesLabel(selectedPlanet.coordinates),

@@ -105,17 +105,26 @@ Units are built on a planet and belong to the race (or are special units):
 
 ## Fleets
 
-A fleet is a group of units (and optionally resources) that travels from a planet to another one.
+A fleet travels or waits in orbit. Three inventories can coexist at a planet.
 
-- **Fleet slots**: a player can have `1 + MAX_FLEETS_ALLOWED_BONUS` active fleets. Returning
-  fleets also use a slot.
+| Inventory | Contents                                                          | Fleet slots                   |
+| --------- | ----------------------------------------------------------------- | ----------------------------- |
+| Surface   | The owner's units and other players' stranded troops and fighters | None                          |
+| Orbit     | A visiting player's ships, passengers and cargo                   | One per player at this planet |
+| Stock     | Planet resources available for spending or looting                | None                          |
+
+Production, construction and research use only stock. Orbital cargo stays aboard until
+unloaded, carried away or dropped by ships that lose capacity. See [battle settlement](battles.md#surface-control-and-settlement).
+
+- **Fleet slots**: a player can have `1 + MAX_FLEETS_ALLOWED_BONUS` active fleets. Returns and
+  stationary fleets count. An over-limit player keeps all units but cannot add a fleet.
 - **Speed and duration**: the fleet moves at the speed of its slowest spaceship (star fighters
   carried by carriers do not count), increased by `FLEET_SPEED_BONUS`. The distance depends on the
   coordinates (`domain/fleets/getFleetDistance.ts`). A trip takes at least one second.
 - A fleet needs at least one spaceship and cannot include defenses. Only non-fighter ships
   provide fighter berths and troop seats. The slowest fighters board first. Remaining fighters
-  fly at their own speed and count toward the fleet minimum. Fighters can travel alone, but
-  every zero-speed fighter needs a berth. Troop and cargo limits remain strict. Resource cargo
+  fly at their own speed and count toward the fleet minimum. Fighters can launch independently from home.
+  Every fighter departing a foreign orbit and every zero-speed fighter needs a berth. Troop and cargo limits remain strict. Resource cargo
   includes each selected spaceship's cargo stat, including fighters.
 - Fleets can be **scheduled** (`executeTaskAt`): the units, slots and resources are checked when
   the fleet departs, not when it is scheduled (scheduling does not reserve anything). If the fleet
@@ -123,19 +132,20 @@ A fleet is a group of units (and optionally resources) that travels from a plane
 
 Fleet types (`domain/types/IFleet.ts`):
 
-| Fleet type                                       | Status      | Rules                                                                                                                                    |
-| ------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Explore planet                                   | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
-| Deploy units                                     | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
-| Colonize                                         | implemented | a deployment fleet with at least one troop can settle an explored, unowned planet if a slot is available at arrival                      |
-| [Attack](#attack)                                | implemented | fight at an explored planet and return with eligible loot                                                                                |
-| Transport, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
+| Fleet type                            | Status      | Rules                                                                                                                                    |
+| ------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Explore planet                        | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
+| Deploy units                          | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
+| Colonize                              | implemented | a deployment fleet with at least one troop can settle an explored, unowned planet if a slot is available at arrival                      |
+| [Attack](#attack)                     | implemented | fight at an explored planet and return with eligible loot                                                                                |
+| Transport resources                   | implemented | deposit a specified amount and return with the remainder                                                                                 |
+| Conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
 
 ## Attack
 
 Choose **Attack** in **Send fleet**. You must personally explore the destination first.
-Send ships with empty holds. Ground troops are optional. You can attack a neutral,
-enemy, allied or own planet from another planet. Attack never transfers ownership.
+Ships may leave with any cargo that fits. Ground troops are optional. You can attack a neutral,
+enemy, allied or own planet, including your origin to fight hostile units there. Attack never transfers ownership.
 
 ```mermaid
 flowchart TD
@@ -147,10 +157,12 @@ flowchart TD
     K -->|Draw or defeat| G[Return to origin]
     K -->|Victory| L{Own or allied planet?}
     L -->|Yes| G
-    L -->|No| E[Calculate surviving cargo capacity]
+    L -->|No| E[Calculate free surviving capacity]
     E --> F[Share available loot proportionally]
     F --> G
-    G --> J[Land units and unload cargo]
+    G --> J{Own planet at return?}
+    J -->|Yes| M[Land units and unload cargo]
+    J -->|No| N[Stay in orbit with cargo]
 ```
 
 A lone side wins immediately. A friendly destination still triggers combat, so your
@@ -172,7 +184,7 @@ No slot or planet is reserved. At arrival the engine checks the sender's explora
 the current owner and the player's planet limit. Stationed units alone do not claim a planet.
 The first successful arrival claims it, adds it to the player's colonies and starts production
 at that instant. Units join the sender's garrison and cargo is added to the existing stock.
-An occupied target sends the colonizer home intact. An unowned target triggers
+A colonizer at an occupied target joins any battle there and returns with survivors. An unowned target triggers
 one [battle](combat-rounds.md) per destination and second. All stationed units and
 simultaneous arrivals fight except outbound exploration probes. A claim requires a
 winning side with surviving troops and a surviving claimant. Other colonizers return
@@ -181,20 +193,33 @@ destination. A destroyed fleet adds its entire resource cargo to the battle plan
 has no return leg. A second simultaneous colonization by the new owner returns home
 with its surviving manifest because the planet is already occupied.
 
-- **Resources**: the colonizer keeps the whole stock of the planet, both its natural resources
-  and the resources that other players deposited there with their deployments.
-- **Returns**: a returning fleet (failed colonization, exploration...) lands on the planet it
-  departed from as a deployment, whoever owns that planet now. Its units join the sender's
-  garrison there and its cargo is added to the planet's stock, even if another player colonized
-  the planet in the meantime. Deployments, including these returns, never trigger battles.
-- A planet under conquest always has an owner, so it can not be colonized.
+On success the new owner also lands their existing orbit here. Both fleets release
+their slots, passengers and ships join the surface and their cargo enters stock.
+Other players retain their orbits. A planet under conquest already has an owner.
+
+## Deploy and transport
+
+All missions except exploration require personal exploration by departure.
+**Deploy** and all returns use the owner at arrival. At home the fleet releases its slot
+and delivers everything to the surface and stock. Elsewhere it stays in orbit, even
+at allied and neutral planets. Two orbits belonging to the same player merge after
+combat, combining units and cargo and keeping the earlier arrival time.
+
+**Transport resources** deposits the specified amount, up to the cargo remaining
+after losses, and returns with the rest. The recipient can be any explored planet.
+Transport and deployment join battles without starting them.
+
+Only **Attack** and **Transport resources** may select the origin itself. The whole
+mission takes one second. There is no second flight. The fleet fights if a battle
+occurs at departure or arrival and retains its local presence. Use a local transport
+to unload part of an orbital hold without moving away.
 
 ## Sending a fleet
 
 In Galaxies, each planet card offers **Quick exploration** above **Send fleet**.
 Quick exploration sends one probe from the selected colony. **Send fleet** uses that colony
-as the initial origin. Both planet rows include the home planet, every colony, and
-any other planet with stationed units. The destination row excludes the origin.
+as the initial origin. Origins include the home planet, every colony and every planet with a fleet in orbit.
+Destinations also include planets with stranded units and the origin for local missions.
 Changing the origin clears the manifest and cargo. Selecting the destination as
 the new origin swaps the two planets. Manual coordinates also show a target preview.
 
@@ -208,29 +233,24 @@ Review the route, travel time, unit breakdown and resource total before departur
 cargo capacity and passenger limits update together. Pick an available mission and
 optionally schedule departure. Planned missions remain disabled.
 One probe from a colony with no cargo can explore. On an explored destination, choose
-**Deploy** to leave that probe there instead. Mixed fleets and remote garrisons can deploy, attack or colonize. The dialog shows the available
+**Deploy** to leave that probe there instead. Mixed fleets and orbital forces can deploy, transport, attack or colonize. The dialog shows the available
 units, fighter berths, troop seats, cargo limit and flight duration. The cargo limit includes the player's
 `FLEET_CARGO_BONUS` and is rounded down to whole resources.
 
-- For deployment, the sender must have explored the destination. Another player's exploration does not count.
-- Ships and troops remain under the sender's command on arrival. They join that player's
-  existing garrison. A deployment alone never triggers combat. If a
-  colonization arrives at the same second, only survivors join the garrison.
-- Resources are delivered to the planet, including when another player owns it. You can load
-  resources at your colonies and at explored, uninhabited planets where you have ships.
-  The entire local balance is shared, including resources deposited by other players.
-  A new deployment can take up to the smaller of the remaining balance and fleet capacity.
-  If another player owns the origin at departure, your ships can only leave empty of resources.
-- Galaxies lists your units outside your colonies across all systems. Click their coordinates
-  to locate them. **Move units** opens the same dialog with the garrison as origin and
-  the home planet as destination. Edit the destination coordinates to send the selection
-  elsewhere. Changing the destination keeps the selection and cargo.
+In Galaxies, **Move units** opens orders from an orbit. Only colonies supply cargo
+from stock. From orbit, select ships and the portion of their existing cargo to take.
+Moving the whole fleet carries the entire hold and uses its current slot. A split
+needs a free slot. For example, leaving 800 cargo with only 500 capacity drops 300
+into stock. The same adjustment applies after losses. Troops and fighters without
+seats or hangars stay on the surface. If no ships remain, all cargo drops and
+the fleet closes. To pick up stranded units, deploy ships there and include the
+passengers in the next order. They cannot leave on their own.
 
 ## Exploration reports
 
 When an explore fleet arrives, the player receives an **exploration report** (a message) with a
 snapshot of the planet at that moment: name, coordinates, owner and race, resources, resource
-quality, special flags and the units in the planet grouped by player.
+quality, special flags and units grouped by player and location. Orbital cargo is private.
 
 - **Invisible units** are shown as _unknown units_: the report says that they exist but not which
   unit or how many. With `STEALTH_FLEETS_DETECTION_BONUS` they are fully visible.

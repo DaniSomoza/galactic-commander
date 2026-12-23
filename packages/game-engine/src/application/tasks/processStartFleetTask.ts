@@ -1,4 +1,5 @@
-import fitSurvivors from '../../domain/fleets/fitSurvivors'
+import { adjustFleet } from './fleetStation'
+import localMission from '../../domain/fleets/localMission'
 import canLoadResources from '../../domain/fleets/canLoadResources'
 import completionTime from '../../domain/tasks/completionTime'
 import planFleet from '../../domain/fleets/planFleet'
@@ -38,7 +39,8 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('INVALID_TO_PLANET')
   }
 
-  if (toPlanet._id.equals(fromPlanet._id)) {
+  const local = toPlanet._id.equals(fromPlanet._id)
+  if (local && !localMission(task.data.fleetType)) {
     throw new GameEngineError('INVALID_PLANET')
   }
 
@@ -53,60 +55,61 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('UNEXPLORED_DESTINATION')
   }
 
-  if (
-    task.data.fleetType === 'ATTACK_FLEET_TYPE' &&
-    (task.data.resources !== 0 || task.data.allResourcesInThePlanet)
-  ) {
-    throw new GameEngineError('INVALID_RESOURCES')
-  }
-
-  // check fleet slots (returning fleets are also included)
-  const activeFleetCount = await fleetRepository.countActive(player._id.toString())
-
-  if (!hasFleetSlotsAvailable(player, activeFleetCount)) {
-    throw new GameEngineError('NO_FLEET_SLOTS_AVAILABLE')
-  }
-
-  const playerUnitsInThePlanet = await playerUnitsRepository.findPlayerUnitsInThePlanet(
-    player._id.toString(),
-    fromPlanet._id.toString()
-  )
-
-  if (!playerUnitsInThePlanet) {
+  const { playerId, fromPlanetId, fleetType, deposit } = task.data
+  const home = canLoadResources(fromPlanet, playerId)
+  const surface = await playerUnitsRepository.findPlayerUnitsInThePlanet(playerId, fromPlanetId)
+  const orbit = home ? undefined : (await fleetRepository.findOrbit(fromPlanetId, playerId))[0]
+  if (!home && !orbit) {
     throw new GameEngineError('INVALID_UNITS_IN_THE_PLANET')
   }
-
-  // Recheck ownership at departure, including for scheduled orders.
-  const availableResources = canLoadResources(fromPlanet, task.data.playerId)
-    ? fromPlanet.resources
-    : 0
-  const taskData =
+  const afterBattle =
     fromPlanet.lastBattleAt === second && task.executeTaskAt === second && !exploring
-      ? fitSurvivors(task.data, playerUnitsInThePlanet.units, availableResources, player.perks)
-      : task.data
-  const units = planFleet(taskData, playerUnitsInThePlanet.units, availableResources, player.perks)
-
+  const { units, remaining, resources } = planFleet(
+    task.data,
+    surface?.units ?? [],
+    orbit,
+    fromPlanet.resources,
+    player.perks,
+    afterBattle
+  )
+  if (
+    !remaining.reuse &&
+    !hasFleetSlotsAvailable(player, await fleetRepository.countActive(playerId))
+  ) {
+    throw new GameEngineError('NO_FLEET_SLOTS_AVAILABLE')
+  }
   const fleetDuration = getFleetDuration(fromPlanet, toPlanet, units, player)
   if (fleetDuration === null) {
     throw new GameEngineError('INVALID_FLEET_SPEED')
   }
   const executeTaskAt = completionTime(second, fleetDuration, 'INVALID_FLEET_DURATION')
+  const stationedAt = local ? (orbit?.stationedAt ?? surface?.stationedAt ?? second) : undefined
 
-  // update planet units
-  units.forEach((fleetUnit) => {
-    const planetUnit = playerUnitsInThePlanet.units.find(
-      ({ unit }) => unit.name === fleetUnit.unit.name
-    )
+  if (surface) {
+    surface.units = remaining.surface
+    await surface.save()
+  }
+  if (orbit) {
+    orbit.units = remaining.aboard
+    orbit.resources -= resources
+    await adjustFleet(orbit, fromPlanet, player, second, 'orbit')
+    if (!remaining.reuse) {
+      await orbit.save()
+    }
+  } else {
+    fromPlanet.resources -= resources
+  }
+  if (fromPlanet.isModified('resources')) {
+    await fromPlanet.save()
+  }
 
-    planetUnit!.amount -= fleetUnit.amount
-  })
-
-  // remove units without amount from the planet
-  playerUnitsInThePlanet.units = playerUnitsInThePlanet.units.filter(({ amount }) => amount > 0)
-
-  const newPlayerFleet = new FleetModel({
-    playerId: player._id.toString(),
+  const newPlayerFleet = remaining.reuse && orbit ? orbit : new FleetModel()
+  newPlayerFleet.set({
+    playerId,
     units,
+    isStationed: false,
+    stationedAt,
+    deposit,
     isReturning: false,
     isFinished: false,
     fromPlanet,
@@ -114,8 +117,8 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     startedAt: second,
     arriveAt: executeTaskAt,
     duration: fleetDuration,
-    fleetType: taskData.fleetType,
-    resources: taskData.resources
+    fleetType,
+    resources
   })
 
   const finishFleetTask = createTask({
@@ -126,8 +129,9 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
       fromPlanetId: fromPlanet._id.toString(),
       toPlanetId: toPlanet._id.toString(),
       units: units.map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount })),
-      resources: taskData.resources,
-      fleetType: taskData.fleetType,
+      resources,
+      deposit,
+      fleetType,
       allUnitsInThePlanet: false,
       allResourcesInThePlanet: false,
       isReturning: false,
@@ -144,12 +148,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
   newPlayerFleet.taskId = newTask._id.toString()
 
   // sequential saves: the task is processed in a transaction (see processTasks)
-  if (taskData.resources > 0) {
-    fromPlanet.resources -= taskData.resources
-    await fromPlanet.save()
-  }
   await newTask.save()
-  await playerUnitsInThePlanet.save()
   await newPlayerFleet.save()
   return [newTask]
 }

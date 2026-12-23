@@ -17,6 +17,16 @@ function getFleetDuration(
     return null
   }
 
+  const start = from.coordinates
+  const end = to.coordinates
+  if (
+    start.galaxy === end.galaxy &&
+    start.sector === end.sector &&
+    start.system === end.system &&
+    start.planet === end.planet
+  ) {
+    return 1000
+  }
   const duration = Math.trunc(distance / fleetSpeed)
 
   return Math.max(1, duration) * 1_000

@@ -18,6 +18,7 @@ export type CombatUnit = {
 export type Force = {
   player: string
   side: string
+  surface?: boolean
   source: string
   landing: boolean
   bonuses: IBonus[]

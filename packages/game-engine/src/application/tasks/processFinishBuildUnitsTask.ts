@@ -63,6 +63,9 @@ async function processFinishBuildUnitsTask(
       units: []
     })
 
+  if (!unitsInThePlanet.units.length) {
+    unitsInThePlanet.stationedAt = second
+  }
   const planetUnit = unitsInThePlanet.units.find(
     (planetUnit) => planetUnit.unit._id.toString() === unit._id.toString()
   )

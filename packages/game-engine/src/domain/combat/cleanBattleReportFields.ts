@@ -40,29 +40,9 @@ export default function cleanBattleReportFields({
         side,
         bonuses: bonuses.map(cleanBonus)
       })),
-      stacks: stacks.map(({ player, side, unit, initial, alive, kills, points }) => {
-        const {
-          name,
-          role,
-          attack,
-          health,
-          shield,
-          cost,
-          airborne,
-          organic,
-          piercing,
-          invisible,
-          shieldRecovery,
-          recovery
-        } = unit
-        return {
-          player,
-          side,
-          initial,
-          alive,
-          kills,
-          points,
-          unit: {
+      stacks: stacks.map(
+        ({ player, side, unit, initial, alive, kills, points, surface, orbit }) => {
+          const {
             name,
             role,
             attack,
@@ -75,9 +55,33 @@ export default function cleanBattleReportFields({
             invisible,
             shieldRecovery,
             recovery
+          } = unit
+          return {
+            player,
+            side,
+            surface,
+            orbit,
+            initial,
+            alive,
+            kills,
+            points,
+            unit: {
+              name,
+              role,
+              attack,
+              health,
+              shield,
+              cost,
+              airborne,
+              organic,
+              piercing,
+              invisible,
+              shieldRecovery,
+              recovery
+            }
           }
         }
-      }),
+      ),
       rounds: rounds.map(
         ({ turn, impacts, damage, absorbed, recovered, lost, casualties, regeneration }) => ({
           turn,

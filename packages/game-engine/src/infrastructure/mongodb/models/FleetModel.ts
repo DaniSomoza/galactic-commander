@@ -15,6 +15,9 @@ const FleetUnitsSchema = new Schema(
 export const FleetSchema = new Schema({
   playerId: { type: String, required: true },
 
+  isStationed: Boolean,
+  stationedAt: Number,
+  deposit: Number,
   units: [FleetUnitsSchema],
 
   isReturning: { type: Boolean, required: true, default: false },
@@ -33,6 +36,10 @@ export const FleetSchema = new Schema({
 })
 
 // active fleets of a player and fleets from/to a planet (fleetRepository)
+FleetSchema.index(
+  { toPlanet: 1, playerId: 1 },
+  { unique: true, partialFilterExpression: { isStationed: true, isFinished: false } }
+)
 FleetSchema.index({ playerId: 1, isFinished: 1 })
 FleetSchema.index({ fromPlanet: 1, isFinished: 1 })
 FleetSchema.index({ toPlanet: 1, isFinished: 1 })

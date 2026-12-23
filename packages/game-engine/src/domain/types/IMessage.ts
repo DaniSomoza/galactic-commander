@@ -12,6 +12,7 @@ export type ExplorationReportUnits = {
 }
 
 export type ExplorationReportPlayerUnits = {
+  orbit?: boolean
   playerId: string
   username: string
   raceName: string
