@@ -61,7 +61,8 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     player.perks,
     afterBattle
   )
-  if (!hasFleetSlotsAvailable(player, await fleetRepository.countActive(playerId))) {
+  const flightsInProgress = await fleetRepository.countActive(playerId)
+  if (!hasFleetSlotsAvailable(player, flightsInProgress)) {
     throw new GameEngineError('NO_FLEET_SLOTS_AVAILABLE')
   }
   const fleetDuration = getFleetDuration(fromPlanet, toPlanet, units, player)
@@ -69,7 +70,11 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('INVALID_FLEET_SPEED')
   }
   const executeTaskAt = completionTime(second, fleetDuration, 'INVALID_FLEET_DURATION')
-  const stationedAt = local ? (orbit?.stationedAt ?? surface?.stationedAt ?? second) : undefined
+  // A local order never leaves the planet, so it retains its priority for surface control.
+  let stationedAt: number | undefined
+  if (local) {
+    stationedAt = orbit?.stationedAt ?? surface?.stationedAt ?? second
+  }
 
   if (surface) {
     surface.units = remaining.surface

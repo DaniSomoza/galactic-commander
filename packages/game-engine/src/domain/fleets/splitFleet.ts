@@ -9,18 +9,24 @@ export default function splitFleet<U extends IFleetUnitsStats['unit'] & { name: 
   surface: Entry<U>[],
   selected: Entry<{ name: string }>[]
 ) {
-  const wanted = new Map(selected.map(({ unit, amount }) => [unit.name, amount]))
-  function remaining(entries: Entry<U>[]) {
-    return entries.flatMap(({ unit, amount }) => {
-      const need = wanted.get(unit.name) ?? 0
-      wanted.set(unit.name, Math.max(0, need - amount))
-      return amount > need ? [{ unit, amount: amount - need }] : []
-    })
+  const stillNeeded = new Map(selected.map(({ unit, amount }) => [unit.name, amount]))
+
+  function takeRequestedUnits(entries: Entry<U>[]) {
+    const remaining: Entry<U>[] = []
+    for (const { unit, amount } of entries) {
+      const requested = stillNeeded.get(unit.name) ?? 0
+      const taken = Math.min(requested, amount)
+      stillNeeded.set(unit.name, requested - taken)
+      if (amount > taken) {
+        remaining.push({ unit, amount: amount - taken })
+      }
+    }
+    return remaining
   }
-  const aboard = remaining(orbit)
-  return {
-    aboard,
-    surface: remaining(surface),
-    reuse: orbit.length > 0 && !aboard.some(isTransportShip)
-  }
+
+  const aboard = takeRequestedUnits(orbit)
+  const onSurface = takeRequestedUnits(surface)
+  // Without a ship to maintain the orbit, its document and cargo travel with the departure.
+  const reuse = orbit.length > 0 && !aboard.some(isTransportShip)
+  return { aboard, surface: onSurface, reuse }
 }

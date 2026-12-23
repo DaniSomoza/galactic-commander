@@ -109,15 +109,7 @@ export async function settleArrival(
   let failure: string | undefined
   if (fleet.fleetType === 'COLONIZE_FLEET_TYPE') {
     // Slots are not reserved at departure. The universe lock serializes arrivals.
-    const control = battle
-      ? battle.stacks.some((s) => s.player === player.user.username && s.side === battle.winner) &&
-        battle.stacks.some(
-          (s) => s.side === battle.winner && s.unit.role === 'troop' && s.alive > 0
-        )
-      : getAmountOfTroops(fleet.units) > 0
-    failure = control
-      ? colonizationFailure({ fleet, player, toPlanet })
-      : FLEET_ERRORS.COLONIZATION_REQUIRES_TROOPS
+    failure = colonizationFailure({ fleet, player, toPlanet }, battle)
     if (!failure) {
       toPlanet.ownerId = task.data.playerId
       toPlanet.colonizedAt = second
@@ -164,11 +156,25 @@ export async function settleArrival(
 
 export default processFinishFleetTask
 
-function colonizationFailure({
-  fleet,
-  player,
-  toPlanet
-}: Pick<Arrival, 'fleet' | 'player' | 'toPlanet'>) {
+function colonizationFailure(
+  { fleet, player, toPlanet }: Pick<Arrival, 'fleet' | 'player' | 'toPlanet'>,
+  battle?: BattleResult
+) {
+  if (battle) {
+    const colonizerWon = battle.stacks.some(
+      (stack) => stack.player === player.user.username && stack.side === battle.winner
+    )
+    // Surviving allied troops also secure the colony.
+    const winnersHaveTroops = battle.stacks.some(
+      (stack) => stack.side === battle.winner && stack.unit.role === 'troop' && stack.alive > 0
+    )
+    if (!colonizerWon || !winnersHaveTroops) {
+      return FLEET_ERRORS.COLONIZATION_REQUIRES_TROOPS
+    }
+  } else if (!getAmountOfTroops(fleet.units)) {
+    return FLEET_ERRORS.COLONIZATION_REQUIRES_TROOPS
+  }
+
   if (!toPlanet.exploredBy.includes(fleet.playerId)) {
     return FLEET_ERRORS.UNEXPLORED_DESTINATION
   }

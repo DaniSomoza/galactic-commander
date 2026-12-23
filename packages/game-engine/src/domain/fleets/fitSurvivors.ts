@@ -15,43 +15,62 @@ export default function fitSurvivors<U extends IUnit>(
   if (mode === 'land') {
     return { units: [], resources: 0, excess: available, dropped: stock }
   }
-  const units = order.units.flatMap(({ unit, amount }) => {
-    const found = available.find((u) => u.unit.name === unit.name && u.unit.type !== 'DEFENSE')
-    return found ? [{ unit: found.unit, amount: Math.min(amount, found.amount) }] : []
-  })
+  // Keep the order's priority, but use the actual survivors and their current stats.
+  const units: { unit: U; amount: number }[] = []
+  for (const requested of order.units) {
+    const survivor = available.find(
+      ({ unit }) => unit.name === requested.unit.name && unit.type !== 'DEFENSE'
+    )
+    if (survivor) {
+      units.push({ unit: survivor.unit, amount: Math.min(requested.amount, survivor.amount) })
+    }
+  }
+
   let seats = getFleetTroopsCapacity(units)
-  let berths = getFleetStarFighterCapacity(units)
-  // Only originally autonomous fighters can return without a berth.
-  let originalBerths = getFleetStarFighterCapacity(order.units)
   for (const entry of units) {
     if (entry.unit.type === 'TROOP') {
       entry.amount = Math.min(entry.amount, seats)
       seats -= entry.amount
     }
   }
-  for (const fighter of order.units
-    .filter((u) => u.unit.subtype === 'STAR_FIGHTER')
-    .sort((a, b) => a.unit.stats.speed - b.unit.stats.speed)) {
-    const embarked = Math.min(originalBerths, fighter.amount)
-    originalBerths -= embarked
-    const autonomous = mode === 'flight' ? fighter.amount - embarked : 0
-    const entry = units.find((u) => u.unit.name === fighter.unit.name)
-    if (entry) {
-      const carried = Math.min(entry.amount, berths)
-      berths -= carried
-      entry.amount = Math.min(entry.amount, carried + autonomous)
+
+  // Reconstruct the original boarding order even for fighter groups wiped out in combat.
+  // Slow fighters boarded first. Only those that flew independently can keep doing so.
+  const fighters = order.units
+    .filter(({ unit }) => unit.subtype === 'STAR_FIGHTER')
+    .sort((a, b) => a.unit.stats.speed - b.unit.stats.speed)
+  let originalBerths = getFleetStarFighterCapacity(order.units)
+  let remainingBerths = getFleetStarFighterCapacity(units)
+  for (const fighter of fighters) {
+    const originallyAboard = Math.min(originalBerths, fighter.amount)
+    originalBerths -= originallyAboard
+
+    const survivors = units.find(({ unit }) => unit.name === fighter.unit.name)
+    if (!survivors) {
+      continue
     }
+    const aboard = Math.min(survivors.amount, remainingBerths)
+    remainingBerths -= aboard
+    const independent = mode === 'flight' ? fighter.amount - originallyAboard : 0
+    survivors.amount = Math.min(survivors.amount, aboard + independent)
   }
+
   const resources = Math.min(
     order.resources,
     Math.floor(stock),
     getFleetResourceCapacity(units, perks)
   )
-  const excess = available
-    .map(({ unit, amount }) => ({
-      unit,
-      amount: amount - (units.find((u) => u.unit.name === unit.name)?.amount ?? 0)
-    }))
-    .filter((u) => u.amount > 0)
-  return { resources, units: units.filter((u) => u.amount > 0), excess, dropped: stock - resources }
+  const excess: { unit: U; amount: number }[] = []
+  for (const { unit, amount } of available) {
+    const kept = units.find((entry) => entry.unit.name === unit.name)?.amount ?? 0
+    if (amount > kept) {
+      excess.push({ unit, amount: amount - kept })
+    }
+  }
+  return {
+    resources,
+    units: units.filter((entry) => entry.amount > 0),
+    excess,
+    dropped: stock - resources
+  }
 }
