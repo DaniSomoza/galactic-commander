@@ -1,5 +1,4 @@
 import MessageModel, { IMessageDocument } from '../../infrastructure/mongodb/models/MessageModel'
-import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
 import {
@@ -8,27 +7,31 @@ import {
   IMessage
 } from '../../domain/types/IMessage'
 import { IPlanetCoordinates } from '../../domain/types/IPlanet'
-import { FinishFleetTaskType, StartFleetTaskType } from '../../domain/types/ITask'
+import { StartFleetTaskData } from '../../domain/types/ITask'
+import { ParentTask } from '../tasks/taskFactory'
+import { IFleetDocument } from '../../infrastructure/mongodb/models/FleetModel'
 
 // creates (but not saves) a message to inform the player that a mission failed.
 // Returns null if the player does not exist
 async function createFleetErrorMessage(
-  task: ITaskTypeDocument<StartFleetTaskType | FinishFleetTaskType>,
+  task: ParentTask & { universeId: string },
   errorDetails: string,
   second: number,
-  manifest: Pick<typeof task.data, 'units' | 'resources'> = task.data
+  order: StartFleetTaskData | IFleetDocument
 ): Promise<IMessageDocument<FleetErrorMessageType> | null> {
-  const { playerId, fromPlanetId, toPlanetId, fleetType } = task.data
-
-  const { units, resources } = manifest
+  const { playerId, fleetType, units, resources } = order
   const player = await playerRepository.findForFlight(playerId)
 
   if (!player || player.universeId !== task.universeId) {
     return null
   }
 
-  const fromPlanet = await planetRepository.findPlanetById(fromPlanetId)
-  const toPlanet = await planetRepository.findPlanetById(toPlanetId)
+  const fromPlanet =
+    'fromPlanet' in order
+      ? order.fromPlanet
+      : await planetRepository.findPlanetById(order.fromPlanetId)
+  const toPlanet =
+    'toPlanet' in order ? order.toPlanet : await planetRepository.findPlanetById(order.toPlanetId)
 
   const fleetErrorMessage: IMessage<FleetErrorMessageType> = {
     playerId: player._id.toString(),

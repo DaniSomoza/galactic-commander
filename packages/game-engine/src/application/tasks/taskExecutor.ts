@@ -41,7 +41,11 @@ export default async function executeTask<T extends TaskType>(
         const saved = await transact(async () => {
           stage = 'handler'
           attempts++
-          const changes = await TASK_HANDLER[task.type].handler(task, second)
+          const handler = TASK_HANDLER[task.type].handler
+          if (!handler) {
+            throw new Error('Fleet arrivals must run together')
+          }
+          const changes = await handler(task, second)
           await complete()
           return changes
         })

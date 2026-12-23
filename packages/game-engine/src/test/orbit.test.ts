@@ -66,18 +66,17 @@ const active = () => Fleet.find({ isFinished: false })
 const stock = async (ctx: FleetTestContext) =>
   (await Planet.findById(ctx.toPlanet._id).orFail()).resources
 
-test('matching manifests cannot authorize a deposit larger than the cargo', async () => {
+test('a transport cannot authorize a deposit larger than the cargo', async () => {
   const ctx = await setup()
   const arrival = await launch(ctx, [ship()], 'TRANSPORT_FLEET_TYPE', 100, 50)
   const before = await stock(ctx)
   await Fleet.updateOne({ taskId: String(arrival._id) }, { $set: { deposit: 101 } })
-  await tasks.updateOne({ _id: arrival._id }, { $set: { 'data.deposit': 101 } })
   await arrive(ctx)
   expect((await tasks.findById(arrival._id))?.errorCode).toBe('INVALID_FLEET')
   expect(await stock(ctx)).toBe(before)
 })
 
-test('a duplicate ship cannot replace a troop in the arrival manifest', async () => {
+test('a duplicate unit in the flight still fails without an arrival snapshot', async () => {
   const ctx = await setup()
   const arrival = await launch(ctx, [ship(), troops()])
   const flight = await Fleet.findOne({ taskId: String(arrival._id) }).orFail()
@@ -86,6 +85,27 @@ test('a duplicate ship cannot replace a troop in the arrival manifest', async ()
   expect((await tasks.findById(arrival._id))?.errorCode).toBe('INVALID_FLEET')
   expect(await Fleet.countDocuments({ isStationed: true })).toBe(0)
   expect(await Surface.countDocuments({ planet: ctx.toPlanet._id })).toBe(0)
+})
+
+test('arrival uses current units, cargo and deposit from the flight', async () => {
+  const ctx = await setup()
+  const arrival = await launch(ctx, [ship(2), troops(3)], 'TRANSPORT_FLEET_TYPE', 900, 600)
+  const before = await stock(ctx)
+  await Fleet.updateOne(
+    { taskId: String(arrival._id) },
+    {
+      $set: { 'units.0.amount': 1, 'units.1.amount': 2, resources: 400, deposit: 150 }
+    }
+  )
+  await arrive(ctx)
+  expect(await stock(ctx)).toBe(before + 150)
+  const [back] = await active()
+  expect(back).toMatchObject({
+    isReturning: true,
+    resources: 250,
+    units: [{ amount: 1 }, { amount: 2 }]
+  })
+  expect((await tasks.findById(back.taskId).orFail()).data).toEqual({ fleetId: String(back._id) })
 })
 
 test('simultaneous arrivals merge, splitting drops excess, and the next order picks up surface troops', async () => {

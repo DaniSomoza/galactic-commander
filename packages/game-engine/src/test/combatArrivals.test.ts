@@ -32,6 +32,23 @@ async function readReport(data: unknown): Promise<PublicBattleReport> {
   return JSON.parse(await text(stream!))
 }
 
+async function expectConservedUnits(
+  playerId: string,
+  report: PublicBattleReport,
+  username: string,
+  initial: number
+) {
+  const fleets = await FleetModel.find({ playerId, isFinished: false })
+  const surface = await PlayerUnitsModel.find({ player: playerId })
+  const remaining = [...fleets, ...surface]
+    .flatMap((group) => group.units)
+    .reduce((sum, entry) => sum + entry.amount, 0)
+  const casualties = report.result.stacks
+    .filter((stack) => stack.player === username)
+    .reduce((sum, stack) => sum + stack.initial - stack.alive, 0)
+  expect(remaining + casualties).toBe(initial)
+}
+
 test('one battle includes deployment, passive defense and a probe, even on replay', async () => {
   const ctx = await getFleetTestContext()
   const { player, toPlanet, fromPlanet, universe } = ctx
@@ -86,6 +103,7 @@ test('one battle includes deployment, passive defense and a probe, even on repla
   expect(reports).toHaveLength(2)
   expect(reports[0].data).toEqual(reports[1].data)
   const report = await readReport(reports[0].data)
+  await expectConservedUnits(id, report, player.user.username, 4)
   expect(report.result.rounds[0].volleys).toMatchObject([{ firing: 40, kills: 2, survivors: 0 }])
   expect(report).toMatchObject({
     observers: [{ player: player.user.username, probe: probe.unitName }],
@@ -137,6 +155,14 @@ test('rollback preserves the fleet and only surviving ships return after the lan
   spy.mockRestore()
   expect(await reports.countDocuments()).toBe(initialReports)
   expect(await rounds.countDocuments()).toBe(initialRounds)
+  const original = await FleetModel.findOne({ taskId: String(tasks[0]._id) }).orFail()
+  expect(original.isFinished).toBe(false)
+  expect(original.units).toHaveLength(2)
+  expect(await getTaskModel().findById(tasks[0]._id)).toMatchObject({
+    status: 'PENDING',
+    data: { fleetId: String(original._id) }
+  })
+  expect(await FleetModel.countDocuments({ isReturning: true })).toBe(0)
   expect(await FleetModel.countDocuments({ isFinished: false })).toBe(1)
   expect(await MessageModel.countDocuments()).toBe(0)
   expect(await PointModel.countDocuments({ type: 'Battle', playerId: String(other._id) })).toBe(0)
@@ -257,7 +283,9 @@ test('independent garrisons fight on separate sides and destroyed cargo lands ex
   await processTestTasks(arrivals, universe)
   const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
   expect(reports).toHaveLength(1)
-  const { result } = await readReport(reports[0].data)
+  const report = await readReport(reports[0].data)
+  await expectConservedUnits(String(player._id), report, player.user.username, 2)
+  const { result } = report
   expect(new Set(result.players.map((p) => p.side)).size).toBe(3)
   expect(result.players.filter((p) => p.player.startsWith('NPC #'))).toMatchObject([
     { bonuses: [] },
@@ -459,9 +487,10 @@ test.each(['neutral', 'own', 'ally', 'enemy'])(
       ownerId,
       resources: 1500 - loot
     })
-    expect(await pending()).toMatchObject([
-      { data: { isReturning: true, resources: loot, toPlanetId: String(fromPlanet._id) } }
-    ])
+    const back = await FleetModel.findOne({ isReturning: true }).orFail()
+    expect(back.resources).toBe(loot)
+    expect(String(back.toPlanet)).toBe(String(fromPlanet._id))
+    expect(await pending()).toMatchObject([{ data: { fleetId: String(back._id) } }])
     await processTestTasks(await pending(), universe)
     expect(await FleetModel.countDocuments({ isFinished: false })).toBe(0)
     const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })

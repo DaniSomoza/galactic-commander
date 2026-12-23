@@ -32,9 +32,9 @@ The examples assume the proposed policies below. See the [round rules](combat-ro
 
 ## Where the engine changes
 
-Keep the existing universe lock, production pass, research and build phases. Replace the
-individual settlement of `FINISH_FLEET_UNITS_TASK` inside `processSecond` with a coordinated
-arrival phase. Fleet departures still follow it. A completed build available before arrivals
+After production, research and builds, `processSecond` groups all
+`FINISH_FLEET_UNITS_TASK` events in one arrival phase under the universe lock.
+Fleet departures follow it. A completed build available before arrivals
 can fight. A departure later in the second must revalidate the surviving garrison.
 
 1. **Close arrivals.** Collect every due fleet finish for this second before applying
@@ -316,14 +316,12 @@ the `Battle` type. Keep construction and research awards unchanged.
 
 ## Persistence and recovery
 
-First address [fleet authority](tech-debt.md). A finish should identify the current
-fleet leg and expected version. Read units and cargo from the fleet. If ten ships leave
-and six survive, only six may land or return. A historical task payload is never a source
-of replacements.
+The [fleet lifecycle](architecture.md#fleet-lifecycle) links each arrival to its
+current flight by fleet ID, task ID and scheduled time. If ten ships leave and six
+survive, only six may land or return. The arrival task stores no units or cargo.
 
-The engine currently groups pending finishes for destinations with an attack or colonization
-arrival in one guarded transaction per second. It freezes every encounter before
-settlement. The following is a future scaling design for splitting this transaction
+The engine groups all pending finishes for the second in one guarded transaction.
+It freezes every encounter before settlement. The following is a future scaling design for splitting this transaction
 if load requires it.
 
 - Persist an arrival phase for the open second with a fixed input boundary and progress

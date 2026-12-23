@@ -32,11 +32,10 @@ import getTotalAmountOfUnits from '../../domain/units/getTotalAmountOfUnits'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
 
 type Finish = ITaskTypeDocument<FinishFleetTaskType>
-const colonizes = (task: Finish) =>
-  !task.data.isReturning && task.data.fleetType === 'COLONIZE_FLEET_TYPE'
-const attacks = (task: Finish) =>
-  !task.data.isReturning && task.data.fleetType === 'ATTACK_FLEET_TYPE'
-const triggers = (task: Finish) => attacks(task) || colonizes(task)
+const colonizes = ({ fleet }: Arrival) =>
+  !fleet.isReturning && fleet.fleetType === 'COLONIZE_FLEET_TYPE'
+const attacks = ({ fleet }: Arrival) =>
+  !fleet.isReturning && fleet.fleetType === 'ATTACK_FLEET_TYPE'
 
 // Only sender-specific messages carry the individual shares.
 function allocateLoot(
@@ -48,8 +47,8 @@ function allocateLoot(
 ) {
   const winners: Arrival[] = []
   for (const arrival of inbound) {
-    const { task, fleet, player } = arrival
-    if (!attacks(task) || fleet.isFinished) {
+    const { fleet, player } = arrival
+    if (!attacks(arrival) || fleet.isFinished) {
       continue
     }
     const side = sideByPlayerId.get(fleet.playerId) ?? player.user.username
@@ -78,7 +77,7 @@ function allocateLoot(
 
 async function encounter(arrivals: Arrival[], second: number) {
   const trigger = arrivals.find(
-    (arrival) => attacks(arrival.task) || (colonizes(arrival.task) && !arrival.toPlanet.ownerId)
+    (arrival) => attacks(arrival) || (colonizes(arrival) && !arrival.toPlanet.ownerId)
   )
   if (!trigger) {
     return
@@ -86,6 +85,7 @@ async function encounter(arrivals: Arrival[], second: number) {
   const { task, toPlanet } = trigger
   const id = String(toPlanet._id)
   const owner = toPlanet.ownerId
+  const attackedOwner = attacks(trigger) ? owner : null
   const {
     fleets,
     inbound,
@@ -152,18 +152,10 @@ async function encounter(arrivals: Arrival[], second: number) {
   }
 
   async function settleMissions() {
-    // Re-read ownership, colony slots and stock after each preceding mission.
     for (const arrival of inbound) {
-      const current = await loadArrival(arrival.task)
-      // Keep this fleet’s casualties, cargo and loot until settlement saves them.
-      await settleArrival({ ...current, fleet: arrival.fleet }, second, result)
-      if (
-        colonizes(arrival.task) &&
-        !owner &&
-        current.toPlanet.ownerId === arrival.fleet.playerId &&
-        !report.claims.length
-      ) {
-        report.claims.push(arrival.player.user.username)
+      const colonizer = await settleArrival(arrival, second, result)
+      if (colonizer) {
+        report.claims.push(colonizer)
       }
     }
   }
@@ -189,7 +181,6 @@ async function encounter(arrivals: Arrival[], second: number) {
   async function deliverReports({ loot, totalLoot }: ReturnType<typeof allocateLoot>) {
     const recipients = new Set(playerIdByName.values())
     // Include the owner in archive retention without creating a combatant.
-    const attackedOwner = attacks(task) ? owner : null
     if (attackedOwner) {
       recipients.add(attackedOwner)
     }
@@ -252,18 +243,17 @@ async function updatePerks(
   await player.save()
 }
 
-// All destinations that can trigger combat share a snapshot and commit. A retry
-// re-reads pending tasks and reconstructs every mutable document in the callback.
+// Read and settle the entire arrival phase in one transaction. A retry rebuilds
+// the batch from pending tasks and current fleets before applying any effects.
 export default async function combatArrivals(
   tasks: Finish[],
   second: number,
   transact: Transaction
 ) {
-  const planets = new Set(tasks.filter(triggers).map((t) => t.data.toPlanetId))
-  const selected = tasks.filter((t) => planets.has(t.data.toPlanetId))
-  if (!selected.length) {
-    return planets
+  if (!tasks.length) {
+    return
   }
+  const universeId = tasks[0].universeId
   const started = Date.now()
   let attempts = 0
   const stats = await transact(async () => {
@@ -271,8 +261,8 @@ export default async function combatArrivals(
     const completed: { task: Finish; error?: GameEngineError }[] = []
     const pending = await getTaskModel<FinishFleetTaskType>()
       .find({
-        _id: { $in: selected.map((t) => t._id) },
-        universeId: selected[0].universeId,
+        _id: { $in: tasks.map((t) => t._id) },
+        universeId,
         type: 'FINISH_FLEET_UNITS_TASK',
         status: 'PENDING'
       })
@@ -291,9 +281,13 @@ export default async function combatArrivals(
       }
       completed.push({ task, error })
     }
+    const fleets = await fleetRepository.findArrivingFleets(
+      pending.map((task) => task.data.fleetId)
+    )
     for (const task of pending) {
       try {
-        arrivals.push(await loadArrival(task))
+        const fleet = fleets.get(task.data.fleetId.toLowerCase())
+        arrivals.push(await loadArrival(task, fleet))
       } catch (error) {
         if (!(error instanceof GameEngineError)) {
           throw error
@@ -301,13 +295,24 @@ export default async function combatArrivals(
         await complete(task, error)
       }
     }
+
+    // Finish tasks have no playerId in the earlier production phase.
+    const owners = new Set(arrivals.map(({ fleet }) => fleet.playerId))
+    for (const playerId of owners) {
+      await produceForPlayer(playerId, universeId, second)
+    }
+
+    const byPlanet = new Map<string, Arrival[]>()
+    for (const arrival of arrivals) {
+      const id = String(arrival.toPlanet._id)
+      const group = byPlanet.get(id) ?? []
+      group.push(arrival)
+      byPlanet.set(id, group)
+    }
     const battles = []
     const fought = new Set<string>()
-    for (const id of [...planets].sort()) {
-      const battle = await encounter(
-        arrivals.filter((arrival) => arrival.task.data.toPlanetId === id),
-        second
-      )
+    for (const id of [...byPlanet.keys()].sort()) {
+      const battle = await encounter(byPlanet.get(id)!, second)
       if (battle) {
         battles.push(battle)
         fought.add(id)
@@ -317,18 +322,18 @@ export default async function combatArrivals(
       await battle.settle()
     }
     for (const arrival of arrivals) {
-      if (!observing(arrival) && !fought.has(arrival.task.data.toPlanetId)) {
-        await settleArrival(await loadArrival(arrival.task), second)
+      if (!observing(arrival) && !fought.has(String(arrival.toPlanet._id))) {
+        await settleArrival(arrival, second)
       }
     }
     for (const battle of battles) {
       for (const [playerId, units] of battle.losses) {
-        await updatePerks(playerId, units, second, selected[0].universeId)
+        await updatePerks(playerId, units, second, universeId)
       }
     }
     for (const arrival of arrivals) {
       if (observing(arrival)) {
-        await settleArrival(await loadArrival(arrival.task), second)
+        await settleArrival(arrival, second)
       }
       await complete(arrival.task)
     }
@@ -361,5 +366,4 @@ export default async function combatArrivals(
   for (const entry of stats.battles) {
     logger.info({ event: 'battle_settled', second, ...entry, durationMs: Date.now() - started })
   }
-  return planets
 }

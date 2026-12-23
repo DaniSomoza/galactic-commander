@@ -8,8 +8,8 @@ import { Transaction } from '../tasks/taskExecutor'
 // time that a universe stays locked without renewing the lock (see processUniverse)
 export const PROCESSING_LOCK_DURATION = 60_000
 
-// Processes the tasks second by second. Every task is processed in its own transaction (see
-// taskExecutor). With processingLockId (the lock taken by processUniverse), the lock is renewed
+// Each second has one transaction for arrivals and one per other task.
+// With processingLockId (the lock taken by processUniverse), the lock is renewed
 // after every second and the processing stops if the lock was lost.
 async function processTasks(
   tasks: ITaskDocument[],

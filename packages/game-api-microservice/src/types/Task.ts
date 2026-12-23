@@ -77,11 +77,7 @@ export type StartFleetTaskData = {
 
 export const FINISH_FLEET_TASK_TYPE = 'FINISH_FLEET_UNITS_TASK'
 export type FinishFleetTaskType = typeof FINISH_FLEET_TASK_TYPE
-export type FinishFleetTaskData = StartFleetTaskData & {
-  isReturning: boolean
-  arriveAt: number
-  fleetId: string
-}
+export type FinishFleetTaskData = { fleetId: string }
 
 type QueueTask = 'UPDATE_RESEARCH_QUEUE' | 'UPDATE_BUILD_UNITS_QUEUE'
 export type TaskTypesTypes =

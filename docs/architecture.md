@@ -96,13 +96,26 @@ unfinished, non-stationary documents for the player, including returns. Surface
 units and orbits consume no slots. Reusing a document never bypasses this check.
 The fleet context uses the same flight list for its timers and slot counter.
 
-At each second, finishes precede starts. `combatArrivals` freezes surface, orbit and
+`Fleet` owns the route, player, mission, return flag, units, cargo, deposit and travel
+times. For each leg, `scheduleFlight` writes the flight and its pending
+`FINISH_FLEET_UNITS_TASK` together. The task data contains only `{ fleetId }`.
+The engine accepts the arrival only while the fleet is in flight, its `taskId`
+matches the pending task and its `arriveAt` matches `executeTaskAt`. A stale
+reference fails with `INVALID_FLEET` before it can trigger combat or transfer units.
+`GET /task` checks the referenced fleet's owner in the task universe, even after
+landing. Battle and exploration reports keep their own snapshots.
+
+At each second, finishes precede starts. In one transaction, `combatArrivals`
+loads the referenced fleets in bulk, validates pending tasks in ascending ID order
+and groups valid arrivals by the fleet's destination. It freezes surface, orbit and
 arrival forces. [Surface control and settlement](battles.md#surface-control-and-settlement)
 govern the first volley of troops and the transaction order. Apply losses,
 `fitFleet`, transport deposits, proportional loot and mission outcomes in that
 order. `station` lands at home or merges remotely. Local flights retain presence
 and settle in one second. Colony claims absorb the winner's orbit. Other returns
-create a linked finish at the original planet.
+create a linked finish at the original planet. Destroyed fleets close without a
+return. The fleet transition and task status commit together. A rollback leaves
+the previous flight and its pending task intact.
 
 ### Handlers
 
@@ -117,9 +130,9 @@ create a linked finish at the original planet.
 | `FINISH_BUILD_UNITS_TASK`     | `processFinishBuildUnitsTask` |                                                      |
 | `ALLIANCE_TASK`               | `processAlliance`             |                                                      |
 | `START_FLEET_UNITS_TASK`      | `processStartFleetTask`       | `FLEET_ERROR_MESSAGE` to the player                  |
-| `FINISH_FLEET_UNITS_TASK`     | `processFinishFleetTask`      |                                                      |
+| `FINISH_FLEET_UNITS_TASK`     | `combatArrivals`              |                                                      |
 
-All the tasks are processed one by one (each one sees the changes of the previous ones).
+Outside the arrival batch, each task sees the changes committed by earlier tasks.
 
 ### Alliance changes
 
@@ -169,9 +182,10 @@ Unexpected factory errors still abort the transaction so a broken child cannot c
   conditionally on the lock ID and expiry. This prevents a stale worker from committing after
   takeover. The engine also renews the lock at each completed second and releases it at the
   end. A crashed worker's lock expires after 60 seconds.
-- **Production** runs once per involved player before the handlers, in a separate transaction
-  for that player's colonies. A retry skips planets already updated through that second.
-- **One transaction per task or combat arrival batch**
+- **Production** runs before handlers for players named in task data. The arrival
+  batch advances production for valid flight owners before settlement. Planet clocks
+  prevent double production during the same second or on retry.
+- **One transaction per task or arrival batch**
   (`infrastructure/mongodb/runInTransaction.ts`). The handler changes and the
   task status are committed together or not at all: a failure never leaves units removed without
   a fleet, and a task is never processed twice (the status is only updated if the task is still
