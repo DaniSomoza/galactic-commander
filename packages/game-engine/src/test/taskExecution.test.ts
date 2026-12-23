@@ -1,3 +1,6 @@
+import runInTransaction from '../infrastructure/mongodb/runInTransaction'
+import raceRepository from '../infrastructure/mongodb/repositories/raceRepository'
+import { produceForPlayer } from '../application/engine/processResourceProduction'
 import completionTime from '../domain/tasks/completionTime'
 import UnitModel from '../infrastructure/mongodb/models/UnitModel'
 import ResearchModel from '../infrastructure/mongodb/models/ResearchModel'
@@ -39,6 +42,39 @@ async function setupResearch() {
   const request = createStartResearchTask(player._id.toString(), research._id.toString())
   return { state, player, fromPlanet, research, request }
 }
+
+it('commits production for all colonies together and rolls back the entire bulk write', async () => {
+  const { player, fromPlanet, toPlanet } = await getFleetTestContext()
+  const ownerId = String(player._id)
+  const colonies = { _id: { $in: [fromPlanet._id, toPlanet._id] } }
+  await PlanetModel.updateMany(colonies, { ownerId, lastResourceProductionTime: 0 })
+  await PlayerModel.updateOne(
+    { _id: player._id },
+    { $addToSet: { 'planets.colonies': toPlanet._id } }
+  )
+  const writes = jest.spyOn(PlanetModel, 'bulkWrite')
+  await expect(
+    runInTransaction(async () => {
+      await produceForPlayer(ownerId, 10000)
+      throw new Error('rollback')
+    })
+  ).rejects.toThrow('rollback')
+  expect(writes).toHaveBeenCalledTimes(1)
+  expect(await PlanetModel.countDocuments({ ...colonies, lastResourceProductionTime: 0 })).toBe(2)
+  await runInTransaction(() => produceForPlayer(ownerId, 10000))
+  expect(await PlanetModel.countDocuments({ ...colonies, lastResourceProductionTime: 10000 })).toBe(
+    2
+  )
+})
+
+it('shares race definitions within a batch and reloads them for the next one', async () => {
+  const { state, request } = await setupResearch()
+  const reads = jest.spyOn(raceRepository, 'findRaces')
+  await processTasks([await model.create(request), await model.create(request)], state)
+  expect(reads).toHaveBeenCalledTimes(1)
+  await processTasks([await model.create(request)], state)
+  expect(reads).toHaveBeenCalledTimes(2)
+})
 
 it('defers external requests until their own production phase and never spends the same resources twice', async () => {
   const { state, fromPlanet, request, research } = await setupResearch()

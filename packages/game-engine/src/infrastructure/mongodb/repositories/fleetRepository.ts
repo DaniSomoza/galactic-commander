@@ -62,9 +62,9 @@ async function findArrivingFleets(ids: string[]) {
   return new Map(fleets.map((fleet) => [String(fleet._id), fleet]))
 }
 
-function findOrbit(toPlanet: string, playerId?: string) {
+function findOrbit(toPlanet: string | string[], playerId?: string) {
   return FleetModel.find({
-    toPlanet,
+    toPlanet: Array.isArray(toPlanet) ? { $in: toPlanet } : toPlanet,
     isStationed: true,
     isFinished: false,
     ...(playerId ? { playerId } : {})
@@ -73,7 +73,16 @@ function findOrbit(toPlanet: string, playerId?: string) {
     .populate(fleetPaths())
 }
 
+// Capacity and hero checks only need quantities and unit attributes.
+function findBuildInventory(playerId: string) {
+  return FleetModel.find({ playerId, isFinished: false })
+    .select('units')
+    .populate('units.unit', 'name type energyCost')
+    .exec()
+}
+
 const fleetRepository = {
+  findBuildInventory,
   ownsFleet,
   findArrivingFleets,
   findOrbit,

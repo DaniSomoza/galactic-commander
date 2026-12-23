@@ -202,7 +202,7 @@ describe('process new player creation Task', () => {
     const task = await taskRepository.findNewPlayerTaskByUsername(newPlayerUsername)
     const player = await playerRepository.findPlayerByUsername(newPlayerUsername)
 
-    jest.spyOn(planetRepository, 'findAvailablePrincipalPlanets').mockResolvedValue([])
+    jest.spyOn(planetRepository, 'findAvailablePrincipalPlanetIds').mockResolvedValue([])
 
     expect(task!.status).toBe(PENDING_TASK_STATUS)
     expect(task!.isCancellable).toBe(false)

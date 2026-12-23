@@ -1,4 +1,8 @@
-import PlayerModel from '../models/PlayerModel'
+import { isObjectIdOrHexString } from 'mongoose'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { IRaceDocument } from '../models/RaceModel'
+import raceRepository from './raceRepository'
+import PlayerModel, { IPlayerDocument } from '../models/PlayerModel'
 
 async function findPlayerByUsername(username: string) {
   return findPlayer({ 'user.username': username })
@@ -8,8 +12,29 @@ async function findPlayerById(playerId: string) {
   return findPlayer({ _id: playerId })
 }
 
+// Only catalogue data is shared. Load outside transactions so documents never
+// carry a previous handler's session. Each batch gets a fresh snapshot.
+const catalog = new AsyncLocalStorage<Map<string, IRaceDocument>>()
+
+export async function withRaceCatalog(work: () => Promise<void>) {
+  const races = await raceRepository.findRaces()
+  return catalog.run(new Map(races.map((race) => [String(race._id), race])), work)
+}
+
+function attachRace(player: IPlayerDocument | null) {
+  if (!player) {
+    return null
+  }
+  const race = catalog.getStore()?.get(String(player.race))
+  if (!race) {
+    throw new Error('Missing race in game catalogue')
+  }
+  player.race = race
+  return player
+}
+
 async function findForBuild(playerId: string) {
-  return PlayerModel.findById(playerId)
+  const query = PlayerModel.findById(playerId)
     .select('race planets.colonies perks researches.researched')
     .populate({
       path: 'planets.colonies',
@@ -21,17 +46,8 @@ async function findForBuild(playerId: string) {
         populate: { path: 'requirements.researches.research', model: 'Research' }
       }
     })
-    .populate({
-      path: 'race',
-      ordered: true,
-      populate: {
-        path: 'units',
-        model: 'Unit',
-        populate: { path: 'requirements.researches.research', model: 'Research' }
-      }
-    })
     .populate({ path: 'researches.researched.research', model: 'Research', ordered: true })
-    .exec()
+  return attachRace(await query.exec())
 }
 
 async function existsByUsername(username: string) {
@@ -47,11 +63,12 @@ async function findForProduction(playerId: string) {
       select: 'resources lastResourceProductionTime resourceQuality',
       match: { ownerId: playerId }
     })
+    .lean()
     .exec()
 }
 
 async function findForResearch(playerId: string) {
-  return PlayerModel.findById(playerId)
+  const query = PlayerModel.findById(playerId)
     .select('race planets.principal researches perks')
     .populate({
       path: 'planets.principal',
@@ -59,18 +76,27 @@ async function findForResearch(playerId: string) {
       select: 'resources ownerId',
       ordered: true
     })
-    .populate({ path: 'race', populate: { path: 'researches', model: 'Research' }, ordered: true })
     .populate({ path: 'researches.researched.research', model: 'Research', ordered: true })
     .populate({ path: 'researches.activeResearch.research', model: 'Research', ordered: true })
-    .exec()
+  return attachRace(await query.exec())
 }
 
 async function findForFlight(playerId: string) {
-  return PlayerModel.findById(playerId)
-    .select('perks  user.username race planets.colonies')
-    .populate({ path: 'race', select: 'name maxPlanetsAllowed' })
-    .lean()
-    .exec()
+  const players = await findFlightPlayers([playerId])
+  return players.get(playerId) ?? null
+}
+
+async function findFlightPlayers(playerIds: string[]) {
+  // A malformed owner must not abort the query for every other flight.
+  const ids = playerIds.filter(isObjectIdOrHexString)
+  const players = ids.length
+    ? await PlayerModel.find({ _id: { $in: ids } })
+        .select('perks user.username race planets.colonies')
+        .populate({ path: 'race', select: 'name maxPlanetsAllowed' })
+        .lean()
+        .exec()
+    : []
+  return new Map(players.map((player) => [String(player._id), player]))
 }
 
 // Username of each given player in the game.
@@ -144,6 +170,7 @@ const playerRepository = {
   findForBuild,
   findForProduction,
   findForFlight,
+  findFlightPlayers,
   findForResearch,
   findPlayerByUsername,
   findPlayerById,

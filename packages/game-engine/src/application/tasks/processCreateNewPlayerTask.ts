@@ -14,11 +14,11 @@ async function processCreateNewPlayerTask(
   second: number
 ) {
   // get all the required data from DB (sequential queries: the task runs in a transaction)
-  const availablePrincipalPlanets = await planetRepository.findAvailablePrincipalPlanets()
+  const candidateIds = await planetRepository.findAvailablePrincipalPlanetIds()
   const race = await raceRepository.findRaceById(task.data.raceId)
   const playerAlreadyExists = await playerRepository.existsByUsername(task.data.username)
 
-  if (availablePrincipalPlanets.length === 0) {
+  if (candidateIds.length === 0) {
     throw new GameEngineError('NO_HOME_PLANET')
   }
 
@@ -30,7 +30,11 @@ async function processCreateNewPlayerTask(
     throw new GameEngineError('PLAYER_ALREADY_CREATED')
   }
 
-  const principalPlanet = getRandomPlanet(availablePrincipalPlanets)
+  const planetId = getRandomPlanet(candidateIds)
+  const principalPlanet = await planetRepository.findPlanetById(String(planetId))
+  if (!principalPlanet) {
+    throw new GameEngineError('NO_HOME_PLANET')
+  }
 
   const newPlayerData: IPlayer = {
     user: {

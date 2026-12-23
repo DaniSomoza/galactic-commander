@@ -53,6 +53,16 @@ yarn lint:check
 cd packages/frontend && npx tsc -b && npx eslint src
 ```
 
+### Engine benchmark
+
+Run `yarn workspace game-engine build` then `yarn workspace game-engine benchmark`.
+The script seeds an isolated temporary MongoDB replica set. It advances the game
+clock between batches of 60 registrations, build starts, build completions,
+local fleet launches and unopposed attacks. Each line reports elapsed wall time
+and MongoDB commands for one engine cycle. The script checks that every pending
+task completed. Compare the same script on both builds with other workloads stopped.
+Local timings vary and do not predict sustained throughput or contested battles.
+
 ## Recipes
 
 ### New game rule or formula

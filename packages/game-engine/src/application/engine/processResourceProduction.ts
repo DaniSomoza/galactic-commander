@@ -1,3 +1,4 @@
+import PlanetModel from '../../infrastructure/mongodb/models/PlanetModel'
 import { ITaskDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import { Transaction } from '../tasks/taskExecutor'
 import { logger, failureContext, taskContext } from '../../infrastructure/logging/engineLogger'
@@ -40,18 +41,26 @@ export async function produceForPlayer(playerId: string, second: number) {
   }
 
   const bonus = computedBonus(player.perks, 'RESOURCE_PRODUCTION_BONUS')
+  const updates = []
   for (const planet of player.planets.colonies) {
     if (second <= planet.lastResourceProductionTime) {
       continue
     }
-    planet.resources = calculateResourceProduction(
+    const resources = calculateResourceProduction(
       second,
       planet.resources,
       planet.lastResourceProductionTime,
       planet.resourceQuality,
       bonus
     )
-    planet.lastResourceProductionTime = second
-    await planet.save()
+    updates.push({
+      updateOne: {
+        filter: { _id: planet._id, ownerId: playerId },
+        update: { $set: { resources, lastResourceProductionTime: second } }
+      }
+    })
+  }
+  if (updates.length) {
+    await PlanetModel.bulkWrite(updates)
   }
 }

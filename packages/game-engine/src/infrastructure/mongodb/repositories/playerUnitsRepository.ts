@@ -27,13 +27,19 @@ async function findPlayerUnits(playerId: string) {
   }).populate(playerUnitPaths())
 }
 
-async function findUnitsInThePlanet(planetId: string) {
-  const stationed = await PlayerUnitsModel.find({ planet: planetId })
+async function findUnitsInThePlanet(planetId: string | string[]) {
+  const stationed = await PlayerUnitsModel.find({
+    planet: Array.isArray(planetId) ? { $in: planetId } : planetId
+  })
     .sort({ _id: 1 })
     .populate(playerUnitPaths(true))
   for (const garrison of stationed) {
     if (!garrison.player && garrison.units.some((entry) => entry.amount > 0)) {
-      logger.warn({ event: 'independent_garrison', planetId, garrisonId: String(garrison._id) })
+      logger.warn({
+        event: 'independent_garrison',
+        planetId: String(garrison.planet._id),
+        garrisonId: String(garrison._id)
+      })
     }
   }
   return stationed
@@ -43,7 +49,7 @@ async function findPlayerUnitsInThePlanet(playerId: string, planetId: string) {
   return PlayerUnitsModel.findOne({
     player: playerId,
     planet: planetId
-  }).populate(playerUnitPaths())
+  }).populate('units.unit')
 }
 
 // Planets where the player has at least one unit on the surface (only their ids).
@@ -61,7 +67,16 @@ async function findForeignUnits(planetIds: string[], playerId: string) {
     .populate(playerUnitPaths())
 }
 
+// Capacity and hero checks only need quantities and unit attributes.
+function findBuildInventory(playerId: string) {
+  return PlayerUnitsModel.find({ player: playerId })
+    .select('units')
+    .populate('units.unit', 'name type energyCost')
+    .exec()
+}
+
 const playerUnitsRepository = {
+  findBuildInventory,
   findForeignUnits,
   findPlanetIdsWithUnits,
   findPlayerUnitsById,
