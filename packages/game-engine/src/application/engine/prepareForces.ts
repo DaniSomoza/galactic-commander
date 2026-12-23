@@ -3,6 +3,7 @@ import playerRepository from '../../infrastructure/mongodb/repositories/playerRe
 import getAmountOfTroops from '../../domain/fleets/getAmountOfTroops'
 import { findAllianceNames } from '../../infrastructure/mongodb/repositories/allianceRepository'
 import { combatUnit, Force } from '../../domain/combat/combat'
+import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
 import { IUnitDocument } from '../../infrastructure/mongodb/models/UnitModel'
 import independentGarrison from '../../domain/units/independentGarrison'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
@@ -69,11 +70,11 @@ export type BattleForces = {
 
 export default function prepareForces(
   arrivals: Arrival[],
-  { toPlanet }: Arrival,
+  planet: IPlanetDocument,
   second: number,
   { orbit, stationed, orbitPlayers, sideByPlayerId }: BattleForces
 ) {
-  const owner = toPlanet.ownerId
+  const owner = planet.ownerId
   const inbound: Arrival[] = []
   const forces: Force[] = []
   const playerIdByName = new Map<string, string>()
