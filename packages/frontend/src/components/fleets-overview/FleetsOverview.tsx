@@ -20,8 +20,8 @@ import IncomingFleet from './IncomingFleet'
 import ForeignUnits from './ForeignUnits'
 
 // Fleet overview of the main interface: own flights, units deployed on foreign planets, fleets
-// of other players heading to planets of the player (or where it has units) and units of other
-// players already there.
+// of other players heading to or leaving planets of the player (or where it has units) and units
+// of other players already there.
 function FleetsOverview() {
   const { translate } = useTranslations()
   const { player, selectedPlanet, loadPlayer } = usePlayer()
@@ -42,6 +42,8 @@ function FleetsOverview() {
   }
 
   const deployments = getDeployments(player)
+  const arriving = incomingFleets.filter((fleet) => fleet.direction === 'incoming')
+  const leaving = incomingFleets.filter((fleet) => fleet.direction === 'outgoing')
 
   return (
     <>
@@ -65,9 +67,17 @@ function FleetsOverview() {
         </FleetsSection>
       )}
 
-      {incomingFleets.length > 0 && (
-        <FleetsSection title={translate('FLEETS_OVERVIEW_INCOMING', incomingFleets.length)}>
-          {incomingFleets.map((fleet) => (
+      {arriving.length > 0 && (
+        <FleetsSection title={translate('FLEETS_OVERVIEW_INCOMING', arriving.length)}>
+          {arriving.map((fleet) => (
+            <IncomingFleet key={fleet.fleetId} fleet={fleet} onArrive={onIncomingFleetArrive} />
+          ))}
+        </FleetsSection>
+      )}
+
+      {leaving.length > 0 && (
+        <FleetsSection title={translate('FLEETS_OVERVIEW_OUTGOING', leaving.length)}>
+          {leaving.map((fleet) => (
             <IncomingFleet key={fleet.fleetId} fleet={fleet} onArrive={onIncomingFleetArrive} />
           ))}
         </FleetsSection>

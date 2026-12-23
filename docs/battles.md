@@ -157,7 +157,8 @@ that same battle. B still observes. Another probe arriving at 12:00:06 cannot se
 **Fleet overview.** The main interface lists the player's flights, its units deployed on other
 planets and the incoming fleets of other players (`GET /fleet/incoming`). It shows an incoming
 foreign fleet once it has departed if the viewer owns the destination or has at least one unit
-stationed there, on the surface or in orbit. This includes unowned planets. Exploration history,
+stationed there, on the surface or in orbit. A foreign fleet leaving such a planet is shown as
+outgoing until it lands (a flight between two watched planets is incoming). This includes unowned planets. Exploration history,
 alliance membership alone, an empty garrison and ships still en route do not qualify. The list
 is refreshed periodically and when a fleet lands. Each entry shows the sender, the mission, the
 origin and destination, the arrival time and countdown. Expanding the fleet shows the visible

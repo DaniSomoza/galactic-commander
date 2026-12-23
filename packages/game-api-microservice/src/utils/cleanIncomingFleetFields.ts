@@ -10,10 +10,12 @@ function cleanIncomingFleetFields(
   fleet: IFleetDocument,
   viewer: IPlayerDocument,
   sender: OtherPlayerType,
+  direction: IncomingFleetType['direction'],
   canDetectInvisibleUnits: boolean
 ): IncomingFleetType {
   return {
     fleetId: fleet._id.toString(),
+    direction,
     ...sender,
 
     fleetType: fleet.fleetType,

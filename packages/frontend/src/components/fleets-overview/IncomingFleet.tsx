@@ -23,7 +23,7 @@ type IncomingFleetProps = {
   onArrive: () => void
 }
 
-// A fleet of another player heading to a planet of the player or where it has units.
+// A fleet of another player heading to or leaving a planet of the player or where it has units.
 // The API already removes what the player cannot see (the cargo of non-allies, hidden units).
 function IncomingFleet({ fleet, onArrive }: IncomingFleetProps) {
   const { translate } = useTranslations()

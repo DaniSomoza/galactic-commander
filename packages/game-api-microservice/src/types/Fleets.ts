@@ -39,10 +39,12 @@ export type OtherPlayerType = {
   isAllied: boolean
 }
 
-// A flight of another player heading to a planet the viewer owns or has units on.
-// Allies share everything. Others never see the cargo or units the viewer cannot detect.
+// A flight of another player heading to (incoming) or leaving (outgoing) a planet the viewer
+// owns or has units on. Allies share everything. Others never show their cargo or the units the
+// viewer cannot detect.
 export interface IncomingFleetType extends OtherPlayerType {
   fleetId: string
+  direction: 'incoming' | 'outgoing'
 
   fleetType: FleetTypes
   isReturning: boolean

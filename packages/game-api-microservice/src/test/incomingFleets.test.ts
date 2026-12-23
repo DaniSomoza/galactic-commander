@@ -13,6 +13,7 @@ import {
 } from 'game-engine/dist/test/mocks/unitMocks'
 import FleetModel from 'game-engine/dist/infrastructure/mongodb/models/FleetModel'
 import PlayerModel from 'game-engine/dist/infrastructure/mongodb/models/PlayerModel'
+import PlanetModel from 'game-engine/dist/infrastructure/mongodb/models/PlanetModel'
 import Alliance from 'game-engine/dist/infrastructure/mongodb/models/AllianceModel'
 import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
 import unitRepository from 'game-engine/dist/infrastructure/mongodb/repositories/unitRepository'
@@ -77,6 +78,7 @@ async function createOtherPlayer(username: string) {
 
 type FlightOptions = {
   playerId: string
+  fromCoordinates?: typeof PRINCIPAL_PLANET_TEST_1.coordinates
   toCoordinates?: typeof PRINCIPAL_PLANET_TEST_1.coordinates
   fleetType?: FleetTypes
   units?: { unitName: string; amount: number }[]
@@ -87,6 +89,7 @@ type FlightOptions = {
 
 async function createFlight({
   playerId,
+  fromCoordinates = AVAILABLE_PLANET_TEST_1.coordinates,
   toCoordinates = PRINCIPAL_PLANET_TEST_1.coordinates,
   fleetType = 'ATTACK_FLEET_TYPE',
   units = [{ unitName: testRaceSpaceshipUnit.name, amount: 3 }],
@@ -95,9 +98,7 @@ async function createFlight({
   isFinished = false
 }: FlightOptions) {
   const allUnits = await unitRepository.findUnits()
-  const fromPlanet = await planetRepository.findPlanetByCoordinates(
-    AVAILABLE_PLANET_TEST_1.coordinates
-  )
+  const fromPlanet = await planetRepository.findPlanetByCoordinates(fromCoordinates)
   const toPlanet = await planetRepository.findPlanetByCoordinates(toCoordinates)
   return FleetModel.create({
     playerId,
@@ -139,6 +140,7 @@ describe('incoming fleets', () => {
     expect(others).toHaveLength(0)
     expect(fleet).toMatchObject({
       username: 'enemy',
+      direction: 'incoming',
       isAllied: false,
       fleetType: 'ATTACK_FLEET_TYPE',
       arriveAt: 60_000,
@@ -248,6 +250,38 @@ describe('incoming fleets', () => {
     })
 
     expect(await readIncomingFleets()).toMatchObject([{ username: 'enemy' }])
+  })
+
+  it('shows flights leaving a watched planet until they arrive', async () => {
+    const enemy = await createOtherPlayer('enemy')
+    const otherCoordinates = { ...AVAILABLE_PLANET_TEST_1.coordinates, planet: 9 }
+    await PlanetModel.create({
+      ...AVAILABLE_PLANET_TEST_1,
+      name: 'other_planet',
+      coordinates: otherCoordinates
+    })
+    await addTestUnitsToPlanet(AVAILABLE_PLANET_TEST_1.coordinates, [
+      { unitName: testRaceProbeUnit.name, amount: 1 }
+    ])
+    // from the planet where the viewer has units to a planet the viewer does not watch
+    await createFlight({
+      playerId: enemy._id.toString(),
+      fromCoordinates: AVAILABLE_PLANET_TEST_1.coordinates,
+      toCoordinates: otherCoordinates
+    })
+    // between two planets the viewer does not watch
+    await createFlight({
+      playerId: enemy._id.toString(),
+      fromCoordinates: otherCoordinates,
+      toCoordinates: otherCoordinates
+    })
+
+    const fleets = await readIncomingFleets()
+
+    expect(fleets).toHaveLength(1)
+    expect(fleets[0]).toMatchObject({ username: 'enemy', direction: 'outgoing' })
+    expect(fleets[0].fromPlanet.coordinates).toEqual(AVAILABLE_PLANET_TEST_1.coordinates)
+    expect(fleets[0].toPlanet.coordinates).toEqual(otherCoordinates)
   })
 
   it('omits own fleets, parked fleets and finished flights', async () => {

@@ -29,8 +29,8 @@ async function findWatchedPlanets(playerId: string, ownedPlanets: string[]) {
   return [...watched]
 }
 
-// Flights of other players heading to the watched planets and units of other players already
-// there (in orbit or on the surface). Units of deleted players are independent garrisons.
+// Flights of other players heading to or leaving the watched planets and units of other players
+// already there (in orbit or on the surface). Units of deleted players are independent garrisons.
 async function getIncomingFleets(username: string, universeName: string) {
   const player = await findPlayer(username, universeName)
   const playerId = player._id.toString()
@@ -38,7 +38,7 @@ async function getIncomingFleets(username: string, universeName: string) {
   const ownedPlanets = [principal, ...colonies].map((planet) => planet._id.toString())
 
   const watchedPlanets = await findWatchedPlanets(playerId, ownedPlanets)
-  const fleets = await fleetRepository.findIncoming(watchedPlanets, playerId)
+  const fleets = await fleetRepository.findFlightsOfOthers(watchedPlanets, playerId)
   const orbits = await fleetRepository.findForeignOrbits(watchedPlanets, playerId)
   const garrisons = (await playerUnitsRepository.findForeignUnits(watchedPlanets, playerId)).filter(
     (garrison) => garrison.planet && garrison.units.some(({ amount }) => amount > 0)
@@ -89,14 +89,17 @@ async function getIncomingFleets(username: string, universeName: string) {
   )
 
   return {
-    fleets: fleets.map((fleet, index) =>
-      cleanIncomingFleetFields(
+    fleets: fleets.map((fleet, index) => {
+      // a flight between two watched planets is shown as incoming
+      const isIncoming = watchedPlanets.includes(fleet.toPlanet._id.toString())
+      return cleanIncomingFleetFields(
         fleet,
         player,
         otherPlayer(fleet.playerId, index),
+        isIncoming ? 'incoming' : 'outgoing',
         canDetectInvisibleUnits
       )
-    ),
+    }),
     foreignUnits: [...orbitUnits, ...surfaceUnits]
   }
 }

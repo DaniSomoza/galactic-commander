@@ -42,6 +42,7 @@ const flight = {
 const incoming = [
   {
     fleetId: 'enemy-fleet',
+    direction: 'incoming',
     username: 'raider',
     isAllied: false,
     fleetType: 'ATTACK_FLEET_TYPE',
@@ -55,6 +56,7 @@ const incoming = [
   },
   {
     fleetId: 'allied-fleet',
+    direction: 'incoming',
     username: 'friend',
     allianceName: 'Orion',
     isAllied: true,
@@ -69,6 +71,21 @@ const incoming = [
     resources: 800
   }
 ]
+
+incoming.push({
+  fleetId: 'leaving-fleet',
+  direction: 'outgoing',
+  username: 'scout',
+  isAllied: false,
+  fleetType: 'EXPLORE_FLEET_TYPE',
+  isReturning: false,
+  fromPlanet: away,
+  toPlanet: target,
+  startedAt: Date.now(),
+  arriveAt: future,
+  units: [{ amount: 1, unit: probe }],
+  invisibleUnits: 0
+})
 
 const foreignUnits = [
   {
@@ -235,4 +252,15 @@ it('shows the units of other players on watched planets with their relation', as
   expect(within(alliedLabel).getByText('Superficie')).toHaveStyle({ color: 'rgb(46, 125, 50)' })
   // only the player's own deployments can be moved
   expect(allied.queryByRole('button', { name: /Mover unidades/ })).not.toBeInTheDocument()
+})
+
+it('lists fleets leaving a watched planet in their own section', async () => {
+  renderOverview()
+  await screen.findByRole('region', { name: /Flotas salientes \(1\)/ })
+  const leaving = section(/Flotas salientes/)
+  expect(leaving.getByLabelText('Hostil · scout')).toBeInTheDocument()
+  expect(leaving.getByAltText('Station')).toBeInTheDocument()
+  expect(leaving.getByAltText('Target')).toBeInTheDocument()
+  // incoming fleets keep their own section
+  expect(section(/Flotas entrantes/).queryByLabelText('Hostil · scout')).not.toBeInTheDocument()
 })
