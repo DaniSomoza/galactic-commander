@@ -89,7 +89,8 @@ async function processFinishFleetTask(
 export async function settleArrival(
   { task, player, fromPlanet, toPlanet, fleet }: Arrival,
   second: number,
-  battle?: BattleResult
+  battle?: BattleResult,
+  lootReturns?: PlannedReturn[]
 ) {
   if (battle && fleet.units.length === 0) {
     if (fleet.resources > 0) {
@@ -170,7 +171,7 @@ export async function settleArrival(
     fleet.resources = fitted.resources
     fleet.duration = executeTaskAt - second
   }
-  return returnFleet({
+  const plan = {
     executeTaskAt,
     parent: task,
     fleet,
@@ -179,7 +180,12 @@ export async function settleArrival(
     toPlanet,
     taskData: task.data,
     second
-  })
+  }
+  if (lootReturns) {
+    lootReturns.push(plan)
+    return []
+  }
+  return returnFleet(plan)
 }
 
 export default processFinishFleetTask
@@ -254,16 +260,12 @@ type ReturnFleet = {
   second: number
 }
 
-async function returnFleet({
-  executeTaskAt,
-  parent,
-  fleet,
-  player,
-  fromPlanet,
-  toPlanet,
-  taskData,
-  second
-}: ReturnFleet & { executeTaskAt: number }) {
+export type PlannedReturn = ReturnFleet & { executeTaskAt: number }
+
+export async function returnFleet(
+  { executeTaskAt, parent, fleet, player, fromPlanet, toPlanet, taskData, second }: PlannedReturn,
+  loot = 0
+) {
   const units = fleet.units.map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount }))
   // finish actual fleet
   fleet.isFinished = true
@@ -280,7 +282,7 @@ async function returnFleet({
     arriveAt: executeTaskAt,
     duration: executeTaskAt - second,
     fleetType: taskData.fleetType,
-    resources: fleet.resources
+    resources: fleet.resources + loot
   })
 
   const finishFleetTask = createTask({
@@ -291,7 +293,7 @@ async function returnFleet({
       fromPlanetId: toPlanet._id.toString(),
       toPlanetId: fromPlanet._id.toString(),
       units,
-      resources: fleet.resources,
+      resources: fleet.resources + loot,
       fleetType: taskData.fleetType,
       allUnitsInThePlanet: taskData.allUnitsInThePlanet,
       allResourcesInThePlanet: taskData.allResourcesInThePlanet,

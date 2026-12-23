@@ -76,6 +76,10 @@ async function submitFleet({
     }
   }
 
+  if (fleetType === 'ATTACK_FLEET_TYPE' && resources !== 0) {
+    throw new BadRequestError('invalid resources', {})
+  }
+
   checkExecuteTaskAt(executeTaskAt)
 
   // only the request is validated here (planets, units and fleet type rules). The game state

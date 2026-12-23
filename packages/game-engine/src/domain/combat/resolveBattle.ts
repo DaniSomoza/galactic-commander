@@ -60,7 +60,12 @@ export type Volley = {
   excess: number
   transferredFrom: number
 }
-export type BattleReference = { reportId: string; planet: string }
+export type BattleReference = {
+  reportId: string
+  planet: string
+  resourcesLost?: number
+  loot?: { origin: string; resources: number }[]
+}
 type RecordVolleys = (turn: number, volleys: Volley[]) => void
 
 function random(seed: number) {

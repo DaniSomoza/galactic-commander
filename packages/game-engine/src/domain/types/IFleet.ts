@@ -17,6 +17,7 @@ export type ExploreFleetType = 'EXPLORE_FLEET_TYPE'
 export const fleetTypes = [
   'EXPLORE_FLEET_TYPE',
   'DEPLOY_FLEET_TYPE',
+  'ATTACK_FLEET_TYPE',
   'COLONIZE_FLEET_TYPE'
 ] as const
 export type FleetTypes = (typeof fleetTypes)[number]

@@ -1,8 +1,8 @@
 # Planetary battles
 
 The [implementation notes](combat-implementation.md) identify current and future rules.
-For colonization, gather arrivals, resolve combat, then apply mission outcomes.
-See [current rules](game.md#colonization).
+For attacks and colonization, gather arrivals, resolve combat, then apply mission outcomes.
+See [attack](game.md#attack) and [colonization](game.md#colonization).
 
 ## One planet, one second, one battle at most
 
@@ -100,8 +100,8 @@ Record outbound exploration probes separately as observers before counting sides
 | Deployment                   | No           | Reinforce the sender's side on arrival | Land survivors and remaining cargo                          |
 | Returning leg of any mission | No           | Same as deployment                     | Land at the original origin regardless of its current owner |
 | Outbound exploration         | No           | Observe only                           | Report after settlement and return the probe                |
-| Future attack or conquest    | Proposed yes | Join the same encounter                | Apply mission-specific eligibility after combat             |
-| Resource collection          | Yes          | Fight for the sender’s side            | Collect after victory, including an uncontested win         |
+| Future conquest              | Proposed yes | Join the same encounter                | Apply mission-specific eligibility after combat             |
+| Attack                       | Yes          | Fight for the sender’s side            | Return with eligible loot after victory                     |
 | Future theft                 | To decide    | Define explicitly per mission          | Allocate stock only after combat                            |
 
 A return always takes precedence over its original mission type. No encounter starts
@@ -148,7 +148,7 @@ exploration report. A probe carried on a different mission does not grant observ
   battle information even without detection. The report grants
   no access to live orders, unrelated research or private balances.
 
-**Example.** A arrives to collect at 12:00:05. B's probe arrives at the same instant.
+**Example.** A arrives to attack at 12:00:05. B's probe arrives at the same instant.
 Without defenders, A wins immediately and collects. B sees the result and A sees B
 listed with the probe. If C deploys at 12:00:05 on an opposing side, C fights A in
 that same battle. B still observes. Another probe arriving at 12:00:06 cannot see it.
@@ -226,12 +226,8 @@ as eliminating all enemy ships without introducing additional battle results.
   garrison. Originally autonomous fighters may fly independently. Unloaded resources
   enter planetary stock. If a valid return time cannot be computed, land all survivors
   and resources and send the player a notice.
-- **Resource collection.** A collection arrival triggers the same resolver as colonization.
-  With one side it wins immediately and collection succeeds. With opposition, only surviving
-  collectors on the winning side collect. A defeat or draw grants no stock. Apply cargo
-  capacity and debit the available balance once, even with multiple collectors. The surface
-  troop requirement belongs to colony claims, not collection.
-- **Future missions.** Collection and theft must share a finite remaining balance.
+- **Attack.** Apply [proportional loot](#attack-and-loot) after battle. No surface troops are required.
+- **Future missions.** Attack and theft must share a finite remaining balance.
   Conquest must follow the
   [24-hour rules](roadmap.md#conquest-planned), including cancellation on total loss
   and at most one active claim. Later conquest arrivals treated as deployments inherit
@@ -301,7 +297,7 @@ fleet leg and expected version. Read units and cargo from the fleet. If ten ship
 and six survive, only six may land or return. A historical task payload is never a source
 of replacements.
 
-The engine currently groups pending finishes for destinations with a colonization
+The engine currently groups pending finishes for destinations with an attack or colonization
 arrival in one guarded transaction per second. It freezes every encounter before
 settlement. The following is a future scaling design for splitting this transaction
 if load requires it.
@@ -334,7 +330,7 @@ Alert on stalled phases, version conflicts and failed conservation checks.
 
 1. **Decide the open rules.** Confirm exploration snapshot timing, ineligible colonizers,
    allied claim priority and fighter intent.
-   Specify how competing collectors share stock before enabling collection.
+   Verify proportional loot against the remaining stock.
 2. **Prepare fleet authority and scheduling.** Test stale events, legacy migration,
    catch-up, zero-duration flights and duplicate deliveries.
 3. **Build grouping and recovery.** Use predetermined outcomes in tests only. Shuffle
@@ -350,3 +346,48 @@ Alert on stalled phases, version conflicts and failed conservation checks.
    loss of garrison access, all-hidden manifests and detection expiry. Verify identical
    battle details with and without detection, including invisible casualties and bonuses
    lost during settlement. Keep production behavior unchanged until the full path is ready.
+
+## Attack and loot
+
+An outbound attack joins the encounter for its destination and second. An attack
+return lands like a deployment and never triggers a new battle. See the
+[player rules](game.md#attack).
+
+```mermaid
+flowchart TD
+    A[Send attack fleet to an explored planet] --> B[Arrive at the planet]
+    B --> C[Resolve battle even without defenders]
+    C --> D{Any survivors in this fleet?}
+    D -->|No| I[End mission]
+    D -->|Yes| K{Did their side win?}
+    K -->|Draw or defeat| G[Return to origin]
+    K -->|Victory| L{Own or allied planet?}
+    L -->|Yes| G
+    L -->|No| E[Calculate surviving cargo capacity]
+    E --> F[Share available loot proportionally]
+    F --> G
+    G --> J[Land units and unload cargo]
+```
+
+Use ownership and alliance membership at arrival, including owners with no garrison.
+Only surviving attack fleets on the winning side with a valid return can loot.
+Use the units fitted for each return and their cargo bonuses. A stranded fleet
+lands locally and contributes no capacity. Include production through this second
+and cargo deposited during settlement. Keep fractional stock on the planet.
+
+```typescript
+const loot = Math.min(availableResources, survivingCargoCapacity)
+```
+
+Here, available resources are whole units and surviving capacity is the sum over
+eligible returns. Allocate each fleet its rounded-down proportional share, then
+give one unit to each of the largest fractional remainders until none remain.
+Ascending finish task ID breaks ties. For 100 resources and capacities of 1000
+and 2000, the shares are 33 and 67.
+
+Debit the planet and create matching return fleets and tasks in the same transaction.
+The origin receives the cargo only on landing. Each sender sees their own returning
+cargo in the inbox. The planet owner at arrival receives one report even without
+a garrison. Only their inbox entry shows the total taken across all fleets, including
+zero. Receiving the report adds no forces to the battle. The shared archive omits
+loot and planetary balances.

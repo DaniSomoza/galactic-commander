@@ -165,11 +165,23 @@ function GameMessagesPage() {
                 <AllianceInvitation key={selectedMessage.messageId} message={selectedMessage} />
               )}
               {selectedMessage.type === 'BATTLE_REPORT_MESSAGE' && selectedUniverse && (
-                <InboxBattleReport
-                  key={selectedMessage.messageId}
-                  universeName={selectedUniverse.name}
-                  reportId={selectedMessage.data.reportId}
-                />
+                <>
+                  {selectedMessage.data.resourcesLost !== undefined && (
+                    <Typography>
+                      {translate('ATTACK_RESOURCES_LOST', selectedMessage.data.resourcesLost)}
+                    </Typography>
+                  )}
+                  {selectedMessage.data.loot?.map(({ origin, resources }, index) => (
+                    <Typography key={index}>
+                      {translate('ATTACK_LOOT', origin, resources)}
+                    </Typography>
+                  ))}
+                  <InboxBattleReport
+                    key={selectedMessage.messageId}
+                    universeName={selectedUniverse.name}
+                    reportId={selectedMessage.data.reportId}
+                  />
+                </>
               )}
               {selectedMessage.type === 'EXPLORATION_REPORT_MESSAGE' && (
                 <ExplorationReport report={selectedMessage.data} />

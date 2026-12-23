@@ -9,7 +9,8 @@ export interface FleetUnitsType {
 
 export type ExploreFleetType = 'EXPLORE_FLEET_TYPE'
 
-export type FleetTypes = ExploreFleetType | 'DEPLOY_FLEET_TYPE' | 'COLONIZE_FLEET_TYPE'
+export type FleetTypes =
+  ExploreFleetType | 'DEPLOY_FLEET_TYPE' | 'ATTACK_FLEET_TYPE' | 'COLONIZE_FLEET_TYPE'
 
 export interface FleetType {
   playerId: string

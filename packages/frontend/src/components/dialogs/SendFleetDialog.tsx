@@ -51,16 +51,10 @@ const missionLabels = {
     rule: 'EXPLORE_PLANET_DIALOG_RULES'
   },
   deploy: { scheduled: 'DEPLOY_SCHEDULED', sent: 'DEPLOY_SENT', rule: 'DEPLOY_RULE' },
+  attack: { scheduled: 'ATTACK_SCHEDULED', sent: 'ATTACK_SENT', rule: 'ATTACK_RULE' },
   colonize: { scheduled: 'COLONIZE_SCHEDULED', sent: 'COLONIZE_SENT', rule: 'COLONIZE_RULE' }
 }
-const plannedMissions = [
-  'FLEET_TRANSPORT',
-  'FLEET_COLLECT',
-  'FLEET_ATTACK',
-  'FLEET_CONQUER',
-  'FLEET_COUNTER',
-  'FLEET_PIRATE'
-]
+const plannedMissions = ['FLEET_TRANSPORT', 'FLEET_CONQUER', 'FLEET_COUNTER', 'FLEET_PIRATE']
 type Props = {
   player: PlayerType
   target: PlanetType
@@ -80,8 +74,14 @@ export default function SendFleetDialog({
 }: Props) {
   const { translate: t } = useTranslations()
   const { resources } = usePlayerResources()
-  const { explorePlanetFleet, deployFleet, colonizeFleet, currentPlayerFleets, maxPlayerFleets } =
-    useFleet()
+  const {
+    explorePlanetFleet,
+    deployFleet,
+    attackFleet,
+    colonizeFleet,
+    currentPlayerFleets,
+    maxPlayerFleets
+  } = useFleet()
   const [coordinates, setCoordinates] = useState(target.coordinates)
   const destination = label(coordinates)
   const [resolved, setResolved] = useState<PlanetType | null>()
@@ -128,7 +128,9 @@ export default function SendFleetDialog({
       clearTimeout(timer)
     }
   }, [coordinates, destination, known, origin, universeName, valid])
-  const [preference, setPreference] = useState<'explore' | 'deploy' | 'colonize'>('explore')
+  const [preference, setPreference] = useState<'explore' | 'deploy' | 'attack' | 'colonize'>(
+    'explore'
+  )
   const [amounts, setAmounts] = useState<Record<string, string>>({})
   const [scheduled, setScheduled] = useState(false)
   const [date, setDate] = useState(getDefaultScheduleDate)
@@ -227,8 +229,8 @@ export default function SendFleetDialog({
         : null
   const canColonize = canDeploy && !restriction
   const mission =
-    preference === 'colonize' && canDeploy
-      ? 'colonize'
+    (preference === 'colonize' || preference === 'attack') && canDeploy
+      ? preference
       : canExplore && (!canDeploy || preference === 'explore')
         ? 'explore'
         : canDeploy
@@ -274,7 +276,7 @@ export default function SendFleetDialog({
             coordinates,
             executeTaskAt
           )
-        : await (colonizing ? colonizeFleet : deployFleet)({
+        : await (mission === 'attack' ? attackFleet : colonizing ? colonizeFleet : deployFleet)({
             fromPlanetCoordinates: source.planet.coordinates,
             toPlanetCoordinates: coordinates,
             fleetUnits,
@@ -447,7 +449,7 @@ export default function SendFleetDialog({
                       type="number"
                       size="small"
                       label={t('NAV_BAR_RESOURCES')}
-                      disabled={!canLoad || exploring || sending}
+                      disabled={!canLoad || mission === 'attack' || exploring || sending}
                       value={cargo}
                       placeholder="0"
                       onChange={(event) => setCargo(event.target.value)}
@@ -457,14 +459,22 @@ export default function SendFleetDialog({
                           startAdornment: (
                             <FleetMaxButton
                               name={t('NAV_BAR_RESOURCES')}
-                              disabled={!canLoad || exploring || sending || invalid}
+                              disabled={
+                                !canLoad || mission === 'attack' || exploring || sending || invalid
+                              }
                               onClick={() => setCargo(String(cargoLimit))}
                             />
                           )
                         },
                         htmlInput: { min: 0, max: cargoLimit, step: 1 }
                       }}
-                      helperText={canLoad ? t('DEPLOY_AVAILABLE', stock) : t('DEPLOY_FOREIGN')}
+                      helperText={
+                        mission === 'attack'
+                          ? t('ATTACK_EMPTY')
+                          : canLoad
+                            ? t('DEPLOY_AVAILABLE', stock)
+                            : t('DEPLOY_FOREIGN')
+                      }
                     />
                     <Stack
                       direction="row"
@@ -499,7 +509,15 @@ export default function SendFleetDialog({
                       value={mission}
                       onChange={(event) => {
                         const value = event.target.value
-                        if (value === 'explore' || value === 'deploy' || value === 'colonize') {
+                        if (
+                          value === 'explore' ||
+                          value === 'deploy' ||
+                          value === 'colonize' ||
+                          value === 'attack'
+                        ) {
+                          if (value === 'attack') {
+                            setCargo('')
+                          }
                           setPreference(value)
                         }
                         setError('')
@@ -513,6 +531,9 @@ export default function SendFleetDialog({
                       </MenuItem>
                       <MenuItem disabled={!canDeploy} value="deploy">
                         {t('DEPLOY_FLEET_TYPE')}
+                      </MenuItem>
+                      <MenuItem disabled={!canDeploy} value="attack">
+                        {t('ATTACK_FLEET_TYPE')}
                       </MenuItem>
                       <MenuItem disabled={!canColonize} value="colonize">
                         {t('COLONIZE_FLEET_TYPE')}

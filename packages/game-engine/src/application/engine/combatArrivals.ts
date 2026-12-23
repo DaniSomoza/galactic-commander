@@ -1,3 +1,6 @@
+import shareLoot from '../../domain/fleets/shareLoot'
+import getFleetResourceCapacity from '../../domain/fleets/getFleetResourceCapacity'
+import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
 import Alliance from '../../infrastructure/mongodb/models/AllianceModel'
 import { battleArchive } from '../../infrastructure/mongodb/repositories/battleReportRepository'
 import { createHash } from 'node:crypto'
@@ -15,7 +18,13 @@ import { IUnitDocument } from '../../infrastructure/mongodb/models/UnitModel'
 import independentGarrison from '../../domain/units/independentGarrison'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
-import { Arrival, loadArrival, settleArrival } from '../tasks/processFinishFleetTask'
+import {
+  Arrival,
+  loadArrival,
+  settleArrival,
+  PlannedReturn,
+  returnFleet
+} from '../tasks/processFinishFleetTask'
 import { Transaction } from '../tasks/taskExecutor'
 import upgradeBonus from '../../domain/bonus/upgradeBonus'
 import hasBonus from '../../domain/shared/hasBonus'
@@ -24,18 +33,25 @@ import getTotalAmountOfUnits from '../../domain/units/getTotalAmountOfUnits'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
 
 type Finish = ITaskTypeDocument<FinishFleetTaskType>
-const triggers = (task: Finish) =>
+const colonizes = (task: Finish) =>
   !task.data.isReturning && task.data.fleetType === 'COLONIZE_FLEET_TYPE'
+const attacks = (task: Finish) =>
+  !task.data.isReturning && task.data.fleetType === 'ATTACK_FLEET_TYPE'
+const triggers = (task: Finish) => attacks(task) || colonizes(task)
 const observing = ({ fleet }: Arrival) =>
   !fleet.isReturning && fleet.fleetType === 'EXPLORE_FLEET_TYPE'
 
 async function encounter(arrivals: Arrival[], second: number) {
-  const trigger = arrivals.find((a) => triggers(a.task))
-  if (!trigger || trigger.toPlanet.ownerId) {
+  const trigger = arrivals.find(
+    (a) => attacks(a.task) || (colonizes(a.task) && !a.toPlanet.ownerId)
+  )
+  if (!trigger) {
     return
   }
   const { task, toPlanet } = trigger
   const id = String(toPlanet._id)
+  const owner = toPlanet.ownerId
+  const rejected = (a: Arrival) => owner && colonizes(a.task)
   const stationed = await playerUnitsRepository.findUnitsInThePlanet(id)
   const forces: Force[] = []
   const players = new Map<string, string>()
@@ -77,7 +93,7 @@ async function encounter(arrivals: Arrival[], second: number) {
       const name = a.player.user.username
       players.set(name, a.fleet.playerId)
       observers.push({ player: name, probe: a.fleet.units[0].unit.name })
-    } else {
+    } else if (!rejected(a)) {
       join(index, a.player, a.fleet.units, true)
     }
   }
@@ -128,6 +144,9 @@ async function encounter(arrivals: Arrival[], second: number) {
     report,
     losses,
     async settle() {
+      if (owner) {
+        await produceForPlayer(owner, task.universeId, second)
+      }
       toPlanet.lastBattleAt = second
       await toPlanet.save()
       for (const [index, g] of stationed.entries()) {
@@ -135,21 +154,60 @@ async function encounter(arrivals: Arrival[], second: number) {
         // A missing populated owner is null. Preserve its original reference.
         await g.updateOne({ $set: { units } })
       }
+      const returns: PlannedReturn[] = []
       for (const [index, a] of arrivals.entries()) {
         if (observing(a)) {
+          continue
+        }
+        if (rejected(a)) {
+          await settleArrival(await loadArrival(a.task), second)
           continue
         }
         a.fleet.units = survivors(a.fleet.units, 'F' + index)
         // Use fresh ownership, stock and colony slots after every prior landing.
         const current = await loadArrival(a.task)
-        await settleArrival({ ...current, fleet: a.fleet }, second, result)
+        const sender = a.fleet.playerId
+        const side = sides.get(sender) ?? a.player.user.username
+        const friendly =
+          owner && (owner === sender || (sides.has(sender) && sides.get(owner) === side))
+        const eligible = attacks(a.task) && !friendly && result.winner === side
+        await settleArrival(
+          { ...current, fleet: a.fleet },
+          second,
+          result,
+          eligible ? returns : undefined
+        )
         if (
-          triggers(a.task) &&
+          colonizes(a.task) &&
           current.toPlanet.ownerId === a.fleet.playerId &&
           !report.claims.length
         ) {
           report.claims.push(a.player.user.username)
         }
+      }
+      // Loot belongs to private inbox entries, outside the shared battle archive.
+      const loot = new Map<string, { origin: string; resources: number }[]>()
+      let totalLoot = 0
+      // Include cargo deposited by every arrival before dividing the common balance.
+      if (returns.length) {
+        const planet = await planetRepository.findPlanetById(id)
+        if (!planet) {
+          throw new GameEngineError('INVALID_TO_PLANET')
+        }
+        const shares = shareLoot(
+          planet.resources,
+          returns.map(({ fleet, player }) => getFleetResourceCapacity(fleet.units, player.perks))
+        )
+        for (const [index, plan] of returns.entries()) {
+          totalLoot += shares[index]
+          const sender = plan.fleet.playerId
+          const entries = loot.get(sender) ?? []
+          entries.push({ origin: plan.fromPlanet.name, resources: shares[index] })
+          loot.set(sender, entries)
+          await returnFleet(plan, shares[index])
+        }
+        planet.resources -= totalLoot
+        await planet.save()
       }
       for (const award of result.awards) {
         const playerId = players.get(award.player)
@@ -167,11 +225,20 @@ async function encounter(arrivals: Arrival[], second: number) {
         }).save()
       }
       const recipients = new Set(players.values())
+      // Include the owner in archive retention without creating a combatant.
+      const attackedOwner = attacks(task) ? owner : null
+      if (attackedOwner) {
+        recipients.add(attackedOwner)
+      }
       const data = await archive.save(report, recipients.size)
       for (const playerId of recipients) {
         await new MessageModel({
           type: 'BATTLE_REPORT_MESSAGE',
-          data,
+          data: {
+            ...data,
+            loot: loot.get(playerId),
+            resourcesLost: playerId === attackedOwner ? totalLoot : undefined
+          },
           playerId,
           universeId: task.universeId,
           createdAt: second

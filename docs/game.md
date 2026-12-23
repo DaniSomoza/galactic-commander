@@ -123,12 +123,44 @@ A fleet is a group of units (and optionally resources) that travels from a plane
 
 Fleet types (`domain/types/IFleet.ts`):
 
-| Fleet type                                                                  | Status      | Rules                                                                                                                                    |
-| --------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Explore planet                                                              | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
-| Deploy units                                                                | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
-| Colonize                                                                    | implemented | a deployment fleet with at least one troop can settle an explored, unowned planet if a slot is available at arrival                      |
-| Transport, collect resources, attack, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
+| Fleet type                                       | Status      | Rules                                                                                                                                    |
+| ------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Explore planet                                   | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
+| Deploy units                                     | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
+| Colonize                                         | implemented | a deployment fleet with at least one troop can settle an explored, unowned planet if a slot is available at arrival                      |
+| [Attack](#attack)                                | implemented | fight at an explored planet and return with eligible loot                                                                                |
+| Transport, conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
+
+## Attack
+
+Choose **Attack** in **Send fleet**. You must personally explore the destination first.
+Send ships with empty holds. Ground troops are optional. You can attack a neutral,
+enemy, allied or own planet from another planet. Attack never transfers ownership.
+
+```mermaid
+flowchart TD
+    A[Send attack fleet to an explored planet] --> B[Arrive at the planet]
+    B --> C[Resolve battle even without defenders]
+    C --> D{Any survivors in this fleet?}
+    D -->|No| I[End mission]
+    D -->|Yes| K{Did their side win?}
+    K -->|Draw or defeat| G[Return to origin]
+    K -->|Victory| L{Own or allied planet?}
+    L -->|Yes| G
+    L -->|No| E[Calculate surviving cargo capacity]
+    E --> F[Share available loot proportionally]
+    F --> G
+    G --> J[Land units and unload cargo]
+```
+
+A lone side wins immediately. A friendly destination still triggers combat, so your
+fleet can fight alongside an ally without taking their resources. A destroyed fleet
+gets no loot even when its allies win. If survivors cannot fly home, the usual
+stranded return rules apply.
+
+For example, two winning attack fleets with 100 and 300 cargo space share 200
+resources by taking 50 and 150. If the planet holds 600, they take 100 and 300
+and leave 200. See [battle settlement](battles.md#attack-and-loot).
 
 ## Colonization
 
@@ -176,7 +208,7 @@ Review the route, travel time, unit breakdown and resource total before departur
 cargo capacity and passenger limits update together. Pick an available mission and
 optionally schedule departure. Planned missions remain disabled.
 One probe from a colony with no cargo can explore. On an explored destination, choose
-**Deploy** to leave that probe there instead. Mixed fleets and remote garrisons can deploy or colonize. The dialog shows the available
+**Deploy** to leave that probe there instead. Mixed fleets and remote garrisons can deploy, attack or colonize. The dialog shows the available
 units, fighter berths, troop seats, cargo limit and flight duration. The cargo limit includes the player's
 `FLEET_CARGO_BONUS` and is rounded down to whole resources.
 

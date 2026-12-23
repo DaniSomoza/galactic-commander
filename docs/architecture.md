@@ -16,7 +16,7 @@
 - **auth-microservice** (Fastify): `POST /user` (register + activation email), `POST
 /user/activate`, `POST /user/session` (login, returns a JWT), `GET /user`. Database `auth`.
 - **game-api-microservice** (Fastify): game endpoints (`/game`, `/player`, `/research`, `/units`,
-  `/galaxy`, `/fleet/explorePlanet`, `/fleet/deploy`, `/fleet/colonize`, `/messages`, `/task`, see `src/routes/constants.ts`). It
+  `/galaxy`, `/fleet/explorePlanet`, `/fleet/deploy`, `/fleet/attack`, `/fleet/colonize`, `/messages`, `/task`, see `src/routes/constants.ts`). It
   validates the JWT with the auth library and **creates tasks**; it must not change the game
   state. Database `game`.
 - **game-engine**: a Node process (`src/index.ts`) that runs `gameEngine()` every second. It also
@@ -100,8 +100,10 @@ the persisted fleet and updates the sender's `PlayerUnits`, the planet and the f
 finish transaction. The player endpoint lists only that player's garrisons.
 
 `POST /fleet/colonize` uses the deployment payload with a server-selected
-`COLONIZE_FLEET_TYPE`. Before departures, the engine groups finish events at candidate
-destinations. It resolves combat once per unowned planet and second, then applies the
+`COLONIZE_FLEET_TYPE`. `POST /fleet/attack` uses that payload with zero resources and sets
+`ATTACK_FLEET_TYPE`. Both require personal exploration. Before departures the engine
+groups finish events by destination and second. An attack always triggers combat.
+Colonization triggers it only on an unowned planet. The engine then applies the
 surviving manifests and any returns. These grouped finishes share a guarded transaction.
 Other tasks retain individual transactions. See [combat implementation](combat-implementation.md)
 for the pure resolver shared with the browser worker and its operating limits.

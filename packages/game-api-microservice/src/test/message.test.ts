@@ -276,7 +276,7 @@ it('shares one immutable battle only with recipients and cleans up after the las
       playerId,
       universeId: String(universe._id),
       createdAt: 1000,
-      data
+      data: playerId === otherId ? data : { ...data, resourcesLost: 42 }
     })
   }
   const headers = { authorization: getTestAuthHeader() }
@@ -296,7 +296,9 @@ it('shares one immutable battle only with recipients and cleans up after the las
     url: '/messages?universeName=' + universe.name,
     headers
   })
-  expect(inbox.json().messages.map((m: { data: unknown }) => m.data)).toEqual([data])
+  expect(inbox.json().messages.map((m: { data: unknown }) => m.data)).toEqual([
+    { ...data, resourcesLost: 42 }
+  ])
   const response = await get(data.reportId)
   expect(response.statusCode).toBe(StatusCodes.OK)
   expect(response.json().result.rounds).toEqual(result.rounds)
@@ -313,7 +315,7 @@ it('shares one immutable battle only with recipients and cleans up after the las
       stacks: result.stacks.map(() => ({ unit: { invisible: true, attack: 110 } }))
     }
   })
-  expect(response.body).not.toMatch(/private-|seed|origins|landing|_id/)
+  expect(response.body).not.toMatch(/resourcesLost|private-|seed|origins|landing|_id/)
   const compressed = await get(data.reportId, 'gzip')
   expect(gunzipSync(compressed.rawPayload).toString()).toEqual(response.body)
   await messageRepository.deleteMessages(String(player._id), [String(mine._id)])
