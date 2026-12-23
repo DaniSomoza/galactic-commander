@@ -111,7 +111,7 @@ Colonization alone cannot trigger combat on an occupied planet. Its fleet still 
 planet, resolve combat before checking the claimant's remaining slots. A player can win
 and still have to return because the last slot is gone.
 
-**Independent garrisons.** A garrison whose player no longer exists fights as a
+**Independent garrisons.** A surface garrison or orbital fleet whose player no longer exists fights as a
 separate side without player bonuses. Its report-local NPC label is also used during
 exploration. Persist its casualties while preserving the original owner reference.
 It can inflict losses, but has no account to receive reports, ranking points or perks.
@@ -268,7 +268,7 @@ stock and garrison after each prior departure. The alliance shares combat, never
    Allocate seats in manifest order and berths to the slowest fighters first.
 3. Keep unselected resources in their original stock or orbital hold. Fit the remaining
    orbit to its ships. Excess resources drop to stock and excess troops and fighters
-   stay on the surface. Only home launches can select autonomous fighters.
+   stay on the surface. Mobile fighters can launch independently from any surface.
 4. Validate the reduced mission again, including fleet slots, mobility and mandatory units.
    Troops alone cannot fly. A colonization order without a departing troop cannot launch.
    If invalid, deduct nothing and explain the failure. Otherwise recompute speed and arrival

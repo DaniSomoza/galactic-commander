@@ -26,7 +26,7 @@ async function addSurface(planet: Planet, playerId: string, units: Fleet['units'
 export async function adjustFleet(
   fleet: Fleet,
   planet: Planet,
-  player: FlightPlayer,
+  player: FlightPlayer | undefined,
   second: number,
   mode: 'flight' | 'orbit' | 'land',
   original = fleet.units
@@ -35,7 +35,7 @@ export async function adjustFleet(
     { units: original, resources: fleet.resources },
     fleet.units,
     fleet.resources,
-    player.perks,
+    player?.perks ?? [],
     mode
   )
   await addSurface(planet, fleet.playerId, fit.excess, fleet.stationedAt ?? second)

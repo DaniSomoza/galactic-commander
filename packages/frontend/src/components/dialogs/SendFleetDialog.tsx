@@ -1,3 +1,4 @@
+import isMobileFighter from 'game-engine/src/domain/fleets/isMobileFighter'
 import mergeUnits from 'game-engine/src/domain/fleets/mergeUnits'
 import splitFleet from 'game-engine/src/domain/fleets/splitFleet'
 import getPlanetLimit from 'game-engine/src/domain/fleets/getPlanetLimit'
@@ -105,6 +106,9 @@ export default function SendFleetDialog({
     const key = label(planet.coordinates)
     if (!fixed.has(key) && units.some(({ amount }) => amount > 0)) {
       fixed.set(key, planet)
+      if (units.some(isMobileFighter)) {
+        origins.push(planet)
+      }
     }
   }
   const destinations = [...fixed.values()]
@@ -278,7 +282,6 @@ export default function SendFleetDialog({
     !mission ||
     (colonizing && !canColonize) ||
     (mission === 'transport' && (!deposit || !validFleetAmount(deposit, load, 0))) ||
-    (!!orbit && flying > 0) ||
     !ready ||
     !source ||
     invalidDate ||
@@ -520,7 +523,6 @@ export default function SendFleetDialog({
                         slotProps={{ htmlInput: { min: 0, max: load, step: 1 } }}
                       />
                     )}
-                    {orbit && flying > 0 && <Alert severity="warning">{t('ORBIT_BERTHS')}</Alert>}
                     <Stack
                       direction="row"
                       sx={{

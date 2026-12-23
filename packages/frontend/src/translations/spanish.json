@@ -397,7 +397,6 @@
   "ORBIT": "Órbita",
   "SURFACE": "Superficie",
   "ORBIT_CARGO": "Órbita · {0} recursos a bordo",
-  "ORBIT_BERTHS": "Las unidades de superficie necesitan plazas y hangares para salir.",
   "TRANSPORT_FLEET_TYPE": "Transportar recursos",
   "TRANSPORT_DEPOSIT": "Recursos a depositar",
   "TRANSPORT_RULE": "Deposita la cantidad indicada y regresa con el resto de la carga.",

@@ -351,6 +351,21 @@ test.each(['allied', 'neutral'])('round one belongs to the controlling side (%s)
   ])
 })
 
+test('a deleted orbital owner fights as an independent NPC without blocking settlement', async () => {
+  const ctx = await setup()
+  const other = await presence(ctx, 0, 350)
+  await Player.deleteOne({ _id: other._id })
+  const arrival = await launch(ctx, [ship(8), troops(12)], 'ATTACK_FLEET_TYPE')
+  await arrive(ctx)
+  expect((await tasks.findById(arrival._id))?.status).toBe('PROCESSED')
+  const { result } = await battleReport(ctx)
+  expect(result.players).toContainEqual(
+    expect.objectContaining({ player: 'NPC #1', side: 'NPC #1', bonuses: [] })
+  )
+  expect(await Message.countDocuments({ playerId: String(other._id) })).toBe(0)
+  expect(await active()).toMatchObject([{ isReturning: true, resources: 350 }])
+})
+
 test('an order due at battle time cannot evacuate the orbit before combat', async () => {
   const ctx = await setup()
   const other = await presence(ctx, 0, 50)

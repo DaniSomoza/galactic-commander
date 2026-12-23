@@ -123,8 +123,8 @@ unloaded, carried away or dropped by ships that lose capacity. See [battle settl
   coordinates (`domain/fleets/getFleetDistance.ts`). A trip takes at least one second.
 - A fleet needs at least one spaceship and cannot include defenses. Only non-fighter ships
   provide fighter berths and troop seats. The slowest fighters board first. Remaining fighters
-  fly at their own speed and count toward the fleet minimum. Fighters can launch independently from home.
-  Every fighter departing a foreign orbit and every zero-speed fighter needs a berth. Troop and cargo limits remain strict. Resource cargo
+  fly at their own speed and count toward the fleet minimum. Mobile fighters can launch independently
+  from any planet. Only zero-speed fighters require a berth. Troop and cargo limits remain strict. Resource cargo
   includes each selected spaceship's cargo stat, including fighters.
 - Fleets can be **scheduled** (`executeTaskAt`): the units, slots and resources are checked when
   the fleet departs, not when it is scheduled (scheduling does not reserve anything). If the fleet
@@ -218,7 +218,7 @@ to unload part of an orbital hold without moving away.
 
 In Galaxies, each planet card offers **Quick exploration** above **Send fleet**.
 Quick exploration sends one probe from the selected colony. **Send fleet** uses that colony
-as the initial origin. Origins include the home planet, every colony and every planet with a fleet in orbit.
+as the initial origin. Origins include the home planet, every colony and every planet with a fleet in orbit or mobile fighters on the surface.
 Destinations also include planets with stranded units and the origin for local missions.
 Changing the origin clears the manifest and cargo. Selecting the destination as
 the new origin swaps the two planets. Manual coordinates also show a target preview.
@@ -243,8 +243,9 @@ Moving the whole fleet carries the entire hold and uses its current slot. A spli
 needs a free slot. For example, leaving 800 cargo with only 500 capacity drops 300
 into stock. The same adjustment applies after losses. Troops and fighters without
 seats or hangars stay on the surface. If no ships remain, all cargo drops and
-the fleet closes. To pick up stranded units, deploy ships there and include the
-passengers in the next order. They cannot leave on their own.
+the fleet closes. Mobile fighters can depart from the surface at their own speed
+using a free slot, even without an orbit. To pick up troops and zero-speed fighters,
+deploy ships there and include the passengers in the next order.
 
 ## Exploration reports
 

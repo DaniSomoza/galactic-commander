@@ -211,6 +211,37 @@ it.each([
   }
 )
 
+it('relaunches mobile fighters from a foreign surface without an orbit or access to stock', async () => {
+  const ctx = await setup(true, true)
+  const { player, universe, toPlanet, fromPlanet } = ctx
+  await UnitModel.updateOne(
+    { name: fighters.unitName },
+    { subtype: 'STAR_FIGHTER', 'stats.speed': 50 }
+  )
+  await processTestTasks(
+    [await createStartFleetTestTask(ctx, [fighters], 'DEPLOY_FLEET_TYPE')],
+    universe
+  )
+  await processTestTasks(await tasks.find({ status: 'PENDING' }), universe)
+  const id = String(player._id)
+  expect(await fleetRepository.countActive(id)).toBe(0)
+  const back = { ...ctx, fromPlanet: toPlanet, toPlanet: fromPlanet }
+  const invalid = await createStartFleetTestTask(back, [fighters], 'DEPLOY_FLEET_TYPE', 1)
+  await processTestTasks([invalid], universe)
+  expect((await tasks.findById(invalid._id))?.errorCode).toBe('INVALID_RESOURCES')
+  await processTestTasks(
+    [await createStartFleetTestTask(back, [fighters], 'DEPLOY_FLEET_TYPE')],
+    universe
+  )
+  expect(await fleetRepository.findFleetsByPlayerId(id)).toMatchObject([
+    { duration: 1400000, units: [{ amount: 5 }] }
+  ])
+  expect(
+    (await PlayerUnitsModel.findOne({ planet: toPlanet._id, player: player._id }))?.units
+  ).toHaveLength(0)
+  expect((await PlanetModel.findById(toPlanet._id))?.resources).toBe(50)
+})
+
 it('boards the slowest groups first regardless of selection order', () => {
   const carrier = {
     unit: {

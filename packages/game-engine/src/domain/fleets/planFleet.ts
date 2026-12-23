@@ -6,7 +6,6 @@ import isValidExploreFleet from './isValidExploreFleet'
 import { IFleetUnits } from '../types/IFleet'
 import { StartFleetTaskData } from '../types/ITask'
 import { IUnit } from '../types/IUnit'
-import getFighterTravel from './getFighterTravel'
 import mergeUnits from './mergeUnits'
 import splitFleet from './splitFleet'
 import fitSurvivors from './fitSurvivors'
@@ -64,9 +63,6 @@ export default function planFleet<U extends IUnit>(
     throw new GameEngineError('INVALID_RESOURCES')
   }
 
-  if (orbit && getFighterTravel(fleetUnits).flying) {
-    throw new GameEngineError('INVALID_AMOUNT_OF_STAR_FIGHTERS')
-  }
   const remaining = splitFleet(aboard, surface, fleetUnits)
   const resources = remaining.reuse ? balance : data.resources
   if (resources > getFleetResourceCapacity(fleetUnits, perks)) {

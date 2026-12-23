@@ -122,11 +122,14 @@ async function prepareForces(arrivals: Arrival[], { task, toPlanet }: Arrival, s
   const orbitPlayers = new Map<string, Arrival['player']>()
   for (const [index, fleet] of orbit.entries()) {
     const player = await playerRepository.findForFlight(fleet.playerId)
-    if (!player || player.universeId !== task.universeId) {
+    if (player && player.universeId !== task.universeId) {
       throw new GameEngineError('INVALID_PLAYER')
     }
-    orbitPlayers.set(fleet.playerId, player)
-    join(index, player, fleet.units, 'O' + index)
+    if (player) {
+      orbitPlayers.set(fleet.playerId, player)
+    }
+    // Match exploration's NPC numbering across surface and orbit.
+    join(stationed.length + index, player, fleet.units, 'O' + index)
     presence.set('O' + index, { id: String(fleet._id), stationedAt: fleet.stationedAt ?? 0 })
   }
   for (const [index, a] of arrivals.entries()) {
@@ -246,7 +249,7 @@ async function encounter(arrivals: Arrival[], second: number) {
       // Each manifest loses its own casualties before any missions can merge.
       for (const [index, fleet] of orbit.entries()) {
         fleet.units = survivors(fleet.units, 'O' + index)
-        await adjustFleet(fleet, planet, orbitPlayers.get(fleet.playerId)!, second, 'orbit')
+        await adjustFleet(fleet, planet, orbitPlayers.get(fleet.playerId), second, 'orbit')
         await fleet.save()
       }
       for (const [index, a] of arrivals.entries()) {

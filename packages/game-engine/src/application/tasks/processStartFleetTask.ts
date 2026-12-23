@@ -59,16 +59,13 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
   const home = canLoadResources(fromPlanet, playerId)
   const surface = await playerUnitsRepository.findPlayerUnitsInThePlanet(playerId, fromPlanetId)
   const orbit = home ? undefined : (await fleetRepository.findOrbit(fromPlanetId, playerId))[0]
-  if (!home && !orbit) {
-    throw new GameEngineError('INVALID_UNITS_IN_THE_PLANET')
-  }
   const afterBattle =
     fromPlanet.lastBattleAt === second && task.executeTaskAt === second && !exploring
   const { units, remaining, resources } = planFleet(
     task.data,
     surface?.units ?? [],
     orbit,
-    fromPlanet.resources,
+    home ? fromPlanet.resources : 0,
     player.perks,
     afterBattle
   )
@@ -96,7 +93,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     if (!remaining.reuse) {
       await orbit.save()
     }
-  } else {
+  } else if (home) {
     fromPlanet.resources -= resources
   }
   if (fromPlanet.isModified('resources')) {

@@ -397,7 +397,6 @@
   "ORBIT": "Orbit",
   "SURFACE": "Surface",
   "ORBIT_CARGO": "Orbit · {0} resources aboard",
-  "ORBIT_BERTHS": "Surface units need seats and fighter berths to depart.",
   "TRANSPORT_FLEET_TYPE": "Transport resources",
   "TRANSPORT_DEPOSIT": "Resources to deposit",
   "TRANSPORT_RULE": "Deposit the selected amount and return with the remaining cargo.",

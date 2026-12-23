@@ -1,3 +1,4 @@
+import isMobileFighter from 'game-engine/src/domain/fleets/isMobileFighter'
 import { useCallback, useEffect, useState } from 'react'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -123,7 +124,7 @@ function GameGalaxiesPage() {
               <Button
                 size="small"
                 variant="outlined"
-                disabled={cargo === undefined}
+                disabled={cargo === undefined && !units.some(isMobileFighter)}
                 onClick={() =>
                   setOrder({
                     origin: formatCoordinatesLabel(planet.coordinates),
