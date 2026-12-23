@@ -430,7 +430,6 @@
   "FLEET_DEPARTED_AT": "Departure",
   "FLEET_ARRIVES_AT": "Arrival",
   "FLEET_ARRIVAL_TOOLTIP": "Arrival: {0}",
-  "FLEET_RETURNING": "Returning",
   "FLEET_SENDER": "Sender",
   "FLEET_ALLIED": "Allied",
   "FLEET_HOSTILE": "Hostile",

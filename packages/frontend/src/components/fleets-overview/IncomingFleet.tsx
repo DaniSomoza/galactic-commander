@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import Accordion from '@mui/material/Accordion'
 import AccordionSummary from '@mui/material/AccordionSummary'
 import AccordionDetails from '@mui/material/AccordionDetails'
-import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 
@@ -14,6 +13,7 @@ import formatTimestamp from '../../utils/formatTimestamp'
 import formatNumber from '../../utils/formatNumber'
 import FleetPlanetsLabel from '../active-fleet/FleetPlanetsLabel'
 import FleetSummaryLayout from '../active-fleet/FleetSummaryLayout'
+import { compactDetailsSx, compactSummarySx } from '../active-fleet/compactAccordionSx'
 import FleetCountdown from '../active-fleet/FleetCountdown'
 import FleetDetails, { FleetDetail } from '../active-fleet/FleetDetails'
 import { AmountOfUnitsLabel, FleetTypeLabel } from '../active-fleet/FleetLabels'
@@ -37,8 +37,11 @@ function IncomingFleet({ fleet, onArrive }: IncomingFleetProps) {
 
   const sender = fleet.allianceName ? `${fleet.username} [${fleet.allianceName}]` : fleet.username
 
+  // allies in green, every other player in red
+  const relationColor = fleet.isAllied ? 'success' : 'error'
+
   const details: FleetDetail[] = [
-    { label: translate('FLEET_SENDER'), value: sender },
+    { label: translate('FLEET_SENDER'), value: sender, color: relationColor },
     { label: translate('FLEET_DEPARTED_AT'), value: formatTimestamp(fleet.startedAt) },
     { label: translate('FLEET_ARRIVES_AT'), value: formatTimestamp(fleet.arriveAt) }
   ]
@@ -51,35 +54,26 @@ function IncomingFleet({ fleet, onArrive }: IncomingFleetProps) {
 
   return (
     <Accordion disableGutters>
-      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+      <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={compactSummarySx}>
         <FleetSummaryLayout
           labels={
             <>
-              <Chip
-                size="small"
-                variant="outlined"
-                color={fleet.isAllied ? 'success' : 'error'}
-                label={`${translate(fleet.isAllied ? 'FLEET_ALLIED' : 'FLEET_HOSTILE')} · ${sender}`}
+              <FleetTypeLabel
+                fleetType={fleet.fleetType}
+                color={relationColor}
+                tooltip={`${translate(fleet.isAllied ? 'FLEET_ALLIED' : 'FLEET_HOSTILE')} · ${sender}`}
               />
-              <FleetTypeLabel fleetType={fleet.fleetType} />
-              {fleet.isReturning && <FleetTypeLabel fleetType="FLEET_RETURNING" />}
               <AmountOfUnitsLabel fleetUnits={fleet.units} />
             </>
           }
-          route={
-            <FleetPlanetsLabel
-              fromPlanet={fleet.fromPlanet}
-              toPlanet={fleet.toPlanet}
-              showCoordinates
-            />
-          }
+          route={<FleetPlanetsLabel fromPlanet={fleet.fromPlanet} toPlanet={fleet.toPlanet} />}
           countdown={<FleetCountdown countdown={countdown} arriveAt={fleet.arriveAt} />}
         />
       </AccordionSummary>
 
       <Divider />
 
-      <AccordionDetails>
+      <AccordionDetails sx={compactDetailsSx}>
         <FleetDetails units={fleet.units} invisibleUnits={fleet.invisibleUnits} details={details} />
       </AccordionDetails>
     </Accordion>

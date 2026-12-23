@@ -111,9 +111,9 @@ function section(name: RegExp) {
   return within(screen.getByRole('region', { name }))
 }
 
-// A fleet of the overview, found by a text of its summary (collapsed details stay in the DOM).
-function fleetItem(text: string) {
-  return within(screen.getByText(text).closest<HTMLElement>('.MuiAccordion-root')!)
+// A fleet of the overview, found by an element of its summary (collapsed details stay in the DOM).
+function fleetItem(element: HTMLElement) {
+  return within(element.closest<HTMLElement>('.MuiAccordion-root')!)
 }
 
 it('shows own flights with their route, countdown and cargo', () => {
@@ -174,16 +174,21 @@ it('shows hostile fleets without hidden data and allied fleets with their cargo'
   await screen.findByRole('region', { name: /Flotas entrantes \(2\)/ })
   const incomingSection = section(/Flotas entrantes/)
 
-  expect(incomingSection.getByText('Atacar')).toBeInTheDocument()
-
-  const hostile = fleetItem('Hostil · raider')
+  // the relation and the sender are in the tooltip of the mission label
+  const hostileLabel = incomingSection.getByLabelText('Hostil · raider')
+  expect(within(hostileLabel).getByText('Atacar')).toHaveStyle({ color: 'rgb(211, 47, 47)' })
+  const hostile = fleetItem(hostileLabel)
+  expect(hostile.getByText('raider')).toHaveStyle({ color: 'rgb(211, 47, 47)' })
   expect(hostile.getAllByTestId('unknown-unit-card')).toHaveLength(2)
   expect(hostile.getAllByText('Unidad camuflada')).toHaveLength(2)
   expect(hostile.getAllByText('???')).toHaveLength(2)
   expect(hostile.getByAltText('Probe')).toBeInTheDocument()
   expect(hostile.queryByText('Recursos')).not.toBeInTheDocument()
 
-  const allied = fleetItem('Aliada · friend [Orion]')
+  const alliedLabel = incomingSection.getByLabelText('Aliada · friend [Orion]')
+  expect(within(alliedLabel).getByText('Desplegar')).toHaveStyle({ color: 'rgb(46, 125, 50)' })
+  const allied = fleetItem(alliedLabel)
+  expect(allied.getByText('friend [Orion]')).toHaveStyle({ color: 'rgb(46, 125, 50)' })
   expect(allied.queryByTestId('unknown-unit-card')).not.toBeInTheDocument()
   expect(allied.getByText('Recursos')).toBeInTheDocument()
   expect(allied.getByText('800')).toBeInTheDocument()

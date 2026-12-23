@@ -1,5 +1,6 @@
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import GroupIcon from '@mui/icons-material/Group'
 import RocketIcon from '@mui/icons-material/Rocket'
@@ -8,22 +9,32 @@ import { FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
 
 import { useTranslations } from '../../store/TranslationContext'
 
-export function FleetTypeLabel({ fleetType = '' }: { fleetType?: string }) {
+type FleetTypeLabelProps = {
+  fleetType: string
+  // allied (success) or hostile (error) fleets of other players
+  color?: 'success' | 'error'
+  tooltip?: string
+}
+
+export function FleetTypeLabel({ fleetType, color, tooltip = '' }: FleetTypeLabelProps) {
   const { translate } = useTranslations()
 
   return (
-    <Paper variant="outlined">
-      <Typography
-        variant="body1"
-        sx={{
-          fontSize: 12,
-          textAlign: 'center',
-          padding: 0.5
-        }}
-      >
-        {translate(fleetType)}
-      </Typography>
-    </Paper>
+    <Tooltip title={tooltip} arrow>
+      <Paper variant="outlined" sx={{ borderColor: color ? `${color}.main` : undefined }}>
+        <Typography
+          variant="body1"
+          color={color}
+          sx={{
+            fontSize: 12,
+            textAlign: 'center',
+            padding: 0.5
+          }}
+        >
+          {translate(fleetType)}
+        </Typography>
+      </Paper>
+    </Tooltip>
   )
 }
 

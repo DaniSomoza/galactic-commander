@@ -16,7 +16,7 @@ function FleetSummaryLayout({ labels, route, countdown }: FleetSummaryLayoutProp
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr) auto auto',
         alignItems: 'center',
-        gap: 2,
+        gap: 1.5,
         flexGrow: 1,
         paddingRight: 1
       }}

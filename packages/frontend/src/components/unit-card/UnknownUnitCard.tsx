@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography'
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff'
 
 import { useTranslations } from '../../store/TranslationContext'
+import fitFontSize from '../../utils/fitFontSize'
 
 type UnknownUnitCardProps = {
   height?: number
@@ -17,6 +18,7 @@ const DEFAULT_SIZE = 120
 // A unit the player cannot detect: same layout as UnitCard, without name, type or amount.
 function UnknownUnitCard({ height = DEFAULT_SIZE, width = DEFAULT_SIZE }: UnknownUnitCardProps) {
   const { translate } = useTranslations()
+  const name = translate('EXPLORATION_REPORT_UNKNOWN_UNIT')
 
   return (
     <Tooltip title={translate('EXPLORATION_REPORT_UNKNOWN_UNIT_TOOLTIP')} arrow>
@@ -25,16 +27,14 @@ function UnknownUnitCard({ height = DEFAULT_SIZE, width = DEFAULT_SIZE }: Unknow
           {/* image: the unit is hidden */}
           <Stack
             role="img"
-            aria-label={translate('EXPLORATION_REPORT_UNKNOWN_UNIT')}
+            aria-label={name}
             sx={{
               height,
               width,
               justifyContent: 'center',
               alignItems: 'center',
               borderRadius: '4px',
-              backgroundColor: 'action.hover',
-              // keep the icon visible below the name label
-              paddingTop: 5
+              backgroundColor: 'action.hover'
             }}
           >
             <VisibilityOffIcon color="disabled" sx={{ fontSize: 32 }} />
@@ -55,14 +55,15 @@ function UnknownUnitCard({ height = DEFAULT_SIZE, width = DEFAULT_SIZE }: Unknow
               <Typography
                 variant="body1"
                 sx={{
-                  fontSize: 12,
+                  fontSize: fitFontSize(name, width - 30),
                   textAlign: 'center',
+                  whiteSpace: 'nowrap',
                   padding: 0.4,
                   paddingLeft: 0.6,
                   paddingRight: 0.8
                 }}
               >
-                {translate('EXPLORATION_REPORT_UNKNOWN_UNIT')}
+                {name}
               </Typography>
             </Paper>
           </Box>
@@ -73,11 +74,11 @@ function UnknownUnitCard({ height = DEFAULT_SIZE, width = DEFAULT_SIZE }: Unknow
               position: 'absolute',
               right: 0,
               bottom: 0,
-              padding: 1
+              padding: 0.75
             }}
           >
             <Paper variant="outlined">
-              <Typography sx={{ fontSize: 12, padding: 0.4, paddingLeft: 0.8, paddingRight: 0.8 }}>
+              <Typography sx={{ fontSize: 11, padding: 0.25, paddingLeft: 0.6, paddingRight: 0.6 }}>
                 ???
               </Typography>
             </Paper>

@@ -16,6 +16,7 @@ import formatTimestamp from '../../utils/formatTimestamp'
 import formatNumber from '../../utils/formatNumber'
 import FleetPlanetsLabel from './FleetPlanetsLabel'
 import FleetSummaryLayout from './FleetSummaryLayout'
+import { compactDetailsSx, compactSummarySx } from './compactAccordionSx'
 import FleetCountdown from './FleetCountdown'
 import FleetDetails, { FleetDetail } from './FleetDetails'
 import { AmountOfUnitsLabel, FleetTypeLabel } from './FleetLabels'
@@ -60,13 +61,12 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
 
   return (
     <Accordion disableGutters>
-      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+      <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={compactSummarySx}>
         <FleetSummaryLayout
           labels={
             <>
               <RocketLaunchIcon />
               <FleetTypeLabel fleetType={fleet.fleetType} />
-              {fleet.isReturning && <FleetTypeLabel fleetType="FLEET_RETURNING" />}
               <AmountOfUnitsLabel fleetUnits={fleet.units} />
             </>
           }
@@ -75,7 +75,6 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
               fromPlanet={fleet.fromPlanet}
               toPlanet={fleet.toPlanet}
               isReturning={fleet.isReturning}
-              showCoordinates
             />
           }
           countdown={<FleetCountdown countdown={fleetCountdown} arriveAt={fleet.arriveAt} />}
@@ -84,7 +83,7 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
 
       <Divider />
 
-      <AccordionDetails>
+      <AccordionDetails sx={compactDetailsSx}>
         <FleetDetails units={fleet.units} details={details} />
       </AccordionDetails>
     </Accordion>

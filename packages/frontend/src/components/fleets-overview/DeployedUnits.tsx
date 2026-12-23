@@ -8,7 +8,6 @@ import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
-import Typography from '@mui/material/Typography'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 
 import isMobileFighter from 'game-engine/src/domain/fleets/isMobileFighter'
@@ -17,7 +16,7 @@ import { useTranslations } from '../../store/TranslationContext'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import formatNumber from '../../utils/formatNumber'
 import { Deployment } from '../../utils/getDeployments'
-import Image from '../image/Image'
+import FleetPlanetImage from '../active-fleet/FleetPlanetImage'
 import FleetDetails, { FleetDetail } from '../active-fleet/FleetDetails'
 import { AmountOfUnitsLabel } from '../active-fleet/FleetLabels'
 
@@ -50,20 +49,14 @@ function DeployedUnits({ deployment, onMove }: DeployedUnitsProps) {
           display: 'grid',
           gridTemplateColumns: 'auto minmax(0, 1fr) auto auto',
           alignItems: 'center',
-          gap: 2,
-          padding: 1.5,
-          paddingLeft: 2
+          gap: 1.5,
+          paddingX: 1.5,
+          paddingY: 0.75
         }}
       >
-        <Image src={planet.imgUrl} alt={planetName} height="56px" width="56px" border />
+        <FleetPlanetImage planet={planet} />
 
         <Stack direction={'row'} sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Stack sx={{ minWidth: 110 }}>
-            <Typography variant="body2">{planetName}</Typography>
-            <Typography variant="caption" color="text.secondary">
-              {address}
-            </Typography>
-          </Stack>
           <Chip size="small" variant="outlined" label={translate(isOrbit ? 'ORBIT' : 'SURFACE')} />
           <AmountOfUnitsLabel fleetUnits={units} />
         </Stack>
@@ -99,7 +92,7 @@ function DeployedUnits({ deployment, onMove }: DeployedUnitsProps) {
 
       <Collapse in={isExpanded} unmountOnExit>
         <Divider />
-        <Box sx={{ padding: 2 }}>
+        <Box sx={{ padding: 1.5, paddingTop: 1 }}>
           <FleetDetails units={units} details={details} />
         </Box>
       </Collapse>

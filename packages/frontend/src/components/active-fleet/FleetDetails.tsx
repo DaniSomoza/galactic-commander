@@ -9,6 +9,7 @@ import UnknownUnitCard from '../unit-card/UnknownUnitCard'
 export type FleetDetail = {
   label: string
   value: string
+  color?: 'success' | 'error'
 }
 
 type FleetDetailsProps = {
@@ -20,14 +21,14 @@ type FleetDetailsProps = {
 // The expanded view of a fleet: its data and a card for each kind of unit.
 function FleetDetails({ units, invisibleUnits = 0, details }: FleetDetailsProps) {
   return (
-    <Stack sx={{ gap: 2 }}>
+    <Stack sx={{ gap: 1.5 }}>
       <Stack direction={'row'} component="dl" sx={{ gap: 3, flexWrap: 'wrap', margin: 0 }}>
-        {details.map(({ label, value }) => (
+        {details.map(({ label, value, color }) => (
           <Stack key={label} sx={{ gap: 0.25 }}>
             <Typography component="dt" variant="caption" color="text.secondary">
               {label}
             </Typography>
-            <Typography component="dd" variant="body2" sx={{ margin: 0 }}>
+            <Typography component="dd" variant="body2" color={color} sx={{ margin: 0 }}>
               {value}
             </Typography>
           </Stack>
