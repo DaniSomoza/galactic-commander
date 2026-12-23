@@ -4,11 +4,8 @@ import { IMessage, MessageType } from '../../../domain/types/IMessage'
 
 const MessageSchema: Schema = new Schema({
   playerId: { type: String, required: true, index: true },
-  universeId: { type: String, required: true },
-
   type: { type: String, required: true },
   data: { type: Schema.Types.Mixed, required: true },
-
   isRead: { type: Boolean, required: true, default: false },
   createdAt: { type: Number, required: true }
 })

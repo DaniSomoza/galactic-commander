@@ -87,7 +87,6 @@ export type MessageData<T extends MessageType> = T extends 'ALLIANCE_INVITATION'
 
 export interface IMessage<Type extends MessageType> {
   playerId: string
-  universeId: string
 
   type: Type
   data: MessageData<Type>

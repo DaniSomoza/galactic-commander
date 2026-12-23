@@ -76,7 +76,6 @@ export type getIncomingFleetsResponseType = {
 }
 
 export type ExplorePlanetData = {
-  universeName: string
   fromPlanetCoordinates: PlanetCoordinatesType
   toPlanetCoordinates: PlanetCoordinatesType
   fleetUnits: {

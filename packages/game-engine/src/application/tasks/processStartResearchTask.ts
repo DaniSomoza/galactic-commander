@@ -16,14 +16,11 @@ async function processStartResearchTask(
   // get all the required data from DB
   const player = await playerRepository.findForResearch(task.data.playerId)
 
-  if (!player || player.universeId !== task.universeId) {
+  if (!player) {
     throw new GameEngineError('INVALID_PLAYER')
   }
 
-  if (
-    player.planets.principal?.ownerId !== task.data.playerId ||
-    player.planets.principal.universeId !== task.universeId
-  ) {
+  if (player.planets.principal?.ownerId !== task.data.playerId) {
     throw new GameEngineError('INVALID_PLANET_OWNER')
   }
   const { research, level, researchResourceCost, researchDuration, executeTaskAt } = planResearch(
@@ -37,15 +34,12 @@ async function processStartResearchTask(
 
   const finishResearchTask = createTask({
     type: FINISH_RESEARCH_TASK_TYPE,
-    universeId: player.universeId,
-
     data: {
       playerId: player._id.toString(),
       researchId: task.data.researchId,
       researchDuration,
       researchResourceCost
     },
-
     parent: task,
     isCancellable: true,
     executeTaskAt

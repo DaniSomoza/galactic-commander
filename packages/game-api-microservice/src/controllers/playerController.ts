@@ -10,19 +10,17 @@ import playerService from '../services/playerService'
 
 type CreatePlayerData = {
   raceName: string
-  universeName: string
 }
 
 const playerValidationSchema = Joi.object<CreatePlayerData>({
-  raceName: Joi.string().required(),
-  universeName: Joi.string().required()
+  raceName: Joi.string().required()
 })
 
 async function createPlayer(request: FastifyRequest, response: FastifyReply) {
   try {
     await validateInputData(request.body, playerValidationSchema)
 
-    const { raceName, universeName } = request.body as CreatePlayerData
+    const { raceName } = request.body as CreatePlayerData
 
     const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
 
@@ -32,8 +30,7 @@ async function createPlayer(request: FastifyRequest, response: FastifyReply) {
       email,
       username,
       isActivated,
-      raceName,
-      universeName
+      raceName
     })
 
     response.code(StatusCodes.CREATED).send(newPlayerTask)
@@ -50,9 +47,7 @@ async function getPlayer(request: FastifyRequest, response: FastifyReply) {
 
     const { username } = checkSessionToken(jwtToken)
 
-    const { universeName } = request.query as { universeName: string }
-
-    const player = await playerService.getPlayer(username, universeName)
+    const player = await playerService.getPlayer(username)
 
     response.code(StatusCodes.OK).send(player)
   } catch (error) {

@@ -20,7 +20,7 @@ async function getTask(username: string, taskId: string): Promise<getTaskRespons
   if (task.type === NEW_PLAYER_TASK_TYPE) {
     authorized = 'username' in task.data && task.data.username === username
   } else {
-    const player = await playerRepository.findPlayerByUsername(username, task.universeId)
+    const player = await playerRepository.findPlayerByUsername(username)
     if (player && task.type === FINISH_FLEET_TASK_TYPE) {
       // The client polls after settlement too, when the fleet may already have landed.
       authorized =

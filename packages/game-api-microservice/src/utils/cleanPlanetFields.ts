@@ -6,7 +6,6 @@ import { PlanetType } from '../types/Planet'
 function cleanPlanetFields(planet: IPlanetDocument | IPlanet, player: IPlayerDocument): PlanetType {
   const {
     name,
-    universeId,
     imgUrl,
     ownerId,
     colonizedAt,
@@ -28,7 +27,6 @@ function cleanPlanetFields(planet: IPlanetDocument | IPlanet, player: IPlayerDoc
   if (!isExplored) {
     const UNEXPLORED_PLANET: PlanetType = {
       name: '',
-      universeId,
       imgUrl: '/planets/unexplored_planet.jpeg',
       ownerId: null,
       colonizedAt: 0,
@@ -55,7 +53,6 @@ function cleanPlanetFields(planet: IPlanetDocument | IPlanet, player: IPlayerDoc
 
   return {
     name,
-    universeId,
     imgUrl,
     ownerId,
     colonizedAt,

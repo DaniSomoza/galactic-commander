@@ -18,7 +18,7 @@ type Flight = Omit<StartFleetTaskData, 'fromPlanetId' | 'toPlanetId'> & {
 }
 
 export default async function scheduleFlight(
-  parent: ParentTask & { universeId: string },
+  parent: ParentTask,
   flight: Flight,
   fleet = new FleetModel()
 ) {
@@ -26,7 +26,6 @@ export default async function scheduleFlight(
   const arrival = new Task(
     createTask({
       type: FINISH_FLEET_TASK_TYPE,
-      universeId: parent.universeId,
       data: { fleetId: String(fleet._id) },
       parent,
       isCancellable: true,

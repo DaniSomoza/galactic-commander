@@ -30,10 +30,10 @@ const tasks = getTaskModel()
 const fighters = { unitName: testRaceProbeUnit.name, amount: 5 }
 async function setup(explored = true, withFighters = false) {
   const ctx = await getFleetTestContext()
-  const { player, fromPlanet, toPlanet, universe } = ctx
+  const { player, fromPlanet, toPlanet, state } = ctx
   const id = player._id.toString()
   fromPlanet.resources = 3000
-  fromPlanet.lastResourceProductionTime = universe.lastProcessedTime
+  fromPlanet.lastResourceProductionTime = state.lastProcessedTime
   fromPlanet.exploredBy = [id]
   toPlanet.resources = 50
   toPlanet.ownerId = new Types.ObjectId().toString()
@@ -50,15 +50,15 @@ async function setup(explored = true, withFighters = false) {
 
 it('parking frees the slot and a full departure reuses the fleet with all cargo', async () => {
   const ctx = await setup()
-  const { universe, player, toPlanet, fromPlanet } = ctx
+  const { state, player, toPlanet, fromPlanet } = ctx
   const id = String(player._id)
   const start = await createStartFleetTestTask(ctx, manifest, 'DEPLOY_FLEET_TYPE', 1600)
-  await processTestTasks([start], universe)
+  await processTestTasks([start], state)
   const [out] = await fleetRepository.findFleetsByPlayerId(id)
   expect(await fleetRepository.countActive(id)).toBe(1)
   const finish = await tasks.findById(out.taskId).orFail()
-  await processTestTasks([finish], universe)
-  await processTestTasks([finish], universe)
+  await processTestTasks([finish], state)
+  await processTestTasks([finish], state)
   expect(await fleetRepository.findOrbit(String(toPlanet._id), id)).toMatchObject([
     { resources: 1600, units: [{ amount: 2 }, { amount: 15 }] }
   ])
@@ -69,15 +69,15 @@ it('parking frees the slot and a full departure reuses the fleet with all cargo'
     manifest,
     'DEPLOY_FLEET_TYPE'
   )
-  await processTestTasks([back], universe)
+  await processTestTasks([back], state)
   const [returning] = await fleetRepository.findFleetsByPlayerId(id)
   expect(await fleetRepository.countActive(id)).toBe(1)
   expect(returning._id).toEqual(out._id)
   expect(returning.resources).toBe(1600)
-  await processTestTasks([await tasks.findById(returning.taskId).orFail()], universe)
+  await processTestTasks([await tasks.findById(returning.taskId).orFail()], state)
   expect(await fleetRepository.countActive(id)).toBe(0)
   expect((await PlanetModel.findById(fromPlanet._id))?.resources).toBe(
-    3000 + (universe.lastProcessedTime - 1000) / 1000
+    3000 + (state.lastProcessedTime - 1000) / 1000
   )
   expect(
     (await playerUnitsRepository.findPlayerUnitsInThePlanet(id, String(fromPlanet._id)))?.units.map(
@@ -106,7 +106,7 @@ it.each([
 ])('rejects $code before departure', async ({ explored, units, resources, code }) => {
   const ctx = await setup(explored)
   const start = await createStartFleetTestTask(ctx, units, 'DEPLOY_FLEET_TYPE', resources)
-  await processTestTasks([start], ctx.universe)
+  await processTestTasks([start], ctx.state)
   expect((await tasks.findById(start._id))!.errorCode).toBe(code)
   expect((await PlanetModel.findById(ctx.fromPlanet._id))!.resources).toBe(3000)
   expect(await tasks.countDocuments({ status: 'PENDING' })).toBe(0)
@@ -114,7 +114,7 @@ it.each([
 
 it('creates the first orbit, applies the cargo bonus and keeps foreign units separate', async () => {
   const ctx = await setup()
-  const { player, toPlanet, universe } = ctx
+  const { player, toPlanet, state } = ctx
   await PlayerModel.updateOne(
     { _id: player._id },
     {
@@ -138,12 +138,12 @@ it('creates the first orbit, applies the cargo bonus and keeps foreign units sep
     manifest,
     'DEPLOY_FLEET_TYPE',
     2200,
-    universe.lastProcessedTime + 5000
+    state.lastProcessedTime + 5000
   )
-  await processTestTasks([start], universe)
+  await processTestTasks([start], state)
   const finish = (await tasks.findOne({ parentTaskId: start._id.toString() }))!
   expect(finish).toBeTruthy()
-  await processTestTasks([finish], universe)
+  await processTestTasks([finish], state)
   expect(await fleetRepository.findOrbit(String(toPlanet._id), String(player._id))).toMatchObject([
     { resources: 2200, units: [{ amount: 2 }, { amount: 15 }] }
   ])
@@ -155,23 +155,23 @@ it.each([null, String(new Types.ObjectId())])(
   'cannot load stock from foreign origin %s',
   async (ownerId) => {
     const ctx = await setup()
-    const { universe, fromPlanet, toPlanet } = ctx
+    const { state, fromPlanet, toPlanet } = ctx
     toPlanet.ownerId = null
     await toPlanet.save()
     await processTestTasks(
       [await createStartFleetTestTask(ctx, manifest, 'DEPLOY_FLEET_TYPE')],
-      universe
+      state
     )
-    await processTestTasks(await tasks.find({ status: 'PENDING' }), universe)
+    await processTestTasks(await tasks.find({ status: 'PENDING' }), state)
     const back = await createStartFleetTestTask(
       { ...ctx, fromPlanet: toPlanet, toPlanet: fromPlanet },
       manifest,
       'DEPLOY_FLEET_TYPE',
       50,
-      universe.lastProcessedTime + 5000
+      state.lastProcessedTime + 5000
     )
     await PlanetModel.updateOne({ _id: toPlanet._id }, { ownerId })
-    await processTestTasks([back], universe)
+    await processTestTasks([back], state)
     expect((await tasks.findById(back._id))?.errorCode).toBe('INVALID_RESOURCES')
     expect((await PlanetModel.findById(toPlanet._id))?.resources).toBe(50)
   }
@@ -202,7 +202,7 @@ it.each([
       }
     )
     const task = await createStartFleetTestTask(ctx, fleet, 'DEPLOY_FLEET_TYPE')
-    await processTestTasks([task], ctx.universe)
+    await processTestTasks([task], ctx.state)
     const flights = await fleetRepository.findFleetsByPlayerId(ctx.player._id.toString())
     if (error) {
       expect((await tasks.findById(task._id))!.errorCode).toBe(error)
@@ -215,16 +215,16 @@ it.each([
 
 it('relaunches mobile fighters from a foreign surface without an orbit or access to stock', async () => {
   const ctx = await setup(true, true)
-  const { player, universe, toPlanet, fromPlanet } = ctx
+  const { player, state, toPlanet, fromPlanet } = ctx
   await UnitModel.updateOne(
     { name: fighters.unitName },
     { subtype: 'STAR_FIGHTER', 'stats.speed': 50 }
   )
   await processTestTasks(
     [await createStartFleetTestTask(ctx, [fighters], 'DEPLOY_FLEET_TYPE')],
-    universe
+    state
   )
-  await processTestTasks(await tasks.find({ status: 'PENDING' }), universe)
+  await processTestTasks(await tasks.find({ status: 'PENDING' }), state)
   const id = String(player._id)
   expect(await fleetRepository.countActive(id)).toBe(0)
   const back = { ...ctx, fromPlanet: toPlanet, toPlanet: fromPlanet }
@@ -233,17 +233,17 @@ it('relaunches mobile fighters from a foreign surface without an orbit or access
     [ships],
     'ATTACK_FLEET_TYPE'
   )
-  await processTestTasks([outbound], universe)
+  await processTestTasks([outbound], state)
   const blocked = await createStartFleetTestTask(back, [fighters], 'DEPLOY_FLEET_TYPE')
-  await processTestTasks([blocked], universe)
+  await processTestTasks([blocked], state)
   expect((await tasks.findById(blocked._id))?.errorCode).toBe('NO_FLEET_SLOTS_AVAILABLE')
-  await processTestTasks(await tasks.find({ status: 'PENDING' }), universe)
+  await processTestTasks(await tasks.find({ status: 'PENDING' }), state)
   const invalid = await createStartFleetTestTask(back, [fighters], 'DEPLOY_FLEET_TYPE', 1)
-  await processTestTasks([invalid], universe)
+  await processTestTasks([invalid], state)
   expect((await tasks.findById(invalid._id))?.errorCode).toBe('INVALID_RESOURCES')
   await processTestTasks(
     [await createStartFleetTestTask(back, [fighters], 'DEPLOY_FLEET_TYPE')],
-    universe
+    state
   )
   expect(await fleetRepository.findFleetsByPlayerId(id)).toMatchObject([
     { duration: 1400000, units: [{ amount: 5 }] }
@@ -279,11 +279,11 @@ it('boards the slowest groups first regardless of selection order', () => {
 describe('colonization', () => {
   async function depart() {
     const ctx = await setup()
-    const { player, toPlanet, universe } = ctx
+    const { player, toPlanet, state } = ctx
     toPlanet.ownerId = null
     await toPlanet.save()
     const start = await createStartFleetTestTask(ctx, manifest, 'COLONIZE_FLEET_TYPE', 1600)
-    await processTestTasks([start], universe)
+    await processTestTasks([start], state)
     const [fleet] = await fleetRepository.findFleetsByPlayerId(player._id.toString())
     const finish = (await tasks.findById(fleet.taskId))!
     return { ...ctx, finish, fleet }
@@ -294,7 +294,7 @@ describe('colonization', () => {
     ctx.toPlanet.ownerId = null
     await ctx.toPlanet.save()
     const start = await createStartFleetTestTask(ctx, [ships], 'COLONIZE_FLEET_TYPE', 500)
-    await processTestTasks([start], ctx.universe)
+    await processTestTasks([start], ctx.state)
     expect((await tasks.findById(start._id))!.errorCode).toBe('COLONIZATION_REQUIRES_TROOPS')
     expect((await PlanetModel.findById(ctx.fromPlanet._id))!.resources).toBe(3000)
     const stationed = await playerUnitsRepository.findPlayerUnitsInThePlanet(
@@ -308,12 +308,12 @@ describe('colonization', () => {
   it('requires exploration by the sender at departure', async () => {
     const ctx = await setup(false)
     const start = await createStartFleetTestTask(ctx, manifest, 'COLONIZE_FLEET_TYPE', 1600)
-    await processTestTasks([start], ctx.universe)
+    await processTestTasks([start], ctx.state)
     expect((await tasks.findById(start._id))!.errorCode).toBe('UNEXPLORED_DESTINATION')
     expect((await PlanetModel.findById(ctx.fromPlanet._id))!.resources).toBe(3000)
   })
   it('counts the principal and bonus, starts production on arrival and lands only once', async () => {
-    const { player, fromPlanet, toPlanet, finish, universe, fleet } = await depart()
+    const { player, fromPlanet, toPlanet, finish, state, fleet } = await depart()
     await RaceModel.updateOne({ _id: player.race._id }, { maxPlanetsAllowed: 1 })
     await PlayerModel.updateOne(
       { _id: player._id },
@@ -328,8 +328,8 @@ describe('colonization', () => {
         }
       }
     )
-    await processTestTasks([finish], universe)
-    await processTestTasks([finish], universe)
+    await processTestTasks([finish], state)
+    await processTestTasks([finish], state)
     const updated = (await PlayerModel.findById(player._id))!
     expect(updated.planets.colonies.map(String)).toEqual([
       String(fromPlanet._id),
@@ -353,7 +353,7 @@ describe('colonization', () => {
   })
   it('returns the second simultaneous colonizer with PLANET_OCCUPIED', async () => {
     const ctx = await setup()
-    const { player, toPlanet, universe } = ctx
+    const { player, toPlanet, state } = ctx
     toPlanet.ownerId = null
     await toPlanet.save()
     await PlayerModel.updateOne(
@@ -379,11 +379,11 @@ describe('colonization', () => {
         'COLONIZE_FLEET_TYPE',
         100
       )
-    await processTestTasks([await order(), await order()], universe)
+    await processTestTasks([await order(), await order()], state)
     const arrivals = await tasks.find({ status: 'PENDING' })
     expect(arrivals).toHaveLength(2)
     expect(arrivals[0].executeTaskAt).toBe(arrivals[1].executeTaskAt)
-    await processTestTasks(arrivals, universe)
+    await processTestTasks(arrivals, state)
     expect((await PlayerModel.findById(player._id))!.planets.colonies).toHaveLength(2)
     expect((await PlanetModel.findById(toPlanet._id))!.resources).toBe(150)
     expect(await fleetRepository.findFleetsByPlayerId(String(player._id))).toMatchObject([
@@ -396,7 +396,7 @@ describe('colonization', () => {
   it.each([2000, 1e-12, 0])(
     'balances cargo and troop seats after a carrier loss at return speed %s',
     async (speed) => {
-      const { player, toPlanet, universe, finish } = await depart()
+      const { player, toPlanet, state, finish } = await depart()
       const other = await PlayerModel.create({
         ...player.toObject(),
         _id: undefined,
@@ -409,8 +409,8 @@ describe('colonization', () => {
       )
       await UnitModel.updateOne({ name: ships.unitName }, { 'stats.speed': speed })
       await RaceModel.updateOne({ _id: player.race._id }, { maxPlanetsAllowed: 1 })
-      await processTestTasks([finish], universe)
-      await processTestTasks([finish], universe)
+      await processTestTasks([finish], state)
+      await processTestTasks([finish], state)
       const returning = await fleetRepository.findFleetsByPlayerId(String(player._id))
       const landed = await playerUnitsRepository.findPlayerUnitsInThePlanet(
         String(player._id),
@@ -441,13 +441,13 @@ describe('colonization', () => {
   it.each(['occupied', 'full'])(
     'returns all cargo and units when the destination becomes %s',
     async (reason) => {
-      const { player, fromPlanet, toPlanet, finish, universe } = await depart()
+      const { player, fromPlanet, toPlanet, finish, state } = await depart()
       const ownerId = reason === 'occupied' ? String(new Types.ObjectId()) : null
       await PlanetModel.updateOne({ _id: toPlanet._id }, { ownerId })
       if (reason === 'full') {
         await RaceModel.updateOne({ _id: player.race._id }, { maxPlanetsAllowed: 1 })
       }
-      await processTestTasks([finish], universe)
+      await processTestTasks([finish], state)
       expect(await PlanetModel.findById(toPlanet._id)).toMatchObject({ ownerId, resources: 50 })
       expect((await PlayerModel.findById(player._id))!.planets.colonies).toHaveLength(1)
       expect(
@@ -459,7 +459,7 @@ describe('colonization', () => {
       const [back] = await fleetRepository.findFleetsByPlayerId(String(player._id))
       expect(back).toMatchObject({ isReturning: true, resources: 1600 })
       const landing = (await tasks.findById(back.taskId))!
-      await processTestTasks([landing], universe)
+      await processTestTasks([landing], state)
       const garrison = await playerUnitsRepository.findPlayerUnitsInThePlanet(
         String(player._id),
         String(fromPlanet._id)

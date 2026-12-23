@@ -20,14 +20,9 @@ import {
 } from '../../../domain/types/ITask'
 
 // Null sorts first in MongoDB. Immediate tasks belong to the last processed second.
-async function getNextPendingSecond(
-  universeId: mongoose.Types.ObjectId,
-  cutoff: number,
-  lastProcessedTime: number
-) {
+async function getNextPendingSecond(cutoff: number, lastProcessedTime: number) {
   const first = await getTaskModel()
     .findOne({
-      universeId: universeId.toString(),
       status: PENDING_TASK_STATUS,
       $or: [{ executeTaskAt: { $lte: cutoff } }, { executeTaskAt: null }]
     })
@@ -39,28 +34,22 @@ async function getNextPendingSecond(
   return first ? (first.executeTaskAt ?? lastProcessedTime) : null
 }
 
-async function getPendingTasks(universeId: mongoose.Types.ObjectId, second: number) {
+async function getPendingTasks(second: number) {
   const taskModel = getTaskModel<TaskType>()
   return taskModel
     .find({
       status: PENDING_TASK_STATUS,
-      universeId: universeId.toString(),
       $or: [{ executeTaskAt: { $lte: second } }, { executeTaskAt: null }]
     })
     .sort({ _id: 1 })
     .exec()
 }
 
-async function getPendingTasksByType(
-  universeId: mongoose.Types.ObjectId,
-  second: number,
-  type: TaskType
-) {
+async function getPendingTasksByType(second: number, type: TaskType) {
   const taskModel = getTaskModel<TaskType>()
   return taskModel
     .find({
       status: PENDING_TASK_STATUS,
-      universeId: universeId.toString(),
       type,
       $or: [{ executeTaskAt: { $lte: second } }, { executeTaskAt: null }]
     })
@@ -112,14 +101,12 @@ async function saveTask<T extends TaskType>(task: ITask<T>) {
 
 async function findNewPlayerTaskByUsername(
   username: string,
-  universeId: mongoose.Types.ObjectId,
   status: TaskStatus = PENDING_TASK_STATUS
 ) {
   const NewPlayerTaskModel = getTaskModel<NewPlayerTaskType>()
   return NewPlayerTaskModel.findOne({
     type: NEW_PLAYER_TASK_TYPE,
     'data.username': username,
-    universeId: universeId.toString(),
     status
   }).exec()
 }
@@ -129,9 +116,8 @@ async function findTaskById<Type extends TaskType>(taskId: mongoose.Types.Object
   return NewPlayerTaskModel.findById(taskId).exec()
 }
 
-function hasPendingQueueWork(universeId: string, playerId: string) {
+function hasPendingQueueWork(playerId: string) {
   return getTaskModel().exists({
-    universeId,
     status: PENDING_TASK_STATUS,
     'data.playerId': playerId,
     $or: [

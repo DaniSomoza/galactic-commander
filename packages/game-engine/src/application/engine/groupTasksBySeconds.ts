@@ -1,18 +1,20 @@
 import { ITaskDocument, ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import { TaskType } from '../../domain/types/ITask'
-import { IUniverse } from '../../domain/types/IUniverse'
 
 type GroupedTaskItem<Type extends TaskType> = { second: number; tasks: ITaskTypeDocument<Type>[] }
 type GroupOfTasksType = GroupedTaskItem<TaskType>[]
 
-function groupTasksBySeconds(tasks: ITaskDocument[], universe: IUniverse): GroupOfTasksType {
+function groupTasksBySeconds(
+  tasks: ITaskDocument[],
+  state: { lastProcessedTime: number }
+): GroupOfTasksType {
   // from [...tasks]
   // to { second2: [tasks], second1: [tasks], ...}
   const groupedTasksBySeconds = tasks.reduce<Record<number, ITaskDocument[]>>(
     (groupedTasks, task) => {
       const second = Math.max(
-        task.executeTaskAt ?? universe.lastProcessedTime,
-        universe.lastProcessedTime
+        task.executeTaskAt ?? state.lastProcessedTime,
+        state.lastProcessedTime
       )
 
       groupedTasks[second] = groupedTasks[second] || []

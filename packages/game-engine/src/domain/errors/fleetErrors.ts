@@ -11,7 +11,6 @@ const FLEET_ERRORS = {
   INVALID_FROM_PLANET: 'invalid from planet',
   INVALID_TO_PLANET: 'invalid to planet',
   INVALID_PLANET: 'invalid planet',
-  INVALID_UNIVERSE: 'invalid universe',
   NO_FLEET_SLOTS_AVAILABLE: 'invalid amount of active fleets',
   INVALID_UNITS_IN_THE_PLANET: 'invalid units in the planet',
   INVALID_EXPLORE_FLEET_UNITS: 'invalid explore fleet units',

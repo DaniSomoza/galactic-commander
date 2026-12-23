@@ -110,7 +110,6 @@ type HistoryStatusItem = {
 export interface ITask<Type extends TaskType> {
   type: Type
   data: TaskData<Type>
-  universeId: string
 
   // Legacy tasks may not have tracing metadata.
   schemaVersion?: number

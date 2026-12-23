@@ -32,3 +32,4 @@ export type RaceType = {
   units: UnitType[]
   specials: SpecialType[]
 }
+export type getGameInfoResponseType = { races: RaceType[] }

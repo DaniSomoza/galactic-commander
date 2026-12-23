@@ -1,8 +1,7 @@
 import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
 import { UPDATE_BUILD_UNITS_QUEUE } from 'game-engine/dist/domain/types/ITask'
-import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
+import findPlayer from './findPlayer'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
-import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
 import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
 import createStartBuildUnitsTask from 'game-engine/dist/application/tasks/factories/createStartBuildUnitsTask'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
@@ -21,7 +20,6 @@ type BuildUnitsData = {
   username: string
   unitName: string
   amount: number
-  universeName: string
   executeTaskAt?: number
   planetCoordinates: PlanetCoordinatesType
 }
@@ -30,25 +28,12 @@ async function startBuildUnits({
   username,
   unitName,
   amount,
-  universeName,
   planetCoordinates,
   executeTaskAt
 }: BuildUnitsData): Promise<startBuildUnitsResponseType> {
-  const universe = await universeRepository.findUniverseByName(universeName)
+  const player = await findPlayer(username)
 
-  if (!universe) {
-    throw new NotFoundError('invalid universe', { universeName })
-  }
-
-  const universeId = universe._id.toString()
-
-  const player = await playerRepository.findPlayerByUsername(username, universeId)
-
-  if (!player) {
-    throw new NotFoundError('invalid player', { username, universeName })
-  }
-
-  const planet = await planetRepository.findPlanetByCoordinates(planetCoordinates, universeId)
+  const planet = await planetRepository.findPlanetByCoordinates(planetCoordinates)
 
   if (!planet) {
     throw new NotFoundError('invalid planet', {
@@ -80,7 +65,6 @@ async function startBuildUnits({
   // the game state (active builds, resources, requirements...) is validated by the game engine
 
   const startBuildUnitTask = createStartBuildUnitsTask(
-    universeId,
     player._id.toString(),
     planet._id.toString(),
     unit._id.toString(),
@@ -95,7 +79,6 @@ async function startBuildUnits({
 
 type UpdateBuildUnitsQueueData = {
   username: string
-  universeName: string
   unitType: UnitTypes
   buildUnitsQueue: {
     unitName: string
@@ -106,26 +89,13 @@ type UpdateBuildUnitsQueueData = {
 
 async function updateBuildUnitsQueue({
   username,
-  universeName,
   unitType,
   buildUnitsQueue,
   planetCoordinates
 }: UpdateBuildUnitsQueueData): Promise<updateBuildUnitsQueueResponseType> {
-  const universe = await universeRepository.findUniverseByName(universeName)
+  const player = await findPlayer(username)
 
-  if (!universe) {
-    throw new NotFoundError('invalid universe', { universeName })
-  }
-
-  const universeId = universe._id.toString()
-
-  const player = await playerRepository.findPlayerByUsername(username, universeId)
-
-  if (!player) {
-    throw new NotFoundError('invalid player', { username, universeName })
-  }
-
-  const planet = await planetRepository.findPlanetByCoordinates(planetCoordinates, universeId)
+  const planet = await planetRepository.findPlanetByCoordinates(planetCoordinates)
 
   if (!planet) {
     throw new NotFoundError('invalid planet', {
@@ -158,7 +128,6 @@ async function updateBuildUnitsQueue({
 
   const task = createTask({
     type: UPDATE_BUILD_UNITS_QUEUE,
-    universeId,
     data: {
       playerId: player._id.toString(),
       planetId: planet._id.toString(),

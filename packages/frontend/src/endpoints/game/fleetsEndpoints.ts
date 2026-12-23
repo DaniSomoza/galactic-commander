@@ -23,13 +23,11 @@ export async function explorePlanetFleet(
   fleetUnits: { unitName: string; amount: number }[],
   fromPlanetCoordinates: PlanetCoordinatesType,
   toPlanetCoordinates: PlanetCoordinatesType,
-  universeName: string,
   executeTaskAt?: number
 ): Promise<AxiosResponse<explorePlanetFleetResponseType>> {
   const explorePlanetFleetEndpoint = `${gameBaseEndpoint}${EXPLORE_PLANET_FLEET_PATH}`
 
   const payload = {
-    universeName,
     fromPlanetCoordinates,
     toPlanetCoordinates,
     fleetUnits,
@@ -67,8 +65,6 @@ export function colonizeFleet(data: DeployFleetData) {
   )
 }
 
-export function getIncomingFleets(universeName: string) {
-  return Api.get<getIncomingFleetsResponseType>(
-    `${gameBaseEndpoint}${INCOMING_FLEETS_PATH}?universeName=${universeName}`
-  )
+export function getIncomingFleets() {
+  return Api.get<getIncomingFleetsResponseType>(`${gameBaseEndpoint}${INCOMING_FLEETS_PATH}`)
 }

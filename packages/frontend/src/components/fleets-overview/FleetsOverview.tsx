@@ -8,7 +8,6 @@ import Typography from '@mui/material/Typography'
 
 import { usePlayer } from '../../store/PlayerContext'
 import { useFleet } from '../../store/FleetContext'
-import { useGameInfo } from '../../store/GameInfoContext'
 import { useTranslations } from '../../store/TranslationContext'
 import useIncomingFleets from '../../hooks/useIncomingFleets'
 import usePolling from '../../hooks/usePolling'
@@ -30,7 +29,6 @@ function FleetsOverview() {
   const { translate } = useTranslations()
   const { player, selectedPlanet, loadPlayer } = usePlayer()
   const { fleets } = useFleet()
-  const { selectedUniverse } = useGameInfo()
   const { incomingFleets, foreignUnits, loadIncomingFleets } = useIncomingFleets()
   const [movingFrom, setMovingFrom] = useState<Deployment>()
   const [sentMessage, setSentMessage] = useState('')
@@ -123,7 +121,6 @@ function FleetsOverview() {
       {movingFrom && (
         <SendFleetDialog
           target={selectedPlanet}
-          universeName={selectedUniverse?.name}
           initialOrigin={formatCoordinatesLabel(movingFrom.planet.coordinates)}
           player={player}
           onClose={() => setMovingFrom(undefined)}

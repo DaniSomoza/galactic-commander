@@ -5,12 +5,11 @@ import Api from '../Api'
 import { getTask } from './taskEndpoints'
 
 const url = import.meta.env.VITE_GAME_SERVICE_ORIGIN + ALLIANCE_PATH
-export async function readAlliance(universeName: string) {
-  return (await Api.get<{ alliance: AllianceView | null }>(url, { params: { universeName } })).data
-    .alliance
+export async function readAlliance() {
+  return (await Api.get<{ alliance: AllianceView | null }>(url)).data.alliance
 }
-export async function submitAlliance(universeName: string, command: AllianceCommand) {
-  const body = { universeName, command }
+export async function submitAlliance(command: AllianceCommand) {
+  const body = { command }
   const { data } = await Api.post<{ taskId: string }, typeof body>(url, body)
   for (let i = 0; i < 30; i++) {
     await new Promise((resolve) => setTimeout(resolve, 1000))

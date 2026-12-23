@@ -41,7 +41,6 @@ interface IPlayerResearches {
 export interface IPlayer {
   user: IPlayerUser
   race: IRace
-  universeId: string
   planets: IPlayerPlanets
   perks: IPlayerPerk[]
   researches: IPlayerResearches

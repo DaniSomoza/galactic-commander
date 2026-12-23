@@ -34,7 +34,7 @@ and `errorDetails` (its message). Tasks created by `application/tasks/taskFactor
 `schemaVersion` (validated before dispatch), a `correlationId` shared by a whole chain and the
 `parentTaskId` of the task that created them (legacy tasks may not have these fields).
 
-Each engine cycle processes every universe in parallel, each one under its own lock (see
+Each deployment runs one game with its own database. Each cycle acquires the engine lock (see
 [Consistency](#consistency-locks-and-transactions)). Pure decisions and payload contracts live in `domain`.
 `application` coordinates cycles, transactions and task chains. `infrastructure` provides
 MongoDB persistence, structured logs and metrics. The API and frontend still share code
@@ -44,7 +44,7 @@ directly with the engine pending a separate package (see [technical debt](tech-d
 
 1. The API validates the request and creates a `START_*` (or `NEW_PLAYER_TASK`) task.
 2. Every second (`application/engine/startEngineLoop.ts`: a cycle never starts before the previous one has
-   finished), `application/engine/processUniverse.ts` **locks the universe atomically** (see
+   finished), `application/engine/game-engine.ts` **takes the engine lock atomically** (see
    [Consistency](#consistency-locks-and-transactions)), takes its pending tasks
    (`executeTaskAt <= now` or null) and processes the earliest due second first. After each
    batch it looks up the next due second again. For example, a start at 10:00 that creates a
@@ -74,7 +74,7 @@ directly with the engine pending a separate package (see [technical debt](tech-d
    `GameEngineError` represents a game rule rejection. The engine rolls back the handler,
    then commits `ERROR`, the game error message and any `onError` work (notification or queue
    continuation) together. Unexpected failures, including failed status writes and failed
-   error handlers, stop the cycle for that universe. The next cycle reads the pending tasks
+   error handlers, stop the cycle. The next cycle reads the pending tasks
    again. Investigate repeated failures in the engine logs, as they can delay later tasks.
    A finish task must match the active research, build or flight by task ID.
 
@@ -103,7 +103,7 @@ times. For each leg, `scheduleFlight` writes the flight and its pending
 The engine accepts the arrival only while the fleet is in flight, its `taskId`
 matches the pending task and its `arriveAt` matches `executeTaskAt`. A stale
 reference fails with `INVALID_FLEET` before it can trigger combat or transfer units.
-`GET /task` checks the referenced fleet's owner in the task universe, even after
+`GET /task` checks the referenced fleet's owner, even after
 landing. Battle and exploration reports keep their own snapshots.
 
 At each second, finishes precede starts. In one transaction, `processArrivals`
@@ -144,7 +144,7 @@ Outside the arrival batch, each task sees the changes committed by earlier tasks
 `POST /alliance` validates the command and queues a task for that same player.
 The engine rechecks permissions, membership and invitation ownership inside
 the task transaction. The Alliance collection has unique indexes on membership
-and name within a universe. Only membership at the arrival phase determines
+and name. Only membership at the arrival phase determines
 combat sides. Invitations use the task execution second and expire exactly 24 simulated hours later. The inbox uses the last processed game time.
 The points index covers member lookup and score aggregation by playerId and points.
 
@@ -179,10 +179,13 @@ Unexpected factory errors still abort the transaction so a broken child cannot c
 
 ### Consistency: locks and transactions
 
-- **One engine cycle per universe.** `universeRepository.acquireProcessingLock` takes the universe
-  with an atomic `findOneAndUpdate` (`isProcessingInProgress`, `processingLockId`,
-  `processingLockExpiresAt`). A slow cycle or a second engine replica skips a locked universe.
-  Each task, error handler and resource production transaction first writes the universe
+- **One engine cycle at a time.** At startup, `engineRepository.initialize` upserts the
+  singleton document in `engine` with the fixed ID `engine`. Only the first insert sets the
+  clock to the current second. Restarts preserve the checkpoint and any active lease.
+  `engineRepository.acquireProcessingLock` claims a free or expired lock
+  with an atomic `findOneAndUpdate` (`processingLockId`,
+  `processingLockExpiresAt`). A slow cycle or a second engine replica skips the cycle if the lock is held.
+  Each task, error handler and resource production transaction first writes the engine document
   conditionally on the lock ID and expiry. This prevents a stale worker from committing after
   takeover. The engine also renews the lock at each completed second and releases it at the
   end. A crashed worker's lock expires after 60 seconds.
@@ -209,30 +212,30 @@ Unexpected factory errors still abort the transaction so a broken child cannot c
 
 ### Validation responsibilities
 
-| Layer  | Validates                                                                                                                                | Example error                              |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| API    | request shape (Joi), existence of universe/player/planets/units, fixed rules, `executeTaskAt` in the future, planet ownership for builds | 400 `invalid schedule`, 404 `invalid unit` |
-| Engine | game state at execution time: resources, units in the planet, fleet slots, active builds, requirements, population/energy                | task `ERROR` `invalid units in the planet` |
+| Layer  | Validates                                                                                                                       | Example error                              |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| API    | request shape (Joi), existence of player/planets/units, fixed rules, `executeTaskAt` in the future, planet ownership for builds | 400 `invalid schedule`, 404 `invalid unit` |
+| Engine | game state at execution time: resources, units in the planet, fleet slots, active builds, requirements, population/energy       | task `ERROR` `invalid units in the planet` |
 
 The engine **always re-validates** everything: the task data can be stale (e.g. units copied in
 the task) and must be checked against the database.
 
 ## Data model (MongoDB, Mongoose)
 
-| Model         | Collection      | Notes                                                                         |
-| ------------- | --------------- | ----------------------------------------------------------------------------- |
-| `Universe`    | universes       | `lastProcessedTime`, processing lock (`isProcessingInProgress`...)            |
-| `Planet`      | planets         | coordinates, owner, resources, build lines (`unitBuild`), `exploredBy`        |
-| `Player`      | players         | user, race (ref), planets (refs), perks, researches (+ active, queue)         |
-| `Race`        | races           | game content (refs to researches and units)                                   |
-| `Research`    | researches      | game content                                                                  |
-| `Unit`        | units           | game content                                                                  |
-| `PlayerUnits` | playerunits     | surface units per player and planet, with `stationedAt`                       |
-| `Fleet`       | fleets          | flight or orbit, cargo, `isStationed`, `stationedAt`, return and finish flags |
-| `Task`        | tasks           | `data` is `Mixed` (typed by `TaskData<Type>`)                                 |
-| `Message`     | messages        | player inbox; `data` is `Mixed` (typed by `MessageData<Type>`)                |
-| `Point`       | points          | points earned by researches and units                                         |
-| `User`        | users (auth db) | auth microservice                                                             |
+| Model         | Collection      | Notes                                                                                   |
+| ------------- | --------------- | --------------------------------------------------------------------------------------- |
+| `EngineState` | engine          | `lastProcessedTime`, `processingLockId`, `processingLockExpiresAt`                      |
+| `Planet`      | planets         | coordinates, owner, resources, build lines (`unitBuild`), `exploredBy`                  |
+| `Player`      | players         | unique `user.username`, race (ref), planets (refs), perks, researches (+ active, queue) |
+| `Race`        | races           | game content (refs to researches and units)                                             |
+| `Research`    | researches      | game content                                                                            |
+| `Unit`        | units           | game content                                                                            |
+| `PlayerUnits` | playerunits     | surface units per player and planet, with `stationedAt`                                 |
+| `Fleet`       | fleets          | flight or orbit, cargo, `isStationed`, `stationedAt`, return and finish flags           |
+| `Task`        | tasks           | `data` is `Mixed` (typed by `TaskData<Type>`)                                           |
+| `Message`     | messages        | player inbox; `data` is `Mixed` (typed by `MessageData<Type>`)                          |
+| `Point`       | points          | points earned by researches and units                                                   |
+| `User`        | users (auth db) | auth microservice                                                                       |
 
 - Indexes are declared in the schemas (`Schema.index`) and created by Mongoose when the services
   start (Task, Fleet, PlayerUnits, Planet, Player, Message).
@@ -240,7 +243,7 @@ the task) and must be checked against the database.
   the API and the auth service): `MONGO_URI` (e.g. MongoDB Atlas) or
   the docker-compose MongoDB (`MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_PORT`). The services
   exit if the database is not available.
-- Game content (races, researches, units, planets, universe) is created by the migrations in
+- Game content (races, researches, units, planets) is created by the migrations in
   `game-engine/src/migrations` (migrate-mongo, executed when the engine container starts).
 - The repositories populate the references (`.populate`) and return Mongoose documents. The API
   converts them with the `clean*Fields` utils before sending them.
@@ -296,7 +299,7 @@ docker compose logs --no-log-prefix game-engine | jq -R 'fromjson? | select(.eve
 - For `task_failed`, inspect `stage`, driver code, task ID and database status before intervening.
   `attempts` counts handler invocations within this execution, including transaction retries.
   For `stage: arrival_batch`, each entry identifies an affected task. The underlying
-  failure may be shared. Check the universe and simulation second together. A failed
+  failure may be shared. Check the cycle ID and simulation second together. A failed
   attempt leaves uncommitted arrivals pending for the next cycle.
   `task_skipped` indicates a failed pending-status precondition. Never replay blindly.
 - Alert on repeated failures for one ID, `production_failed`, `cycle_failed`, lock failures or

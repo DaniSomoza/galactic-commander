@@ -6,9 +6,8 @@ import { IResearchDocument } from '../infrastructure/mongodb/models/ResearchMode
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
 import playerRepository from '../infrastructure/mongodb/repositories/playerRepository'
 import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
-import universeRepository from '../infrastructure/mongodb/repositories/universeRepository'
+import engineRepository from '../infrastructure/mongodb/repositories/engineRepository'
 import { PLAYER_TEST_1_PIRATE } from './mocks/playerMocks'
-import UNIVERSE_TEST_MOCK from './mocks/universeMocks'
 import {
   ERROR_TASK_STATUS,
   FINISH_RESEARCH_TASK_TYPE,
@@ -21,13 +20,9 @@ import {
 
 describe('process start research task', () => {
   it('process a valid start research task', async () => {
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
+    const state = await engineRepository.getState()
 
-    const player = await playerRepository.findPlayerByUsername(
-      PLAYER_TEST_1_PIRATE.user.username,
-      universeId
-    )
+    const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
     const research = player?.race.researches.find(
       (research) => research.name === PIRATE_FLEET_ATTACK_RESEARCH.name
@@ -36,26 +31,21 @@ describe('process start research task', () => {
     // TODO: implement createBaseTask helper function
     const startResearchTask: ITask<StartResearchTaskType> = {
       type: START_RESEARCH_TASK_TYPE,
-      universeId,
       data: {
         playerId: player!._id.toString(),
         researchId: research!._id.toString()
       },
-
       status: PENDING_TASK_STATUS,
       isCancellable: false,
-
       executeTaskAt: null,
       processedAt: null,
       processingDuration: null,
-
       history: [
         {
           taskStatus: PENDING_TASK_STATUS,
           updatedAt: new Date().getTime()
         }
       ],
-
       errorDetails: null
     }
 
@@ -63,12 +53,9 @@ describe('process start research task', () => {
     const task = await taskModel.create(startResearchTask)
 
     // we process the task here
-    await processTasks([task!], universe!)
+    await processTasks([task!], state)
 
-    const [finishResearchTasks] = await taskRepository.getPendingTasks(
-      universe!._id,
-      new Date().getTime()
-    )
+    const [finishResearchTasks] = await taskRepository.getPendingTasks(new Date().getTime())
 
     const playerResearch = await playerRepository.findPlayerById(player!._id.toString())
 
@@ -94,13 +81,9 @@ describe('process start research task', () => {
   })
 
   it('task error if no valid player is present in the research data', async () => {
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
+    const state = await engineRepository.getState()
 
-    const player = await playerRepository.findPlayerByUsername(
-      PLAYER_TEST_1_PIRATE.user.username,
-      universeId
-    )
+    const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
     const research = player?.race.researches.find(
       (research) => research.name === PIRATE_FLEET_ATTACK_RESEARCH.name
@@ -108,27 +91,22 @@ describe('process start research task', () => {
 
     const startResearchTask: ITask<StartResearchTaskType> = {
       type: START_RESEARCH_TASK_TYPE,
-      universeId,
       data: {
         // invalid playerId
         playerId: new mongoose.Types.ObjectId().toString(),
         researchId: research!._id.toString()
       },
-
       status: PENDING_TASK_STATUS,
       isCancellable: false,
-
       executeTaskAt: null,
       processedAt: null,
       processingDuration: null,
-
       history: [
         {
           taskStatus: PENDING_TASK_STATUS,
           updatedAt: new Date().getTime()
         }
       ],
-
       errorDetails: null
     }
 
@@ -136,7 +114,7 @@ describe('process start research task', () => {
     const task = await taskModel.create(startResearchTask)
 
     // we process the invalid task here
-    await processTasks([task!], universe!)
+    await processTasks([task!], state)
 
     const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -145,13 +123,9 @@ describe('process start research task', () => {
   })
 
   it('task error if player is already researching ', async () => {
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
+    const state = await engineRepository.getState()
 
-    const player = await playerRepository.findPlayerByUsername(
-      PLAYER_TEST_1_PIRATE.user.username,
-      universeId
-    )
+    const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
     const research = player?.race.researches.find(
       (research) => research.name === PIRATE_FLEET_ATTACK_RESEARCH.name
@@ -159,26 +133,21 @@ describe('process start research task', () => {
 
     const startResearchTask: ITask<StartResearchTaskType> = {
       type: START_RESEARCH_TASK_TYPE,
-      universeId,
       data: {
         playerId: player!._id.toString(),
         researchId: research!._id.toString()
       },
-
       status: PENDING_TASK_STATUS,
       isCancellable: false,
-
       executeTaskAt: null,
       processedAt: null,
       processingDuration: null,
-
       history: [
         {
           taskStatus: PENDING_TASK_STATUS,
           updatedAt: new Date().getTime()
         }
       ],
-
       errorDetails: null
     }
 
@@ -186,11 +155,11 @@ describe('process start research task', () => {
     const task = await taskModel.create(startResearchTask)
 
     // we process the task here
-    await processTasks([task!], universe!)
+    await processTasks([task!], state)
 
     // we try to research again
     const duplicatedResearchTask = await taskModel.create(startResearchTask)
-    await processTasks([duplicatedResearchTask!], universe!)
+    await processTasks([duplicatedResearchTask!], state)
 
     const processedTask = await taskRepository.findTaskById(duplicatedResearchTask._id)
     expect(processedTask!.errorDetails).toBe('player already researching')
@@ -198,37 +167,28 @@ describe('process start research task', () => {
   })
 
   it('task error if no valid research is present in the research data', async () => {
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
+    const state = await engineRepository.getState()
 
-    const player = await playerRepository.findPlayerByUsername(
-      PLAYER_TEST_1_PIRATE.user.username,
-      universeId
-    )
+    const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
     const startResearchTask: ITask<StartResearchTaskType> = {
       type: START_RESEARCH_TASK_TYPE,
-      universeId,
       data: {
         playerId: player!._id.toString(),
         // invalid researchId
         researchId: new mongoose.Types.ObjectId().toString()
       },
-
       status: PENDING_TASK_STATUS,
       isCancellable: false,
-
       executeTaskAt: null,
       processedAt: null,
       processingDuration: null,
-
       history: [
         {
           taskStatus: PENDING_TASK_STATUS,
           updatedAt: new Date().getTime()
         }
       ],
-
       errorDetails: null
     }
 
@@ -236,7 +196,7 @@ describe('process start research task', () => {
     const task = await taskModel.create(startResearchTask)
 
     // we process the invalid task here
-    await processTasks([task!], universe!)
+    await processTasks([task!], state)
 
     const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -245,13 +205,9 @@ describe('process start research task', () => {
   })
 
   it('task error if no resources available in the principal planet', async () => {
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
+    const state = await engineRepository.getState()
 
-    const player = await playerRepository.findPlayerByUsername(
-      PLAYER_TEST_1_PIRATE.user.username,
-      universeId
-    )
+    const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
     const research = player?.race.researches.find(
       (research) => research.name === PIRATE_FLEET_ATTACK_RESEARCH.name
@@ -264,26 +220,21 @@ describe('process start research task', () => {
     // TODO: implement createBaseTask helper function
     const startResearchTask: ITask<StartResearchTaskType> = {
       type: START_RESEARCH_TASK_TYPE,
-      universeId,
       data: {
         playerId: player!._id.toString(),
         researchId: research!._id.toString()
       },
-
       status: PENDING_TASK_STATUS,
       isCancellable: false,
-
       executeTaskAt: null,
       processedAt: null,
       processingDuration: null,
-
       history: [
         {
           taskStatus: PENDING_TASK_STATUS,
           updatedAt: new Date().getTime()
         }
       ],
-
       errorDetails: null
     }
 
@@ -291,7 +242,7 @@ describe('process start research task', () => {
     const task = await taskModel.create(startResearchTask)
 
     // we process the task here
-    await processTasks([task!], universe!)
+    await processTasks([task!], state)
 
     const processedTask = await taskRepository.findTaskById(task._id)
 

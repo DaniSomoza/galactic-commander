@@ -6,17 +6,15 @@ export type ParentTask = { _id: { toString(): string }; correlationId?: string }
 
 export function createTask<T extends TaskType>(input: {
   type: T
-  universeId: string
   data: TaskData<NoInfer<T>>
   executeTaskAt?: number | null
   isCancellable?: boolean
   parent?: ParentTask
 }): ITask<T> {
-  const { type, universeId, data, executeTaskAt = null, isCancellable = false, parent } = input
+  const { type, data, executeTaskAt = null, isCancellable = false, parent } = input
   const parentTaskId = parent?._id.toString() ?? null
   const task: ITask<T> = {
     type,
-    universeId,
     data,
     executeTaskAt,
     isCancellable,

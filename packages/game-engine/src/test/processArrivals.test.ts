@@ -52,7 +52,7 @@ async function expectConservedUnits(
 
 test('one battle includes deployment, passive defense and a probe, even on replay', async () => {
   const ctx = await getFleetTestContext()
-  const { player, toPlanet, fromPlanet, universe } = ctx
+  const { player, toPlanet, fromPlanet, state } = ctx
   const other = await PlayerModel.create({
     ...player.toObject(),
     _id: undefined,
@@ -93,13 +93,13 @@ test('one battle includes deployment, passive defense and a probe, even on repla
       await createStartFleetTestTask(ctx, [ship], 'DEPLOY_FLEET_TYPE'),
       await createStartFleetTestTask(ctx, [probe])
     ],
-    universe
+    state
   )
   const tasks = await getTaskModel().find({ status: 'PENDING' })
   expect(tasks).toHaveLength(3)
   expect(new Set(tasks.map((t) => t.executeTaskAt)).size).toBe(1)
-  await processTestTasks(tasks, universe)
-  await processTestTasks(tasks, universe)
+  await processTestTasks(tasks, state)
+  await processTestTasks(tasks, state)
   const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
   expect(reports).toHaveLength(2)
   expect(reports[0].data).toEqual(reports[1].data)
@@ -124,7 +124,7 @@ test('one battle includes deployment, passive defense and a probe, even on repla
 
 test('rollback preserves the fleet and only surviving ships return after the landing party dies', async () => {
   const ctx = await getFleetTestContext()
-  const { player, toPlanet, fromPlanet, universe } = ctx
+  const { player, toPlanet, fromPlanet, state } = ctx
   const other = await PlayerModel.create({
     ...player.toObject(),
     _id: undefined,
@@ -142,7 +142,7 @@ test('rollback preserves the fleet and only surviving ships return after the lan
   await addUnitsToPlanet(other, toPlanet, [{ unitName: testRaceDefenseUnit.name, amount: 1 }])
   await processTestTasks(
     [await createStartFleetTestTask(ctx, manifest, 'COLONIZE_FLEET_TYPE')],
-    universe
+    state
   )
   const tasks = await getTaskModel().find({ status: 'PENDING' })
   const reports = connection.collection('battlereports')
@@ -154,7 +154,7 @@ test('rollback preserves the fleet and only surviving ships return after the lan
   const failure = new Error('private@example.org')
   const spy = jest.spyOn(MessageModel.prototype, 'save').mockRejectedValueOnce(failure)
   try {
-    await expect(processTestTasks(tasks, universe)).rejects.toThrow(failure)
+    await expect(processTestTasks(tasks, state)).rejects.toThrow(failure)
     expect(errors).toHaveBeenCalledTimes(1)
     expect(errors).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -187,7 +187,7 @@ test('rollback preserves the fleet and only surviving ships return after the lan
   expect(await MessageModel.countDocuments()).toBe(0)
   expect(await PointModel.countDocuments({ type: 'Battle', playerId: String(other._id) })).toBe(0)
   expect(await getTaskModel().countDocuments({ status: 'PENDING' })).toBe(1)
-  await processTestTasks(tasks, universe)
+  await processTestTasks(tasks, state)
   expect(await PlanetModel.findById(toPlanet._id)).toMatchObject({ ownerId: null })
   expect(await PointModel.find({ type: 'Battle', playerId: String(other._id) })).toMatchObject([
     { sourceName: testRaceTroopUnit.name, points: testRaceTroopUnit.resourceCost }
@@ -195,7 +195,7 @@ test('rollback preserves the fleet and only surviving ships return after the lan
   const back = await FleetModel.findOne({ isFinished: false })
   expect(back).toMatchObject({ isReturning: true, units: [{ amount: 1 }] })
   const returning = await getTaskModel().find({ status: 'PENDING' })
-  await processTestTasks(returning, universe)
+  await processTestTasks(returning, state)
   expect(
     await PlayerUnitsModel.findOne({ planet: fromPlanet._id, player: player._id })
   ).toMatchObject({ units: [{ amount: 1 }] })
@@ -203,7 +203,7 @@ test('rollback preserves the fleet and only surviving ships return after the lan
 
 test('defender losing a perk unit keeps its pre-battle bonuses only in the report', async () => {
   const ctx = await getFleetTestContext()
-  const { player, toPlanet, fromPlanet, universe } = ctx
+  const { player, toPlanet, fromPlanet, state } = ctx
   const unit = await UnitModel.findOneAndUpdate(
     { name: testRaceTroopUnit.name },
     { 'bonus.TROOPS_ATTACK_BONUS': 20 },
@@ -234,7 +234,7 @@ test('defender losing a perk unit keeps its pre-battle bonuses only in the repor
   await addUnitsToPlanet(other, toPlanet, [troop])
   await processTestTasks(
     [await createStartFleetTestTask(ctx, manifest, 'COLONIZE_FLEET_TYPE')],
-    universe
+    state
   )
   const tasks = await getTaskModel().find({ status: 'PENDING' })
   const departure = await createStartFleetTestTask(
@@ -246,7 +246,7 @@ test('defender losing a perk unit keeps its pre-battle bonuses only in the repor
   )
   fromPlanet.exploredBy = [String(player._id)]
   await fromPlanet.save()
-  await processTestTasks([departure, ...tasks], universe)
+  await processTestTasks([departure, ...tasks], state)
   expect((await PlayerModel.findById(other._id))!.perks).toHaveLength(0)
   expect((await PlanetModel.findById(toPlanet._id))!.ownerId).toBe(String(player._id))
   const report = await MessageModel.findOne({
@@ -268,7 +268,7 @@ test('defender losing a perk unit keeps its pre-battle bonuses only in the repor
 
 test('independent garrisons fight on separate sides and destroyed cargo lands exactly once', async () => {
   const ctx = await getFleetTestContext()
-  const { player, toPlanet, fromPlanet, universe } = ctx
+  const { player, toPlanet, fromPlanet, state } = ctx
   fromPlanet.resources = 900
   await fromPlanet.save()
   toPlanet.resources = 50
@@ -295,12 +295,12 @@ test('independent garrisons fight on separate sides and destroyed cargo lands ex
   }
   await processTestTasks(
     [await createStartFleetTestTask(ctx, [ship, troop], 'COLONIZE_FLEET_TYPE', 700)],
-    universe
+    state
   )
   const arrivals = await getTaskModel().find({ status: 'PENDING' })
   expect(arrivals).toHaveLength(1)
-  await processTestTasks(arrivals, universe)
-  await processTestTasks(arrivals, universe)
+  await processTestTasks(arrivals, state)
+  await processTestTasks(arrivals, state)
   const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
   expect(reports).toHaveLength(1)
   const report = await readReport(reports[0].data)
@@ -336,7 +336,7 @@ test('independent garrisons fight on separate sides and destroyed cargo lands ex
 
 test('an orphan can be explored and an impossible probe return cannot roll back a claim', async () => {
   const ctx = await getFleetTestContext()
-  const { player, toPlanet, fromPlanet, universe } = ctx
+  const { player, toPlanet, fromPlanet, state } = ctx
   toPlanet.ownerId = null
   toPlanet.exploredBy = [String(player._id)]
   await toPlanet.save()
@@ -367,7 +367,7 @@ test('an orphan can be explored and an impossible probe return cannot roll back 
       await createStartFleetTestTask(ctx, manifest, 'COLONIZE_FLEET_TYPE'),
       await createStartFleetTestTask(ctx, [probe])
     ],
-    universe
+    state
   )
   const arrivals = await getTaskModel().find({ status: 'PENDING' })
   expect(arrivals).toHaveLength(2)
@@ -376,7 +376,7 @@ test('an orphan can be explored and an impossible probe return cannot roll back 
     { fleetType: 'EXPLORE_FLEET_TYPE' },
     { duration: Number.MAX_SAFE_INTEGER }
   )
-  await processTestTasks(arrivals, universe)
+  await processTestTasks(arrivals, state)
   expect((await PlayerUnitsModel.findById(orphan._id).orFail()).units).toHaveLength(0)
   expect(await PlanetModel.findById(toPlanet._id)).toMatchObject({ ownerId: String(player._id) })
   expect(await MessageModel.countDocuments({ type: 'EXPLORATION_REPORT_MESSAGE' })).toBe(1)
@@ -391,15 +391,15 @@ test('an orphan can be explored and an impossible probe return cannot roll back 
 
 test('exploration reports visible units from a missing owner', async () => {
   const ctx = await getFleetTestContext()
-  const { player, toPlanet, fromPlanet, universe } = ctx
+  const { player, toPlanet, fromPlanet, state } = ctx
   const probe = { unitName: testRaceProbeUnit.name, amount: 1 }
   await addUnitsToPlanet(player, fromPlanet, [probe])
   const orphan = await addUnitsToPlanet(player, toPlanet, [
     { unitName: testRaceTroopUnit.name, amount: 4 }
   ])
   await PlayerUnitsModel.updateOne({ _id: orphan._id }, { player: new Types.ObjectId() })
-  await processTestTasks([await createStartFleetTestTask(ctx, [probe])], universe)
-  await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), universe)
+  await processTestTasks([await createStartFleetTestTask(ctx, [probe])], state)
+  await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), state)
   expect(await MessageModel.findOne({ type: 'EXPLORATION_REPORT_MESSAGE' })).toMatchObject({
     data: { units: [{ username: 'NPC #1', units: [{ amount: 4 }] }] }
   })
@@ -409,7 +409,7 @@ test.each([false, true])(
   'combat uses membership after same-second kick (kick=%s)',
   async (kick) => {
     const ctx = await getFleetTestContext()
-    const { player, toPlanet, fromPlanet, universe } = ctx
+    const { player, toPlanet, fromPlanet, state } = ctx
     const other = await PlayerModel.create({
       ...player.toObject(),
       _id: undefined,
@@ -419,8 +419,7 @@ test.each([false, true])(
     const alliance = await Alliance.create({
       name: 'Together',
       members: [id, String(other._id)],
-      founder: id,
-      universeId: String(universe._id)
+      founder: id
     })
     toPlanet.ownerId = null
     toPlanet.exploredBy = [id]
@@ -433,14 +432,13 @@ test.each([false, true])(
     await addUnitsToPlanet(other, toPlanet, [{ unitName: testRaceDefenseUnit.name, amount: 40 }])
     await processTestTasks(
       [await createStartFleetTestTask(ctx, manifest, 'COLONIZE_FLEET_TYPE')],
-      universe
+      state
     )
     const arrival = await getTaskModel().findOne({ status: 'PENDING' }).orFail()
     if (kick) {
       const removal = await tasks.saveTask(
         createTask({
           type: 'ALLIANCE_TASK',
-          universeId: String(universe._id),
           executeTaskAt: arrival.executeTaskAt,
           data: {
             playerId: id,
@@ -448,9 +446,9 @@ test.each([false, true])(
           }
         })
       )
-      await processTestTasks([arrival, removal], universe)
+      await processTestTasks([arrival, removal], state)
     } else {
-      await processTestTasks([arrival], universe)
+      await processTestTasks([arrival], state)
     }
     const message = await MessageModel.findOne({
       type: 'BATTLE_REPORT_MESSAGE',
@@ -473,7 +471,7 @@ test.each(['neutral', 'own', 'ally', 'enemy'])(
   'uncontested attack on %s still fights and returns exactly once',
   async (relation) => {
     const ctx = await getFleetTestContext()
-    const { player, toPlanet, fromPlanet, universe } = ctx
+    const { player, toPlanet, fromPlanet, state } = ctx
     const id = String(player._id)
     const other = String(new Types.ObjectId())
     const ownerId = relation === 'neutral' ? null : relation === 'own' ? id : other
@@ -481,8 +479,7 @@ test.each(['neutral', 'own', 'ally', 'enemy'])(
       await Alliance.create({
         name: 'Together',
         members: [id, other],
-        founder: id,
-        universeId: String(universe._id)
+        founder: id
       })
     }
     Object.assign(toPlanet, { ownerId, exploredBy: [id], resources: 1500 })
@@ -491,12 +488,12 @@ test.each(['neutral', 'own', 'ally', 'enemy'])(
     await addUnitsToPlanet(player, fromPlanet, [ship])
     await processTestTasks(
       [await createStartFleetTestTask(ctx, [ship], 'ATTACK_FLEET_TYPE')],
-      universe
+      state
     )
     const pending = () => getTaskModel().find({ status: 'PENDING' })
     const arrivals = await pending()
-    await processTestTasks(arrivals, universe)
-    await processTestTasks(arrivals, universe)
+    await processTestTasks(arrivals, state)
+    await processTestTasks(arrivals, state)
     const message = await MessageModel.findOne({ type: 'BATTLE_REPORT_MESSAGE' }).orFail()
     expect(await readReport(message.data)).toMatchObject({
       claims: [],
@@ -511,7 +508,7 @@ test.each(['neutral', 'own', 'ally', 'enemy'])(
     expect(back.resources).toBe(loot)
     expect(String(back.toPlanet)).toBe(String(fromPlanet._id))
     expect(await pending()).toMatchObject([{ data: { fleetId: String(back._id) } }])
-    await processTestTasks(await pending(), universe)
+    await processTestTasks(await pending(), state)
     expect(await FleetModel.countDocuments({ isFinished: false })).toBe(0)
     const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
     expect(reports).toHaveLength(new Set([id, ownerId].filter(Boolean)).size)
@@ -529,7 +526,7 @@ test.each(['neutral', 'own', 'ally', 'enemy'])(
 
 test('allied attack fleets split one balance by cargo capacity', async () => {
   const ctx = await getFleetTestContext()
-  const { player, toPlanet, fromPlanet, universe } = ctx
+  const { player, toPlanet, fromPlanet, state } = ctx
   const other = await PlayerModel.create({
     ...player.toObject(),
     _id: undefined,
@@ -539,8 +536,7 @@ test('allied attack fleets split one balance by cargo capacity', async () => {
   await Alliance.create({
     name: 'Together',
     members,
-    founder: members[0],
-    universeId: String(universe._id)
+    founder: members[0]
   })
   const ownerId = String(new Types.ObjectId())
   Object.assign(toPlanet, { ownerId, exploredBy: members, resources: 100 })
@@ -563,9 +559,9 @@ test('allied attack fleets split one balance by cargo capacity', async () => {
       ships,
       'ATTACK_FLEET_TYPE'
     )
-    await processTestTasks([start], universe)
+    await processTestTasks([start], state)
   }
-  await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), universe)
+  await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), state)
   const fleets = await FleetModel.find({ isReturning: true })
   expect(fleets.map((f) => f.resources).sort((a, b) => a - b)).toEqual([33, 67])
   const ownerReport = await MessageModel.findOne({
@@ -595,7 +591,7 @@ test('allied attack fleets split one balance by cargo capacity', async () => {
 
 test('failed settlement rolls back production and loot for an idle enemy', async () => {
   const ctx = await getFleetTestContext()
-  const { player, toPlanet, fromPlanet, universe } = ctx
+  const { player, toPlanet, fromPlanet, state } = ctx
   const defender = await PlayerModel.create({
     ...player.toObject(),
     _id: undefined,
@@ -611,10 +607,7 @@ test('failed settlement rolls back production and loot for an idle enemy', async
   await toPlanet.save()
   const ship = { unitName: testRaceSpaceshipUnit.name, amount: 1 }
   await addUnitsToPlanet(player, fromPlanet, [ship])
-  await processTestTasks(
-    [await createStartFleetTestTask(ctx, [ship], 'ATTACK_FLEET_TYPE')],
-    universe
-  )
+  await processTestTasks([await createStartFleetTestTask(ctx, [ship], 'ATTACK_FLEET_TYPE')], state)
   const arrival = await getTaskModel().findOne({ status: 'PENDING' }).orFail()
   await PlanetModel.updateOne(
     { _id: toPlanet._id },
@@ -624,13 +617,13 @@ test('failed settlement rolls back production and loot for an idle enemy', async
     .spyOn(MessageModel.prototype, 'save')
     .mockRejectedValueOnce(new Error('interrupted'))
   try {
-    await expect(processTestTasks([arrival], universe)).rejects.toThrow('interrupted')
+    await expect(processTestTasks([arrival], state)).rejects.toThrow('interrupted')
   } finally {
     spy.mockRestore()
   }
   expect((await PlanetModel.findById(toPlanet._id))?.resources).toBe(10.5)
   expect(await FleetModel.countDocuments({ isReturning: true })).toBe(0)
-  await processTestTasks([arrival], universe)
+  await processTestTasks([arrival], state)
   expect((await PlanetModel.findById(toPlanet._id))?.resources).toBe(0.5)
   expect(await FleetModel.findOne({ isReturning: true })).toMatchObject({ resources: 13 })
 })
@@ -644,7 +637,7 @@ test.each([
   'orbital fire adjusts $amount attacking ships carrying $cargo before loot',
   async ({ amount, cargo, loot, stock }) => {
     const ctx = await getFleetTestContext()
-    const { player, toPlanet, fromPlanet, universe } = ctx
+    const { player, toPlanet, fromPlanet, state } = ctx
     const defender = await PlayerModel.create({
       ...player.toObject(),
       _id: undefined,
@@ -666,9 +659,9 @@ test.each([
     await addUnitsToPlanet(defender, toPlanet, [{ unitName: testRaceDefenseUnit.name, amount: 1 }])
     await processTestTasks(
       [await createStartFleetTestTask(ctx, ships, 'ATTACK_FLEET_TYPE', cargo)],
-      universe
+      state
     )
-    await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), universe)
+    await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), state)
     const back = await FleetModel.findOne({ isReturning: true })
     const reports = await MessageModel.find({
       playerId: String(defender._id),
@@ -686,23 +679,23 @@ test.each([
 
 test('attack departure rechecks personal exploration and rejects forged cargo', async () => {
   const ctx = await getFleetTestContext()
-  const { player, toPlanet, fromPlanet, universe } = ctx
+  const { player, toPlanet, fromPlanet, state } = ctx
   const ships = [{ unitName: testRaceSpaceshipUnit.name, amount: 1 }]
   await addUnitsToPlanet(player, fromPlanet, ships)
   const unexplored = await createStartFleetTestTask(ctx, ships, 'ATTACK_FLEET_TYPE')
-  await processTestTasks([unexplored], universe)
+  await processTestTasks([unexplored], state)
   expect((await getTaskModel().findById(unexplored._id))?.errorCode).toBe('UNEXPLORED_DESTINATION')
   toPlanet.exploredBy = [String(player._id)]
   await toPlanet.save()
   const loaded = await createStartFleetTestTask(ctx, ships, 'ATTACK_FLEET_TYPE', 999999999)
-  await processTestTasks([loaded], universe)
+  await processTestTasks([loaded], state)
   expect((await getTaskModel().findById(loaded._id))?.errorCode).toBe('INVALID_RESOURCES')
   expect(await FleetModel.countDocuments()).toBe(0)
 })
 
 test('a stalemate returns survivors without touching stock', async () => {
   const ctx = await getFleetTestContext()
-  const { player, toPlanet, fromPlanet, universe } = ctx
+  const { player, toPlanet, fromPlanet, state } = ctx
   const defender = await PlayerModel.create({
     ...player.toObject(),
     _id: undefined,
@@ -714,11 +707,8 @@ test('a stalemate returns survivors without touching stock', async () => {
   const ships = [{ unitName: testRaceSpaceshipUnit.name, amount: 1 }]
   await addUnitsToPlanet(player, fromPlanet, ships)
   await addUnitsToPlanet(defender, toPlanet, ships)
-  await processTestTasks(
-    [await createStartFleetTestTask(ctx, ships, 'ATTACK_FLEET_TYPE')],
-    universe
-  )
-  await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), universe)
+  await processTestTasks([await createStartFleetTestTask(ctx, ships, 'ATTACK_FLEET_TYPE')], state)
+  await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), state)
   const message = await MessageModel.findOne({ type: 'BATTLE_REPORT_MESSAGE' }).orFail()
   expect((await readReport(message.data)).result.reason).toBe('stalemate')
   expect(await FleetModel.findOne({ isReturning: true })).toMatchObject({

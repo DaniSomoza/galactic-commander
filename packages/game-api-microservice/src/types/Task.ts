@@ -123,8 +123,6 @@ export type TaskType<T extends TaskTypesTypes> = {
   type: TaskTypesTypes
   data: TaskData<T>
 
-  universeId: string
-
   isCancellable: boolean
   status: TaskStatus
   executeTaskAt: number | null

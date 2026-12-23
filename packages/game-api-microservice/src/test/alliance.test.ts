@@ -1,3 +1,4 @@
+import engineRepository from 'game-engine/dist/infrastructure/mongodb/repositories/engineRepository'
 import Message from 'game-engine/dist/infrastructure/mongodb/models/MessageModel'
 import Task from 'game-engine/dist/infrastructure/mongodb/models/TaskModel'
 import { testServer } from './helpers/testServer'
@@ -7,22 +8,17 @@ import Alliance from 'game-engine/dist/infrastructure/mongodb/models/AllianceMod
 import mongoose from 'mongoose'
 
 test('alliance commands are authenticated, validated and queued for the session player', async () => {
-  const { player, universe } = await getTestPlayer()
-  const universeName = universe.name
+  const { player } = await getTestPlayer()
   const headers = { authorization: getTestAuthHeader() }
   const post = (command: object) =>
     testServer.server.inject({
       method: 'POST',
       url: '/alliance',
       headers,
-      body: { universeName, command }
+      body: { command }
     })
-  const read = () =>
-    testServer.server.inject({ method: 'GET', url: '/alliance', headers, query: { universeName } })
-  expect(
-    (await testServer.server.inject({ method: 'GET', url: '/alliance', query: { universeName } }))
-      .statusCode
-  ).toBe(401)
+  const read = () => testServer.server.inject({ method: 'GET', url: '/alliance', headers })
+  expect((await testServer.server.inject({ method: 'GET', url: '/alliance' })).statusCode).toBe(401)
   expect((await post({ action: 'create', name: 'Orion', playerId: 'spoof' })).statusCode).toBe(400)
   expect(
     (
@@ -54,7 +50,6 @@ test('alliance commands are authenticated, validated and queued for the session 
   })
   expect((await read()).json()).toEqual({ alliance: null })
   await Alliance.create({
-    universeId: String(universe._id),
     name: 'Orion',
     founder: String(player._id),
     members: [String(player._id)]
@@ -65,20 +60,19 @@ test('alliance commands are authenticated, validated and queued for the session 
 })
 
 test('inbox expiry follows the simulation checkpoint', async () => {
-  const { player, universe } = await getTestPlayer()
-  const expiresAt = universe.lastProcessedTime + 1000
+  const { player } = await getTestPlayer()
+  const state = await engineRepository.getState()
+  const expiresAt = state.lastProcessedTime + 1000
   const invite = await Message.create({
     playerId: String(player._id),
-    universeId: String(universe._id),
     type: 'ALLIANCE_INVITATION',
-    createdAt: universe.lastProcessedTime,
+    createdAt: state.lastProcessedTime,
     data: { name: 'Orion', sender: 'Guest', allianceId: 'internal', accepted: false, expiresAt }
   })
   async function read() {
     const response = await testServer.server.inject({
       method: 'GET',
       url: '/messages',
-      query: { universeName: universe.name },
       headers: { authorization: getTestAuthHeader() }
     })
     return response
@@ -92,6 +86,6 @@ test('inbox expiry follows the simulation checkpoint', async () => {
     expiresAt,
     expired: false
   })
-  await universe.updateOne({ lastProcessedTime: expiresAt })
+  await state.updateOne({ lastProcessedTime: expiresAt })
   expect((await read()).expired).toBe(true)
 })

@@ -136,8 +136,6 @@ export function validateTask(task: ITask<TaskType>): GameEngineError | undefined
     return new GameEngineError('UNSUPPORTED_TASK_VERSION')
   }
   if (
-    !task.universeId ||
-    !/^[a-f0-9]{24}$/i.test(task.universeId) ||
     !task.data ||
     schemas[task.type].validate(task.data, { convert: false }).error ||
     (task.executeTaskAt !== null &&

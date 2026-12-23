@@ -13,9 +13,6 @@ vi.mock('../endpoints/game/playerEndpoints', () => ({ getPlayer }))
 vi.mock('../store/AuthorizationContext', () => ({
   useAuthorization: () => ({ sessionToken: 'token' })
 }))
-vi.mock('../store/GameInfoContext', () => ({
-  useGameInfo: () => ({ selectedUniverse: { name: 'universe' } })
-}))
 
 function QueueView() {
   const { loadPlayer } = usePlayer()

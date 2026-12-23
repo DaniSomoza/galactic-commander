@@ -18,12 +18,11 @@ const gameBaseEndpoint = import.meta.env.VITE_GAME_SERVICE_ORIGIN
 export async function startBuildUnits(
   unitName: string,
   amount: number,
-  planetCoordinates: PlanetCoordinatesType,
-  universeName: string
+  planetCoordinates: PlanetCoordinatesType
 ): Promise<AxiosResponse<startBuildUnitsResponseType>> {
   const startBuildUnitsEndpoint = `${gameBaseEndpoint}${BUILD_UNITS_PATH}`
 
-  const payload = { universeName, unitName, amount, planetCoordinates }
+  const payload = { unitName, amount, planetCoordinates }
 
   return await Api.post<startBuildUnitsResponseType, typeof payload>(
     startBuildUnitsEndpoint,
@@ -34,12 +33,11 @@ export async function startBuildUnits(
 export async function updateBuildUnitsQueue(
   buildUnitsQueue: { unitName: string; amount: number }[],
   planetCoordinates: PlanetCoordinatesType,
-  unitType: UnitTypes,
-  universeName: string
+  unitType: UnitTypes
 ): Promise<AxiosResponse<updateBuildUnitsQueueResponseType>> {
   const updateBuildUnitsQueueEndpoint = `${gameBaseEndpoint}${BUILD_UNITS_QUEUE_PATH}`
 
-  const payload = { universeName, buildUnitsQueue, planetCoordinates, unitType }
+  const payload = { buildUnitsQueue, planetCoordinates, unitType }
 
   return Api.post<updateBuildUnitsQueueResponseType, typeof payload>(
     updateBuildUnitsQueueEndpoint,

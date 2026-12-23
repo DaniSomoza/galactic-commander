@@ -3,7 +3,6 @@ import { ITask, START_RESEARCH_TASK_TYPE, StartResearchTaskType } from '../../..
 import getSecond from '../../../domain/shared/getSecond'
 
 function createStartResearchTask(
-  universeId: string,
   playerId: string,
   researchId: string,
   executeTaskAt?: number,
@@ -11,14 +10,10 @@ function createStartResearchTask(
 ): ITask<StartResearchTaskType> {
   const task = createTask({
     type: START_RESEARCH_TASK_TYPE,
-
-    universeId,
-
     data: {
       playerId,
       researchId
     },
-
     executeTaskAt: executeTaskAt == null ? null : getSecond(executeTaskAt),
     parent
   })

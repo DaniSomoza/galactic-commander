@@ -32,8 +32,8 @@ scheduled tasks processed by the game engine, so players can plan their moves ah
 
 | Item                                                               | Status |
 | ------------------------------------------------------------------ | ------ |
-| Select universe and race, player dashboard                         | ✅     |
-| Universes, races, researches and units as code (migrations)        | ✅     |
+| Select a race, player dashboard                                    | ✅     |
+| Races, researches and units as code (migrations)                   | ✅     |
 | Pirates content (researches, troops, spaceships, defenses, heroes) | ✅     |
 | Content of the other 6 races (researches and units)                | ⬜     |
 | Special units and special heroes (`assets/units/specials` empty)   | ⬜     |

@@ -6,7 +6,6 @@ import { ITask, TaskType } from '../../../domain/types/ITask'
 const TaskSchema: Schema = new Schema(
   {
     type: { type: String, enum: Object.keys(schemas), required: true },
-    universeId: { type: String, required: true },
     status: { type: String, required: true, enum: ['PENDING', 'PROCESSED', 'ERROR', 'CANCELLED'] },
     schemaVersion: { type: Number, enum: [1], default: 1 },
     correlationId: String,
@@ -15,11 +14,9 @@ const TaskSchema: Schema = new Schema(
     errorCode: String,
     data: { type: Schema.Types.Mixed, required: true },
     isCancellable: { type: Boolean, required: true },
-
     executeTaskAt: { type: Number, required: false },
     processedAt: { type: Number, required: false },
     processingDuration: { type: Number, required: false },
-
     history: [
       new Schema(
         {
@@ -29,7 +26,6 @@ const TaskSchema: Schema = new Schema(
         { _id: false }
       )
     ],
-
     errorDetails: { type: String, required: false }
   },
   {
@@ -39,8 +35,8 @@ const TaskSchema: Schema = new Schema(
 
 TaskSchema.index({ correlationId: 1 }, { sparse: true })
 // pending tasks of the engine loop (taskRepository.getPendingTasks and getPendingTasksByType)
-TaskSchema.index({ universeId: 1, status: 1, executeTaskAt: 1 })
-TaskSchema.index({ universeId: 1, status: 1, type: 1, executeTaskAt: 1 })
+TaskSchema.index({ status: 1, executeTaskAt: 1 })
+TaskSchema.index({ status: 1, type: 1, executeTaskAt: 1 })
 
 export interface ITaskDocument extends ITask<TaskType>, Document {
   _id: Types.ObjectId

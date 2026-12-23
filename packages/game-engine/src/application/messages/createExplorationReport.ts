@@ -75,7 +75,6 @@ function createExplorationReport({
 
   const explorationReport: IMessage<ExplorationReportMessageType> = {
     playerId: player._id.toString(),
-    universeId: player.universeId,
     type: EXPLORATION_REPORT_MESSAGE_TYPE,
     isRead: false,
     createdAt: second,

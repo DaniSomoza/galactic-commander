@@ -22,7 +22,7 @@ async function processFinishBuildUnitsTask(
   // get all the required data from DB
   const player = await playerRepository.findForBuild(task.data.playerId)
 
-  if (!player || player.universeId !== task.universeId) {
+  if (!player) {
     throw new GameEngineError('INVALID_PLAYER')
   }
 
@@ -30,7 +30,7 @@ async function processFinishBuildUnitsTask(
     (playerColony) => playerColony._id.toString() === task.data.planetId
   )
 
-  if (!planet || planet.ownerId !== task.data.playerId || planet.universeId !== task.universeId) {
+  if (!planet || planet.ownerId !== task.data.playerId) {
     throw new GameEngineError('INVALID_PLANET_OWNER')
   }
 

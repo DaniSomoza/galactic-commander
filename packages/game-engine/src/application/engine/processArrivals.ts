@@ -93,10 +93,7 @@ async function encounter(arrivals: Arrival[], second: number) {
     sideByPlayerId,
     ownerSide
   } = await prepareForces(arrivals, trigger, second)
-  const seed = createHash('sha256')
-    .update([task.universeId, id, second, task._id].join('/'))
-    .digest()
-    .readUInt32LE()
+  const seed = createHash('sha256').update([id, second, task._id].join('/')).digest().readUInt32LE()
   const archive = battleArchive()
   const result = resolveBattle(forces, seed, archive.record)
   const report: BattleReport = {
@@ -190,7 +187,6 @@ async function encounter(arrivals: Arrival[], second: number) {
           resourcesLost: playerId === attackedOwner ? totalLoot : undefined
         },
         playerId,
-        universeId: task.universeId,
         createdAt: second
       }).save()
     }
@@ -198,7 +194,7 @@ async function encounter(arrivals: Arrival[], second: number) {
 
   async function settle() {
     if (owner) {
-      await produceForPlayer(owner, task.universeId, second)
+      await produceForPlayer(owner, second)
     }
     const planet = await applyLosses()
     for (const { fleet } of inbound) {
@@ -215,13 +211,8 @@ async function encounter(arrivals: Arrival[], second: number) {
 }
 
 // Include units in transit when rebuilding a perk after a casualty.
-async function updatePerks(
-  playerId: string,
-  units: Set<IUnitDocument>,
-  second: number,
-  universeId: string
-) {
-  await produceForPlayer(playerId, universeId, second)
+async function updatePerks(playerId: string, units: Set<IUnitDocument>, second: number) {
+  await produceForPlayer(playerId, second)
   const player = await PlayerModel.findById(playerId).orFail()
   const garrisons = await playerUnitsRepository.findPlayerUnits(playerId)
   const flights = await fleetRepository.findFleetsByPlayerId(playerId)
@@ -249,7 +240,6 @@ export default async function processArrivals(
   if (!tasks.length) {
     return
   }
-  const universeId = tasks[0].universeId
   const started = Date.now()
   let attempts = 0
   let pending = tasks
@@ -260,7 +250,6 @@ export default async function processArrivals(
     pending = await getTaskModel<FinishFleetTaskType>()
       .find({
         _id: { $in: tasks.map((t) => t._id) },
-        universeId,
         type: 'FINISH_FLEET_UNITS_TASK',
         status: 'PENDING'
       })
@@ -299,7 +288,7 @@ export default async function processArrivals(
     // Finish tasks have no playerId in the earlier production phase.
     const owners = new Set(arrivals.map(({ fleet }) => fleet.playerId))
     for (const playerId of owners) {
-      await produceForPlayer(playerId, universeId, second)
+      await produceForPlayer(playerId, second)
     }
 
     const byPlanet = new Map<string, Arrival[]>()
@@ -328,7 +317,7 @@ export default async function processArrivals(
     }
     for (const battle of battles) {
       for (const [playerId, units] of battle.losses) {
-        await updatePerks(playerId, units, second, universeId)
+        await updatePerks(playerId, units, second)
       }
     }
     for (const arrival of arrivals) {

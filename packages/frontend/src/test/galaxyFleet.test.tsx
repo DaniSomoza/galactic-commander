@@ -34,9 +34,6 @@ vi.mock('../store/PlayerContext', () => ({
     }
   })
 }))
-vi.mock('../store/GameInfoContext', () => ({
-  useGameInfo: () => ({ selectedUniverse: { name: 'Test' } })
-}))
 vi.mock('../store/FleetContext', () => ({
   useFleet: () => ({ fleets: [], currentPlayerFleets: 0, maxPlayerFleets: 1 })
 }))

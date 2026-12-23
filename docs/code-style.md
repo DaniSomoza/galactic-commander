@@ -14,10 +14,6 @@ steps with a blank line when it helps distinguish the guard, calculation and dec
 
 ```ts
 for (const task of tasks) {
-  if (task.universeId !== universeId) {
-    throw new Error('Task outside the locked universe')
-  }
-
   const invalid = validateTask(task)
 
   if (invalid) {

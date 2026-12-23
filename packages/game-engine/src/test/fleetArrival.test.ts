@@ -39,12 +39,11 @@ async function startExploreFleet(context: FleetTestContext, probesInThePlanet = 
     { unitName: testRaceProbeUnit.name, amount: 1 }
   ])
 
-  await processTestTasks([startTask], context.universe)
+  await processTestTasks([startTask], context.state)
 
   const [fleet] = await fleetRepository.findFleetsByPlayerId(context.player._id.toString())
 
   const [finishFleetTask] = await taskRepository.getPendingTasksByType(
-    context.universe._id,
     fleet.arriveAt,
     FINISH_FLEET_TASK_TYPE
   )
@@ -58,7 +57,6 @@ async function createPlanetOwner(context: FleetTestContext) {
   const owner = await PlayerModel.create({
     user: { username: 'planet_owner_test', email: 'planet_owner@test.com' },
     race,
-    universeId: context.universe._id.toString(),
     planets: {
       principal: context.toPlanet,
       colonies: [context.toPlanet]
@@ -69,7 +67,7 @@ async function createPlanetOwner(context: FleetTestContext) {
 
   context.toPlanet.ownerId = owner._id.toString()
   context.toPlanet.resources = 1_000
-  context.toPlanet.lastResourceProductionTime = context.universe.lastProcessedTime
+  context.toPlanet.lastResourceProductionTime = context.state.lastProcessedTime
   await context.toPlanet.save()
 
   return owner
@@ -120,7 +118,7 @@ describe('process finish fleet task', () => {
       const { fleet, finishFleetTask } = await startExploreFleet(context)
       await finishFleetTask.updateOne({ $set: { 'data.resources': 0 } })
       const task = await getTaskModel().findById(finishFleetTask._id).orFail()
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
       expect((await taskRepository.findTaskById(task._id))?.errorCode).toBe('INVALID_TASK')
       expect((await fleetRepository.findFleetById(String(fleet._id)))?.isFinished).toBe(false)
     })
@@ -142,7 +140,7 @@ describe('process finish fleet task', () => {
         }
         const readFlight = () => fleetRepository.findFleetById(String(fleet._id))
         const before = (await readFlight())?.toObject()
-        await processTestTasks([finishFleetTask], context.universe)
+        await processTestTasks([finishFleetTask], context.state)
         expect((await taskRepository.findTaskById(finishFleetTask._id))?.errorCode).toBe(
           'INVALID_FLEET'
         )
@@ -162,13 +160,13 @@ describe('process finish fleet task', () => {
         ...finishFleetTask.toObject(),
         _id: undefined
       })
-      await processTestTasks([duplicate], context.universe)
+      await processTestTasks([duplicate], context.state)
       expect(await taskRepository.findTaskById(duplicate._id)).toMatchObject({
         status: ERROR_TASK_STATUS,
         errorCode: 'INVALID_FLEET'
       })
       expect((await fleetRepository.findFleetById(fleet._id.toString()))!.isFinished).toBe(false)
-      await processTestTasks([finishFleetTask], context.universe)
+      await processTestTasks([finishFleetTask], context.state)
       const active = await fleetRepository.findFleetsByPlayerId(context.player._id.toString())
       expect(active).toHaveLength(1)
       expect(active[0].isReturning).toBe(true)
@@ -176,11 +174,11 @@ describe('process finish fleet task', () => {
 
     it('process a valid explore fleet arrival', async () => {
       const context = await getFleetTestContext()
-      const { universe, player, fromPlanet, toPlanet } = context
+      const { state, player, fromPlanet, toPlanet } = context
 
       const { fleet, finishFleetTask } = await startExploreFleet(context)
 
-      await processTestTasks([finishFleetTask], universe)
+      await processTestTasks([finishFleetTask], state)
 
       const processedTask = await taskRepository.findTaskById(finishFleetTask._id)
 
@@ -205,7 +203,6 @@ describe('process finish fleet task', () => {
 
       // returning fleet task is created
       const [returningFleetTask] = await taskRepository.getPendingTasksByType(
-        universe._id,
         returningFleet.arriveAt,
         FINISH_FLEET_TASK_TYPE
       )
@@ -229,7 +226,6 @@ describe('process finish fleet task', () => {
 
       expect(explorationReport.type).toBe(EXPLORATION_REPORT_MESSAGE_TYPE)
       expect(explorationReport.isRead).toBe(false)
-      expect(explorationReport.universeId).toBe(universe._id.toString())
       expect(explorationReport.createdAt).toBe(fleet.arriveAt)
 
       const reportData = explorationReport.data as ExplorationReportMessageData
@@ -255,7 +251,7 @@ describe('process finish fleet task', () => {
 
       const { finishFleetTask } = await startExploreFleet(context)
 
-      await processTestTasks([finishFleetTask], context.universe)
+      await processTestTasks([finishFleetTask], context.state)
 
       const exploredPlanet = await planetRepository.findPlanetById(context.toPlanet._id.toString())
       expect([...exploredPlanet!.exploredBy]).toEqual([context.player._id.toString()])
@@ -263,7 +259,7 @@ describe('process finish fleet task', () => {
 
     it('includes the owner, the resources and the visible units of the planet in the report', async () => {
       const context = await getFleetTestContext()
-      const { universe, player, toPlanet } = context
+      const { state, player, toPlanet } = context
 
       const owner = await createPlanetOwner(context)
 
@@ -274,7 +270,7 @@ describe('process finish fleet task', () => {
 
       const { fleet, finishFleetTask } = await startExploreFleet(context)
 
-      await processTestTasks([finishFleetTask], universe)
+      await processTestTasks([finishFleetTask], state)
 
       const [explorationReport] = await messageRepository.findMessagesByPlayerId(
         player._id.toString()
@@ -311,7 +307,7 @@ describe('process finish fleet task', () => {
 
     it('detects invisible units with the STEALTH_FLEETS_DETECTION_BONUS', async () => {
       const context = await getFleetTestContext()
-      const { universe, player, toPlanet } = context
+      const { state, player, toPlanet } = context
 
       await PlayerModel.updateOne(
         { _id: player._id },
@@ -333,7 +329,7 @@ describe('process finish fleet task', () => {
 
       const { finishFleetTask } = await startExploreFleet(context)
 
-      await processTestTasks([finishFleetTask], universe)
+      await processTestTasks([finishFleetTask], state)
 
       const [explorationReport] = await messageRepository.findMessagesByPlayerId(
         player._id.toString()
@@ -348,7 +344,7 @@ describe('process finish fleet task', () => {
     })
     it('includes the players with only invisible units in the report', async () => {
       const context = await getFleetTestContext()
-      const { universe, player, toPlanet } = context
+      const { state, player, toPlanet } = context
 
       const owner = await createPlanetOwner(context)
 
@@ -356,7 +352,7 @@ describe('process finish fleet task', () => {
 
       const { finishFleetTask } = await startExploreFleet(context)
 
-      await processTestTasks([finishFleetTask], universe)
+      await processTestTasks([finishFleetTask], state)
 
       const [explorationReport] = await messageRepository.findMessagesByPlayerId(
         player._id.toString()
@@ -374,7 +370,7 @@ describe('process finish fleet task', () => {
   describe('returning fleets', () => {
     it('restores the units in the origin planet when the fleet returns', async () => {
       const context = await getFleetTestContext()
-      const { universe, player, fromPlanet } = context
+      const { state, player, fromPlanet } = context
 
       const { finishFleetTask } = await startExploreFleet(context, 2)
 
@@ -386,18 +382,17 @@ describe('process finish fleet task', () => {
       expect(unitsDuringTheTravel!.units[0].amount).toBe(1)
 
       // fleet arrives to the explored planet
-      await processTestTasks([finishFleetTask], universe)
+      await processTestTasks([finishFleetTask], state)
 
       const [returningFleet] = await fleetRepository.findFleetsByPlayerId(player._id.toString())
 
       const [returningFleetTask] = await taskRepository.getPendingTasksByType(
-        universe._id,
         returningFleet.arriveAt,
         FINISH_FLEET_TASK_TYPE
       )
 
       // fleet returns to the origin planet
-      await processTestTasks([returningFleetTask], universe)
+      await processTestTasks([returningFleetTask], state)
 
       const processedTask = await taskRepository.findTaskById(returningFleetTask._id)
       expect(processedTask!.status).toBe(PROCESSED_TASK_STATUS)

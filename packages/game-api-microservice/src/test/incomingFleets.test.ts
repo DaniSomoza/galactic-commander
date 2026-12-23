@@ -1,7 +1,6 @@
 import StatusCodes from 'http-status-codes'
 import { Types } from 'mongoose'
 
-import UNIVERSE_TEST_MOCK from 'game-engine/dist/test/mocks/universeMocks'
 import {
   AVAILABLE_PLANET_TEST_1,
   PRINCIPAL_PLANET_TEST_1
@@ -25,14 +24,11 @@ import { ForeignUnitsType, IncomingFleetType } from '../types/Fleets'
 import { testServer } from './helpers/testServer'
 import { addTestUnitsToPlanet, getTestAuthHeader, getTestPlayer } from './helpers/testData'
 
-const universeName = UNIVERSE_TEST_MOCK.name
-
 function getIncomingFleets(authorization = getTestAuthHeader()) {
   return testServer.server.inject({
     method: 'GET',
     url: '/fleet/incoming',
-    headers: authorization ? { authorization } : {},
-    query: { universeName }
+    headers: authorization ? { authorization } : {}
   })
 }
 
@@ -182,8 +178,7 @@ describe('incoming fleets', () => {
     await Alliance.create({
       name: 'Together',
       members: [player._id.toString(), ally._id.toString()],
-      founder: player._id.toString(),
-      universeId: player.universeId
+      founder: player._id.toString()
     })
     await createFlight({
       playerId: ally._id.toString(),
@@ -314,18 +309,11 @@ describe('incoming fleets', () => {
     expect(await readIncomingFleets()).toHaveLength(0)
   })
 
-  it('requires a session and a player of the universe', async () => {
+  it('requires a session and a player', async () => {
     expect((await getIncomingFleets('')).statusCode).toEqual(StatusCodes.UNAUTHORIZED)
 
     const stranger = await getIncomingFleets(getTestAuthHeader('stranger', 'stranger@test.org'))
     expect(stranger.statusCode).toEqual(StatusCodes.NOT_FOUND)
-
-    const missingUniverse = await testServer.server.inject({
-      method: 'GET',
-      url: '/fleet/incoming',
-      headers: { authorization: getTestAuthHeader() }
-    })
-    expect(missingUniverse.statusCode).toEqual(StatusCodes.BAD_REQUEST)
   })
 })
 
@@ -366,8 +354,7 @@ describe('units of other players on watched planets', () => {
     await Alliance.create({
       name: 'Together',
       members: [player._id.toString(), ally._id.toString()],
-      founder: player._id.toString(),
-      universeId: player.universeId
+      founder: player._id.toString()
     })
     await createFlight({
       playerId: ally._id.toString(),

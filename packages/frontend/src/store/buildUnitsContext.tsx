@@ -11,7 +11,6 @@ import {
   updateBuildUnitsQueue as updateBuildUnitsQueueEndpoint
 } from '../endpoints/game/buildUnitsEndpoint'
 import usePolling from '../hooks/usePolling'
-import { useGameInfo } from './GameInfoContext'
 import waitTaskToStart from '../utils/waitTaskToStart'
 import waitTaskToFinish from '../utils/waitTaskToFinish'
 
@@ -19,17 +18,13 @@ const initialContext = {
   activeBuildTroops: undefined,
   activeBuildSpaceships: undefined,
   activeBuildDefenses: undefined,
-
   activeBuildTroopsCountdown: 0,
   activeBuildSpaceshipsCountdown: 0,
   activeBuildDefensesCountdown: 0,
-
   buildTroopsQueue: [],
   buildSpaceshipsQueue: [],
   buildDefensesQueue: [],
-
   isBuildUnitsLoading: true,
-
   starBuildUnits: () => Promise.resolve(),
   updateBuildUnitsQueue: () => Promise.resolve(),
   removeBuildUnitsFromQueue: () => Promise.resolve()
@@ -76,7 +71,6 @@ function BuildUnitsProvider({ children }: BuildUnitsProviderProps) {
   const [activeBuildSpaceshipsCountdown, setActiveBuildSpaceshipsCountdown] = useState(0)
   const [activeBuildDefensesCountdown, setActiveBuildDefensesCountdown] = useState(0)
 
-  const { selectedUniverse } = useGameInfo()
   const { loadPlayer, isPlayerLoading, selectedPlanet } = usePlayer()
 
   const activeBuildTroops = selectedPlanet?.unitBuild.troops.activeBuild
@@ -164,16 +158,11 @@ function BuildUnitsProvider({ children }: BuildUnitsProviderProps) {
     async (unitName: string, amount: number) => {
       const {
         data: { task }
-      } = await startBuildUnitsEndpoint(
-        unitName,
-        amount,
-        selectedPlanet!.coordinates,
-        selectedUniverse!.name
-      )
+      } = await startBuildUnitsEndpoint(unitName, amount, selectedPlanet!.coordinates)
       await waitTaskToStart(task.taskId)
       await loadPlayer()
     },
-    [selectedUniverse, loadPlayer, selectedPlanet]
+    [loadPlayer, selectedPlanet]
   )
 
   const updateBuildUnitsQueue = useCallback(
@@ -190,20 +179,12 @@ function BuildUnitsProvider({ children }: BuildUnitsProviderProps) {
       } = await updateBuildUnitsQueueEndpoint(
         newBuildUnitsQueue,
         selectedPlanet!.coordinates,
-        unitType,
-        selectedUniverse!.name
+        unitType
       )
       await waitTaskToFinish(task.taskId)
       await loadPlayer()
     },
-    [
-      buildTroopsQueue,
-      buildDefensesQueue,
-      buildSpaceshipsQueue,
-      selectedUniverse,
-      selectedPlanet,
-      loadPlayer
-    ]
+    [buildTroopsQueue, buildDefensesQueue, buildSpaceshipsQueue, selectedPlanet, loadPlayer]
   )
 
   const removeBuildUnitsFromQueue = useCallback(
@@ -220,23 +201,11 @@ function BuildUnitsProvider({ children }: BuildUnitsProviderProps) {
       ]
       const {
         data: { task }
-      } = await updateBuildUnitsQueueEndpoint(
-        newPlayerQueue,
-        selectedPlanet!.coordinates,
-        unitType,
-        selectedUniverse!.name
-      )
+      } = await updateBuildUnitsQueueEndpoint(newPlayerQueue, selectedPlanet!.coordinates, unitType)
       await waitTaskToFinish(task.taskId)
       await loadPlayer()
     },
-    [
-      buildTroopsQueue,
-      buildDefensesQueue,
-      buildSpaceshipsQueue,
-      selectedUniverse,
-      selectedPlanet,
-      loadPlayer
-    ]
+    [buildTroopsQueue, buildDefensesQueue, buildSpaceshipsQueue, selectedPlanet, loadPlayer]
   )
 
   // TODO: create scheduleBuildUnits
@@ -248,17 +217,13 @@ function BuildUnitsProvider({ children }: BuildUnitsProviderProps) {
     activeBuildTroopsCountdown,
     activeBuildSpaceshipsCountdown,
     activeBuildDefensesCountdown,
-
     activeBuildTroops,
     activeBuildSpaceships,
     activeBuildDefenses,
-
     buildTroopsQueue,
     buildSpaceshipsQueue,
     buildDefensesQueue,
-
     isBuildUnitsLoading,
-
     starBuildUnits,
     updateBuildUnitsQueue,
     removeBuildUnitsFromQueue

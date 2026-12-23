@@ -6,28 +6,27 @@ import Player from '../../infrastructure/mongodb/models/PlayerModel'
 import Message from '../../infrastructure/mongodb/models/MessageModel'
 
 const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
-  { universeId, data: { playerId, command } },
+  { data: { playerId, command } },
   second
 ) => {
-  const actor = await Player.findOne({ _id: playerId, universeId }).select('user.username')
+  const actor = await Player.findOne({ _id: playerId }).select('user.username')
   if (!actor) {
     throw new GameEngineError('INVALID_PLAYER')
   }
-  const current = await Alliance.findOne({ universeId, members: playerId })
+  const current = await Alliance.findOne({ members: playerId })
   if (command.action === 'create' || command.action === 'accept') {
     if (current) {
       throw new GameEngineError('ALLIANCE_MEMBER')
     }
     if (command.action === 'create') {
       const { name } = command
-      if (await Alliance.exists({ universeId, name }).collation({ locale: 'en', strength: 2 })) {
+      if (await Alliance.exists({ name }).collation({ locale: 'en', strength: 2 })) {
         throw new GameEngineError('ALLIANCE_NAME')
       }
-      await new Alliance({ name, universeId, founder: playerId, members: [playerId] }).save()
+      await new Alliance({ name, founder: playerId, members: [playerId] }).save()
     } else {
       const message = await Message.findOne({
         _id: command.messageId,
-        universeId,
         playerId,
         type: 'ALLIANCE_INVITATION',
         'data.accepted': false,
@@ -37,7 +36,7 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
         throw new GameEngineError('ALLIANCE_INVITE')
       }
       const { allianceId } = message.data as Invitation
-      const alliance = await Alliance.findOne({ _id: allianceId, universeId })
+      const alliance = await Alliance.findOne({ _id: allianceId })
       if (!alliance) {
         throw new GameEngineError('ALLIANCE_INVITE')
       }
@@ -65,7 +64,6 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
       }
       await current.deleteOne()
       await Message.deleteMany({
-        universeId,
         type: 'ALLIANCE_INVITATION',
         'data.allianceId': command.allianceId,
         'data.accepted': false
@@ -75,9 +73,7 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
       await current.save()
     }
   } else {
-    const target = await Player.findOne({ universeId, 'user.username': command.target }).select(
-      '_id'
-    )
+    const target = await Player.findOne({ 'user.username': command.target }).select('_id')
     const id = String(target?._id)
     if (
       !target ||
@@ -92,7 +88,6 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
     } else {
       if (
         await Message.exists({
-          universeId,
           playerId: id,
           type: 'ALLIANCE_INVITATION',
           'data.allianceId': command.allianceId,
@@ -111,7 +106,6 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
       }
       await new Message({
         type: 'ALLIANCE_INVITATION',
-        universeId,
         playerId: id,
         createdAt: second,
         data

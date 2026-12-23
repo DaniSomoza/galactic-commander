@@ -1,3 +1,4 @@
+import engineRepository from './infrastructure/mongodb/repositories/engineRepository'
 import { startMetrics } from './infrastructure/metrics/engineMetrics'
 import { logger, failureContext } from './infrastructure/logging/engineLogger'
 import connectToDatabase, { disconnectFromDatabase } from './infrastructure/mongodb/Database'
@@ -15,6 +16,7 @@ const ONE_SECOND_INTERVAL = 1_000
 
 async function main() {
   await connectToDatabase()
+  await engineRepository.initialize()
 
   const stopMetrics = startMetrics()
   const engineLoop = startEngineLoop(gameEngine, ONE_SECOND_INTERVAL)

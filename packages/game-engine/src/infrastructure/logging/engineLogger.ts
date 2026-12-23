@@ -12,7 +12,6 @@ export function taskContext(task: ITaskDocument, second: number) {
   return {
     taskId,
     taskType: task.type,
-    universeId: task.universeId,
     correlationId: task.correlationId ?? taskId,
     parentTaskId: task.parentTaskId ?? null,
     simulationSecond: second,

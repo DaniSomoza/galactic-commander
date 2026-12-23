@@ -518,7 +518,6 @@
   "FLEET_ERROR_INVALID_FROM_PLANET": "the origin planet does not exist",
   "FLEET_ERROR_INVALID_TO_PLANET": "the target planet does not exist",
   "FLEET_ERROR_INVALID_PLANET": "the origin and the target planet are the same",
-  "FLEET_ERROR_INVALID_UNIVERSE": "the planets are not in your universe",
   "FLEET_ERROR_NO_FLEET_SLOTS_AVAILABLE": "no free fleet slots",
   "FLEET_ERROR_INVALID_UNITS_IN_THE_PLANET": "there were not enough units in the origin planet",
   "FLEET_ERROR_INVALID_EXPLORE_FLEET_UNITS": "explore fleets can only contain a single exploration unit",

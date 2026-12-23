@@ -3,7 +3,6 @@ import playerRepository from '../../infrastructure/mongodb/repositories/playerRe
 import getAmountOfTroops from '../../domain/fleets/getAmountOfTroops'
 import Alliance from '../../infrastructure/mongodb/models/AllianceModel'
 import { combatUnit, Force } from '../../domain/combat/combat'
-import GameEngineError from '../../domain/errors/GameEngineError'
 import { IUnitDocument } from '../../infrastructure/mongodb/models/UnitModel'
 import independentGarrison from '../../domain/units/independentGarrison'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
@@ -25,7 +24,7 @@ type Participant = {
 
 export default async function prepareForces(
   arrivals: Arrival[],
-  { task, toPlanet }: Arrival,
+  { toPlanet }: Arrival,
   second: number
 ) {
   const id = String(toPlanet._id)
@@ -93,9 +92,6 @@ export default async function prepareForces(
   const fleets: { fleet: Arrival['fleet']; player: Arrival['player'] | null; source: string }[] = []
   for (const [index, fleet] of orbit.entries()) {
     const player = await playerRepository.findForFlight(fleet.playerId)
-    if (player && player.universeId !== task.universeId) {
-      throw new GameEngineError('INVALID_PLAYER')
-    }
     const source = 'orbit-' + index
     fleets.push({ fleet, player, source })
     // Match exploration's NPC numbering across surface and orbit.
@@ -134,7 +130,6 @@ export default async function prepareForces(
   }
 
   const alliances = await Alliance.find({
-    universeId: task.universeId,
     members: { $in: [...playerIdByName.values()] }
   }).select('name members')
   const sideByPlayerId = new Map<string, string>()

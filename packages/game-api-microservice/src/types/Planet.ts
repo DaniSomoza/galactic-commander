@@ -11,8 +11,6 @@ export type PlanetCoordinatesType = {
 export type PlanetType = {
   name: string
 
-  universeId: string
-
   ownerId: string | null
   colonizedAt: number
 

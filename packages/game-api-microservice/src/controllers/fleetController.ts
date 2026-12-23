@@ -17,14 +17,12 @@ import incomingFleetsService from '../services/incomingFleetsService'
 import { ExplorePlanetData, DeployFleetData, FleetTypes } from '../types/Fleets'
 
 const fleetFields = {
-  universeName: Joi.string().required(),
   toPlanetCoordinates: Joi.object({
     galaxy: Joi.number().integer().min(1).max(GALAXIES).required(),
     sector: Joi.number().integer().min(1).max(SECTORS_PER_GALAXIES).required(),
     system: Joi.number().integer().min(1).max(SYSTEM_PER_SECTORS).required(),
     planet: Joi.number().integer().min(1).max(PLANETS_PER_SYSTEM).required()
   }).required(),
-
   fromPlanetCoordinates: Joi.object({
     galaxy: Joi.number().integer().min(1).max(GALAXIES).required(),
     sector: Joi.number().integer().min(1).max(SECTORS_PER_GALAXIES).required(),
@@ -41,7 +39,6 @@ const fleetFields = {
     .min(1)
     .unique('unitName')
     .required(),
-
   executeTaskAt: Joi.number().integer().optional()
 }
 
@@ -80,18 +77,13 @@ function submitFleet(fleetType: FleetTypes) {
   }
 }
 
-const incomingFleetsSchema = Joi.object<{ universeName: string }>({
-  universeName: Joi.string().required()
-})
+const incomingFleetsSchema = Joi.object({})
 
 async function getIncomingFleets(request: FastifyRequest, response: FastifyReply) {
   try {
     const { username } = checkSessionToken(getJWTFromAuthHeader(request.headers.authorization))
-    const { universeName } = await validateInputData(
-      request.query as { universeName: string },
-      incomingFleetsSchema
-    )
-    const result = await incomingFleetsService.getIncomingFleets(username, universeName)
+    await validateInputData(request.query, incomingFleetsSchema)
+    const result = await incomingFleetsService.getIncomingFleets(username)
     return response.code(StatusCodes.OK).send(result)
   } catch (error) {
     const { code, body } = handleErrorResponse(error)

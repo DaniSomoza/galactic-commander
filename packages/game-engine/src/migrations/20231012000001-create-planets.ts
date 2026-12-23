@@ -1,8 +1,6 @@
 import { Db } from 'mongodb'
 
-import universe from '../assets/universe/universe'
 import generatePlanets from '../domain/planets/generatePlanets'
-import universeRepository from '../infrastructure/mongodb/repositories/universeRepository'
 import connectToDatabase, { disconnectFromDatabase } from '../infrastructure/mongodb/Database'
 import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
 
@@ -13,13 +11,7 @@ import planetRepository from '../infrastructure/mongodb/repositories/planetRepos
 export async function up() {
   await connectToDatabase()
 
-  const universeDocument = await universeRepository.findUniverseByName(universe.name)
-
-  if (!universeDocument) {
-    throw new Error('Migration Error: Universe not found')
-  }
-
-  const planets = generatePlanets(universeDocument)
+  const planets = generatePlanets()
 
   await planetRepository.insertPlanets(planets)
 

@@ -1,6 +1,6 @@
 import { AxiosResponse } from 'axios'
 
-import { getGameInfoResponseType } from 'game-api-microservice/src/types/Universe'
+import { getGameInfoResponseType } from 'game-api-microservice/src/types/Race'
 import { GAME_INFO_PATH } from 'game-api-microservice/src/routes/constants'
 
 import Api from '../Api'

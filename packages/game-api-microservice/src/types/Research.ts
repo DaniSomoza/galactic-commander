@@ -15,14 +15,12 @@ export type ResearchType = {
 
 export type StartResearchData = {
   researchName: string
-  universeName: string
 
   executeTaskAt?: number
 }
 
 export type updateResearchQueueData = {
   researchQueue: string[]
-  universeName: string
 }
 
 export type startResearchResponseType = { task: TaskType<StartResearchTaskType> }

@@ -21,7 +21,7 @@ export default function BattleCalculator() {
   if (!player || !races.length) {
     return null
   }
-  const storage = 'battle.grouped.' + player.universeId + '.' + player.user.username
+  const storage = 'battle.grouped.' + player.user.username
   return <Calculator key={storage} storage={storage} />
 }
 

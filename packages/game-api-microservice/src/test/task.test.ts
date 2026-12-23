@@ -30,27 +30,20 @@ function getTaskRequest(taskId: string, authorization?: string) {
 }
 
 async function createPlayerResearchTask() {
-  const { universe, player } = await getTestPlayer()
+  const { player } = await getTestPlayer()
 
   const research = player.race.researches.find(
     ({ name }) => name === PIRATE_FLEET_ATTACK_RESEARCH.name
   )!
 
-  const task = createStartResearchTask(
-    universe._id.toString(),
-    player._id.toString(),
-    research._id.toString()
-  )
+  const task = createStartResearchTask(player._id.toString(), research._id.toString())
 
   return taskRepository.createStartResearchTask(task)
 }
 
 async function createNewPlayerTask(username: string, email: string) {
-  const { universe } = await getTestPlayer()
-
   const newPlayerTask: ITask<NewPlayerTaskType> = {
     type: NEW_PLAYER_TASK_TYPE,
-    universeId: universe._id.toString(),
     data: { username, email, raceId: new mongoose.Types.ObjectId().toString() },
     status: PENDING_TASK_STATUS,
     isCancellable: false,
@@ -66,7 +59,7 @@ async function createNewPlayerTask(username: string, email: string) {
 
 describe('get task', () => {
   it('authorizes arrival polling through the fleet, including after landing', async () => {
-    const { universe, player } = await getTestPlayer()
+    const { player } = await getTestPlayer()
     const fleet = await FleetModel.create({
       playerId: String(player._id),
       fromPlanet: player.planets.principal,
@@ -80,7 +73,6 @@ describe('get task', () => {
     const task = await taskRepository.saveTask(
       createTask({
         type: FINISH_FLEET_TASK_TYPE,
-        universeId: String(universe._id),
         data,
         executeTaskAt: 1000
       })

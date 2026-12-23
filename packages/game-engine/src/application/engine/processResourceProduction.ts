@@ -9,8 +9,7 @@ import computedBonus from '../../domain/bonus/computedBonus'
 export default async function processResourceProduction(
   tasks: ITaskDocument[],
   second: number,
-  transact: Transaction,
-  universeId: string
+  transact: Transaction
 ) {
   const players = new Map<string, ITaskDocument>()
   for (const task of tasks) {
@@ -22,7 +21,7 @@ export default async function processResourceProduction(
 
   for (const [playerId, task] of players) {
     await transact(async () => {
-      await produceForPlayer(playerId, universeId, second)
+      await produceForPlayer(playerId, second)
     }).catch((error: unknown) => {
       logger.error({
         ...taskContext(task, second),
@@ -34,9 +33,9 @@ export default async function processResourceProduction(
   }
 }
 
-export async function produceForPlayer(playerId: string, universeId: string, second: number) {
-  const player = await playerRepository.findForProduction(playerId, universeId)
-  if (!player || player.universeId !== universeId) {
+export async function produceForPlayer(playerId: string, second: number) {
+  const player = await playerRepository.findForProduction(playerId)
+  if (!player) {
     return
   }
 

@@ -5,9 +5,8 @@ import planetRepository from '../infrastructure/mongodb/repositories/planetRepos
 import playerRepository from '../infrastructure/mongodb/repositories/playerRepository'
 import raceRepository from '../infrastructure/mongodb/repositories/raceRepository'
 import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
-import universeRepository from '../infrastructure/mongodb/repositories/universeRepository'
+import engineRepository from '../infrastructure/mongodb/repositories/engineRepository'
 import { AVAILABLE_PLANET_TEST_1 } from './mocks/planetMocks'
-import UNIVERSE_TEST_MOCK from './mocks/universeMocks'
 import pirates from '../assets/races/pirates'
 import processTasks from '../application/engine/processTasks'
 import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
@@ -31,9 +30,19 @@ describe('process new player creation Task', () => {
     jest.restoreAllMocks()
   })
 
+  it('enforces one player per username in MongoDB', async () => {
+    await PlayerModel.init()
+    const player = await PlayerModel.findOne().orFail()
+    await expect(
+      PlayerModel.create({ ...player.toObject(), _id: undefined })
+    ).rejects.toMatchObject({
+      code: 11000,
+      keyPattern: { 'user.username': 1 }
+    })
+  })
+
   it('process a new valid player (pirates race)', async () => {
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
+    const state = await engineRepository.getState()
 
     const newPlayerUsername = 'test_username'
     const newPlayerEmail = 'test_username@example.com'
@@ -41,35 +50,30 @@ describe('process new player creation Task', () => {
 
     const newPlayerTask: ITask<NewPlayerTaskType> = {
       type: NEW_PLAYER_TASK_TYPE,
-      universeId,
       data: {
         username: newPlayerUsername,
         email: newPlayerEmail,
         raceId: newPlayerRace!._id.toString()
       },
-
       status: PENDING_TASK_STATUS,
       isCancellable: false,
-
       executeTaskAt: null,
       processedAt: null,
       processingDuration: null,
-
       history: [
         {
           taskStatus: PENDING_TASK_STATUS,
           updatedAt: new Date().getTime()
         }
       ],
-
       errorDetails: null
     }
 
     const taskModel = getTaskModel<NewPlayerTaskType>()
     await taskModel.create(newPlayerTask)
 
-    const task = await taskRepository.findNewPlayerTaskByUsername(newPlayerUsername, universe!._id)
-    const player = await playerRepository.findPlayerByUsername(newPlayerUsername, universeId)
+    const task = await taskRepository.findNewPlayerTaskByUsername(newPlayerUsername)
+    const player = await playerRepository.findPlayerByUsername(newPlayerUsername)
     const principalPlanet = await planetRepository.findPlanetByCoordinates(
       AVAILABLE_PLANET_TEST_1.coordinates
     )
@@ -91,24 +95,20 @@ describe('process new player creation Task', () => {
     )
 
     // we process the task here
-    await processTasks([task!], universe!)
+    await processTasks([task!], state)
 
     const processedTask = await taskRepository.findNewPlayerTaskByUsername(
       newPlayerUsername,
-      universe!._id,
       PROCESSED_TASK_STATUS
     )
-    const createdPlayer = await playerRepository.findPlayerByUsername(
-      newPlayerUsername,
-      universe!._id.toString()
-    )
+    const createdPlayer = await playerRepository.findPlayerByUsername(newPlayerUsername)
     const newPrincipalPlanet = await planetRepository.findPlanetByCoordinates(
       AVAILABLE_PLANET_TEST_1.coordinates
     )
 
     expect(processedTask!.status).toBe(PROCESSED_TASK_STATUS)
     expect(processedTask!.isCancellable).toBe(false)
-    expect(processedTask!.processedAt).toBe(universe?.lastProcessedTime)
+    expect(processedTask!.processedAt).toBe(state.lastProcessedTime)
 
     expect(createdPlayer!.user.username).toBe(task!.data.username)
     expect(createdPlayer!.user.email).toBe(task!.data.email)
@@ -162,15 +162,14 @@ describe('process new player creation Task', () => {
     expect(newPrincipalPlanet!.ownerId).toEqual(createdPlayer!._id.toString())
     expect(newPrincipalPlanet!.isPrincipal).toBe(true)
     expect(newPrincipalPlanet!.isExplored).toBe(true)
-    expect(newPrincipalPlanet!.colonizedAt).toBe(universe?.lastProcessedTime)
+    expect(newPrincipalPlanet!.colonizedAt).toBe(state.lastProcessedTime)
     expect(newPrincipalPlanet!.resources).toBe(newPlayerRace!.baseResources)
     expect(newPrincipalPlanet!.resourceQuality).toBe(100)
-    expect(newPrincipalPlanet!.lastResourceProductionTime).toBe(universe?.lastProcessedTime)
+    expect(newPrincipalPlanet!.lastResourceProductionTime).toBe(state.lastProcessedTime)
   })
 
   it('task error if no principal planet is available for the new player', async () => {
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
+    const state = await engineRepository.getState()
 
     const newPlayerUsername = 'test_username'
     const newPlayerEmail = 'test_username@example.com'
@@ -178,35 +177,30 @@ describe('process new player creation Task', () => {
 
     const newPlayerTask: ITask<NewPlayerTaskType> = {
       type: NEW_PLAYER_TASK_TYPE,
-      universeId,
       data: {
         username: newPlayerUsername,
         email: newPlayerEmail,
         raceId: newPlayerRace!._id.toString()
       },
-
       status: PENDING_TASK_STATUS,
       isCancellable: false,
-
       executeTaskAt: null,
       processedAt: null,
       processingDuration: null,
-
       history: [
         {
           taskStatus: PENDING_TASK_STATUS,
           updatedAt: new Date().getTime()
         }
       ],
-
       errorDetails: null
     }
 
     const taskModel = getTaskModel<NewPlayerTaskType>()
     await taskModel.create(newPlayerTask)
 
-    const task = await taskRepository.findNewPlayerTaskByUsername(newPlayerUsername, universe!._id)
-    const player = await playerRepository.findPlayerByUsername(newPlayerUsername, universeId)
+    const task = await taskRepository.findNewPlayerTaskByUsername(newPlayerUsername)
+    const player = await playerRepository.findPlayerByUsername(newPlayerUsername)
 
     jest.spyOn(planetRepository, 'findAvailablePrincipalPlanets').mockResolvedValue([])
 
@@ -217,66 +211,56 @@ describe('process new player creation Task', () => {
     expect(player).toBeNull()
 
     // we process the invalid task here
-    await processTasks([task!], universe!)
+    await processTasks([task!], state)
 
     const processedTask = await taskRepository.findNewPlayerTaskByUsername(
       newPlayerUsername,
-      universe!._id,
       ERROR_TASK_STATUS
     )
 
-    const createdPlayer = await playerRepository.findPlayerByUsername(
-      newPlayerUsername,
-      universe!._id.toString()
-    )
+    const createdPlayer = await playerRepository.findPlayerByUsername(newPlayerUsername)
 
     expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
     expect(processedTask!.isCancellable).toBe(false)
-    expect(processedTask!.processedAt).toBe(universe?.lastProcessedTime)
+    expect(processedTask!.processedAt).toBe(state.lastProcessedTime)
     expect(processedTask!.errorDetails).toBe('no principal planet available')
 
     expect(createdPlayer).toBeNull()
   })
 
   it('task error if invalid race', async () => {
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
+    const state = await engineRepository.getState()
 
     const newPlayerUsername = 'test_username'
     const newPlayerEmail = 'test_username@example.com'
 
     const newPlayerTask: ITask<NewPlayerTaskType> = {
       type: NEW_PLAYER_TASK_TYPE,
-      universeId: universe!._id.toString(),
       data: {
         username: newPlayerUsername,
         email: newPlayerEmail,
         // invalid raceId
         raceId: new mongoose.Types.ObjectId().toString()
       },
-
       status: PENDING_TASK_STATUS,
       isCancellable: false,
-
       executeTaskAt: null,
       processedAt: null,
       processingDuration: null,
-
       history: [
         {
           taskStatus: PENDING_TASK_STATUS,
           updatedAt: new Date().getTime()
         }
       ],
-
       errorDetails: null
     }
 
     const taskModel = getTaskModel<NewPlayerTaskType>()
     await taskModel.create(newPlayerTask)
 
-    const task = await taskRepository.findNewPlayerTaskByUsername(newPlayerUsername, universe!._id)
-    const player = await playerRepository.findPlayerByUsername(newPlayerUsername, universeId)
+    const task = await taskRepository.findNewPlayerTaskByUsername(newPlayerUsername)
+    const player = await playerRepository.findPlayerByUsername(newPlayerUsername)
     const principalPlanet = await planetRepository.findPlanetByCoordinates(
       AVAILABLE_PLANET_TEST_1.coordinates
     )
@@ -290,24 +274,20 @@ describe('process new player creation Task', () => {
     expect(principalPlanet!.ownerId).toBeNull()
 
     // we process the invalid task here
-    await processTasks([task!], universe!)
+    await processTasks([task!], state)
 
     const processedTask = await taskRepository.findNewPlayerTaskByUsername(
       newPlayerUsername,
-      universe!._id,
       ERROR_TASK_STATUS
     )
-    const createdPlayer = await playerRepository.findPlayerByUsername(
-      newPlayerUsername,
-      universe!._id.toString()
-    )
+    const createdPlayer = await playerRepository.findPlayerByUsername(newPlayerUsername)
     const newPrincipalPlanet = await planetRepository.findPlanetByCoordinates(
       AVAILABLE_PLANET_TEST_1.coordinates
     )
 
     expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
     expect(processedTask!.isCancellable).toBe(false)
-    expect(processedTask!.processedAt).toBe(universe?.lastProcessedTime)
+    expect(processedTask!.processedAt).toBe(state.lastProcessedTime)
 
     expect(processedTask!.errorDetails).toBe('invalid race')
 
@@ -317,46 +297,37 @@ describe('process new player creation Task', () => {
   })
 
   it('task error if player already exists', async () => {
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
+    const state = await engineRepository.getState()
 
     const newPlayerEmail = 'test_username@example.com'
     const newPlayerRace = await raceRepository.findRaceByName(pirates.name)
 
     const newPlayerTask: ITask<NewPlayerTaskType> = {
       type: NEW_PLAYER_TASK_TYPE,
-      universeId,
       data: {
         username: 'invalid_test_username',
         email: newPlayerEmail,
         raceId: newPlayerRace!._id.toString()
       },
-
       status: PENDING_TASK_STATUS,
       isCancellable: false,
-
       executeTaskAt: null,
       processedAt: null,
       processingDuration: null,
-
       history: [
         {
           taskStatus: PENDING_TASK_STATUS,
           updatedAt: new Date().getTime()
         }
       ],
-
       errorDetails: null
     }
 
     const taskModel = getTaskModel<NewPlayerTaskType>()
     await taskModel.create(newPlayerTask)
 
-    const task = await taskRepository.findNewPlayerTaskByUsername(
-      'invalid_test_username',
-      universe!._id
-    )
-    const player = await playerRepository.findPlayerByUsername('invalid_test_username', universeId)
+    const task = await taskRepository.findNewPlayerTaskByUsername('invalid_test_username')
+    const player = await playerRepository.findPlayerByUsername('invalid_test_username')
     const principalPlanet = await planetRepository.findPlanetByCoordinates(
       AVAILABLE_PLANET_TEST_1.coordinates
     )
@@ -373,17 +344,12 @@ describe('process new player creation Task', () => {
         username: 'invalid_test_username',
         email: newPlayerEmail
       },
-
       race: newPlayerRace!,
-      universeId: universe!._id.toString(),
-
       planets: {
         principal: principalPlanet!,
         colonies: [principalPlanet!]
       },
-
       perks: [],
-
       researches: {
         researched: [],
         queue: []
@@ -393,11 +359,10 @@ describe('process new player creation Task', () => {
     await PlayerModel.create(newPlayerData)
 
     // we process the invalid task here
-    await processTasks([task!], universe!)
+    await processTasks([task!], state)
 
     const processedTask = await taskRepository.findNewPlayerTaskByUsername(
       'invalid_test_username',
-      universe!._id,
       ERROR_TASK_STATUS
     )
     const newPrincipalPlanet = await planetRepository.findPlanetByCoordinates(
@@ -406,7 +371,7 @@ describe('process new player creation Task', () => {
 
     expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
     expect(processedTask!.isCancellable).toBe(false)
-    expect(processedTask!.processedAt).toBe(universe?.lastProcessedTime)
+    expect(processedTask!.processedAt).toBe(state.lastProcessedTime)
     expect(processedTask!.errorDetails).toBe('player already created')
 
     expect(newPrincipalPlanet!.ownerId).toBeNull()

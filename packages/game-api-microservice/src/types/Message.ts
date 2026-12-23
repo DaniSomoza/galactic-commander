@@ -102,7 +102,6 @@ export type getMessagesResponseType = {
 }
 
 export type updateMessagesData = {
-  universeName: string
   messageIds: string[]
 }
 

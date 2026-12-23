@@ -16,13 +16,7 @@ export function nextResearch(player: IPlayerDocument, second: number, parent: Pa
     return
   }
   queue.shift()
-  return createStartResearchTask(
-    player.universeId,
-    player._id.toString(),
-    research._id.toString(),
-    second,
-    parent
-  )
+  return createStartResearchTask(player._id.toString(), research._id.toString(), second, parent)
 }
 
 export function nextBuild(
@@ -40,7 +34,6 @@ export function nextBuild(
   }
   queue.shift()
   return createStartBuildUnitsTask(
-    player.universeId,
     player._id.toString(),
     planet._id.toString(),
     unit._id.toString(),

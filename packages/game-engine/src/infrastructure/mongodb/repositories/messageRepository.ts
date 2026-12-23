@@ -10,11 +10,10 @@ async function findMessageById(messageId: string) {
   return MessageModel.findById(messageId).exec()
 }
 
-async function findBattleReport(reportId: string, playerId: string, universeId: string) {
+async function findBattleReport(reportId: string, playerId: string) {
   return MessageModel.findOne({
     'data.reportId': reportId,
     playerId,
-    universeId,
     type: 'BATTLE_REPORT_MESSAGE'
   }).exec()
 }

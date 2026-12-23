@@ -25,8 +25,8 @@ function hasUnits(units: { unit: unknown; amount: number }[]) {
 
 // Flights of other players heading to or leaving the watched planets and units of other players
 // already there (in orbit or on the surface). Units of deleted players are independent garrisons.
-async function getIncomingFleets(username: string, universeName: string) {
-  const player = await findPlayer(username, universeName)
+async function getIncomingFleets(username: string) {
+  const player = await findPlayer(username)
   const playerId = player._id.toString()
   const { principal, colonies } = player.planets
   const ownedPlanets = [principal, ...colonies].map((planet) => planet._id.toString())
@@ -50,8 +50,8 @@ async function getIncomingFleets(username: string, universeName: string) {
       ...garrisons.flatMap((garrison) => (garrison.player ? [garrison.player._id.toString()] : []))
     ])
   ]
-  const usernames = await playerRepository.findUsernames(otherPlayerIds, player.universeId)
-  const allianceNames = await findAllianceNames(player.universeId, [playerId, ...otherPlayerIds])
+  const usernames = await playerRepository.findUsernames(otherPlayerIds)
+  const allianceNames = await findAllianceNames([playerId, ...otherPlayerIds])
   const playerAlliance = allianceNames.get(playerId)
 
   function otherPlayer(otherPlayerId: string | undefined, npcIndex: number) {

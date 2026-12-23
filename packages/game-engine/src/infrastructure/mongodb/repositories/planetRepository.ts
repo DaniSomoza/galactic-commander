@@ -5,9 +5,8 @@ async function findPlanetById(planetId: string) {
   return PlanetModel.findById(planetId).exec()
 }
 
-async function findAvailablePrincipalPlanets(universeId: string) {
+async function findAvailablePrincipalPlanets() {
   return PlanetModel.find({
-    universeId,
     isSpecial: false,
     isPrincipal: false,
     isExplored: false,
@@ -16,27 +15,20 @@ async function findAvailablePrincipalPlanets(universeId: string) {
   }).exec()
 }
 
-async function findPlanetByCoordinates(coordinates: IPlanetCoordinates, universeId?: string) {
+async function findPlanetByCoordinates(coordinates: IPlanetCoordinates) {
   return PlanetModel.findOne({
     'coordinates.galaxy': coordinates.galaxy,
     'coordinates.sector': coordinates.sector,
     'coordinates.system': coordinates.system,
-    'coordinates.planet': coordinates.planet,
-    ...(universeId ? { universeId } : {})
+    'coordinates.planet': coordinates.planet
   }).exec()
 }
 
-async function findPlanetsBySystem(
-  galaxy: number,
-  sector: number,
-  system: number,
-  universeId?: string
-) {
+async function findPlanetsBySystem(galaxy: number, sector: number, system: number) {
   return PlanetModel.find({
     'coordinates.galaxy': galaxy,
     'coordinates.sector': sector,
-    'coordinates.system': system,
-    ...(universeId ? { universeId } : {})
+    'coordinates.system': system
   })
     .sort({ 'coordinates.planet': 1 })
     .exec()

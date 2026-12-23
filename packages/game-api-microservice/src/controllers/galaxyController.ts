@@ -8,11 +8,10 @@ import galaxyService from '../services/galaxyService'
 
 async function getGalaxy(request: FastifyRequest, response: FastifyReply) {
   try {
-    const { galaxy, sector, system, universeName } = request.query as {
+    const { galaxy, sector, system } = request.query as {
       galaxy: string
       sector: string
       system: string
-      universeName: string
     }
 
     const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
@@ -25,7 +24,7 @@ async function getGalaxy(request: FastifyRequest, response: FastifyReply) {
       system
     }
 
-    const planets = await galaxyService.getGalaxy(username, universeName, coordinates)
+    const planets = await galaxyService.getGalaxy(username, coordinates)
 
     response.code(StatusCodes.OK).send(planets)
   } catch (error) {

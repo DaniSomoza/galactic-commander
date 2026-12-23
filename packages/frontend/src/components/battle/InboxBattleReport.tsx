@@ -5,18 +5,12 @@ import { getBattleReport } from '../../endpoints/game/messagesEndpoints'
 import { useTranslations } from '../../store/TranslationContext'
 import BattleSummary from './BattleSummary'
 
-export default function InboxBattleReport({
-  universeName,
-  reportId
-}: {
-  universeName: string
-  reportId: string
-}) {
+export default function InboxBattleReport({ reportId }: { reportId: string }) {
   const [report, setReport] = useState<PublicBattleReport | null>()
   const { translate } = useTranslations()
   useEffect(() => {
     const controller = new AbortController()
-    getBattleReport(universeName, reportId, controller.signal)
+    getBattleReport(reportId, controller.signal)
       .then(setReport)
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -24,7 +18,7 @@ export default function InboxBattleReport({
         }
       })
     return () => controller.abort()
-  }, [universeName, reportId])
+  }, [reportId])
   if (report === null) {
     return <Alert severity="error">{translate('SIM_REPORT_ERROR')}</Alert>
   }
