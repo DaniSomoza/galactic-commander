@@ -67,9 +67,9 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
             <>
               <RocketLaunchIcon />
               <FleetTypeLabel fleetType={fleet.fleetType} />
-              <AmountOfUnitsLabel fleetUnits={fleet.units} />
             </>
           }
+          units={<AmountOfUnitsLabel fleetUnits={fleet.units} />}
           route={
             <FleetPlanetsLabel
               fromPlanet={fleet.fromPlanet}

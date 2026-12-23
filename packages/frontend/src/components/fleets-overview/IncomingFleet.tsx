@@ -63,9 +63,9 @@ function IncomingFleet({ fleet, onArrive }: IncomingFleetProps) {
                 color={relationColor}
                 tooltip={`${translate(fleet.isAllied ? 'FLEET_ALLIED' : 'FLEET_HOSTILE')} · ${sender}`}
               />
-              <AmountOfUnitsLabel fleetUnits={fleet.units} />
             </>
           }
+          units={<AmountOfUnitsLabel fleetUnits={fleet.units} />}
           route={<FleetPlanetsLabel fromPlanet={fleet.fromPlanet} toPlanet={fleet.toPlanet} />}
           countdown={<FleetCountdown countdown={countdown} arriveAt={fleet.arriveAt} />}
         />

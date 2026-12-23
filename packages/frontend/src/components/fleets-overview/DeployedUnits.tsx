@@ -6,7 +6,6 @@ import Collapse from '@mui/material/Collapse'
 import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 
@@ -47,7 +46,7 @@ function DeployedUnits({ deployment, onMove }: DeployedUnitsProps) {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: 'auto minmax(0, 1fr) auto auto',
+          gridTemplateColumns: 'auto minmax(0, 1fr) auto auto auto',
           alignItems: 'center',
           gap: 1.5,
           paddingX: 1.5,
@@ -56,16 +55,18 @@ function DeployedUnits({ deployment, onMove }: DeployedUnitsProps) {
       >
         <FleetPlanetImage planet={planet} />
 
-        <Stack direction={'row'} sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+        <Box>
           <Chip size="small" variant="outlined" label={translate(isOrbit ? 'ORBIT' : 'SURFACE')} />
-          <AmountOfUnitsLabel fleetUnits={units} />
-        </Stack>
+        </Box>
+
+        <AmountOfUnitsLabel fleetUnits={units} />
 
         <Tooltip title={canMove ? '' : translate('FLEET_MOVE_NEEDS_SHIPS')} arrow>
           <span>
             <Button
               size="small"
               variant="outlined"
+              sx={{ fontSize: 11, lineHeight: 1.5, paddingX: 1, paddingY: 0.25, minWidth: 0 }}
               disabled={!canMove}
               aria-label={translate('FLEET_MOVE_FROM', address)}
               onClick={onMove}

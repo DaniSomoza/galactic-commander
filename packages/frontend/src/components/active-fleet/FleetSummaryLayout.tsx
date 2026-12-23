@@ -4,17 +4,18 @@ import Stack from '@mui/material/Stack'
 
 type FleetSummaryLayoutProps = {
   labels: ReactNode
+  units: ReactNode
   route: ReactNode
   countdown: ReactNode
 }
 
-// Same columns for every fleet of a list: labels, route and countdown stay aligned.
-function FleetSummaryLayout({ labels, route, countdown }: FleetSummaryLayoutProps) {
+// Same columns for every fleet of a list: labels, units (next to the route), route and countdown.
+function FleetSummaryLayout({ labels, units, route, countdown }: FleetSummaryLayoutProps) {
   return (
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1fr) auto auto',
+        gridTemplateColumns: 'minmax(0, 1fr) auto auto auto',
         alignItems: 'center',
         gap: 1.5,
         flexGrow: 1,
@@ -24,6 +25,7 @@ function FleetSummaryLayout({ labels, route, countdown }: FleetSummaryLayoutProp
       <Stack direction={'row'} sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
         {labels}
       </Stack>
+      {units}
       {route}
       {countdown}
     </Box>
