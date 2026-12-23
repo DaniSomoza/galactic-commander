@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { vi } from 'vitest'
 import { TranslationsProvider } from '../store/TranslationContext'
 import FleetsOverview from '../components/fleets-overview/FleetsOverview'
@@ -109,10 +109,13 @@ const foreignUnits = [
   }
 ]
 
+// stable, as the real loadPlayer (useCallback)
+const loadPlayer = vi.fn(async () => undefined)
+
 vi.mock('../store/PlayerContext', () => ({
   usePlayer: () => ({
     selectedPlanet: home,
-    loadPlayer: async () => undefined,
+    loadPlayer,
     player: {
       planets: { principal: home, colonies: [home] },
       race: { maxPlanetsAllowed: 5 },
@@ -263,4 +266,19 @@ it('lists fleets leaving a watched planet in their own section', async () => {
   expect(leaving.getByAltText('Target')).toBeInTheDocument()
   // incoming fleets keep their own section
   expect(section(/Flotas entrantes/).queryByLabelText('Hostil · scout')).not.toBeInTheDocument()
+})
+
+it('reloads the player shortly after a fleet of another player lands', async () => {
+  const landed = { ...incoming[0], fleetId: 'landed-fleet', arriveAt: Date.now() - 1_000 }
+  incoming.push(landed)
+  loadPlayer.mockClear()
+  try {
+    renderOverview()
+    // the periodic refresh loads the player once when the overview is shown
+    await waitFor(() => expect(loadPlayer).toHaveBeenCalledTimes(1))
+    // the landing refreshes again once the engine had time to settle the battle
+    await waitFor(() => expect(loadPlayer).toHaveBeenCalledTimes(2), { timeout: 3_000 })
+  } finally {
+    incoming.pop()
+  }
 })

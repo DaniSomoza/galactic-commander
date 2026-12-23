@@ -11,6 +11,7 @@ import { useFleet } from '../../store/FleetContext'
 import { useGameInfo } from '../../store/GameInfoContext'
 import { useTranslations } from '../../store/TranslationContext'
 import useIncomingFleets from '../../hooks/useIncomingFleets'
+import usePolling from '../../hooks/usePolling'
 import getDeployments, { Deployment } from '../../utils/getDeployments'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import ActiveFleet from '../active-fleet/ActiveFleet'
@@ -18,6 +19,9 @@ import SendFleetDialog from '../dialogs/SendFleetDialog'
 import DeployedUnits from './DeployedUnits'
 import IncomingFleet from './IncomingFleet'
 import ForeignUnits from './ForeignUnits'
+
+const REFRESH_INTERVAL = 15_000
+const ARRIVAL_REFRESH_DELAY = 2_000
 
 // Fleet overview of the main interface: own flights, units deployed on foreign planets, fleets
 // of other players heading to or leaving planets of the player (or where it has units) and units
@@ -31,11 +35,23 @@ function FleetsOverview() {
   const [movingFrom, setMovingFrom] = useState<Deployment>()
   const [sentMessage, setSentMessage] = useState('')
 
-  const onIncomingFleetArrive = useCallback(async () => {
-    // a battle may have changed the units of the player
-    await loadPlayer()
-    await loadIncomingFleets()
+  // Other players can change the units of the player at any time (battles, loot...): reload the
+  // player too, not only the fleets of other players.
+  const refreshFleets = useCallback(async () => {
+    try {
+      await loadPlayer()
+      await loadIncomingFleets()
+    } catch {
+      // keep the last known data until the next refresh
+    }
   }, [loadPlayer, loadIncomingFleets])
+
+  usePolling(refreshFleets, REFRESH_INTERVAL)
+
+  // The engine settles an arrival (and its battle) after its second: wait a moment.
+  const onIncomingFleetArrive = useCallback(() => {
+    setTimeout(refreshFleets, ARRIVAL_REFRESH_DELAY)
+  }, [refreshFleets])
 
   if (!player || !selectedPlanet) {
     return null
