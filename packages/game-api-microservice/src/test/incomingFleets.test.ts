@@ -416,6 +416,29 @@ describe('units of other players on watched planets', () => {
     expect(foreignUnits.every(({ resources }) => resources === undefined)).toBe(true)
   })
 
+  it('hides garrisons and orbits whose only units no longer exist', async () => {
+    const enemy = await createOtherPlayer('enemy')
+    const garrison = await createSurfaceUnits(
+      enemy._id.toString(),
+      PRINCIPAL_PLANET_TEST_1.coordinates,
+      [{ unitName: testRaceSpaceshipUnit.name, amount: 2 }]
+    )
+    const orbit = await createFlight({
+      playerId: enemy._id.toString(),
+      fleetType: 'DEPLOY_FLEET_TYPE',
+      isStationed: true
+    })
+    // their only unit is removed from the catalog
+    const missingUnit = new Types.ObjectId()
+    await PlayerUnitsModel.updateOne(
+      { _id: garrison._id },
+      { $set: { 'units.0.unit': missingUnit } }
+    )
+    await FleetModel.updateOne({ _id: orbit._id }, { $set: { 'units.0.unit': missingUnit } })
+
+    expect(await readForeignUnits()).toHaveLength(0)
+  })
+
   it('shows units on a foreign planet only while the viewer has units there', async () => {
     const enemy = await createOtherPlayer('enemy')
     await createFlight({

@@ -17,6 +17,12 @@ async function findWatchedPlanets(playerId: string, ownedPlanets: string[]) {
   return [...new Set([...ownedPlanets, ...[...surfaces, ...orbits].map(String)])]
 }
 
+// A unit removed from the catalog is populated as null: without any other unit, there is
+// nothing left to show (no empty cards with the name of the player).
+function hasUnits(units: { unit: unknown; amount: number }[]) {
+  return units.some(({ unit, amount }) => unit && amount > 0)
+}
+
 // Flights of other players heading to or leaving the watched planets and units of other players
 // already there (in orbit or on the surface). Units of deleted players are independent garrisons.
 async function getIncomingFleets(username: string, universeName: string) {
@@ -26,15 +32,15 @@ async function getIncomingFleets(username: string, universeName: string) {
   const ownedPlanets = [principal, ...colonies].map((planet) => planet._id.toString())
 
   const watchedPlanets = await findWatchedPlanets(playerId, ownedPlanets)
-  // a planet that no longer exists is populated as null
+  // a planet that no longer exists is populated as null too
   const fleets = (await fleetRepository.findFlightsOfOthers(watchedPlanets, playerId)).filter(
-    (fleet) => fleet.fromPlanet && fleet.toPlanet
+    (fleet) => fleet.fromPlanet && fleet.toPlanet && hasUnits(fleet.units)
   )
   const orbits = (await fleetRepository.findForeignOrbits(watchedPlanets, playerId)).filter(
-    (fleet) => fleet.toPlanet
+    (fleet) => fleet.toPlanet && hasUnits(fleet.units)
   )
   const garrisons = (await playerUnitsRepository.findForeignUnits(watchedPlanets, playerId)).filter(
-    (garrison) => garrison.planet && garrison.units.some(({ amount }) => amount > 0)
+    (garrison) => garrison.planet && hasUnits(garrison.units)
   )
 
   const otherPlayerIds = [
