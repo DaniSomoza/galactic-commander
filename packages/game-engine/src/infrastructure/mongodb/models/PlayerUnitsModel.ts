@@ -14,6 +14,7 @@ const PlanetUnitsSchema = new Schema(
 
 const PlayerUnitsSchema = new Schema({
   player: { type: Schema.Types.ObjectId, ref: 'Player', required: true },
+  stationedAt: Number,
   units: [PlanetUnitsSchema],
   planet: { type: Schema.Types.ObjectId, ref: 'Planet', required: true }
 })

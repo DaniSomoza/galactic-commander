@@ -7,12 +7,19 @@ export default function shareLoot(stock: number, capacities: number[]) {
   const available = BigInt(Math.floor(stock))
   const loot = available < total ? available : total
   // Quota products may exceed Number.MAX_SAFE_INTEGER even for valid fleets.
-  const quotas = capacities.map((capacity) => BigInt(capacity) * loot)
-  const shares = quotas.map((quota) => Number(quota / total))
-  const left = Number(loot) - shares.reduce((sum, share) => sum + share, 0)
-  const ranked = quotas
-    .map((quota, index) => ({ index, remainder: quota % total }))
-    .sort((a, b) => Number(b.remainder - a.remainder))
+  const shares: number[] = []
+  const ranked: { index: number; remainder: bigint }[] = []
+  let left = Number(loot)
+  for (const [index, capacity] of capacities.entries()) {
+    const numerator = BigInt(capacity) * loot
+    const wholeShare = Number(numerator / total)
+    shares.push(wholeShare)
+    left -= wholeShare
+    ranked.push({ index, remainder: numerator % total })
+  }
+
+  // Each leftover unit goes to a different fleet, largest fractional share first.
+  ranked.sort((a, b) => Number(b.remainder - a.remainder))
   for (const { index } of ranked.slice(0, left)) {
     shares[index]++
   }

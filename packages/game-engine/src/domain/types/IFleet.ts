@@ -12,11 +12,10 @@ export interface IFleetUnitsStats {
   amount: number
 }
 
-export type ExploreFleetType = 'EXPLORE_FLEET_TYPE'
-
 export const fleetTypes = [
   'EXPLORE_FLEET_TYPE',
   'DEPLOY_FLEET_TYPE',
+  'TRANSPORT_FLEET_TYPE',
   'ATTACK_FLEET_TYPE',
   'COLONIZE_FLEET_TYPE'
 ] as const
@@ -25,6 +24,9 @@ export type FleetTypes = (typeof fleetTypes)[number]
 export interface IFleet {
   playerId: string
   units: IFleetUnits[]
+  isStationed?: boolean
+  stationedAt?: number
+  deposit?: number
   isReturning: boolean
   isFinished: boolean
   fromPlanet: IPlanet

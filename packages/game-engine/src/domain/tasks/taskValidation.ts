@@ -35,12 +35,11 @@ const flight = {
     .min(1)
     .unique('unit.name')
     .required(),
-  resources: value,
+  resources: value.integer(),
+  deposit: value.integer().optional(),
   fleetType: Joi.string()
     .valid(...fleetTypes)
-    .required(),
-  allUnitsInThePlanet: Joi.boolean(),
-  allResourcesInThePlanet: Joi.boolean()
+    .required()
 }
 
 // The uploader converts raster images to a single bounded PNG.

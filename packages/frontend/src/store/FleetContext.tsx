@@ -17,6 +17,7 @@ const initialContext = {
   maxPlayerFleets: 0,
   currentPlayerFleets: 0,
   unitsInThePlanet: [],
+  transportFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   attackFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   colonizeFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   deployFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
@@ -28,6 +29,9 @@ type fleetContextValue = {
   maxPlayerFleets: number
   currentPlayerFleets: number
   unitsInThePlanet: FleetUnitsType[]
+  transportFleet: (
+    order: Omit<DeployFleetData, 'universeName'>
+  ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
   attackFleet: (
     order: Omit<DeployFleetData, 'universeName'>
   ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
@@ -68,7 +72,7 @@ function FleetProvider({ children }: FleetProviderProps) {
   const { selectedUniverse } = useGameInfo()
   const { player, selectedPlanet, loadPlayer } = usePlayer()
 
-  const fleets = useMemo(() => player?.fleets || [], [player])
+  const fleets = useMemo(() => player?.fleets.filter((fleet) => !fleet.isStationed) ?? [], [player])
 
   const unitsInThePlanet = useMemo(() => {
     if (!selectedPlanet || !player) {
@@ -142,6 +146,7 @@ function FleetProvider({ children }: FleetProviderProps) {
     unitsInThePlanet,
 
     deployFleet: sendFleet.bind(null, fleetsEndpoints.deployFleet),
+    transportFleet: sendFleet.bind(null, fleetsEndpoints.transportFleet),
     attackFleet: sendFleet.bind(null, fleetsEndpoints.attackFleet),
     colonizeFleet: sendFleet.bind(null, fleetsEndpoints.colonizeFleet),
     explorePlanetFleet

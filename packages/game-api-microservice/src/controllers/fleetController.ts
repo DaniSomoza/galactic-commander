@@ -2,7 +2,6 @@ import { FastifyReply, FastifyRequest } from 'fastify'
 import StatusCodes from 'http-status-codes'
 import Joi from 'joi'
 
-// TODO: check package.json
 import validateInputData from 'auth-microservice/dist/utils/validateInputData'
 import handleErrorResponse from 'auth-microservice/dist/errors/handleErrorResponse'
 import { checkSessionToken, getJWTFromAuthHeader } from 'auth-microservice/dist/lib/jwt'
@@ -51,16 +50,21 @@ const deploySchema = Joi.object<DeployFleetData>({
   resources: Joi.number().integer().min(0).required()
 }).strict()
 
+const transportSchema = deploySchema.keys({
+  deposit: Joi.number().integer().min(0).max(Joi.ref('resources')).required()
+})
+
 function submitFleet(fleetType: FleetTypes) {
+  const schema = fleetType === 'TRANSPORT_FLEET_TYPE' ? transportSchema : deploySchema
   return async (request: FastifyRequest, response: FastifyReply) => {
     try {
       const data =
-        fleetType !== 'EXPLORE_FLEET_TYPE'
-          ? await validateInputData(request.body as DeployFleetData, deploySchema)
-          : {
+        fleetType === 'EXPLORE_FLEET_TYPE'
+          ? {
               ...(await validateInputData(request.body as ExplorePlanetData, exploreSchema)),
               resources: 0
             }
+          : await validateInputData(request.body as DeployFleetData, schema)
       const { username } = checkSessionToken(getJWTFromAuthHeader(request.headers.authorization))
       const result = await fleetService.submitFleet({
         ...data,
@@ -77,6 +81,7 @@ function submitFleet(fleetType: FleetTypes) {
 
 export default {
   explorePlanet: submitFleet('EXPLORE_FLEET_TYPE'),
+  transport: submitFleet('TRANSPORT_FLEET_TYPE'),
   attack: submitFleet('ATTACK_FLEET_TYPE'),
   colonize: submitFleet('COLONIZE_FLEET_TYPE'),
   deploy: submitFleet('DEPLOY_FLEET_TYPE')

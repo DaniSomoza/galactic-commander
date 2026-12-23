@@ -1,5 +1,5 @@
 import getTransportError from 'game-engine/dist/domain/fleets/getTransportError'
-import canLoadResources from 'game-engine/dist/domain/fleets/canLoadResources'
+import localMission from 'game-engine/dist/domain/fleets/localMission'
 import createStartFleetTask from 'game-engine/dist/application/tasks/factories/createStartFleetTask'
 import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
@@ -20,6 +20,7 @@ type FleetOrder = DeployFleetData & { username: string; fleetType: FleetTypes }
 async function submitFleet({
   fleetType,
   resources,
+  deposit,
   username,
   fleetUnits,
   universeName,
@@ -62,22 +63,8 @@ async function submitFleet({
     })
   }
 
-  if (fromPlanet._id.equals(toPlanet._id)) {
+  if (fromPlanet._id.equals(toPlanet._id) && !localMission(fleetType)) {
     throw new BadRequestError('invalid planet', { fromPlanetCoordinates, toPlanetCoordinates })
-  }
-
-  if (fleetType !== 'EXPLORE_FLEET_TYPE') {
-    const playerId = player._id.toString()
-    if (!toPlanet.exploredBy.includes(playerId)) {
-      throw new BadRequestError('unexplored destination', {})
-    }
-    if (!canLoadResources(fromPlanet, playerId) && resources > 0) {
-      throw new BadRequestError('invalid resources', {})
-    }
-  }
-
-  if (fleetType === 'ATTACK_FLEET_TYPE' && resources !== 0) {
-    throw new BadRequestError('invalid resources', {})
   }
 
   checkExecuteTaskAt(executeTaskAt)
@@ -122,6 +109,7 @@ async function submitFleet({
     toPlanetId: toPlanet._id.toString(),
     units: fleetUnitsWithIds,
     resources,
+    deposit,
     fleetType
   }
 

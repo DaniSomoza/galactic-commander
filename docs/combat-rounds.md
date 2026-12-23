@@ -26,32 +26,27 @@ cannot fire back. Ships alone cannot clear ground defenses. Defenses never count
 troops for surface control.
 
 Keep one defense production line. The Pirate Laser Cannon is orbital.
-The migration updates existing cannons. Ground
-defenses can be tested using custom units until the catalog contains one.
+Ground defenses can be tested using custom units until the catalog contains one.
 
 ## Opening sequence
 
 Check for an uncontested result first. Every phase uses the same encounter and points
 ledger. The report shows the opening volley separately from the 100 regular rounds.
 
-| Phase        | Who fires                                                                          | Who can be hit                                                                 |
-| ------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Turn 0       | Only orbital defenses, one salvo per battery group                                 | All enemy ships are eligible, including stationed ships, fighters and cruisers |
-| Round 1      | All surviving ships, both defense classes, defending troops and airborne attackers | All legal targets, including landing troops                                    |
-| Rounds 2–100 | All surviving combatants                                                           | All legal targets                                                              |
+| Phase        | Who fires                                                                 | Who can be hit                                                                 |
+| ------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Turn 0       | Only orbital defenses, one salvo per battery group                        | All enemy ships are eligible, including stationed ships, fighters and cruisers |
+| Round 1      | All surviving ships, both defense classes, troops on the controlling side | All legal targets, including landing troops                                    |
+| Rounds 2–100 | All surviving combatants                                                  | All legal targets                                                              |
 
 Turn 0 happens once per battle regardless of fleet count. Each battery group divides
 its fire between legal targets using the normal allocation rules. Settle kills
 before committing round 1 fire. Ships destroyed in turn 0 never shoot. Surviving orbital
 defenses can shoot again in round 1. Skip the volley if no eligible ships exist.
 
-**Landing rule.** Classify troops by source at arrival. Stationed troops and
-arrivals on the planet owner's side defend immediately. Other arriving troops must
-land, including same-second deployments, regardless of mission label. On an unowned
-planet all arriving troops land, even with a friendly garrison. This prevents bypassing
-the delay by splitting off a deployment. Only troops with `isAirborne` skip the delay
-on attack. They retain troop targeting rules. Once admitted to combat, troops are
-grouped separately and survive or die independently of their carrier.
+**Landing rule.** Only troops on the [controlling side](battles.md#surface-control-and-settlement)
+can fire in round 1. All other troops wait until round 2, including airborne troops.
+They survive or die independently of their carrier.
 
 ## One round
 

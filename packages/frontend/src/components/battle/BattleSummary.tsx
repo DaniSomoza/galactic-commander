@@ -147,6 +147,11 @@ export default function BattleSummary({
                 />
                 <Box sx={{ flex: '1 1 180px' }}>
                   <Typography>{t(s.unit.name)}</Typography>
+                  {s.surface !== undefined && (
+                    <Typography variant="caption">
+                      {t('SURFACE')} {s.surface} · {t('ORBIT')} {s.orbit}
+                    </Typography>
+                  )}
                   <Typography variant="body2" color="text.secondary">
                     {[
                       t('SIM_' + s.unit.role),

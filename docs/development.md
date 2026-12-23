@@ -102,8 +102,12 @@ cd packages/frontend && npx tsc -b && npx eslint src
 1. Add it in `game-engine/src/assets` (names and descriptions are translation keys).
 2. Add the translations (English and Spanish) and the image (`frontend/public` +
    `frontend/src/utils/getImage.ts`).
-3. Existing databases are not updated automatically: add a migration in
-   `game-engine/src/migrations` if the content must reach existing universes.
+3. Until the game is in production, do not add new migrations. Update assets or model
+   defaults, then reset the local database so the existing content migrations seed it.
+
+With Docker Compose, stop the stack, remove the project's local `mongo_data` volume
+and start the stack again. This deletes local accounts and game progress. The engine
+seeds the empty database on startup. Restarting the container alone retains the data.
 
 ### New API endpoint
 

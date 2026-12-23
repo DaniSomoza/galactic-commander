@@ -15,6 +15,7 @@ export type ExplorationReportPlayerUnitsType = {
     amount: number
   }[]
   // invisible units detected (without name, type or amount)
+  orbit?: boolean
   invisibleUnits: number
 }
 

@@ -2,7 +2,7 @@ import independentGarrison from '../../domain/units/independentGarrison'
 import MessageModel, { IMessageDocument } from '../../infrastructure/mongodb/models/MessageModel'
 import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
 import { FlightPlayer } from '../../infrastructure/mongodb/repositories/playerRepository'
-import { IPlayerUnitsDocument } from '../../infrastructure/mongodb/models/PlayerUnitsModel'
+import { IFleetDocument } from '../../infrastructure/mongodb/models/FleetModel'
 import {
   EXPLORATION_REPORT_MESSAGE_TYPE,
   ExplorationReportMessageType,
@@ -18,7 +18,11 @@ type CreateExplorationReportData = {
   player: FlightPlayer
   planet: IPlanetDocument
   planetOwner: FlightPlayer | null
-  unitsInThePlanet: IPlayerUnitsDocument[]
+  unitsInThePlanet: {
+    player: Pick<FlightPlayer, '_id' | 'user' | 'race'> | null
+    units: IFleetDocument['units']
+    orbit?: boolean
+  }[]
   fleetId: string
   fromPlanetCoordinates: IPlanetCoordinates
   second: number
@@ -57,6 +61,7 @@ function createExplorationReport({
         canDetectInvisibleUnits || !unit.isInvisible
 
       return {
+        orbit: playerUnits.orbit,
         playerId: playerUnits.player?._id.toString() ?? independentGarrison(index),
         username: playerUnits.player?.user.username ?? independentGarrison(index),
         raceName: playerUnits.player?.race?.name ?? 'INDEPENDENT_GARRISON',

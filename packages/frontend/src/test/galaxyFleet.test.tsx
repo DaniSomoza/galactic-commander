@@ -21,6 +21,8 @@ const units = [
     }
   }
 ]
+const fighter = { ...units[0].unit, name: 'Fighter', subtype: 'STAR_FIGHTER' }
+const surface = [{ planet: home, units }]
 vi.mock('../store/PlayerContext', () => ({
   usePlayer: () => ({
     selectedPlanet: home,
@@ -28,10 +30,8 @@ vi.mock('../store/PlayerContext', () => ({
       planets: { principal: home, colonies: [home] },
       race: { maxPlanetsAllowed: 5 },
       perks: [],
-      units: [
-        { planet: home, units },
-        { planet: away, units }
-      ]
+      units: surface,
+      fleets: [{ isStationed: true, toPlanet: away, units, resources: 0 }]
     }
   })
 }))
@@ -95,7 +95,8 @@ it.each([true, false])(
       fireEvent.change(dialog.getByRole('spinbutton', { name: 'Sector' }), {
         target: { value: '1' }
       })
-      expect(dialog.getByRole('button', { name: 'Enviar flota' })).toBeDisabled()
+      expect(dialog.getByRole('button', { name: 'Enviar flota' })).toBeEnabled()
+      expect(dialog.getByText('Atacar')).toBeInTheDocument()
       fireEvent.change(dialog.getByRole('spinbutton', { name: 'Planeta' }), {
         target: { value: '3' }
       })
@@ -116,3 +117,30 @@ it.each([true, false])(
     expect(dialog.getByText('Enviar flota al planeta 1:1:1:3')).toBeInTheDocument()
   }
 )
+
+it('opens an order from mobile fighters on a foreign surface without an orbit', async () => {
+  surface.push({ planet: target, units: [{ unit: fighter, amount: 2 }] })
+  try {
+    render(
+      <TranslationsProvider>
+        <GameGalaxiesPage />
+      </TranslationsProvider>
+    )
+    await screen.findByTestId('card')
+    fireEvent.click(
+      within(screen.getByText(/2 × Fighter/).parentElement!).getByRole('button', {
+        name: 'Mover unidades'
+      })
+    )
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getByRole('button', { name: 'Origen Target · 1:1:1:3' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    fireEvent.click(dialog.getByAltText('Fighter'))
+    expect(dialog.getByRole('button', { name: 'Enviar flota' })).toBeEnabled()
+    expect(dialog.getByRole('spinbutton', { name: 'Recursos' })).toBeDisabled()
+  } finally {
+    surface.pop()
+  }
+})

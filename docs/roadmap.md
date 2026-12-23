@@ -56,19 +56,24 @@ All the fleets use the same task pair: `START_FLEET_UNITS_TASK` (departure, gene
 fleet type rules) and `FINISH_FLEET_UNITS_TASK` (arrival and return). New fleet types are new
 values of `FleetTypes` with their own rules and arrival logic, not new task types.
 
-| Fleet type                      | Status | Design notes                                                                                  |
-| ------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| Explore planet                  | ✅     | one probe, no resources, exploration report, planet explored                                  |
-| Deploy units                    | ✅     | station ships and troops on explored planets, deliver resources and manage your own garrisons |
-| Transport                       | ⬜     | resources/troops/star fighters to a planet, then return                                       |
-| Colonize / planetary base       | ✅     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`                               |
-| Attack                          | ✅     | [Combat and proportional loot](game.md#attack)                                                |
-| Conquer                         | ⬜     | see the planned conquest rules below                                                          |
-| Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                                           |
-| Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)                               |
-| Automated scout / expedition ❓ | ⬜     | not designed yet                                                                              |
-| Invisible fleets                | ⬜     | optional activated special with a long cooldown, separate from unit detection                 |
-| Intergalactic travel            | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`                          |
+[Flight slots](game.md#fleets) limit simultaneous travel, including returns and
+one-second local missions. Every departure needs a free slot, even a full orbit
+trying to escape. Players may maintain one merged orbit on each of any number
+of planets. Surface units and parked fleets use no slots.
+
+| Fleet type                      | Status | Design notes                                                                  |
+| ------------------------------- | ------ | ----------------------------------------------------------------------------- |
+| Explore planet                  | ✅     | one probe, no resources, exploration report, planet explored                  |
+| Deploy units                    | ✅     | land at home or station in orbit with cargo                                   |
+| Transport resources             | ✅     | deposit cargo and return                                                      |
+| Colonize / planetary base       | ✅     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`               |
+| Attack                          | ✅     | [Combat and proportional loot](game.md#attack)                                |
+| Conquer                         | ⬜     | see the planned conquest rules below                                          |
+| Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                           |
+| Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)               |
+| Automated scout / expedition ❓ | ⬜     | not designed yet                                                              |
+| Invisible fleets                | ⬜     | optional activated special with a long cooldown, separate from unit detection |
+| Intergalactic travel            | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`          |
 
 ### Conquest (planned)
 

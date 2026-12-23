@@ -1,3 +1,4 @@
+import type { FleetTypes } from 'game-engine/dist/domain/types/IFleet'
 import { PlanetCoordinatesType, PlanetType } from './Planet'
 import { StartFleetTaskType, TaskType } from './Task'
 import { UnitType } from './Unit'
@@ -7,16 +8,16 @@ export interface FleetUnitsType {
   amount: number
 }
 
-export type ExploreFleetType = 'EXPLORE_FLEET_TYPE'
-
-export type FleetTypes =
-  ExploreFleetType | 'DEPLOY_FLEET_TYPE' | 'ATTACK_FLEET_TYPE' | 'COLONIZE_FLEET_TYPE'
+export type { FleetTypes }
 
 export interface FleetType {
   playerId: string
 
   units: FleetUnitsType[]
 
+  isStationed?: boolean
+  stationedAt?: number
+  deposit?: number
   isReturning: boolean
   isFinished: boolean
 
@@ -42,6 +43,6 @@ export type ExplorePlanetData = {
   executeTaskAt?: number
 }
 
-export type DeployFleetData = ExplorePlanetData & { resources: number }
+export type DeployFleetData = ExplorePlanetData & { resources: number; deposit?: number }
 
 export type explorePlanetFleetResponseType = { task: TaskType<StartFleetTaskType> }

@@ -10,5 +10,6 @@ export interface IPlanetUnits {
 export type IPlayerUnits = {
   player: IPlayer
   units: IPlanetUnits[]
+  stationedAt?: number
   planet: IPlanet
 }

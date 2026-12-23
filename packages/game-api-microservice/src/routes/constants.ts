@@ -9,6 +9,7 @@ export const GALAXY_PATH = '/galaxy'
 
 export const FLEET_PATH = '/fleet'
 
+export const TRANSPORT_FLEET_PATH = `${FLEET_PATH}/transport`
 export const ATTACK_FLEET_PATH = `${FLEET_PATH}/attack`
 export const COLONIZE_FLEET_PATH = `${FLEET_PATH}/colonize`
 export const DEPLOY_FLEET_PATH = `${FLEET_PATH}/deploy`

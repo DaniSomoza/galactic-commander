@@ -71,21 +71,12 @@ export type StartFleetTaskData = {
   units: IFleetUnits[]
   resources: number
   fleetType: FleetTypes
-  allUnitsInThePlanet?: boolean
-  allResourcesInThePlanet?: boolean
+  deposit?: number
 }
 
 export const FINISH_FLEET_TASK_TYPE = 'FINISH_FLEET_UNITS_TASK'
 export type FinishFleetTaskType = typeof FINISH_FLEET_TASK_TYPE
-export type FinishFleetTaskData = {
-  playerId: string
-  fromPlanetId: string
-  toPlanetId: string
-  units: IFleetUnits[]
-  resources: number
-  fleetType: FleetTypes
-  allUnitsInThePlanet?: boolean
-  allResourcesInThePlanet?: boolean
+export type FinishFleetTaskData = StartFleetTaskData & {
   isReturning: boolean
   arriveAt: number
   fleetId: string

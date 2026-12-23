@@ -5,15 +5,28 @@ import isValidFleetUnits from './isValidFleetUnits'
 import isValidExploreFleet from './isValidExploreFleet'
 import { IFleetUnits } from '../types/IFleet'
 import { StartFleetTaskData } from '../types/ITask'
-import { IPlanetUnits } from '../types/IPlayerUnits'
+import { IUnit } from '../types/IUnit'
+import mergeUnits from './mergeUnits'
+import splitFleet from './splitFleet'
+import isValidDeposit from './isValidDeposit'
+import fitFleet from './fitFleet'
 import GameEngineError from '../errors/GameEngineError'
 
-export default function planFleet(
-  data: StartFleetTaskData,
-  available: IPlanetUnits[],
-  resources: number,
-  perks: { bonus: IBonus }[]
+type Entry<U> = { unit: U; amount: number }
+
+// On foreign planets the only available resources are already aboard.
+export default function planFleet<U extends IUnit>(
+  order: StartFleetTaskData,
+  surface: Entry<U>[],
+  orbit: { units: Entry<U>[]; resources: number } | undefined,
+  stock: number,
+  perks: { bonus: IBonus }[],
+  afterBattle: boolean
 ) {
+  const aboard = orbit?.units ?? []
+  const available = mergeUnits(aboard, surface)
+  const balance = orbit?.resources ?? stock
+  const data = afterBattle ? fitFleet(order, available, balance, perks) : order
   // units present in the planet (enough amount), no defenses and at least one spaceship
   const fleetUnitAmounts = data.units.map(({ unit, amount }) => ({
     unitName: unit.name,
@@ -31,7 +44,7 @@ export default function planFleet(
   }))
 
   // explore fleets: only a single exploration unit and no resources
-  if (data.fleetType === 'EXPLORE_FLEET_TYPE') {
+  if (order.fleetType === 'EXPLORE_FLEET_TYPE') {
     if (!isValidExploreFleet(fleetUnits)) {
       throw new GameEngineError('INVALID_EXPLORE_FLEET_UNITS')
     }
@@ -41,21 +54,23 @@ export default function planFleet(
     }
   }
 
-  const transportError = getTransportError(fleetUnits, data.fleetType)
+  const transportError = getTransportError(fleetUnits, order.fleetType)
   if (transportError) {
     throw new GameEngineError(transportError)
   }
 
   // check resources
-  if (!Number.isSafeInteger(data.resources) || data.resources < 0 || data.resources > resources) {
+  if (!Number.isSafeInteger(data.resources) || data.resources < 0 || data.resources > balance) {
     throw new GameEngineError('INVALID_RESOURCES')
   }
 
-  const fleetResourceCapacity = getFleetResourceCapacity(fleetUnits, perks)
-
-  if (data.resources > fleetResourceCapacity) {
+  const remaining = splitFleet(aboard, surface, fleetUnits)
+  const resources = remaining.reuse ? balance : data.resources
+  if (resources > getFleetResourceCapacity(fleetUnits, perks)) {
     throw new GameEngineError('INVALID_FLEET_RESOURCES_CAPACITY')
   }
-
-  return fleetUnits
+  if (order.fleetType === 'TRANSPORT_FLEET_TYPE' && !isValidDeposit(order.deposit, resources)) {
+    throw new GameEngineError('INVALID_RESOURCES')
+  }
+  return { units: fleetUnits, remaining, resources }
 }

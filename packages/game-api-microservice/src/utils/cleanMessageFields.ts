@@ -110,6 +110,7 @@ function cleanExplorationReportData(
     units: units.map((playerUnits) => ({
       playerId: playerUnits.playerId,
       username: playerUnits.username,
+      orbit: playerUnits.orbit,
       raceName: playerUnits.raceName,
       units: playerUnits.units.map(({ unit, amount }) => ({
         unit: cleanUnitFields({

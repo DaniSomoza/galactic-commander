@@ -18,20 +18,32 @@ export function applyVolley(
   if (front.health > 0) {
     return { absorbed, damage, kills: 0, excess: 0 }
   }
-  const shield = piercing ? 0 : unit.shield
-  const remaining = power - absorbed - damage
-  const full = Math.min(count - 1, Math.floor(remaining / (unit.health + shield)))
-  const kills = full + 1
-  const tail = remaining - full * (unit.health + shield)
-  const excess = kills === count ? tail : 0
-  const partial = tail - excess
-  const blocked = Math.min(shield, partial)
-  front.shield = kills === count ? 0 : unit.shield - blocked
-  front.health = kills === count ? 0 : unit.health - (partial - blocked)
+
+  // The old front fell. Count intact units destroyed by the remaining power in bulk.
+  const shieldPerUnit = piercing ? 0 : unit.shield
+  const powerPerKill = unit.health + shieldPerUnit
+  const remainingPower = power - absorbed - damage
+  const intactKills = Math.min(count - 1, Math.floor(remainingPower / powerPerKill))
+  const kills = 1 + intactKills
+  const leftover = remainingPower - intactKills * powerPerKill
+  const totalAbsorbed = absorbed + intactKills * shieldPerUnit
+  const totalDamage = damage + intactKills * unit.health
+
+  // Only a completely destroyed stack can pass damage to another target.
+  if (kills === count) {
+    front.shield = 0
+    front.health = 0
+    return { absorbed: totalAbsorbed, damage: totalDamage, kills, excess: leftover }
+  }
+
+  // The first survivor becomes the new front and takes the rest of the volley.
+  const blocked = Math.min(shieldPerUnit, leftover)
+  front.shield = unit.shield - blocked
+  front.health = unit.health - (leftover - blocked)
   return {
-    absorbed: absorbed + full * shield + blocked,
-    damage: damage + full * unit.health + partial - blocked,
+    absorbed: totalAbsorbed + blocked,
+    damage: totalDamage + leftover - blocked,
     kills,
-    excess
+    excess: 0
   }
 }

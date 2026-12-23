@@ -496,15 +496,26 @@ test('allied attack fleets split one balance by cargo capacity', async () => {
   const ownerId = String(new Types.ObjectId())
   Object.assign(toPlanet, { ownerId, exploredBy: members, resources: 100 })
   await toPlanet.save()
-  const starts = []
   for (const [index, sender] of [player, other].entries()) {
     const ships = [{ unitName: testRaceSpaceshipUnit.name, amount: index + 1 }]
-    await addUnitsToPlanet(sender, fromPlanet, ships)
-    starts.push(
-      await createStartFleetTestTask({ ...ctx, player: sender }, ships, 'ATTACK_FLEET_TYPE')
+    const home =
+      index === 0
+        ? fromPlanet
+        : await PlanetModel.create({
+            ...fromPlanet.toObject(),
+            _id: undefined,
+            name: 'ally base',
+            coordinates: { ...fromPlanet.coordinates, planet: 3 },
+            ownerId: members[index]
+          })
+    await addUnitsToPlanet(sender, home, ships)
+    const start = await createStartFleetTestTask(
+      { ...ctx, player: sender, fromPlanet: home },
+      ships,
+      'ATTACK_FLEET_TYPE'
     )
+    await processTestTasks([start], universe)
   }
-  await processTestTasks(starts, universe)
   await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), universe)
   const fleets = await FleetModel.find({ isReturning: true })
   expect(fleets.map((f) => f.resources).sort((a, b) => a - b)).toEqual([33, 67])
@@ -522,7 +533,12 @@ test('allied attack fleets split one balance by cargo capacity', async () => {
     }).orFail()
     expect(message.data).not.toHaveProperty('resourcesLost')
     expect(message.data).toMatchObject({
-      loot: [{ origin: fromPlanet.name, resources: fleet.resources }]
+      loot: [
+        {
+          origin: fleet.playerId === members[0] ? fromPlanet.name : 'ally base',
+          resources: fleet.resources
+        }
+      ]
     })
   }
   expect((await PlanetModel.findById(toPlanet._id))?.resources).toBe(0)
@@ -570,45 +586,54 @@ test('failed settlement rolls back production and loot for an idle enemy', async
   expect(await FleetModel.findOne({ isReturning: true })).toMatchObject({ resources: 13 })
 })
 
-test.each([1, 3])('only ships surviving orbital fire can carry loot (%i sent)', async (amount) => {
-  const ctx = await getFleetTestContext()
-  const { player, toPlanet, fromPlanet, universe } = ctx
-  const defender = await PlayerModel.create({
-    ...player.toObject(),
-    _id: undefined,
-    user: { username: 'guard01', email: 'guard@example.org' }
-  })
-  Object.assign(toPlanet, {
-    ownerId: String(defender._id),
-    exploredBy: [String(player._id)],
-    resources: 5000
-  })
-  await toPlanet.save()
-  await UnitModel.updateOne(
-    { name: testRaceDefenseUnit.name },
-    { 'stats.attack': 350, 'stats.health': 1, 'stats.shield': 0 }
-  )
-  const ships = [{ unitName: testRaceSpaceshipUnit.name, amount }]
-  await addUnitsToPlanet(player, fromPlanet, ships)
-  await addUnitsToPlanet(defender, toPlanet, [{ unitName: testRaceDefenseUnit.name, amount: 1 }])
-  await processTestTasks(
-    [await createStartFleetTestTask(ctx, ships, 'ATTACK_FLEET_TYPE')],
-    universe
-  )
-  await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), universe)
-  const back = await FleetModel.findOne({ isReturning: true })
-  const reports = await MessageModel.find({
-    playerId: String(defender._id),
-    type: 'BATTLE_REPORT_MESSAGE'
-  })
-  expect(reports).toMatchObject([{ data: { resourcesLost: amount === 1 ? 0 : 1000 } }])
-  if (amount === 1) {
-    expect(back).toBeNull()
-  } else {
-    expect(back).toMatchObject({ units: [{ amount: 1 }], resources: 1000 })
+test.each([
+  { amount: 1, cargo: 0, loot: 0, stock: 5000 },
+  { amount: 3, cargo: 0, loot: 1000, stock: 4000 },
+  { amount: 1, cargo: 800, loot: 0, stock: 5800 },
+  { amount: 3, cargo: 2400, loot: 0, stock: 6400 }
+])(
+  'orbital fire adjusts $amount attacking ships carrying $cargo before loot',
+  async ({ amount, cargo, loot, stock }) => {
+    const ctx = await getFleetTestContext()
+    const { player, toPlanet, fromPlanet, universe } = ctx
+    const defender = await PlayerModel.create({
+      ...player.toObject(),
+      _id: undefined,
+      user: { username: 'guard01', email: 'guard@example.org' }
+    })
+    Object.assign(toPlanet, {
+      ownerId: String(defender._id),
+      exploredBy: [String(player._id)],
+      resources: 5000
+    })
+    await toPlanet.save()
+    await UnitModel.updateOne(
+      { name: testRaceDefenseUnit.name },
+      { 'stats.attack': 350, 'stats.health': 1, 'stats.shield': 0 }
+    )
+    await PlanetModel.updateOne({ _id: fromPlanet._id }, { resources: 4000 })
+    const ships = [{ unitName: testRaceSpaceshipUnit.name, amount }]
+    await addUnitsToPlanet(player, fromPlanet, ships)
+    await addUnitsToPlanet(defender, toPlanet, [{ unitName: testRaceDefenseUnit.name, amount: 1 }])
+    await processTestTasks(
+      [await createStartFleetTestTask(ctx, ships, 'ATTACK_FLEET_TYPE', cargo)],
+      universe
+    )
+    await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), universe)
+    const back = await FleetModel.findOne({ isReturning: true })
+    const reports = await MessageModel.find({
+      playerId: String(defender._id),
+      type: 'BATTLE_REPORT_MESSAGE'
+    })
+    expect(reports).toMatchObject([{ data: { resourcesLost: loot } }])
+    if (amount === 1) {
+      expect(back).toBeNull()
+    } else {
+      expect(back).toMatchObject({ units: [{ amount: 1 }], resources: 1000 })
+    }
+    expect((await PlanetModel.findById(toPlanet._id))?.resources).toBe(stock)
   }
-  expect((await PlanetModel.findById(toPlanet._id))?.resources).toBe(amount === 1 ? 5000 : 4000)
-})
+)
 
 test('attack departure rechecks personal exploration and rejects forged cargo', async () => {
   const ctx = await getFleetTestContext()
@@ -620,7 +645,7 @@ test('attack departure rechecks personal exploration and rejects forged cargo', 
   expect((await getTaskModel().findById(unexplored._id))?.errorCode).toBe('UNEXPLORED_DESTINATION')
   toPlanet.exploredBy = [String(player._id)]
   await toPlanet.save()
-  const loaded = await createStartFleetTestTask(ctx, ships, 'ATTACK_FLEET_TYPE', 1)
+  const loaded = await createStartFleetTestTask(ctx, ships, 'ATTACK_FLEET_TYPE', 999999999)
   await processTestTasks([loaded], universe)
   expect((await getTaskModel().findById(loaded._id))?.errorCode).toBe('INVALID_RESOURCES')
   expect(await FleetModel.countDocuments()).toBe(0)

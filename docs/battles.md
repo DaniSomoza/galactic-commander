@@ -23,7 +23,7 @@ and troops. C arrives to deploy. D arrives with a second colonization fleet.
 | B and C win, B has only ships and C has a surviving troop | B can establish the colony if eligible. C's troop provides surface control.                    |
 | B and C win with only ships between them                  | No colony. B returns and C's surviving deployment stays.                                       |
 | Only B and D arrive, both allied, on an empty planet      | Their side wins immediately. At most one eligible claimant settles.                            |
-| D wins with troops and a free slot                        | D claims the planet. Only surviving units land or return.                                      |
+| D wins with troops and a free colony slot                 | D claims the planet. Only surviving units land or return.                                      |
 | Only C arrives                                            | Deployment alone starts no battle, even with A present.                                        |
 | D arrives one second later                                | Reevaluate from the committed state, including any new owner. Never reopen the earlier battle. |
 
@@ -43,7 +43,7 @@ can fight. A departure later in the second must revalidate the surviving garriso
    legs by destination. An arrived fleet is committed to that group and unavailable for
    other orders. Keep its units out of the garrison until settlement.
 2. **Prepare every planet.** Load all positive garrison quantities from `PlayerUnits`,
-   including foreign players, troops and defenses. Add eligible inbound units once. Freeze
+   including foreign players, troops and defenses. Include every stationary orbit and each eligible arrival once. Freeze
    sides, ownership, all active player bonuses and the rules version before resolving any
    planet. Include players who submitted no command. Bring affected resource balances up
    to the simulation second once, including a passive owner's stock before any transfer.
@@ -56,7 +56,7 @@ can fight. A departure later in the second must revalidate the surviving garriso
    change a simultaneous battle elsewhere.
 4. **Settle missions.** Apply each planet's outcome in stable planet ID order. Within a
    planet use stable arrival event IDs for competing claims. Recheck mutable limits at
-   settlement. If a player wins on two planets with one slot left, only the first eligible
+   settlement. If a player wins on two planets with one colony slot left, only the first eligible
    claim succeeds. Finish all settlements before processing fleet departures or advancing
    the simulation checkpoint.
 5. **Process departures.** Use the settled state, including reinforcements, losses,
@@ -93,26 +93,25 @@ Separate **triggering combat** from **participating in combat**. Deployments and
 returns reinforce their owner's side whenever another arrival triggers combat.
 Record outbound exploration probes separately as observers before counting sides.
 
-| Source                       | Can trigger? | If a battle occurs                     | After resolution                                            |
-| ---------------------------- | ------------ | -------------------------------------- | ----------------------------------------------------------- |
-| Stationed forces             | No           | Fight for their owner's side           | Survivors stay with that owner                              |
-| Colonization                 | Yes          | Fight for the sender's side            | Evaluate the claim or return survivors                      |
-| Deployment                   | No           | Reinforce the sender's side on arrival | Land survivors and remaining cargo                          |
-| Returning leg of any mission | No           | Same as deployment                     | Land at the original origin regardless of its current owner |
-| Outbound exploration         | No           | Observe only                           | Report after settlement and return the probe                |
-| Future conquest              | Proposed yes | Join the same encounter                | Apply mission-specific eligibility after combat             |
-| Attack                       | Yes          | Fight for the sender’s side            | Return with eligible loot after victory                     |
-| Future theft                 | To decide    | Define explicitly per mission          | Allocate stock only after combat                            |
+| Source                       | Can trigger? | If a battle occurs                     | After resolution                                   |
+| ---------------------------- | ------------ | -------------------------------------- | -------------------------------------------------- |
+| Stationed forces             | No           | Fight for their owner's side           | Survivors stay with that owner                     |
+| Colonization                 | Yes          | Fight for the sender's side            | Evaluate the claim or return survivors             |
+| Deployment                   | No           | Reinforce the sender's side on arrival | Land at home or stay in orbit with cargo           |
+| Returning leg of any mission | No           | Same as deployment                     | Apply deployment rules at the original origin      |
+| Outbound exploration         | No           | Observe only                           | Report after settlement and return the probe       |
+| Transport resources          | No           | Fight for the sender                   | Deposit surviving cargo up to the order and return |
+| Future conquest              | Proposed yes | Join the same encounter                | Apply mission-specific eligibility after combat    |
+| Attack                       | Yes          | Fight for the sender’s side            | Return with eligible loot after victory            |
+| Future theft                 | To decide    | Define explicitly per mission          | Allocate stock only after combat                   |
 
 A return always takes precedence over its original mission type. No encounter starts
 solely because rival garrisons coexist. An empty owner contributes no phantom forces.
-For review, a colonization fleet
-finding an already owned planet returns intact before combat. This prevents using
-colonization as an attack on an owner. Other valid triggers still count. On an unowned
-planet, resolve combat before checking the claimant's remaining slots. A player can win
+Colonization alone cannot trigger combat on an occupied planet. Its fleet still participates if another arrival triggers combat. On an unowned
+planet, resolve combat before checking the claimant's remaining colony slots. A player can win
 and still have to return because the last slot is gone.
 
-**Independent garrisons.** A garrison whose player no longer exists fights as a
+**Independent garrisons.** A surface garrison or orbital fleet whose player no longer exists fights as a
 separate side without player bonuses. Its report-local NPC label is also used during
 exploration. Persist its casualties while preserving the original owner reference.
 It can inflict losses, but has no account to receive reports, ranking points or perks.
@@ -205,6 +204,28 @@ losses **per source** and any recorded transfers. The engine settles mission out
 separately. The frontend displays those outcomes and can highlight achievements such
 as eliminating all enemy ships without introducing additional battle results.
 
+## Surface control and settlement
+
+A planet has surface units, visiting orbits and a common stock. The combat report
+splits each player's starting counts between surface and orbital forces, including
+inbound ships. Only troops of the controlling side fire in round 1, whether on
+the ground or aboard. All other troops fire from round 2. Carrier destruction
+does not kill its passengers.
+
+The owner's side controls an owned planet, even without a garrison. On a neutral
+planet compare existing surface and orbit records with at least one troop by
+`stationedAt` and then document ID. Earliest wins. Units without a timestamp fight
+but cannot establish prior presence. Without a dated troop presence nobody controls.
+A new arrival cannot establish control this second. A local mission keeps
+its presence. Merging keeps the earliest timestamp. Control affects firing time,
+whereas a colony claim depends on surviving forces after battle.
+
+1. Distribute casualties back to each source.
+2. Fit each fleet separately. Drop excess cargo into stock and put excess troops and fighters on the surface. With no ships, drop everything and close the fleet.
+3. Unload surviving transports up to the amount ordered.
+4. Divide stock among eligible winning attacks by free cargo space, including on neutral planets. Cargo that still fits stays protected.
+5. Apply claims, returns and deployments. Merge each player's visiting fleets. At home land units and cargo. Finally process exploration snapshots and departures.
+
 ## Applying the result
 
 - **Units.** Account for every initial unit once. Survivors plus losses must equal the
@@ -215,7 +236,7 @@ as eliminating all enemy ships without introducing additional battle results.
   test surface control for the **winning side** across the planet. Count surviving troops
   from its garrisons, reinforcements and arriving forces before departures. The claimant
   need not personally retain a troop. Ships alone cannot establish a colony. A draw
-  grants no claim. The claimant still needs a surviving colonization force (proposed),
+  grants no claim. The claimant still needs a surviving colonization force,
   personal exploration, a free planet and an available slot including race bonuses.
   Consider only eligible claimants in the winning side. Award at most one colony, even
   to allies. Other surviving claimants return. The new owner keeps the existing stock.
@@ -224,8 +245,7 @@ as eliminating all enemy ships without introducing additional battle results.
   planet exactly once. For a return, recalculate seats, berths and cargo space from
   surviving transports. Excess troops and embarked fighters stay in the sender's
   garrison. Originally autonomous fighters may fly independently. Unloaded resources
-  enter planetary stock. If a valid return time cannot be computed, land all survivors
-  and resources and send the player a notice.
+  enter planetary stock. If a return cannot fly, apply deployment rules locally and notify the sender.
 - **Attack.** Apply [proportional loot](#attack-and-loot) after battle. No surface troops are required.
 - **Future missions.** Attack and theft must share a finite remaining balance.
   Conquest must follow the
@@ -240,17 +260,21 @@ planet at second T remains present for the entire battle at T, even if ordered t
 Only after settlement can it depart. Apply orders in stable task order against the remaining
 stock and garrison after each prior departure. The alliance shares combat, never inventories.
 
+Only flights occupy fleet slots. A return keeps its slot until arrival. Landing or
+parking makes it available to departures that same second. With every slot in use,
+a stationed fleet cannot escape, split or start a one-second local mission. The
+number of planets with stationed forces is unrestricted.
+
 1. Match the requested units against the sender's surviving, available garrison by unit
-   type and quantity. Include landed deployments and returns. Exclude units committed to
+   type and quantity. Include the orbit and surface after deployments and returns. Exclude units committed to
    automatic returns. Never take extra units, substitute types or borrow allied ships.
 2. Recompute capacities from the actual departing ships and current bonuses. Load only
    authorized resources up to the requested amount, available balance and cargo limit.
    Load surviving troops up to seat capacity and embarked fighters up to available berths.
-   Use the original manifest order to allocate scarce seats or berths (proposed).
-3. Leave excess resources in planetary stock and excess troops and fighters in the
-   sender's garrison. Do not silently turn overflow fighters into autonomous escorts.
-   Preserve explicitly independent fighter travel where allowed. The distinction between
-   embarked and autonomous fighters needs to be represented or derived from the order.
+   Allocate seats in manifest order and berths to the slowest fighters first.
+3. Keep unselected resources in their original stock or orbital hold. Fit the remaining
+   orbit to its ships. Excess resources drop to stock and excess troops and fighters
+   stay on the surface. Mobile fighters can launch independently from any surface.
 4. Validate the reduced mission again, including fleet slots, mobility and mandatory units.
    Troops alone cannot fly. A colonization order without a departing troop cannot launch.
    If invalid, deduct nothing and explain the failure. Otherwise recompute speed and arrival
@@ -335,7 +359,7 @@ Alert on stalled phases, version conflicts and failed conservation checks.
    catch-up, zero-duration flights and duplicate deliveries.
 3. **Build grouping and recovery.** Use predetermined outcomes in tests only. Shuffle
    input order, split batches and interrupt each phase. Verify one encounter per key,
-   two simultaneous planets with a shared last slot, and no duplicate rewards or reports.
+   two simultaneous planets with a shared last colony slot, and no duplicate rewards or reports.
 4. **Specify and test rounds separately.** Cover three independent sides, allied fleets
    and garrisons, an immediate single-side victory, a draw, total destruction, allied
    surface control, victory without troops and loss of carriers. Verify kill credit
@@ -363,31 +387,31 @@ flowchart TD
     K -->|Draw or defeat| G[Return to origin]
     K -->|Victory| L{Own or allied planet?}
     L -->|Yes| G
-    L -->|No| E[Calculate surviving cargo capacity]
+    L -->|No| E[Calculate free surviving capacity]
     E --> F[Share available loot proportionally]
     F --> G
-    G --> J[Land units and unload cargo]
+    G --> J{Own planet at return?}
+    J -->|Yes| M[Land units and unload cargo]
+    J -->|No| N[Stay in orbit with cargo]
 ```
 
 Use ownership and alliance membership at arrival, including owners with no garrison.
-Only surviving attack fleets on the winning side with a valid return can loot.
-Use the units fitted for each return and their cargo bonuses. A stranded fleet
-lands locally and contributes no capacity. Include production through this second
-and cargo deposited during settlement. Keep fractional stock on the planet.
+Only surviving attack fleets on the winning side can loot a hostile or neutral planet.
+Use the units fitted for each return and their cargo bonuses. Deduct cargo already aboard. Include production through this second, dropped cargo and transport deliveries. Keep fractional stock on the planet.
 
 ```typescript
-const loot = Math.min(availableResources, survivingCargoCapacity)
+const loot = Math.min(availableResources, freeSurvivingCapacity)
 ```
 
-Here, available resources are whole units and surviving capacity is the sum over
+Here, available resources are whole units and free capacity is the sum over
 eligible returns. Allocate each fleet its rounded-down proportional share, then
 give one unit to each of the largest fractional remainders until none remain.
 Ascending finish task ID breaks ties. For 100 resources and capacities of 1000
 and 2000, the shares are 33 and 67.
 
-Debit the planet and create matching return fleets and tasks in the same transaction.
-The origin receives the cargo only on landing. Each sender sees their own returning
-cargo in the inbox. The planet owner at arrival receives one report even without
+Debit the planet and settle the attack in one transaction. Local attackers stay on
+site. Other attackers carry loot back to their origin, where it stays aboard unless
+they own the planet. Each sender sees only their own loot in the inbox. The planet owner at arrival receives one report even without
 a garrison. Only their inbox entry shows the total taken across all fleets, including
 zero. Receiving the report adds no forces to the battle. The shared archive omits
 loot and planetary balances.

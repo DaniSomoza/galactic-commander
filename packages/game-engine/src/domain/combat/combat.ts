@@ -18,11 +18,28 @@ export type CombatUnit = {
 export type Force = {
   player: string
   side: string
+  surface?: boolean
   source: string
   landing: boolean
   bonuses: IBonus[]
   units: { unit: CombatUnit; amount: number }[]
 }
+function combatRole(unit: Pick<IUnit, 'type' | 'subtype'>): Role {
+  if (unit.type === 'DEFENSE') {
+    return unit.subtype === 'GROUND_DEFENSE' ? 'ground' : 'orbital'
+  }
+  if (unit.type === 'TROOP') {
+    return 'troop'
+  }
+  if (unit.subtype === 'STAR_FIGHTER') {
+    return 'fighter'
+  }
+  if (unit.subtype === 'CRUISER') {
+    return 'cruiser'
+  }
+  return 'ship'
+}
+
 export function combatUnit(
   unit: Pick<
     IUnit,
@@ -37,18 +54,7 @@ export function combatUnit(
     | 'isInvisible'
   >
 ): CombatUnit {
-  const role =
-    unit.type === 'DEFENSE'
-      ? unit.subtype === 'GROUND_DEFENSE'
-        ? 'ground'
-        : 'orbital'
-      : unit.type === 'TROOP'
-        ? 'troop'
-        : unit.subtype === 'STAR_FIGHTER'
-          ? 'fighter'
-          : unit.subtype === 'CRUISER'
-            ? 'cruiser'
-            : 'ship'
+  const role = combatRole(unit)
   return {
     name: unit.name,
     role,
@@ -64,22 +70,24 @@ export function combatUnit(
 }
 
 export function effective(unit: CombatUnit, bonuses: IBonus[]) {
-  const group =
-    unit.role === 'troop'
-      ? 'TROOPS'
-      : unit.role === 'ground' || unit.role === 'orbital'
-        ? 'DEFENSES'
-        : 'FLEET'
+  let group: 'TROOPS' | 'DEFENSES' | 'FLEET' = 'FLEET'
+  if (unit.role === 'troop') {
+    group = 'TROOPS'
+  } else if (unit.role === 'ground' || unit.role === 'orbital') {
+    group = 'DEFENSES'
+  }
   const bonus = (key: keyof IBonus) => bonuses.reduce((sum, b) => sum + Number(b[key] ?? 0), 0)
   const scale = (value: number, rate: number) => Math.floor((value * Math.max(0, rate)) / 100)
   const organic = group === 'FLEET' && unit.organic
-  const health = Math.max(
-    1,
-    scale(
-      unit.health,
-      100 + bonus(group === 'TROOPS' ? 'TROOPS_HEALTH_BONUS' : `${group}_HULL_BONUS`)
-    )
-  )
+  const healthBonus =
+    group === 'TROOPS' ? bonus('TROOPS_HEALTH_BONUS') : bonus(`${group}_HULL_BONUS`)
+  const health = Math.max(1, scale(unit.health, 100 + healthBonus))
+  let recoveryRate = 0
+  if (organic) {
+    recoveryRate = bonus('FLEET_HULL_REGENERATION_BONUS')
+  } else if (group === 'TROOPS') {
+    recoveryRate = bonus('TROOPS_HEALTH_REGENERATION_BONUS')
+  }
   const shield = organic ? 0 : scale(unit.shield, 100 + bonus(`${group}_SHIELD_BONUS`))
   return {
     ...unit,
@@ -88,14 +96,7 @@ export function effective(unit: CombatUnit, bonuses: IBonus[]) {
     attack: scale(unit.attack, 100 + bonus(`${group}_ATTACK_BONUS`)),
     piercing: unit.piercing || bonus(`${group}_SHIELD_PIERCING_BONUS`) > 0,
     shieldRecovery: scale(shield, bonus(`${group}_SHIELD_REGENERATION_BONUS`)),
-    recovery: scale(
-      health,
-      organic
-        ? bonus('FLEET_HULL_REGENERATION_BONUS')
-        : group === 'TROOPS'
-          ? bonus('TROOPS_HEALTH_REGENERATION_BONUS')
-          : 0
-    )
+    recovery: scale(health, recoveryRate)
   }
 }
 

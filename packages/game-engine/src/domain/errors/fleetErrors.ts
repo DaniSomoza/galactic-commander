@@ -19,8 +19,7 @@ const FLEET_ERRORS = {
   INVALID_AMOUNT_OF_STAR_FIGHTERS: 'insufficient fighter capacity',
   INVALID_AMOUNT_OF_TROOPS: 'invalid amount of troops in the fleet',
   INVALID_RESOURCES: 'invalid resources',
-  INVALID_FLEET_RESOURCES_CAPACITY: 'invalid fleet resources capacity',
-  FLEET_TYPE_NOT_IMPLEMENTED: 'fleet type not implemented'
+  INVALID_FLEET_RESOURCES_CAPACITY: 'invalid fleet resources capacity'
 } as const
 
 export type FleetErrorType = (typeof FLEET_ERRORS)[keyof typeof FLEET_ERRORS]
