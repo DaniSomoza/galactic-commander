@@ -13,7 +13,8 @@ centers of gravity: a reason for players to meet and fight over a few planets of
   troops and resources that no longer fit are lost, and so is the whole fleet if no ship remains.
 - Their coordinates are random and secret. They are decided in the migration that creates the
   universe, and each player only discovers a special planet by exploring it.
-- They have an [initial garrison](04-initial-garrisons.md) like every planet.
+- They follow the rules of the [initial garrisons](../game.md#initial-garrisons) like every planet. Below 50%
+  of resource quality they would be empty. **Open:** confirm if a special planet can be empty.
 - Activatable specials are out of scope. `Planet.specials` stays unused.
 
 ## Today

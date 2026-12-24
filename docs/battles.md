@@ -112,8 +112,8 @@ Colonization alone cannot trigger combat on an occupied planet. Its fleet still 
 planet, resolve combat before checking the claimant's remaining colony slots. A player can win
 and still have to return because the last slot is gone.
 
-**Independent garrisons.** A surface garrison or orbital fleet whose player no longer exists fights as a
-separate side without player bonuses. Its report-local NPC label is also used during
+**Independent garrisons.** An [initial garrison](game.md#initial-garrisons), or a surface garrison or orbital
+fleet whose player no longer exists, fights as a separate side without player bonuses. Its report-local NPC label is also used during
 exploration. Persist its casualties while preserving the original owner reference.
 It can inflict losses, but has no account to receive reports, ranking points or perks.
 Living players still earn the normal points for destroying its units.

@@ -1,3 +1,5 @@
+import { Types } from 'mongoose'
+
 import { logger } from '../../logging/engineLogger'
 import PlayerUnitsModel from '../models/PlayerUnitsModel'
 
@@ -34,7 +36,9 @@ async function findUnitsInThePlanet(planetId: string | string[]) {
     .sort({ _id: 1 })
     .populate(playerUnitPaths(true))
   for (const garrison of stationed) {
-    if (!garrison.player && garrison.units.some((entry) => entry.amount > 0)) {
+    // Neutral units never had a player. Only a missing player is unusual.
+    const isOrphan = !garrison.player && garrison.populated('player')
+    if (isOrphan && garrison.units.some((entry) => entry.amount > 0)) {
       logger.warn({
         event: 'independent_garrison',
         planetId: String(garrison.planet._id),
@@ -88,7 +92,23 @@ function findBuildInventory(playerId: string) {
     .exec()
 }
 
+type IndependentUnits = {
+  planet: Types.ObjectId
+  stationedAt: number
+  units: { unit: Types.ObjectId; amount: number }[]
+}
+
+async function insertIndependentUnits(garrisons: IndependentUnits[]) {
+  await PlayerUnitsModel.insertMany(garrisons.map((garrison) => ({ ...garrison, player: null })))
+}
+
+async function deleteIndependentUnits(planetId: string) {
+  await PlayerUnitsModel.deleteMany({ planet: planetId, player: null })
+}
+
 const playerUnitsRepository = {
+  insertIndependentUnits,
+  deleteIndependentUnits,
   findBuildInventory,
   findForeignUnits,
   findPresentUnits,

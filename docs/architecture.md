@@ -315,6 +315,7 @@ the task) and must be checked against the database.
   exit if the database is not available.
 - Game content (races, researches, units, planets) is created by the migrations in
   `game-engine/src/migrations` (migrate-mongo, executed when the engine container starts).
+  The initial garrisons are created with the units. Their `PlayerUnits.player` is `null`.
 - The repositories populate the references (`.populate`) and return Mongoose documents. The API
   converts them with the `clean*Fields` utils before sending them.
 - Reports are **snapshots**: an exploration report stores the planet data at that moment (plain

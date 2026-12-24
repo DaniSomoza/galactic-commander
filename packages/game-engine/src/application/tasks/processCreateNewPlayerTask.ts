@@ -4,6 +4,7 @@ import planetRepository from '../../infrastructure/mongodb/repositories/planetRe
 import raceRepository from '../../infrastructure/mongodb/repositories/raceRepository'
 import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import GameEngineError from '../../domain/errors/GameEngineError'
+import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
 import getPlanetImgUrl from '../../domain/planets/getPlanetImgUrl'
 import { NewPlayerTaskType } from '../../domain/types/ITask'
@@ -75,6 +76,8 @@ async function processCreateNewPlayerTask(
   // we create the player before update the planet
   await newPlayer.save()
   await principalPlanet.save()
+  // nobody starts with enemies at home
+  await playerUnitsRepository.deleteIndependentUnits(String(principalPlanet._id))
   return []
 }
 
