@@ -18,6 +18,22 @@ game engine when their time arrives, even if the player is offline.
   the galaxy view (no name, no data).
 - A few planets are [special](#special-planets) and give unique units and heroes to their owner.
 
+### Planets section
+
+It lists the planets explored by the player, by coordinates and in pages of 12. An unexplored planet
+is never listed or counted.
+
+| Tab     | Planets                                                                                 |
+| ------- | --------------------------------------------------------------------------------------- |
+| Own     | the principal planet and the colonies, with a button to [abandon](#abandoning-a-planet) |
+| Allied  | owned by another member of the [alliance](#alliances)                                   |
+| Enemy   | owned by any other player                                                               |
+| Neutral | without an owner                                                                        |
+| Special | all the [special planets](#special-planets), which are also in the tab of their owner   |
+
+Each planet has the same buttons and conquests as in the galaxy view, and also shows its owner and
+their alliance. The owner is the current one, not the one at the time of the exploration.
+
 ### Initial garrisons
 
 Some neutral planets are defended by independent units. They are created once, with the universe,
@@ -390,7 +406,8 @@ the same second, the first task wins.
 
 ## Abandoning a planet
 
-The player can give up a colony from the image of the selected planet. It is immediate, cannot be
+The player can give up a colony from the image of the selected planet or from the
+[planets section](#planets-section). It is immediate, cannot be
 scheduled and cannot be undone. The principal planet cannot be abandoned.
 
 - The planet becomes neutral and its slot is free again. It stays explored.

@@ -9,6 +9,7 @@ export const BUILD_UNITS_QUEUE_PATH = `${BUILD_UNITS_PATH}/queue`
 export const BUILD_UNITS_CANCEL_PATH = `${BUILD_UNITS_PATH}/cancel`
 export const GALAXY_PATH = '/galaxy'
 
+export const EXPLORED_PLANETS_PATH = '/planets'
 export const ABANDON_PLANET_PATH = '/planet/abandon'
 
 export const FLEET_PATH = '/fleet'

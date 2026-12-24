@@ -16,7 +16,7 @@
 - **auth-microservice** (Fastify): `POST /user` (register + activation email), `POST
 /user/activate`, `POST /user/session` (login, returns a JWT), `GET /user`. Database `auth`.
 - **game-api-microservice** (Fastify): game endpoints (`/game`, `/player`, `/research`, `/units`,
-  `/galaxy`, `/fleet/explorePlanet`, `/fleet/deploy`, `/fleet/transport`, `/fleet/attack`, `/fleet/colonize`, `/fleet/incoming`, `/messages`, `/task`, see `src/routes/constants.ts`). It
+  `/galaxy`, `/planets`, `/fleet/explorePlanet`, `/fleet/deploy`, `/fleet/transport`, `/fleet/attack`, `/fleet/colonize`, `/fleet/incoming`, `/messages`, `/task`, see `src/routes/constants.ts`). It
   validates the JWT with the auth library and **creates tasks**; it must not change the game
   state. Read endpoints such as `GET /fleet/incoming` filter what the player may see on the
   server. Database `game`.
@@ -347,6 +347,8 @@ unreadMessages }`...
 - Players only see what they are allowed to see: `cleanPlanetFields` hides unexplored planets and
   the resources/build queues of planets of other players. The active conquests of an explored planet
   include the conqueror, their alliance and the end time (`findConquests`).
+- `GET /planets?tab=&page=` returns `{ planets, total, pages }`. The query always filters by the
+  `exploredBy` of the session player (indexed), so the total does not reveal unexplored planets.
 
 ## Frontend
 

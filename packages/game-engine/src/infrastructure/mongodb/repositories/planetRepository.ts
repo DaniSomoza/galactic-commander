@@ -66,6 +66,31 @@ async function findPlanetsBySystem(galaxy: number, sector: number, system: numbe
     .exec()
 }
 
+type ExploredPlanetsFilter = {
+  isSpecial?: boolean
+  ownerId?: string | null | { $in: string[] } | { $nin: (string | null)[] }
+}
+
+// A page of the planets explored by a player, by coordinates, and how many there are.
+async function findExploredPlanets(
+  playerId: string,
+  filter: ExploredPlanetsFilter,
+  { skip, limit }: { skip: number; limit: number }
+) {
+  const explored = { ...filter, exploredBy: playerId }
+  const planets = await PlanetModel.find(explored)
+    .sort({
+      'coordinates.galaxy': 1,
+      'coordinates.sector': 1,
+      'coordinates.system': 1,
+      'coordinates.planet': 1
+    })
+    .skip(skip)
+    .limit(limit)
+    .exec()
+  return { planets, total: await PlanetModel.countDocuments(explored).exec() }
+}
+
 async function findPlanetsByQuality(minResourceQuality: number) {
   return PlanetModel.find({ resourceQuality: { $gte: minResourceQuality } })
     .select('resourceQuality')
@@ -89,6 +114,7 @@ const planetRepository = {
   findPlanetByCoordinates,
   findAvailablePrincipalPlanetIds,
   findPlanetsBySystem,
+  findExploredPlanets,
   findPlanetsByQuality,
   insertPlanets,
   setSpecialPlanetUnits

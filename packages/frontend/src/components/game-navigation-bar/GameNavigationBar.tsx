@@ -10,6 +10,7 @@ import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 import Badge from '@mui/material/Badge'
 import DashboardIcon from '@mui/icons-material/Dashboard'
+import TravelExploreIcon from '@mui/icons-material/TravelExplore'
 import PublicIcon from '@mui/icons-material/Public'
 import ScienceRoundedIcon from '@mui/icons-material/ScienceRounded'
 import LocalActivityIcon from '@mui/icons-material/LocalActivity'
@@ -32,6 +33,7 @@ import {
   GAME_DEFENSES_PATH,
   GAME_GALAXIES_PATH,
   GAME_MESSAGES_PATH,
+  GAME_PLANETS_PATH,
   GAME_RANKING_PATH,
   GAME_RESEARCHES_PATH,
   GAME_RESOURCES_PATH,
@@ -137,6 +139,15 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
               <PublicIcon />
             </ListItemIcon>
             <ListItemText primary={translate('NAV_BAR_GALAXY')} />
+          </ListItemButton>
+        </ListItem>
+
+        <ListItem disablePadding>
+          <ListItemButton onClick={() => navigate(GAME_PLANETS_PATH)}>
+            <ListItemIcon>
+              <TravelExploreIcon />
+            </ListItemIcon>
+            <ListItemText primary={translate('NAV_BAR_PLANETS')} />
           </ListItemButton>
         </ListItem>
 

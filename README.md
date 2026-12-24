@@ -103,7 +103,7 @@ The plan, the order and the details of every feature are in [docs/alpha.md](docs
 - [x] [Abandon planets](docs/game.md#abandoning-a-planet)
 - [x] [Initial garrisons](docs/game.md#initial-garrisons)
 - [x] [Special planets](docs/game.md#special-planets)
-- [ ] [Planets section](docs/alpha/06-planets-section.md)
+- [x] [Planets section](docs/game.md#planets-section)
 - [ ] [Automatic exploration](docs/alpha/07-automatic-exploration.md)
 - [ ] [Content of the other six races](docs/alpha/08-races-content.md), in parallel
 - [ ] Production environment and first release

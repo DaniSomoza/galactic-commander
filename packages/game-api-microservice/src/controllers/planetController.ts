@@ -13,7 +13,7 @@ import {
 } from 'game-engine/dist/domain/types/IPlanet'
 
 import planetService from '../services/planetService'
-import { AbandonPlanetData } from '../types/Planet'
+import { AbandonPlanetData, ExploredPlanetsQuery, planetTabs } from '../types/Planet'
 
 const abandonPlanetValidationSchema = Joi.object<AbandonPlanetData>({
   planetCoordinates: Joi.object({
@@ -41,4 +41,27 @@ async function abandonPlanet(request: FastifyRequest, response: FastifyReply) {
   }
 }
 
-export default { abandonPlanet }
+// The values of a query are texts, so they are converted instead of being strict.
+const exploredPlanetsValidationSchema = Joi.object<ExploredPlanetsQuery>({
+  tab: Joi.string()
+    .valid(...planetTabs)
+    .required(),
+  page: Joi.number().integer().min(1).default(1)
+}).required()
+
+async function getExploredPlanets(request: FastifyRequest, response: FastifyReply) {
+  try {
+    const { username } = checkSessionToken(getJWTFromAuthHeader(request.headers.authorization))
+    const query = await validateInputData(
+      request.query as ExploredPlanetsQuery,
+      exploredPlanetsValidationSchema
+    )
+    const result = await planetService.getExploredPlanets({ username, ...query })
+    return response.code(StatusCodes.OK).send(result)
+  } catch (error) {
+    const { code, body } = handleErrorResponse(error)
+    return response.code(code).send(body)
+  }
+}
+
+export default { abandonPlanet, getExploredPlanets }
