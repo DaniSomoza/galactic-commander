@@ -33,7 +33,11 @@ const unitImages: Record<string, string> = {
   SPACESHIP_PIRATE_THE_STELLAR_SPECTRE_HERO_NAME:
     '/units/pirates/spaceships/pirate_stellar_spectre_unit.jpeg',
   // defenses
-  DEFENSE_PIRATE_LASER_CANNON_NAME: '/units/pirates/defenses/pirate_laser_cannon_unit.jpeg'
+  DEFENSE_PIRATE_LASER_CANNON_NAME: '/units/pirates/defenses/pirate_laser_cannon_unit.jpeg',
+  // special planets
+  TROOP_FREMEN_NAME: '/units/specials/troops/fremen_unit.jpeg',
+  TROOP_LISAN_AL_GAIB_HERO_NAME: '/units/specials/troops/lisan_al_gaib_unit.jpeg',
+  DEFENSE_SANDWORM_NAME: '/units/specials/defenses/sandworm_unit.jpeg'
 }
 
 const researchImages: Record<string, string> = {

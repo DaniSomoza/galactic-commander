@@ -8,11 +8,14 @@ import PlanetCard from '../components/planet-card/PlanetCard'
 import { TranslationsProvider } from '../store/TranslationContext'
 import english from '../translations/english.json'
 import spanish from '../translations/spanish.json'
+import getImage from '../utils/getImage'
 
-const images = Object.keys(import.meta.glob('/public/planets/special/*'))
+const images = Object.keys(import.meta.glob(['/public/planets/special/*', '/public/units/specials/**/*']))
 
-it.each(specialPlanets)('$name has an image and translations', (planet) => {
-  expect(images).toContain(`/public${planet.imgUrl}`)
+it.each(specialPlanets)('$name and its units have images and translations', (planet) => {
+  for (const url of [planet.imgUrl, ...planet.units.map(({ name }) => getImage(name))]) {
+    expect(images).toContain(`/public${url}`)
+  }
   for (const translations of [english, spanish] as Record<string, string>[]) {
     for (const { name, description } of [planet, ...planet.units]) {
       expect(translations[name]).toBeTruthy()
