@@ -1,7 +1,7 @@
 import { logger, taskContext } from '../../infrastructure/logging/engineLogger'
 import { recordTask } from '../../infrastructure/metrics/engineMetrics'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
-import { ConquestLanding, findConquest } from '../tasks/conquest'
+import { ConquestLanding } from '../tasks/conquest'
 import { Arrival, settleArrival } from '../tasks/fleetArrival'
 import { recordTaskFailure, Transaction } from '../tasks/taskExecutor'
 import {
@@ -14,7 +14,7 @@ import {
   survivesBattle
 } from './planetBattle'
 import { ArrivalPhaseTask, Completion, loadPlanetVisits, PlanetVisit } from './planetVisits'
-import { BattleForces, loadBattleForces, observing } from './prepareForces'
+import { loadBattleForces, observing } from './prepareForces'
 import { produceForPlayers } from './processResourceProduction'
 import settleConquests from './settleConquests'
 import updatePerks from './updatePerks'
@@ -67,7 +67,7 @@ export default async function processArrivals(
 
 async function settleArrivals(tasks: ArrivalPhaseTask[], second: number) {
   const { arrivals, visits, rejected } = await loadPlanetVisits(tasks)
-  const disputed = visits.filter((visit) => findHostileArrival(visit) || visit.expiring.length)
+  const disputed = visits.filter(findBattleTrigger)
 
   // These tasks have no playerId in the earlier production phase. Include the
   // owners at risk so their stock is current before it is looted or transferred.
@@ -134,14 +134,13 @@ async function resolveBattles(visits: PlanetVisit[], involved: string[], second:
   if (!visits.length) {
     return battles
   }
-  const conquerors = visits.flatMap(({ planet }) => planet.conquests.map((c) => c.playerId))
   const presenceByPlanetId = await loadBattleForces(
     visits.map(({ planetId }) => planetId),
-    [...involved, ...conquerors]
+    involved
   )
   for (const visit of visits) {
     const presence = presenceByPlanetId.get(visit.planetId)!
-    const trigger = findBattleTrigger(visit, presence)
+    const trigger = findBattleTrigger(visit)
     if (trigger) {
       const battle = resolvePlanetBattle(visit.arrivals, trigger, second, presence)
       battles.set(visit.planetId, battle)
@@ -150,36 +149,21 @@ async function resolveBattles(visits: PlanetVisit[], involved: string[], second:
   return battles
 }
 
-function findBattleTrigger(visit: PlanetVisit, presence: BattleForces): BattleTrigger | null {
+// Active conquests are always valid here: departures, battles and alliance changes cancel the
+// others. So every expiry causes its final battle.
+function findBattleTrigger(visit: PlanetVisit): BattleTrigger | null {
   const { planet, expiring } = visit
   const hostile = findHostileArrival(visit)
-  // A conqueror that left its alliance may have nobody on the planet: there is no final battle.
-  const expiry = expiring.find((task) => {
-    const conquest = findConquest(planet, String(task._id))!
-    return hasForces(conquest.playerId, visit, presence)
-  })
-  const task = hostile?.task ?? expiry
+  const task = hostile?.task ?? expiring[0]
   if (!task) {
     return null
   }
-  const threatensOwner = !!expiry || (!!hostile && attacks(hostile))
+  const threatensOwner = expiring.length > 0 || (!!hostile && attacks(hostile))
   return {
     taskId: String(task._id),
     planet,
     attackedOwner: threatensOwner ? planet.ownerId : null
   }
-}
-
-function hasForces(playerId: string, { arrivals }: PlanetVisit, presence: BattleForces) {
-  const { orbit, stationed, sideByPlayerId } = presence
-  const sideOf = (id: string) => sideByPlayerId.get(id) ?? id
-  const garrisons = stationed.filter(({ units }) => units.some(({ amount }) => amount > 0))
-  const occupants = [
-    ...orbit.map((fleet) => fleet.playerId),
-    ...arrivals.filter((arrival) => !observing(arrival)).map(({ fleet }) => fleet.playerId),
-    ...garrisons.flatMap(({ player }) => (player ? [String(player._id)] : []))
-  ]
-  return occupants.some((id) => sideOf(id) === sideOf(playerId))
 }
 
 // Keep the original manifests: landing merges the fleets and battles reduce them.

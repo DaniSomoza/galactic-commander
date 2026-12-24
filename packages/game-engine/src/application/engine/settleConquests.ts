@@ -24,7 +24,7 @@ export default async function settleConquests(
   // Read again: missions may have changed the owner and the stock.
   const planets = await planetRepository.findPlanetsByIds(visits.map(({ planetId }) => planetId))
   const planetsById = new Map(planets.map((planet) => [String(planet._id), planet]))
-  // Some of them may have left already.
+  // The survivors that went home are not on the planets, but their sides are still needed.
   const combatants = [...battles.values()].flatMap(({ sides }) => [
     ...sides.playerIdByName.values()
   ])
@@ -40,7 +40,7 @@ export default async function settleConquests(
       await finishConquest(planet, conquest, survivors, context, second)
     }
     await cancelInterruptedConquests(planet, context, second)
-    // A side cannot replace in the same second a conquest that has just ended.
+    // Includes the conquests that have just ended: their side cannot restart them in this second.
     const sidesAtOpening = opening.conquests.map(({ playerId }) => context.sideOf(playerId))
     const landings = landingsByPlanetId.get(planetId) ?? []
     await startConquests(planet, landings, context, second, sidesAtOpening)

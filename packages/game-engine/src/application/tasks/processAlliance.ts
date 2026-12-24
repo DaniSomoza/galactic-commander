@@ -1,5 +1,6 @@
 import type { TaskHandler } from './taskRegistry'
 import type { Invitation } from '../../domain/types/IAlliance'
+import { cancelConquestsAfterAllianceChange } from './conquest'
 import GameEngineError from '../../domain/errors/GameEngineError'
 import Alliance from '../../infrastructure/mongodb/models/AllianceModel'
 import Player from '../../infrastructure/mongodb/models/PlayerModel'
@@ -42,6 +43,7 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
       }
       alliance.members.push(playerId)
       await alliance.save()
+      await cancelConquestsAfterAllianceChange(alliance.members, second)
       await message.updateOne({ $set: { 'data.accepted': true, isRead: true } })
     }
     return []
@@ -62,6 +64,7 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
       if (current.members.length > 1) {
         throw new GameEngineError('ALLIANCE_FOUNDER')
       }
+      // Its last member keeps the same side, so no conquest changes.
       await current.deleteOne()
       await Message.deleteMany({
         type: 'ALLIANCE_INVITATION',
@@ -69,8 +72,7 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
         'data.accepted': false
       })
     } else {
-      current.members = current.members.filter((member) => member !== playerId)
-      await current.save()
+      await removeMember(current, playerId, second)
     }
   } else {
     const target = await Player.findOne({ 'user.username': command.target }).select('_id')
@@ -83,8 +85,7 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
       throw new GameEngineError('ALLIANCE_TARGET')
     }
     if (command.action === 'kick') {
-      current.members = current.members.filter((member) => member !== id)
-      await current.save()
+      await removeMember(current, id, second)
     } else {
       if (
         await Message.exists({
@@ -115,3 +116,14 @@ const processAlliance: TaskHandler<'ALLIANCE_TASK'> = async (
   return []
 }
 export default processAlliance
+
+async function removeMember(
+  alliance: InstanceType<typeof Alliance>,
+  playerId: string,
+  second: number
+) {
+  const previousMembers = [...alliance.members]
+  alliance.members = previousMembers.filter((member) => member !== playerId)
+  await alliance.save()
+  await cancelConquestsAfterAllianceChange(previousMembers, second)
+}

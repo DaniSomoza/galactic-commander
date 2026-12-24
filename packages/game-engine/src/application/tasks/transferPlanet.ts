@@ -3,6 +3,7 @@ import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel
 import PlayerModel from '../../infrastructure/mongodb/models/PlayerModel'
 import { FlightPlayer } from '../../infrastructure/mongodb/repositories/playerRepository'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
+import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
 import { landOrbit, station } from './fleetStation'
 
 type Transfer = {
@@ -12,7 +13,8 @@ type Transfer = {
   second: number
 }
 
-// The stock stays on the planet. The caller has already produced for the previous owner.
+// The stock stays on the planet, with the cost of the active builds. The caller has already
+// produced for the previous owner.
 export default async function transferPlanet(transfer: Transfer) {
   const { planet, newOwner, second } = transfer
   const previousOwnerId = planet.ownerId
@@ -20,7 +22,7 @@ export default async function transferPlanet(transfer: Transfer) {
   planet.ownerId = newOwnerId
   planet.colonizedAt = second
   planet.lastResourceProductionTime = second
-  clearBuilds(planet)
+  await cancelBuilds(planet, second)
 
   if (previousOwnerId) {
     await PlayerModel.updateOne(
@@ -37,12 +39,17 @@ export default async function transferPlanet(transfer: Transfer) {
   await planet.save()
 }
 
-// The pending finish tasks of these builds are rejected when they expire.
-// TODO: once builds can be cancelled, cancel them here and return their cost to the planet.
-// Otherwise the owner can empty the planet by ordering builds before losing it.
-function clearBuilds({ unitBuild }: IPlanetDocument) {
-  for (const builds of [unitBuild.troops, unitBuild.spaceships, unitBuild.defenses]) {
-    builds.activeBuild = undefined
+// The owner cannot empty the planet by ordering builds before losing it. Queued units are not
+// paid yet, so only the active builds return their cost.
+async function cancelBuilds(planet: IPlanetDocument, second: number) {
+  const { troops, spaceships, defenses } = planet.unitBuild
+  for (const builds of [troops, spaceships, defenses]) {
+    if (builds.activeBuild) {
+      const { taskId, resourceCost } = builds.activeBuild
+      await taskRepository.cancelPendingTask(taskId, second)
+      planet.resources += resourceCost
+      builds.activeBuild = undefined
+    }
     builds.queue = []
   }
 }

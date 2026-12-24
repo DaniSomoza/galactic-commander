@@ -25,6 +25,16 @@ async function findConquestsInSight(playerId: string, planetIds: string[], owner
     .exec()
 }
 
+// The first condition uses the index of the planets under conquest.
+async function findPlanetsUnderConquestBy(playerIds: string[]) {
+  return PlanetModel.find({
+    'conquests.endsAt': { $gt: 0 },
+    'conquests.playerId': { $in: playerIds }
+  })
+    .sort({ _id: 1 })
+    .exec()
+}
+
 async function findAvailablePrincipalPlanetIds() {
   return PlanetModel.distinct('_id', {
     isSpecial: false,
@@ -62,6 +72,7 @@ const planetRepository = {
   findPlanetById,
   findPlanetsByIds,
   findConquestsInSight,
+  findPlanetsUnderConquestBy,
   findPlanetByCoordinates,
   findAvailablePrincipalPlanetIds,
   findPlanetsBySystem,

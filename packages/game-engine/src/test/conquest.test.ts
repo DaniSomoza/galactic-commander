@@ -1,5 +1,7 @@
 import { Types } from 'mongoose'
+import { createTask } from '../application/tasks/taskFactory'
 import { CONQUEST_DURATION } from '../domain/conquest/conquestDuration'
+import { AllianceCommand } from '../domain/types/IAlliance'
 import { FleetTypes } from '../domain/types/IFleet'
 import { ConquestMessageData, FleetErrorMessageData } from '../domain/types/IMessage'
 import { TaskType } from '../domain/types/ITask'
@@ -29,6 +31,7 @@ import {
 
 const ships = (amount = 1) => ({ unitName: testRaceSpaceshipUnit.name, amount })
 const troops = (amount = 1) => ({ unitName: testRaceTroopUnit.name, amount })
+const probes = (amount = 1) => ({ unitName: testRaceProbeUnit.name, amount })
 const defenses = (amount = 1) => ({ unitName: testRaceDefenseUnit.name, amount })
 const Task = getTaskModel()
 
@@ -60,7 +63,7 @@ async function setup({ neutral = false } = {}) {
   if (!neutral) {
     await Player.updateOne({ _id: owner._id }, { 'planets.colonies': [target._id] })
   }
-  await addUnitsToPlanet(conqueror, fromPlanet, [ships(20), troops(100)])
+  await addUnitsToPlanet(conqueror, fromPlanet, [ships(20), troops(100), probes(1)])
   return { ...ctx, conqueror, owner, target }
 }
 type Context = Awaited<ReturnType<typeof setup>>
@@ -81,6 +84,12 @@ const arrive = async (ctx: Context) =>
   processTestTasks(await pending('FINISH_FLEET_UNITS_TASK'), ctx.state)
 const expire = async (ctx: Context) =>
   processTestTasks(await pending('FINISH_CONQUEST_TASK'), ctx.state)
+// The last second of the countdown, together with everything that arrives in it.
+async function expireWithArrivals(ctx: Context) {
+  const expiries = await pending('FINISH_CONQUEST_TASK')
+  await processTestTasks([...expiries, ...(await pending('FINISH_FLEET_UNITS_TASK'))], ctx.state)
+}
+const protectShips = () => Unit.updateMany({ type: 'SPACESHIP' }, { 'stats.health': 1e6 })
 const readTarget = ({ target }: Context) => Planet.findById(target._id).orFail()
 
 async function conquer(ctx: Context, units = [ships(), troops(10)]) {
@@ -150,6 +159,33 @@ const ally = (...players: IPlayerDocument[]) =>
     members: players.map(({ _id }) => String(_id))
   })
 
+// Another planet where the conqueror has a conquest that ends together with the one of the target.
+async function addConquest(
+  { conqueror, target }: Context,
+  { _id = new Types.ObjectId(), ownerId = null as string | null } = {}
+) {
+  const [conquest] = (await Planet.findById(target._id).orFail()).conquests
+  const planet = await Planet.create({
+    ...target.toObject(),
+    _id,
+    ownerId,
+    coordinates: { galaxy: 1, sector: 1, system: 1, planet: 12 }
+  })
+  const expiry = await Task.create({
+    type: 'FINISH_CONQUEST_TASK',
+    data: { planetId: String(planet._id) },
+    executeTaskAt: conquest.endsAt,
+    status: 'PENDING',
+    isCancellable: false,
+    history: []
+  })
+  const { playerId, startedAt, endsAt } = conquest
+  const copy = { playerId, startedAt, endsAt, taskId: String(expiry._id) }
+  await Planet.updateOne({ _id: planet._id }, { conquests: [copy] })
+  await addUnitsToPlanet(conqueror, planet, [troops(3)])
+  return planet
+}
+
 afterEach(() => Alliance.deleteMany({}))
 
 describe('starting a conquest', () => {
@@ -193,11 +229,29 @@ describe('starting a conquest', () => {
     expect(await Fleet.countDocuments()).toBe(0)
   })
 
-  it('requires a troop at departure', async () => {
+  it('does not reveal whether an unexplored planet is principal', async () => {
     const ctx = await setup()
-    const task = await createStartFleetTestTask(ctx, [ships()], 'CONQUEST_FLEET_TYPE')
-    await processTestTasks([task], ctx.state)
-    expect((await Task.findById(task._id))?.errorCode).toBe('CONQUEST_REQUIRES_TROOPS')
+    const results = []
+    for (const isPrincipal of [true, false]) {
+      await Planet.updateOne({ _id: ctx.target._id }, { isPrincipal, exploredBy: [] })
+      const { _id } = await createStartFleetTestTask(ctx, [ships()], 'CONQUEST_FLEET_TYPE')
+      await processTestTasks([(await Task.findById(_id))!], ctx.state)
+      const { errorCode, errorDetails, status } = (await Task.findById(_id))!
+      results.push({ errorCode, errorDetails, status })
+    }
+    expect(results[0]).toEqual(results[1])
+    expect(results[0].errorCode).toBe('UNEXPLORED_DESTINATION')
+    expect(await rejections(ctx.conqueror._id)).toEqual(Array(2).fill('unexplored destination'))
+  })
+
+  it.each([true, false])('starts only with ships, neutral planet: %s', async (neutral) => {
+    const ctx = await setup({ neutral })
+    if (!neutral) {
+      await addUnitsToPlanet(ctx.owner, ctx.target, [troops(5), defenses()])
+    }
+    await conquer(ctx, [ships()])
+    expect((await readTarget(ctx)).conquests).toHaveLength(1)
+    expect(await battles()).toBe(0)
   })
 
   it('stays as a deployment on the planet of an ally', async () => {
@@ -255,18 +309,53 @@ describe('starting a conquest', () => {
     expect(await battles()).toBe(0)
   })
 
-  it('joins a battle of the same second and needs a surviving troop', async () => {
+  it('does not start if a battle of the same second destroys the fleet, even with allies', async () => {
     const ctx = await setup()
     const raider = await createPlayer(ctx, 'raider')
-    await send(ctx, [ships(), troops()])
-    await addArrival(ctx, raider, [ships(9), troops(90)], 'ATTACK_FLEET_TYPE')
+    const partner = await createPlayer(ctx, 'partner')
+    await ally(ctx.conqueror, partner)
+    await Unit.updateMany({ name: { $ne: testRaceProbeUnit.name } }, { 'stats.health': 1e6 })
+    await addUnitsToPlanet(partner, ctx.target, [troops(5)])
+    await send(ctx, [probes()])
+    await addArrival(ctx, raider, [ships(9)], 'ATTACK_FLEET_TYPE')
     await arrive(ctx)
     expect(await battles()).toBe(1)
     expect((await readTarget(ctx)).conquests).toHaveLength(0)
     expect(await pending('FINISH_CONQUEST_TASK')).toHaveLength(0)
     expect(await rejections(ctx.conqueror._id)).toEqual([
-      'conquest requires at least one troop on the planet'
+      'the conquest fleet was destroyed on arrival'
     ])
+  })
+
+  it('starts if the fleet loses its troops in a battle but keeps a ship', async () => {
+    const ctx = await setup()
+    const raider = await createPlayer(ctx, 'raider')
+    await protectShips()
+    await send(ctx, [ships(), troops()])
+    await addArrival(ctx, raider, [ships(9), troops(90)], 'ATTACK_FLEET_TYPE')
+    await arrive(ctx)
+    const orbit = await Fleet.findOne({ isStationed: true }).populate('units.unit').orFail()
+    expect(orbit.units.map(({ unit }) => unit.type)).toEqual(['SPACESHIP'])
+    expect((await readTarget(ctx)).conquests).toHaveLength(1)
+  })
+
+  // Only the probes can die in this battle.
+  it.each([
+    ['survives without troops', ships(), 'conqueror'],
+    ['is destroyed', probes(), 'partner']
+  ])('chooses between allied fleets if the first %s', async (_name, unit, beneficiary) => {
+    const ctx = await setup()
+    const raider = await createPlayer(ctx, 'raider')
+    const partner = await createPlayer(ctx, 'partner')
+    await ally(ctx.conqueror, partner)
+    await Unit.updateMany({ name: { $ne: testRaceProbeUnit.name } }, { 'stats.health': 1e6 })
+    await send(ctx, [unit])
+    await addArrival(ctx, partner, [ships(), troops()])
+    await addArrival(ctx, raider, [ships(9)], 'ATTACK_FLEET_TYPE')
+    await arrive(ctx)
+    const { conquests } = await readTarget(ctx)
+    const expected = beneficiary === 'partner' ? partner : ctx.conqueror
+    expect(conquests).toMatchObject([{ playerId: String(expected._id) }])
   })
 
   it('starts after winning a battle of the same second', async () => {
@@ -364,10 +453,10 @@ describe('during the countdown', () => {
 
   it('starts from units already deployed on the planet', async () => {
     const ctx = await setup()
-    await send(ctx, [ships(), troops(5)], 'DEPLOY_FLEET_TYPE')
+    await send(ctx, [ships()], 'DEPLOY_FLEET_TYPE')
     await arrive(ctx)
     expect((await readTarget(ctx)).conquests).toHaveLength(0)
-    await send(onTarget(ctx), [ships(), troops(5)])
+    await send(onTarget(ctx), [ships()])
     await arrive(ctx)
     const [conquest] = (await readTarget(ctx)).conquests
     expect(conquest.endsAt).toBe(ctx.state.lastProcessedTime + CONQUEST_DURATION)
@@ -403,6 +492,14 @@ describe('the end of the countdown', () => {
     const { conqueror, owner, target } = ctx
     await addUnitsToPlanet(owner, target, [troops(1)])
     await conquer(ctx, [ships(3), troops(30)])
+    const oldBuild = await Task.create({
+      type: 'FINISH_BUILD_UNITS_TASK',
+      data: {},
+      executeTaskAt: 1,
+      status: 'PENDING',
+      isCancellable: true,
+      history: []
+    })
     const build = {
       unitId: 'x',
       unitName: 'x',
@@ -410,9 +507,9 @@ describe('the end of the countdown', () => {
       amount: 1,
       energy: 0,
       duration: 1,
-      taskId: 'x',
+      taskId: String(oldBuild._id),
       executeTaskAt: 1,
-      resourceCost: 1
+      resourceCost: 1e9
     }
     await Planet.updateOne(
       { _id: target._id },
@@ -433,7 +530,11 @@ describe('the end of the countdown', () => {
       conquests: []
     })
     // Produced for the previous owner up to the last second.
-    expect(planet.resources).toBeGreaterThan(before.resources)
+    // The active build returns its cost once. Queued units were not paid.
+    const produced = planet.resources - before.resources - 1e9
+    expect(produced).toBeGreaterThan(0)
+    expect(produced).toBeLessThan(1e9)
+    expect((await Task.findById(oldBuild._id))?.status).toBe('CANCELLED')
     expect(planet.unitBuild.troops.activeBuild).toBeUndefined()
     expect(planet.unitBuild.troops.queue).toHaveLength(0)
     const colonies = async (id: unknown) =>
@@ -517,13 +618,8 @@ describe('the end of the countdown', () => {
     if (allied) {
       await ally(ctx.conqueror, raider)
     }
-    // Without troops of its own the conqueror would fail, and with them it would succeed.
-    await conquer(ctx)
-    if (allied) {
-      const orbit = await Fleet.findOne({ isStationed: true, isFinished: false }).orFail()
-      orbit.units = orbit.units.filter(({ unit }) => unit.type === 'SPACESHIP')
-      await orbit.save()
-    }
+    // Alone, the ships of the conqueror would fail and its troops would succeed.
+    await conquer(ctx, allied ? [ships()] : [ships(), troops()])
     await Unit.updateMany({}, { 'stats.attack': 0 })
     const { endsAt } = (await readTarget(ctx)).conquests[0]
     const raid = [ships(), troops()]
@@ -556,18 +652,59 @@ describe('the end of the countdown', () => {
     expect(await news(ctx.conqueror._id)).toEqual(['STARTED', 'FAILED FRIENDLY_OWNER'])
   })
 
-  it('fails without a battle if the side has nobody left', async () => {
+  it.each([
+    ['the beneficiary', 'conqueror'],
+    ['the owner', 'owner']
+  ] as const)('ends cleanly when %s no longer exists', async (_name, missing) => {
+    const ctx = await setup()
+    await conquer(ctx)
+    await Player.deleteOne({ _id: ctx[missing]._id })
+    await expire(ctx)
+    const planet = await readTarget(ctx)
+    const expected = missing === 'owner' ? ctx.conqueror : ctx.owner
+    expect(planet).toMatchObject({ ownerId: String(expected._id), conquests: [] })
+    expect((await news(expected._id))[1]).toBe(missing === 'owner' ? 'SUCCEEDED' : 'FAILED')
+  })
+
+  it('fails without troops even if every enemy is destroyed', async () => {
+    const ctx = await setup()
+    await addUnitsToPlanet(ctx.owner, ctx.target, [troops(1)])
+    await conquer(ctx, [ships(5)])
+    await expire(ctx)
+    expect(await battles()).toBe(1)
+    expect(await Surface.exists({ player: ctx.owner._id, 'units.amount': { $gt: 0 } })).toBeNull()
+    expect((await readTarget(ctx)).ownerId).toBe(String(ctx.owner._id))
+    expect(await news(ctx.conqueror._id)).toEqual(['STARTED', 'FAILED NO_TROOPS'])
+  })
+
+  it('fails if its troops die in the final battle, with surviving ships', async () => {
+    const ctx = await setup()
+    await protectShips()
+    await addUnitsToPlanet(ctx.owner, ctx.target, [ships(9)])
+    await conquer(ctx, [ships(), troops()])
+    await expire(ctx)
+    expect(await news(ctx.conqueror._id)).toEqual(['STARTED', 'FAILED NO_TROOPS'])
+  })
+
+  it.each([
+    ['during the countdown', -60_000],
+    ['in the last second', 0]
+  ])('succeeds with ships and allied troops that land %s', async (_name, offset) => {
     const ctx = await setup()
     const partner = await createPlayer(ctx, 'partner')
-    const alliance = await ally(ctx.conqueror, partner)
-    await conquer(ctx)
-    await addUnitsToPlanet(partner, ctx.target, [troops(3)])
-    const Orbit = { playerId: String(ctx.conqueror._id), isStationed: true }
-    await Fleet.updateMany(Orbit, { isStationed: false, isFinished: true })
-    await alliance.deleteOne()
-    await expire(ctx)
-    expect(await battles()).toBe(0)
-    expect(await news(ctx.conqueror._id)).toEqual(['STARTED', 'FAILED NO_FORCES'])
+    await ally(ctx.conqueror, partner)
+    await addUnitsToPlanet(ctx.owner, ctx.target, [troops(1)])
+    await conquer(ctx, [ships(3)])
+    const { endsAt } = (await readTarget(ctx)).conquests[0]
+    const landing = [ships(5), troops(50)]
+    await addArrival(ctx, partner, landing, 'DEPLOY_FLEET_TYPE', endsAt + offset)
+    if (offset) {
+      await arrive(ctx)
+      expect(await battles()).toBe(0)
+    }
+    await expireWithArrivals(ctx)
+    expect(await battles()).toBe(1)
+    expect((await readTarget(ctx)).ownerId).toBe(String(ctx.conqueror._id))
   })
 
   it('shares one battle with reinforcements, attacks and departures of the last second', async () => {
@@ -666,25 +803,7 @@ describe('the end of the countdown', () => {
     const ctx = await setup()
     const { conqueror, target } = ctx
     await conquer(ctx)
-    const [conquest] = (await readTarget(ctx)).conquests
-    const other = await Planet.create({
-      ...target.toObject(),
-      _id: undefined,
-      ownerId: null,
-      coordinates: { galaxy: 1, sector: 1, system: 1, planet: 12 }
-    })
-    const expiry = await Task.create({
-      type: 'FINISH_CONQUEST_TASK',
-      data: { planetId: String(other._id) },
-      executeTaskAt: conquest.endsAt,
-      status: 'PENDING',
-      isCancellable: false,
-      history: []
-    })
-    const { playerId, startedAt, endsAt } = conquest
-    const copy = { playerId, startedAt, endsAt, taskId: String(expiry._id) }
-    await Planet.updateOne({ _id: other._id }, { conquests: [copy] })
-    await addUnitsToPlanet(conqueror, other, [troops(3)])
+    const other = await addConquest(ctx)
     const { planets } = await Player.findById(conqueror._id).orFail()
     await Race.updateMany({}, { maxPlanetsAllowed: planets.colonies.length + 1 })
     await expire(ctx)
@@ -699,6 +818,117 @@ describe('the end of the countdown', () => {
       'STARTED',
       'SUCCEEDED'
     ])
+  })
+
+  // Planets settle in the order of their IDs.
+  it.each([
+    ['first', '0'.repeat(24), 'conqueror'],
+    ['later', 'f'.repeat(24), 'raider']
+  ])('at the planet limit, losing a colony %s decides a conquest', async (_name, id, winner) => {
+    const ctx = await setup()
+    const { conqueror } = ctx
+    const raider = await createPlayer(ctx, 'raider')
+    await conquer(ctx)
+    // The conqueror loses this colony in the second when it wins the target.
+    const colony = await addConquest(ctx, {
+      _id: new Types.ObjectId(id),
+      ownerId: String(conqueror._id)
+    })
+    await Surface.deleteMany({ planet: colony._id })
+    await Planet.updateOne({ _id: colony._id }, { 'conquests.0.playerId': String(raider._id) })
+    await addUnitsToPlanet(raider, colony, [troops(3)])
+    await Player.updateOne({ _id: conqueror._id }, { $push: { 'planets.colonies': colony._id } })
+    const { planets } = await Player.findById(conqueror._id).orFail()
+    const limit = planets.colonies.length
+    await Race.updateMany({}, { maxPlanetsAllowed: limit })
+    await expire(ctx)
+
+    expect((await Planet.findById(colony._id))?.ownerId).toBe(String(raider._id))
+    const expected = winner === 'conqueror' ? conqueror : ctx.owner
+    expect((await readTarget(ctx)).ownerId).toBe(String(expected._id))
+    const after = await Player.findById(conqueror._id).orFail()
+    expect(after.planets.colonies.length).toBeLessThanOrEqual(limit)
+    expect(after.planets.colonies.map(String)).not.toContain(String(colony._id))
+  })
+
+  it('leaves the last slot to a colonization of the same second', async () => {
+    const ctx = await setup()
+    const { conqueror, target } = ctx
+    await conquer(ctx)
+    const { endsAt } = (await readTarget(ctx)).conquests[0]
+    const free = await Planet.create({
+      ...target.toObject(),
+      _id: new Types.ObjectId('f'.repeat(24)),
+      ownerId: null,
+      exploredBy: [String(conqueror._id)],
+      coordinates: { galaxy: 1, sector: 1, system: 1, planet: 12 }
+    })
+    const colonizer = [ships(), troops()]
+    await addArrival({ ...ctx, target: free }, conqueror, colonizer, 'COLONIZE_FLEET_TYPE', endsAt)
+    const { planets } = await Player.findById(conqueror._id).orFail()
+    await Race.updateMany({}, { maxPlanetsAllowed: planets.colonies.length + 1 })
+    await expireWithArrivals(ctx)
+    expect((await Planet.findById(free._id))?.ownerId).toBe(String(conqueror._id))
+    expect((await news(conqueror._id))[1]).toBe('FAILED NO_PLANET_SLOTS')
+  })
+
+  it('lets units built in the last second defend the planet', async () => {
+    const ctx = await setup()
+    const { owner, target } = ctx
+    await conquer(ctx)
+    await Unit.updateMany({}, { 'stats.attack': 0 })
+    const { endsAt } = (await readTarget(ctx)).conquests[0]
+    const unit = await Unit.findOne({ name: testRaceTroopUnit.name }).orFail()
+    const build = {
+      unitId: String(unit._id),
+      unitType: unit.type,
+      amount: 1,
+      energy: 0,
+      resourceCost: 10
+    }
+    const finish = await Task.create({
+      type: 'FINISH_BUILD_UNITS_TASK',
+      data: {
+        playerId: String(owner._id),
+        planetId: String(target._id),
+        build: { ...build, duration: 1000 }
+      },
+      executeTaskAt: endsAt,
+      status: 'PENDING',
+      isCancellable: true,
+      history: []
+    })
+    const active = {
+      ...build,
+      unitName: unit.name,
+      taskId: String(finish._id),
+      executeTaskAt: endsAt
+    }
+    await Planet.updateOne({ _id: target._id }, { 'unitBuild.troops.activeBuild': active })
+    await processTestTasks([...(await pending('FINISH_CONQUEST_TASK')), finish], ctx.state)
+    expect((await Task.findById(finish._id))?.errorCode).toBeNull()
+    expect((await news(ctx.conqueror._id))[1]).toBe('FAILED DEFENDED')
+  })
+
+  it.each([
+    ['in the second of the transfer', 0],
+    ['after the transfer', 60_000]
+  ])('leaves in orbit a fleet of the previous owner that comes back %s', async (_name, offset) => {
+    const ctx = await setup()
+    await conquer(ctx)
+    await Unit.updateMany({}, { 'stats.attack': 0 })
+    const { endsAt } = (await readTarget(ctx)).conquests[0]
+    await addArrival(ctx, ctx.owner, [ships(2)], 'ATTACK_FLEET_TYPE', endsAt + offset)
+    await Fleet.updateOne({ playerId: String(ctx.owner._id) }, { isReturning: true })
+    if (offset) {
+      await expire(ctx)
+      await arrive(ctx)
+    } else {
+      await expireWithArrivals(ctx)
+    }
+    expect((await readTarget(ctx)).ownerId).toBe(String(ctx.conqueror._id))
+    const orbits = await Fleet.find({ isStationed: true, isFinished: false })
+    expect(orbits).toMatchObject([{ playerId: String(ctx.owner._id), units: [{ amount: 2 }] }])
   })
 
   it('lets a probe of the last second report the new owner', async () => {
@@ -733,6 +963,175 @@ describe('the end of the countdown', () => {
     expect((await readTarget(ctx)).ownerId).toBe(String(ctx.conqueror._id))
     expect(await battles()).toBe(1)
     expect(await news(ctx.conqueror._id)).toEqual(['STARTED', 'SUCCEEDED'])
+  })
+})
+
+describe('alliance changes', () => {
+  async function command(ctx: Context, player: IPlayerDocument, order: AllianceCommand) {
+    const data = { playerId: String(player._id), command: order }
+    return Task.create(createTask({ type: 'ALLIANCE_TASK', data }))
+  }
+  async function run(ctx: Context, player: IPlayerDocument, order: AllianceCommand) {
+    const task = await command(ctx, player, order)
+    await processTestTasks([task], ctx.state)
+    expect((await Task.findById(task._id))?.errorCode).toBeNull()
+  }
+  async function accept(ctx: Context, player: IPlayerDocument, allianceId: string) {
+    const invitation = await Message.create({
+      type: 'ALLIANCE_INVITATION',
+      playerId: String(player._id),
+      createdAt: 0,
+      data: { allianceId, name: '', sender: '', accepted: false, expiresAt: Infinity }
+    })
+    return command(ctx, player, { action: 'accept', messageId: String(invitation._id) })
+  }
+  const withdraw = (ctx: Context, units: { unitName: string; amount: number }[]) =>
+    send({ ...ctx, fromPlanet: ctx.target, toPlanet: ctx.fromPlanet }, units, 'DEPLOY_FLEET_TYPE')
+
+  // The conquest of the target, with units of an ally there too.
+  async function sharedConquest(founder: 'conqueror' | 'partner' = 'conqueror') {
+    const ctx = await setup()
+    const partner = await createPlayer(ctx, 'partner')
+    const members = founder === 'partner' ? [partner, ctx.conqueror] : [ctx.conqueror, partner]
+    const allianceId = String((await ally(...members))._id)
+    await conquer(ctx, [ships()])
+    await addUnitsToPlanet(partner, ctx.target, [troops(3)])
+    return { ctx, partner, allianceId }
+  }
+  async function expectCancelled(ctx: Context, reason: string) {
+    expect((await readTarget(ctx)).conquests).toHaveLength(0)
+    expect(await pending('FINISH_CONQUEST_TASK')).toHaveLength(0)
+    expect(await news(ctx.conqueror._id)).toEqual(['STARTED', 'FAILED ' + reason])
+    expect(await battles()).toBe(0)
+  }
+
+  it.each(['leave', 'kick'] as const)(
+    'cancel the conquest when the last ally there goes: %s',
+    async (action) => {
+      const { ctx, partner, allianceId } = await sharedConquest()
+      await withdraw(ctx, [ships()])
+      expect((await readTarget(ctx)).conquests).toHaveLength(1)
+      if (action === 'leave') {
+        await run(ctx, partner, { action, allianceId })
+      } else {
+        await run(ctx, ctx.conqueror, { action, allianceId, target: 'partner' })
+      }
+      await expectCancelled(ctx, 'NO_FORCES')
+    }
+  )
+
+  it('keep the conquest while the beneficiary or another ally stays', async () => {
+    const { ctx, partner, allianceId } = await sharedConquest()
+    const third = await createPlayer(ctx, 'third')
+    await Alliance.updateOne({ _id: allianceId }, { $push: { members: String(third._id) } })
+    await addUnitsToPlanet(third, ctx.target, [troops(1)])
+    await run(ctx, partner, { action: 'leave', allianceId })
+    await withdraw(ctx, [ships()])
+    expect((await readTarget(ctx)).conquests).toHaveLength(1)
+  })
+
+  it.each([true, false])(
+    'check a beneficiary that leaves its alliance, with own units: %s',
+    async (hasUnits) => {
+      const { ctx, allianceId } = await sharedConquest('partner')
+      if (!hasUnits) {
+        await withdraw(ctx, [ships()])
+      }
+      await run(ctx, ctx.conqueror, { action: 'leave', allianceId })
+      if (hasUnits) {
+        expect((await readTarget(ctx)).conquests).toHaveLength(1)
+      } else {
+        await expectCancelled(ctx, 'NO_FORCES')
+      }
+    }
+  )
+
+  it.each(['conqueror', 'owner'] as const)(
+    'cancel for good when the %s joins the other side',
+    async (guest) => {
+      const ctx = await setup()
+      await conquer(ctx)
+      const founder = guest === 'owner' ? ctx.conqueror : ctx.owner
+      const allianceId = String((await ally(founder))._id)
+      await processTestTasks([await accept(ctx, ctx[guest], allianceId)], ctx.state)
+      await expectCancelled(ctx, 'FRIENDLY_OWNER')
+      await run(ctx, ctx[guest], { action: 'leave', allianceId })
+      expect((await readTarget(ctx)).conquests).toHaveLength(0)
+    }
+  )
+
+  it.each([false, true])(
+    'apply before an expiry of the same second, with an attack: %s',
+    async (attacked) => {
+      const ctx = await setup()
+      const raider = await createPlayer(ctx, 'raider')
+      await conquer(ctx)
+      const { endsAt } = (await readTarget(ctx)).conquests[0]
+      const joining = await accept(ctx, ctx.conqueror, String((await ally(ctx.owner))._id))
+      await Task.updateOne({ _id: joining._id }, { executeTaskAt: endsAt })
+      const second = [
+        (await Task.findById(joining._id))!,
+        ...(await pending('FINISH_CONQUEST_TASK'))
+      ]
+      if (attacked) {
+        second.push(await addArrival(ctx, raider, [ships()], 'ATTACK_FLEET_TYPE', endsAt))
+      }
+      await processTestTasks(second, ctx.state)
+      expect(await battles()).toBe(attacked ? 1 : 0)
+      expect((await readTarget(ctx)).ownerId).toBe(String(ctx.owner._id))
+      expect(await news(ctx.conqueror._id)).toEqual(['STARTED', 'FAILED FRIENDLY_OWNER'])
+      expect(await Task.countDocuments({ type: 'FINISH_CONQUEST_TASK', status: 'CANCELLED' })).toBe(
+        1
+      )
+    }
+  )
+
+  it('keep both conquests of rivals that become allies', async () => {
+    const ctx = await setup()
+    const rival = await createPlayer(ctx, 'rival')
+    await send(ctx, [ships()])
+    await addArrival(ctx, rival, [ships()])
+    await arrive(ctx)
+    const allianceId = String((await ally(ctx.conqueror))._id)
+    await processTestTasks([await accept(ctx, rival, allianceId)], ctx.state)
+    expect((await readTarget(ctx)).conquests).toHaveLength(2)
+  })
+
+  it('check every conquest of a player separately, and none when the alliance ends', async () => {
+    const { ctx, partner, allianceId } = await sharedConquest()
+    const other = await addConquest(ctx)
+    await withdraw(ctx, [ships()])
+    await run(ctx, partner, { action: 'leave', allianceId })
+    expect((await readTarget(ctx)).conquests).toHaveLength(0)
+    expect((await Planet.findById(other._id))?.conquests).toHaveLength(1)
+    // Only the last member can end an alliance.
+    await run(ctx, ctx.conqueror, { action: 'leave', allianceId })
+    expect((await Planet.findById(other._id))?.conquests).toHaveLength(1)
+  })
+
+  it('do not look for conquests if the members stay the same', async () => {
+    const { ctx, allianceId } = await sharedConquest()
+    const search = jest.spyOn(planetRepository, 'findPlanetsUnderConquestBy')
+    await run(ctx, ctx.conqueror, { action: 'edit', allianceId, description: 'x', cover: '' })
+    await run(ctx, ctx.conqueror, { action: 'invite', allianceId, target: 'owner' })
+    expect(search).not.toHaveBeenCalled()
+    search.mockRestore()
+  })
+
+  it('roll back together with the cancellation', async () => {
+    const { ctx, partner, allianceId } = await sharedConquest()
+    await withdraw(ctx, [ships()])
+    const leave = await command(ctx, partner, { action: 'leave', allianceId })
+    const failure = jest.spyOn(Message.prototype, 'save').mockImplementationOnce(() => {
+      throw new Error('database failure')
+    })
+    await expect(processTestTasks([leave], ctx.state)).rejects.toThrow('database failure')
+    failure.mockRestore()
+    expect((await Alliance.findById(allianceId))?.members).toHaveLength(2)
+    expect((await readTarget(ctx)).conquests).toHaveLength(1)
+    expect(await pending('FINISH_CONQUEST_TASK')).toHaveLength(1)
+    await processTestTasks([leave], ctx.state)
+    await expectCancelled(ctx, 'NO_FORCES')
   })
 })
 

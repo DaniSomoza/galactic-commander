@@ -1,20 +1,23 @@
-import { ConquestSituation } from './getConquestInterruption'
-import { sideHasUnits } from './presence'
+type ConquestLandingSituation = {
+  isPrincipal: boolean
+  side: string
+  ownerSide: string | null
+  activeSides: string[]
+  fleetSurvived: boolean
+}
 
-// Why a conquest fleet that lands does not start a countdown. It stays as a deployment.
-// The planet limit is only checked at the end: slots can become free in the meantime.
+// Why a conquest fleet that lands does not start a countdown. Any survivors stay as a deployment.
+// Troops and planet slots are only checked at the end: both can arrive in the meantime.
 export default function getConquestDenial({
   isPrincipal,
   side,
   ownerSide,
   activeSides,
-  fleetSurvived,
-  presence
-}: ConquestSituation & {
-  isPrincipal: boolean
-  activeSides: string[]
-  fleetSurvived: boolean
-}) {
+  fleetSurvived
+}: ConquestLandingSituation) {
+  if (!fleetSurvived) {
+    return 'CONQUEST_FLEET_DESTROYED'
+  }
   if (isPrincipal) {
     return 'PRINCIPAL_PLANET'
   }
@@ -23,9 +26,6 @@ export default function getConquestDenial({
   }
   if (activeSides.includes(side)) {
     return 'CONQUEST_ALREADY_ACTIVE'
-  }
-  if (!fleetSurvived || !sideHasUnits(presence, side, ['TROOP'])) {
-    return 'CONQUEST_REQUIRES_TROOPS'
   }
   return null
 }

@@ -40,12 +40,13 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('INVALID_PLANET')
   }
 
-  if (task.data.fleetType === 'CONQUEST_FLEET_TYPE' && toPlanet.isPrincipal) {
-    throw new GameEngineError('PRINCIPAL_PLANET')
-  }
-
   if (!exploring && !toPlanet.exploredBy.includes(task.data.playerId)) {
     throw new GameEngineError('UNEXPLORED_DESTINATION')
+  }
+
+  // Check it after the exploration: the error must not reveal an unexplored principal planet.
+  if (task.data.fleetType === 'CONQUEST_FLEET_TYPE' && toPlanet.isPrincipal) {
+    throw new GameEngineError('PRINCIPAL_PLANET')
   }
 
   const { playerId, fromPlanetId, fleetType, deposit } = task.data

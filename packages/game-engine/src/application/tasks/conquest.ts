@@ -16,6 +16,7 @@ import playerRepository, {
   FlightPlayer
 } from '../../infrastructure/mongodb/repositories/playerRepository'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
+import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
 import createConquestMessage from '../messages/createConquestMessage'
 import createFleetErrorMessage, { FailedFleet } from '../messages/createFleetErrorMessage'
@@ -89,7 +90,6 @@ export function findConquest(planet: IPlanetDocument, taskId: string) {
 }
 
 // The countdown is over: the survivors of the final battle decide, whatever they do next.
-// The list is empty if there was no battle because the side had nobody left on the planet.
 export async function finishConquest(
   planet: IPlanetDocument,
   conquest: IConquest,
@@ -99,16 +99,21 @@ export async function finishConquest(
 ) {
   removeConquest(planet, conquest)
   const conqueror = context.playersById.get(conquest.playerId)
+  if (!conqueror) {
+    // The player no longer exists, so nobody can receive the planet.
+    await notify(planet, conquest, context, second, { status: 'FAILED' })
+    return
+  }
   const failure = getConquestFailure({
     ...situationOf(planet, conquest.playerId, context),
     presence: survivors.map(({ playerId, units }) => ({
       side: playerId && context.sideOf(playerId),
       units
     })),
-    hasPlanetSlot: !!conqueror && conqueror.planets.colonies.length < getPlanetLimit(conqueror)
+    hasPlanetSlot: conqueror.planets.colonies.length < getPlanetLimit(conqueror)
   })
-  if (failure || !conqueror) {
-    await notify(planet, conquest, context, second, { status: 'FAILED', reason: failure! })
+  if (failure) {
+    await notify(planet, conquest, context, second, { status: 'FAILED', reason: failure })
     return
   }
   await notify(planet, conquest, context, second, { status: 'SUCCEEDED' })
@@ -139,6 +144,20 @@ export async function cancelInterruptedConquests(
   }
 }
 
+// A change of members can leave a conquest without units, or its planet in friendly hands.
+// Both depend on the side of the conqueror, so only the conquests of these players can change.
+export async function cancelConquestsAfterAllianceChange(playerIds: string[], second: number) {
+  const planets = await planetRepository.findPlanetsUnderConquestBy(playerIds)
+  if (!planets.length) {
+    return
+  }
+  const context = await loadConquestContext(planets)
+  for (const planet of planets) {
+    await cancelInterruptedConquests(planet, context, second)
+    await planet.save()
+  }
+}
+
 // Starts at most one conquest per side. The first task of the side decides who gets the planet.
 export async function startConquests(
   planet: IPlanetDocument,
@@ -153,8 +172,9 @@ export async function startConquests(
   for (const landing of landings) {
     const { playerId } = landing.fleet
     const denial = getConquestDenial({
-      ...situationOf(planet, playerId, context),
       isPrincipal: planet.isPrincipal,
+      side: context.sideOf(playerId),
+      ownerSide: planet.ownerId && context.sideOf(planet.ownerId),
       activeSides,
       fleetSurvived: landing.survived
     })

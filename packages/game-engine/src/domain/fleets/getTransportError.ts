@@ -12,9 +12,6 @@ export default function getTransportError(units: IFleetUnitsStats[], fleetType: 
   if (fleetType === 'COLONIZE_FLEET_TYPE' && troops < 1) {
     return 'COLONIZATION_REQUIRES_TROOPS'
   }
-  if (fleetType === 'CONQUEST_FLEET_TYPE' && troops < 1) {
-    return 'CONQUEST_REQUIRES_TROOPS'
-  }
   if (troops > getFleetTroopsCapacity(units)) {
     return 'INVALID_AMOUNT_OF_TROOPS'
   }
