@@ -42,6 +42,7 @@ type TaskHandlerType = {
   [Type in TaskType]: {
     handler: TaskHandler<Type> | (Type extends typeof FINISH_FLEET_TASK_TYPE ? undefined : never)
     onError?: TaskErrorHandler<Type>
+    usesCatalog?: boolean
     priority: number
   }
 }
@@ -50,28 +51,32 @@ type TaskHandlerType = {
 export const TASK_HANDLER: TaskHandlerType = {
   ALLIANCE_TASK: { handler: processAlliance, priority: 55 },
   // Apply edits before a finish can consume the waiting list in this second.
-  [UPDATE_RESEARCH_QUEUE]: { handler: updateResearchQueue, priority: 15 },
-  [UPDATE_BUILD_UNITS_QUEUE]: { handler: updateBuildUnitsQueue, priority: 35 },
+  [UPDATE_RESEARCH_QUEUE]: { handler: updateResearchQueue, usesCatalog: true, priority: 15 },
+  [UPDATE_BUILD_UNITS_QUEUE]: { handler: updateBuildUnitsQueue, usesCatalog: true, priority: 35 },
   [NEW_PLAYER_TASK_TYPE]: {
     handler: processCreateNewPlayerTask,
     priority: 10
   },
   [FINISH_RESEARCH_TASK_TYPE]: {
     handler: processFinishResearchTask,
+    usesCatalog: true,
     priority: 20
   },
   [START_RESEARCH_TASK_TYPE]: {
     handler: processStartResearchTask,
     onError: processStartResearchTaskError,
+    usesCatalog: true,
     priority: 30
   },
   [START_BUILD_UNITS_TASK_TYPE]: {
     handler: processStartBuildUnitsTask,
     onError: processStartBuildUnitsTaskError,
+    usesCatalog: true,
     priority: 50
   },
   [FINISH_BUILD_UNITS_TASK_TYPE]: {
     handler: processFinishBuildUnitsTask,
+    usesCatalog: true,
     priority: 40
   },
   [FINISH_FLEET_TASK_TYPE]: {

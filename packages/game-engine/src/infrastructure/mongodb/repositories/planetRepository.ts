@@ -5,8 +5,8 @@ async function findPlanetById(planetId: string) {
   return PlanetModel.findById(planetId).exec()
 }
 
-async function findAvailablePrincipalPlanets() {
-  return PlanetModel.find({
+async function findAvailablePrincipalPlanetIds() {
+  return PlanetModel.distinct('_id', {
     isSpecial: false,
     isPrincipal: false,
     isExplored: false,
@@ -41,7 +41,7 @@ async function insertPlanets(planets: IPlanet[]) {
 const planetRepository = {
   findPlanetById,
   findPlanetByCoordinates,
-  findAvailablePrincipalPlanets,
+  findAvailablePrincipalPlanetIds,
   findPlanetsBySystem,
   insertPlanets
 }

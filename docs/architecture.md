@@ -108,8 +108,9 @@ landing. Battle and exploration reports keep their own snapshots.
 
 At each second, finishes precede starts. In one transaction, `processArrivals`
 loads the referenced fleets in bulk, validates pending tasks in ascending ID order
-and groups valid arrivals by the fleet's destination. Arrivals share the initial
-player read per owner within one transaction attempt. Colony claims and exploration
+and groups valid arrivals by the fleet's destination. Each transaction attempt loads
+flight owners in bulk, then reads orbits, garrisons and alliances across battle
+destinations before resolving each planet separately. Colony claims and exploration
 reports refresh mutable player state during settlement.
 
 Before settlement, the engine freezes surface, orbit and arrival forces. [Surface control and settlement](battles.md#surface-control-and-settlement)
@@ -189,9 +190,18 @@ Unexpected factory errors still abort the transaction so a broken child cannot c
   conditionally on the lock ID and expiry. This prevents a stale worker from committing after
   takeover. The engine also renews the lock at each completed second and releases it at the
   end. A crashed worker's lock expires after 60 seconds.
-- **Production** runs before handlers for players named in task data. The arrival
-  batch advances production for valid flight owners before settlement. Planet clocks
-  prevent double production during the same second or on retry.
+- **Production** runs before handlers in one lock-guarded transaction for all players
+  named in the batch. Read their bonuses and colony IDs, then load only colonies
+  with clocks earlier than the simulation second. Check ownership before computing
+  production and in the bulk write. A retry rereads the clocks, so a colony cannot
+  earn twice or move backwards. A failure rolls back the whole production pass.
+  Arrival tasks only contain fleet IDs. Their transaction advances valid flight
+  owners and attacked planet owners together before settlement. Casualty-related
+  perk changes still advance the affected player before changing their bonus.
+- Construction and research share a read-only snapshot of race definitions, units
+  and research requirements for one batch. These definitions come from the seed
+  scripts. Each handler still reads mutable state, including perks, inventory,
+  colony ownership and research progress, inside its own transaction.
 - **One transaction per task or arrival batch**
   (`infrastructure/mongodb/runInTransaction.ts`). The handler changes and the
   task status are committed together or not at all: a failure never leaves units removed without

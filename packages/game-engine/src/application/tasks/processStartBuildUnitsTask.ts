@@ -38,8 +38,8 @@ async function processStartBuildUnitsTask(
     throw new GameEngineError('INVALID_UNIT')
   }
 
-  const playerUnits = await playerUnitsRepository.findPlayerUnits(player._id.toString())
-  const playerFleets = await fleetRepository.findFleetsByPlayerId(player._id.toString())
+  const playerUnits = await playerUnitsRepository.findBuildInventory(player._id.toString())
+  const playerFleets = await fleetRepository.findBuildInventory(player._id.toString())
 
   const { energy, resourceCost, duration, executeTaskAt } = planBuild(
     player,

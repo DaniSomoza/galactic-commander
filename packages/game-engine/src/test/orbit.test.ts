@@ -77,6 +77,16 @@ test('a transport cannot authorize a deposit larger than the cargo', async () =>
   expect(await stock(ctx)).toBe(before)
 })
 
+test('a malformed owner does not block the other arrivals in the bulk read', async () => {
+  const ctx = await setup()
+  const broken = await launch(ctx, [ship()])
+  const valid = await launch(ctx, [ship()])
+  await Fleet.updateOne({ taskId: String(broken._id) }, { playerId: 'invalid' })
+  await arrive(ctx)
+  expect((await tasks.findById(broken._id))?.errorCode).toBe('INVALID_PLAYER')
+  expect((await tasks.findById(valid._id))?.status).toBe('PROCESSED')
+})
+
 test('a missing unit reference rejects only its arrival and leaves other missions intact', async () => {
   const ctx = await setup()
   const broken = await launch(ctx, [ship(), troops()], 'ATTACK_FLEET_TYPE')
@@ -126,11 +136,11 @@ test('simultaneous arrivals merge, splitting drops excess, and the next order pi
   const ctx = await setup()
   await launch(ctx, [ship(), troops(10)], 'DEPLOY_FLEET_TYPE', 900)
   await launch(ctx, [ship(), troops(5)], 'DEPLOY_FLEET_TYPE', 900)
-  const reads = jest.spyOn(playerRepository, 'findForFlight')
+  const reads = jest.spyOn(playerRepository, 'findFlightPlayers')
   try {
     await arrive(ctx)
     expect(reads).toHaveBeenCalledTimes(1)
-    expect(reads).toHaveBeenCalledWith(String(ctx.player._id))
+    expect(reads).toHaveBeenCalledWith([String(ctx.player._id)])
   } finally {
     reads.mockRestore()
   }

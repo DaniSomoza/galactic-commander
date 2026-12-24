@@ -1,7 +1,7 @@
 import surfaceControl from '../../domain/combat/surfaceControl'
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
 import getAmountOfTroops from '../../domain/fleets/getAmountOfTroops'
-import Alliance from '../../infrastructure/mongodb/models/AllianceModel'
+import { findAllianceNames } from '../../infrastructure/mongodb/repositories/allianceRepository'
 import { combatUnit, Force } from '../../domain/combat/combat'
 import { IUnitDocument } from '../../infrastructure/mongodb/models/UnitModel'
 import independentGarrison from '../../domain/units/independentGarrison'
@@ -22,16 +22,59 @@ type Participant = {
   presence?: { id: string; stationedAt?: number }
 }
 
-export default async function prepareForces(
+// All battles observe the same opening state. Settlement still reloads changed planets.
+export async function loadBattleForces(planetIds: string[], incomingOwners: string[]) {
+  const fleets = await fleetRepository.findOrbit(planetIds)
+  const garrisons = await playerUnitsRepository.findUnitsInThePlanet(planetIds)
+  const orbitPlayers = await playerRepository.findFlightPlayers(
+    fleets.map((fleet) => fleet.playerId)
+  )
+  const participants = new Set([...incomingOwners, ...orbitPlayers.keys()])
+  for (const { player } of garrisons) {
+    if (player) {
+      participants.add(String(player._id))
+    }
+  }
+  const alliances = await findAllianceNames([...participants])
+  const sideByPlayerId = new Map<string, string>()
+  for (const [member, name] of alliances) {
+    sideByPlayerId.set(member, '[' + name + ']')
+  }
+  const byPlanet = new Map<string, BattleForces>(
+    planetIds.map((id) => [
+      id,
+      {
+        orbit: [],
+        stationed: [],
+        orbitPlayers,
+        sideByPlayerId
+      }
+    ])
+  )
+  for (const fleet of fleets) {
+    byPlanet.get(String(fleet.toPlanet._id))!.orbit.push(fleet)
+  }
+  for (const garrison of garrisons) {
+    byPlanet.get(String(garrison.planet._id))!.stationed.push(garrison)
+  }
+  return byPlanet
+}
+
+export type BattleForces = {
+  orbit: Arrival['fleet'][]
+  stationed: Awaited<ReturnType<typeof playerUnitsRepository.findUnitsInThePlanet>>
+  orbitPlayers: Map<string, Arrival['player']>
+  sideByPlayerId: Map<string, string>
+}
+
+export default function prepareForces(
   arrivals: Arrival[],
   { toPlanet }: Arrival,
-  second: number
+  second: number,
+  { orbit, stationed, orbitPlayers, sideByPlayerId }: BattleForces
 ) {
-  const id = String(toPlanet._id)
   const owner = toPlanet.ownerId
-  const orbit = await fleetRepository.findOrbit(id)
   const inbound: Arrival[] = []
-  const stationed = await playerUnitsRepository.findUnitsInThePlanet(id)
   const forces: Force[] = []
   const playerIdByName = new Map<string, string>()
   const catalog = new Map<string, IUnitDocument>()
@@ -91,7 +134,7 @@ export default async function prepareForces(
 
   const fleets: { fleet: Arrival['fleet']; player: Arrival['player'] | null; source: string }[] = []
   for (const [index, fleet] of orbit.entries()) {
-    const player = await playerRepository.findForFlight(fleet.playerId)
+    const player = orbitPlayers.get(fleet.playerId) ?? null
     const source = 'orbit-' + index
     fleets.push({ fleet, player, source })
     // Match exploration's NPC numbering across surface and orbit.
@@ -129,15 +172,6 @@ export default async function prepareForces(
     })
   }
 
-  const alliances = await Alliance.find({
-    members: { $in: [...playerIdByName.values()] }
-  }).select('name members')
-  const sideByPlayerId = new Map<string, string>()
-  for (const alliance of alliances) {
-    for (const memberId of alliance.members) {
-      sideByPlayerId.set(memberId, '[' + alliance.name + ']')
-    }
-  }
   // An absent owner still controls the surface through any participating allies.
   // Reserve null for neutral planets, where seniority decides control.
   let ownerSide = owner ? sideByPlayerId.get(owner) : null

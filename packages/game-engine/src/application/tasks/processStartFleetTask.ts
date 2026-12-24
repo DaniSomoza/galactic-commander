@@ -16,7 +16,10 @@ import hasFleetSlotsAvailable from '../../domain/fleets/hasFleetSlotsAvailable'
 async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>, second: number) {
   const player = await playerRepository.findForFlight(task.data.playerId)
   const fromPlanet = await planetRepository.findPlanetById(task.data.fromPlanetId)
-  const toPlanet = await planetRepository.findPlanetById(task.data.toPlanetId)
+  const toPlanet =
+    task.data.toPlanetId === task.data.fromPlanetId
+      ? fromPlanet
+      : await planetRepository.findPlanetById(task.data.toPlanetId)
 
   if (!player) {
     throw new GameEngineError('INVALID_PLAYER')

@@ -24,10 +24,10 @@ import { FinishFleetTaskType } from '../../domain/types/ITask'
 import GameEngineError from '../../domain/errors/GameEngineError'
 import createExplorationReport from '../messages/createExplorationReport'
 
-export async function loadArrival(
+export function loadArrival(
   task: ITaskTypeDocument<FinishFleetTaskType>,
   fleet: IFleetDocument | undefined,
-  playersById: Map<string, FlightPlayer | null>
+  playersById: ReadonlyMap<string, FlightPlayer>
 ) {
   if (
     !fleet ||
@@ -57,9 +57,6 @@ export async function loadArrival(
   }
 
   const { fromPlanet, toPlanet } = fleet
-  if (!playersById.has(fleet.playerId)) {
-    playersById.set(fleet.playerId, await playerRepository.findForFlight(fleet.playerId))
-  }
   const player = playersById.get(fleet.playerId)
   if (!player) {
     throw new GameEngineError('INVALID_PLAYER')
@@ -88,7 +85,7 @@ export async function loadArrival(
   return { task, player, fromPlanet, toPlanet, fleet }
 }
 
-export type Arrival = Awaited<ReturnType<typeof loadArrival>>
+export type Arrival = ReturnType<typeof loadArrival>
 
 export function unloadTransport(fleet: IFleetDocument, planet: IPlanetDocument) {
   if (fleet.fleetType === 'TRANSPORT_FLEET_TYPE' && !fleet.isReturning) {
@@ -223,19 +220,19 @@ async function recordExploration({
 }: Omit<Arrival, 'task'> & { second: number }) {
   toPlanet.isExplored = true
   // create the exploration report
-  const planetOwner = toPlanet.ownerId
-    ? await playerRepository.findForFlight(toPlanet.ownerId)
-    : null
-  const unitsInThePlanet = await playerUnitsRepository.findUnitsInThePlanet(toPlanet._id.toString())
-
-  const orbital = []
-  for (const fleet of await fleetRepository.findOrbit(String(toPlanet._id))) {
-    orbital.push({
-      player: await playerRepository.findForFlight(fleet.playerId),
-      units: fleet.units,
-      orbit: true
-    })
+  const unitsInThePlanet = await playerUnitsRepository.findUnitsInThePlanet(String(toPlanet._id))
+  const orbit = await fleetRepository.findOrbit(String(toPlanet._id))
+  const ids = orbit.map((fleet) => fleet.playerId)
+  if (toPlanet.ownerId) {
+    ids.push(toPlanet.ownerId)
   }
+  const players = await playerRepository.findFlightPlayers(ids)
+  const planetOwner = toPlanet.ownerId ? (players.get(toPlanet.ownerId) ?? null) : null
+  const orbital = orbit.map((fleet) => ({
+    player: players.get(fleet.playerId) ?? null,
+    units: fleet.units,
+    orbit: true
+  }))
   const explorationReport = createExplorationReport({
     player,
     planet: toPlanet,

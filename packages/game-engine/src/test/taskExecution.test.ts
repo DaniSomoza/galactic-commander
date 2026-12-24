@@ -1,3 +1,8 @@
+import runInTransaction from '../infrastructure/mongodb/runInTransaction'
+import raceRepository from '../infrastructure/mongodb/repositories/raceRepository'
+import processResourceProduction, {
+  produceForPlayers
+} from '../application/engine/processResourceProduction'
 import completionTime from '../domain/tasks/completionTime'
 import UnitModel from '../infrastructure/mongodb/models/UnitModel'
 import ResearchModel from '../infrastructure/mongodb/models/ResearchModel'
@@ -39,6 +44,88 @@ async function setupResearch() {
   const request = createStartResearchTask(player._id.toString(), research._id.toString())
   return { state, player, fromPlanet, research, request }
 }
+
+it('produces once per owner, even on retry or when another colony list is stale', async () => {
+  const { player, fromPlanet, toPlanet } = await getFleetTestContext()
+  const other = await PlayerModel.create({
+    user: { username: 'other', email: 'other@example.org' },
+    race: player.race._id,
+    planets: { principal: toPlanet._id, colonies: [toPlanet._id] },
+    perks: [
+      {
+        type: 'Research',
+        sourceId: 'production',
+        sourceName: 'production',
+        bonus: { RESOURCE_PRODUCTION_BONUS: 50 }
+      }
+    ]
+  })
+  await PlayerModel.updateOne({ _id: player._id }, { $push: { 'planets.colonies': toPlanet._id } })
+  await PlanetModel.updateOne({ _id: toPlanet._id }, { ownerId: String(other._id) })
+  const planets = { _id: { $in: [fromPlanet._id, toPlanet._id] } }
+  await PlanetModel.updateMany(planets, {
+    lastResourceProductionTime: 0,
+    resources: 100,
+    resourceQuality: 100
+  })
+  const requests = await Promise.all(
+    [player, player, other].map((p) =>
+      model.create(createStartResearchTask(String(p._id), String(player.race.researches[0]._id)))
+    )
+  )
+  const transactions = jest.fn()
+  function transact<T>(work: () => Promise<T>) {
+    transactions()
+    return runInTransaction(work)
+  }
+  const writes = jest.spyOn(PlanetModel, 'bulkWrite')
+  await processResourceProduction(requests, 10000, transact)
+  expect(transactions).toHaveBeenCalledTimes(1)
+  await processResourceProduction(requests, 10000, transact)
+  await processResourceProduction(requests, 9000, transact)
+  expect(writes).toHaveBeenCalledTimes(1)
+  expect(await PlanetModel.findById(fromPlanet._id)).toMatchObject({
+    resources: 110,
+    lastResourceProductionTime: 10000
+  })
+  expect(await PlanetModel.findById(toPlanet._id)).toMatchObject({
+    resources: 115,
+    lastResourceProductionTime: 10000
+  })
+})
+
+it('commits production for all colonies together and rolls back the entire bulk write', async () => {
+  const { player, fromPlanet, toPlanet } = await getFleetTestContext()
+  const ownerId = String(player._id)
+  const colonies = { _id: { $in: [fromPlanet._id, toPlanet._id] } }
+  await PlanetModel.updateMany(colonies, { ownerId, lastResourceProductionTime: 0 })
+  await PlayerModel.updateOne(
+    { _id: player._id },
+    { $addToSet: { 'planets.colonies': toPlanet._id } }
+  )
+  const writes = jest.spyOn(PlanetModel, 'bulkWrite')
+  await expect(
+    runInTransaction(async () => {
+      await produceForPlayers([ownerId], 10000)
+      throw new Error('rollback')
+    })
+  ).rejects.toThrow('rollback')
+  expect(writes).toHaveBeenCalledTimes(1)
+  expect(await PlanetModel.countDocuments({ ...colonies, lastResourceProductionTime: 0 })).toBe(2)
+  await runInTransaction(() => produceForPlayers([ownerId], 10000))
+  expect(await PlanetModel.countDocuments({ ...colonies, lastResourceProductionTime: 10000 })).toBe(
+    2
+  )
+})
+
+it('shares race definitions within a batch and reloads them for the next one', async () => {
+  const { state, request } = await setupResearch()
+  const reads = jest.spyOn(raceRepository, 'findRaces')
+  await processTasks([await model.create(request), await model.create(request)], state)
+  expect(reads).toHaveBeenCalledTimes(1)
+  await processTasks([await model.create(request)], state)
+  expect(reads).toHaveBeenCalledTimes(2)
+})
 
 it('defers external requests until their own production phase and never spends the same resources twice', async () => {
   const { state, fromPlanet, request, research } = await setupResearch()
