@@ -15,12 +15,14 @@ const mocks = vi.hoisted(() => ({
 
 const at = (planet: number) => ({ galaxy: 1, sector: 1, system: 1, planet })
 const base = { imgUrl: '/planet.jpg', isExplored: true, resourceQuality: 60, units: [] }
-const home = { ...base, name: 'Home', isPrincipal: true, coordinates: at(1) }
+const owner = { username: 'me' }
+const home = { ...base, name: 'Home', isPrincipal: true, coordinates: at(1), owner }
 const colony = {
   ...base,
   name: 'Colony',
   isPrincipal: false,
   coordinates: at(2),
+  owner,
   unitBuild: { troops: {}, spaceships: {}, defenses: {} },
   units: [{ name: 'TROOP_LISAN_AL_GAIB_HERO_NAME', type: 'TROOP', isHero: true }]
 }
@@ -36,6 +38,7 @@ vi.mock('../store/PlayerContext', () => ({
     selectedPlanet: home,
     loadPlayer: mocks.loadPlayer,
     player: {
+      user: { username: 'me' },
       planets: { principal: home, colonies: mocks.colonies },
       units: [{ planet: home, units: heroUnits }],
       fleets: []
@@ -157,6 +160,53 @@ it('changes of page, and goes back when the page no longer exists', async () => 
   expect(mocks.getExploredPlanets.mock.calls.map(([, page]) => page)).toEqual([1, 3, 2])
   fireEvent.click(screen.getByRole('tab', { name: 'Enemigos' }))
   await waitFor(() => expect(mocks.getExploredPlanets).toHaveBeenLastCalledWith('ENEMY', 1))
+})
+
+it('keeps the planets when the current page is pressed again', async () => {
+  mocks.getExploredPlanets.mockImplementation(async (_tab: PlanetTab, page: number) =>
+    answer([{ ...home, name: 'Page ' + page }], 25, 3)
+  )
+  render(page())
+  expect(await screen.findByText('Page 1')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'page 1' }))
+  expect(screen.getByText('Page 1')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Go to page 2' })).toBeInTheDocument()
+  expect(mocks.getExploredPlanets).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }))
+  expect(await screen.findByText('Page 2')).toBeInTheDocument()
+})
+
+describe('who can abandon a planet', () => {
+  const abandonButton = () => screen.queryByRole('button', { name: /^Abandonar el planeta/ })
+
+  async function openTab(name: string, planet: object) {
+    mocks.getExploredPlanets.mockResolvedValue(answer([planet]))
+    render(page())
+    fireEvent.click(screen.getByRole('tab', { name }))
+    expect(await screen.findByText('Colony')).toBeInTheDocument()
+  }
+
+  it('offers it for an own special planet', async () => {
+    await openTab('Especiales', { ...colony, isSpecial: true })
+    expect(abandonButton()).toBeInTheDocument()
+  })
+
+  // the colony was lost, but the data of the player still has it
+  it.each([
+    ['Enemigos', { username: 'raider' }],
+    ['Especiales', { username: 'raider' }],
+    ['Aliados', { username: 'friend' }],
+    ['Neutrales', undefined]
+  ])('does not offer it in %s for a colony that was already lost', async (tab, owner) => {
+    await openTab(tab, { ...colony, owner })
+    expect(abandonButton()).not.toBeInTheDocument()
+  })
+
+  it('waits until the data of the player has the new colony', async () => {
+    mocks.colonies = [home]
+    await openTab('Especiales', colony)
+    expect(abandonButton()).not.toBeInTheDocument()
+  })
 })
 
 it('explains an error', async () => {

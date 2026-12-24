@@ -55,6 +55,8 @@ function PlanetList({ planets, canAbandon = false, onConquestEnd, onResult }: Pl
       >
         {planets.map((planet) => {
           const planetLabel = formatCoordinatesLabel(planet.coordinates)
+          // the data of the player can still have a colony that was already lost
+          const isOwned = canAbandon && planet.owner?.username === player.user.username
           // the own colony of the player has the builds and heroes that the dialog needs
           const colony = player.planets.colonies.find((colony) =>
             isPlanetCoordinates(colony, planet.coordinates)
@@ -139,7 +141,7 @@ function PlanetList({ planets, canAbandon = false, onConquestEnd, onResult }: Pl
                         </Stack>
                       </Paper>
                     </Box>
-                    {canAbandon && colony && (
+                    {isOwned && colony && (
                       <Box sx={{ position: 'absolute', top: 0, right: 0 }}>
                         <AbandonPlanetButton
                           planet={colony}

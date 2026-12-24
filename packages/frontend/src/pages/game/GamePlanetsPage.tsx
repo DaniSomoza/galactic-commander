@@ -41,25 +41,26 @@ function GamePlanetsPage() {
 
   // A response older than the last request is ignored: the player can change the tab meanwhile.
   const lastRequest = useRef(0)
-  const refreshPlanets = useCallback(async () => {
+  const refreshPlanets = useCallback(() => {
     const request = ++lastRequest.current
-    try {
-      const { data } = await getExploredPlanets(tab, page)
-      if (request !== lastRequest.current) {
-        return
-      }
-      setHasError(false)
-      if (page > 1 && page > data.pages) {
-        // the last planets of the page have changed of tab
-        setView({ tab, page: Math.max(1, data.pages) })
-      } else {
-        setExplored(data)
-      }
-    } catch {
-      if (request === lastRequest.current) {
-        setHasError(true)
-      }
-    }
+    return getExploredPlanets(tab, page)
+      .then(({ data }) => {
+        if (request !== lastRequest.current) {
+          return
+        }
+        setHasError(false)
+        if (page > 1 && page > data.pages) {
+          // the last planets of the page have changed of tab
+          setView({ tab, page: Math.max(1, data.pages) })
+        } else {
+          setExplored(data)
+        }
+      })
+      .catch(() => {
+        if (request === lastRequest.current) {
+          setHasError(true)
+        }
+      })
   }, [tab, page])
 
   // Reload when a flight starts or lands, and when the player gets or loses a colony.
@@ -75,6 +76,10 @@ function GamePlanetsPage() {
   const refreshAfterConquest = useConquestRefresh(planets, refreshPlanets)
 
   function changeView(view: { tab: PlanetTab; page: number }) {
+    // pressing the current page would remove its planets without loading them again
+    if (view.tab === tab && view.page === page) {
+      return
+    }
     setExplored(undefined)
     setHasError(false)
     setView(view)
