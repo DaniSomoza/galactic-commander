@@ -58,6 +58,17 @@ function ActiveUnitsBuild({ activeBuild, activeBuildCountdown }: ActiveUnitsBuil
   return (
     <Paper variant="outlined">
       <UnitCard disableBorder unit={unit} amount={activeBuild.amount} isAvailable>
+        {/* cancel button */}
+        <Box sx={{ position: 'absolute', top: 0, right: 0 }}>
+          <CancelWork
+            key={activeBuild.taskId}
+            name={translate(unit.name)}
+            taskId={activeBuild.taskId}
+            executeTaskAt={activeBuild.executeTaskAt}
+            onCancel={cancelBuildUnits}
+          />
+        </Box>
+
         {/* unit build countdown */}
         <Box
           sx={{
@@ -68,42 +79,33 @@ function ActiveUnitsBuild({ activeBuild, activeBuildCountdown }: ActiveUnitsBuil
           }}
         >
           <Paper variant="outlined">
-            <Stack direction="row" sx={{ alignItems: 'center', paddingRight: 0.5 }}>
-              <Tooltip
-                title={translate(
-                  'GAME_PLAYER_ACTIVE_BUILD_UNITS_END_DATE',
-                  formatTimestamp(activeBuild.executeTaskAt || 0)
-                )}
-                arrow
+            <Tooltip
+              title={translate(
+                'GAME_PLAYER_ACTIVE_BUILD_UNITS_END_DATE',
+                formatTimestamp(activeBuild.executeTaskAt || 0)
+              )}
+              arrow
+            >
+              <Stack
+                direction={'row'}
+                sx={{
+                  gap: 0.5,
+                  padding: 0.4,
+                  paddingLeft: 0.6,
+                  paddingRight: 0.8,
+                  alignItems: 'center'
+                }}
               >
-                <Stack
-                  direction={'row'}
+                <AlarmIcon fontSize="small" />
+                <Typography
                   sx={{
-                    gap: 0.5,
-                    padding: 0.4,
-                    paddingLeft: 0.6,
-                    paddingRight: 0.8,
-                    alignItems: 'center'
+                    fontSize: 12
                   }}
                 >
-                  <AlarmIcon fontSize="small" />
-                  <Typography
-                    sx={{
-                      fontSize: 12
-                    }}
-                  >
-                    {formatTimer(activeBuildCountdown)}
-                  </Typography>
-                </Stack>
-              </Tooltip>
-              <CancelWork
-                key={activeBuild.taskId}
-                name={translate(unit.name)}
-                taskId={activeBuild.taskId}
-                executeTaskAt={activeBuild.executeTaskAt}
-                onCancel={cancelBuildUnits}
-              />
-            </Stack>
+                  {formatTimer(activeBuildCountdown)}
+                </Typography>
+              </Stack>
+            </Tooltip>
           </Paper>
         </Box>
       </UnitCard>

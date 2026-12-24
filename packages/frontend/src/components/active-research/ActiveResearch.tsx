@@ -43,6 +43,17 @@ function ActiveResearch() {
             height={200}
             width={200}
           >
+            {/* cancel button */}
+            <Box sx={{ position: 'absolute', top: 0, right: 0 }}>
+              <CancelWork
+                key={activeResearch.taskId}
+                name={translate(activeResearch.research!.name)}
+                taskId={activeResearch.taskId}
+                executeTaskAt={activeResearch.executeTaskAt}
+                onCancel={cancelResearch}
+              />
+            </Box>
+
             {/* Research countdown */}
             <Box
               sx={{
@@ -53,43 +64,34 @@ function ActiveResearch() {
               }}
             >
               <Paper variant="outlined">
-                <Stack direction="row" sx={{ alignItems: 'center', paddingRight: 0.5 }}>
-                  <Tooltip
-                    title={translate(
-                      'GAME_PLAYER_ACTIVE_RESEARCH_END_DATE',
-                      formatTimestamp(activeResearch?.executeTaskAt || 0)
-                    )}
-                    arrow
+                <Tooltip
+                  title={translate(
+                    'GAME_PLAYER_ACTIVE_RESEARCH_END_DATE',
+                    formatTimestamp(activeResearch?.executeTaskAt || 0)
+                  )}
+                  arrow
+                >
+                  <Stack
+                    direction={'row'}
+                    sx={{
+                      gap: 0.5,
+                      padding: 0.4,
+                      paddingLeft: 0.6,
+                      paddingRight: 0.8,
+                      alignItems: 'center'
+                    }}
                   >
-                    <Stack
-                      direction={'row'}
+                    <AlarmIcon fontSize="small" />
+
+                    <Typography
                       sx={{
-                        gap: 0.5,
-                        padding: 0.4,
-                        paddingLeft: 0.6,
-                        paddingRight: 0.8,
-                        alignItems: 'center'
+                        fontSize: 12
                       }}
                     >
-                      <AlarmIcon fontSize="small" />
-
-                      <Typography
-                        sx={{
-                          fontSize: 12
-                        }}
-                      >
-                        {formatTimer(activeResearchCountdown)}
-                      </Typography>
-                    </Stack>
-                  </Tooltip>
-                  <CancelWork
-                    key={activeResearch.taskId}
-                    name={translate(activeResearch.research!.name)}
-                    taskId={activeResearch.taskId}
-                    executeTaskAt={activeResearch.executeTaskAt}
-                    onCancel={cancelResearch}
-                  />
-                </Stack>
+                      {formatTimer(activeResearchCountdown)}
+                    </Typography>
+                  </Stack>
+                </Tooltip>
               </Paper>
             </Box>
           </ResearchCard>

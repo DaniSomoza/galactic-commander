@@ -29,7 +29,7 @@ function CancelWork({ name, taskId, executeTaskAt, onCancel }: CancelWorkProps) 
           onClick={() => setIsOpen(true)}
           aria-label={label}
           color="inherit"
-          sx={{ fontSize: '14px', padding: 0 }}
+          sx={{ fontSize: '18px', padding: 0.25 }}
         >
           <CancelRoundedIcon color="error" fontSize="inherit" />
         </IconButton>
