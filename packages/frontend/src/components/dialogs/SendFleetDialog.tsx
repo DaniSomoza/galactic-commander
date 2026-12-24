@@ -252,9 +252,7 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
     ? 'CONQUEST_PRINCIPAL'
     : colonies.some((colony) => label(colony.coordinates) === destination)
       ? 'CONQUEST_OWN'
-      : troops < 1
-        ? 'CONQUEST_TROOPS'
-        : null
+      : null
   const canConquer = canSend && !conquestRestriction
   function selectedMission() {
     if (canSend && ['attack', 'transport', 'conquest'].includes(preference)) {

@@ -5,23 +5,14 @@ import Typography from '@mui/material/Typography'
 import { ConquestMessageDataType } from 'game-api-microservice/src/types/Message'
 
 import { useTranslations } from '../../store/TranslationContext'
-import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
+import conquestMessageTitle from '../../utils/conquestMessageTitle'
 import formatTimestamp from '../../utils/formatTimestamp'
 
 const STATUS = {
-  STARTED: { title: 'CONQUEST_STARTED_TITLE', text: 'CONQUEST_STARTED', severity: 'warning' },
-  SUCCEEDED: { title: 'CONQUEST_SUCCEEDED_TITLE', text: 'CONQUEST_SUCCEEDED', severity: 'info' },
-  FAILED: { title: 'CONQUEST_FAILED_TITLE', text: 'CONQUEST_FAILED', severity: 'info' }
+  STARTED: { text: 'CONQUEST_STARTED', severity: 'warning' },
+  SUCCEEDED: { text: 'CONQUEST_SUCCEEDED', severity: 'info' },
+  FAILED: { text: 'CONQUEST_FAILED', severity: 'info' }
 } as const
-
-type Translate = (tag: string, ...args: (string | number)[]) => string
-
-export function conquestMessageTitle(
-  { status, coordinates }: ConquestMessageDataType,
-  translate: Translate
-) {
-  return translate(STATUS[status].title, formatCoordinatesLabel(coordinates))
-}
 
 type ConquestMessageProps = {
   conquest: ConquestMessageDataType

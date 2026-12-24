@@ -12,7 +12,7 @@ import ReportProblemIcon from '@mui/icons-material/ReportProblem'
 
 import { MessageType } from 'game-api-microservice/src/types/Message'
 
-import { conquestMessageTitle } from '../conquest/ConquestMessage'
+import conquestMessageTitle from '../../utils/conquestMessageTitle'
 import { useTranslations } from '../../store/TranslationContext'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import formatTimestamp from '../../utils/formatTimestamp'

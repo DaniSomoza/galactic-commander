@@ -489,22 +489,18 @@ it('separates the transported cargo from the amount to deposit', async () => {
   await waitFor(() => expect(sent).toHaveBeenCalled())
 })
 
-it('sends a conquest to an enemy planet even without free planet slots', async () => {
+it('sends a conquest without troops to an enemy planet and without free planet slots', async () => {
   conquestFleet.mockResolvedValue({ status: 'PROCESSED' })
   const sent = open(true, false, 0, 1, 'other')
   pick('Ship')
-  pick('Troop')
   fireEvent.mouseDown(screen.getByText('Desplegar'))
   fireEvent.click(screen.getByRole('option', { name: 'Conquistar' }))
-  expect(screen.getByText(/cuenta atrás de 24 horas/)).toBeInTheDocument()
+  expect(screen.getByText(/Las tropas solo hacen falta en la batalla final/)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Enviar flota' }))
   expect(conquestFleet).toHaveBeenCalledWith(
     expect.objectContaining({
       toPlanetCoordinates: target.coordinates,
-      fleetUnits: [
-        { unitName: 'Ship', amount: 1 },
-        { unitName: 'Troop', amount: 1 }
-      ]
+      fleetUnits: [{ unitName: 'Ship', amount: 1 }]
     })
   )
   await waitFor(() => expect(sent).toHaveBeenCalled())
@@ -534,17 +530,11 @@ it('starts a conquest with units already deployed on the planet', async () => {
   )
 })
 
-it.each([
-  { reason: /una tropa/, isPrincipal: false, troops: false },
-  { reason: /principales no se pueden/, isPrincipal: true, troops: true }
-])('explains why a conquest is not possible: $reason', ({ reason, isPrincipal, troops }) => {
-  open(true, false, 0, 2, 'other', isPrincipal)
+it('does not offer to conquer a principal planet', () => {
+  open(true, false, 0, 2, 'other', true)
   pick('Ship')
-  if (troops) {
-    pick('Troop')
-  }
   fireEvent.mouseDown(screen.getByText('Desplegar'))
   const option = screen.getByRole('option', { name: /^Conquistar/ })
-  expect(option).toHaveTextContent(reason)
+  expect(option).toHaveTextContent(/principales no se pueden/)
   expect(option).toHaveAttribute('aria-disabled', 'true')
 })

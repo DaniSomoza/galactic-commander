@@ -36,6 +36,7 @@ import useExplorePlanet, { ExplorePlanetResult } from '../../hooks/useExplorePla
 import getDeployments from '../../utils/getDeployments'
 
 const CONQUEST_REFRESH_DELAY = 2_000
+const CONQUEST_REFRESH_INTERVAL = 15_000
 
 function GameGalaxiesPage() {
   const { translate } = useTranslations()
@@ -59,13 +60,15 @@ function GameGalaxiesPage() {
     }
   }, [selectedPlanet])
 
+  // A response older than the last request is ignored: the player can change the system meanwhile.
+  const lastRequest = useRef(0)
   const refreshPlanets = useCallback(async () => {
     if (galaxy && sector && system) {
-      const {
-        data: { planets }
-      } = await getGalaxy(galaxy, sector, system)
-
-      setPlanets(planets)
+      const request = ++lastRequest.current
+      const response = await getGalaxy(galaxy, sector, system)
+      if (request === lastRequest.current) {
+        setPlanets(response.data.planets)
+      }
     }
   }, [galaxy, sector, system])
 
@@ -82,6 +85,19 @@ function GameGalaxiesPage() {
     conquestRefresh.current = setTimeout(refreshPlanets, CONQUEST_REFRESH_DELAY)
   }, [refreshPlanets])
   useEffect(() => () => clearTimeout(conquestRefresh.current), [refreshPlanets])
+
+  // The engine can be late, and a conquest can be cancelled before its end.
+  const hasConquests = planets.some(({ conquests }) => conquests?.length)
+  useEffect(() => {
+    if (!hasConquests) {
+      return
+    }
+    const timer = setInterval(() => {
+      // Keep the last data after an error and try again in the next interval.
+      refreshPlanets().catch(() => undefined)
+    }, CONQUEST_REFRESH_INTERVAL)
+    return () => clearInterval(timer)
+  }, [hasConquests, refreshPlanets])
 
   if (!player || isPlayerLoading || !selectedPlanet) {
     return <Loader isLoading />
