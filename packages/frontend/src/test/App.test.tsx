@@ -9,7 +9,7 @@ import Api from '../endpoints/Api'
 test('loads and displays the App Dashboard', async () => {
   // TODO: implement properly the tests
   vi.spyOn(Api.axiosInstance, 'get').mockImplementation(() =>
-    Promise.resolve({ data: { universes: [], races: [] } })
+    Promise.resolve({ data: { races: [] } })
   )
   vi.spyOn(Api.axiosInstance, 'post').mockImplementation(() =>
     Promise.resolve({ data: 'mocked data' })

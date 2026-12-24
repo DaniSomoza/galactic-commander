@@ -4,7 +4,6 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { MessageType } from 'game-api-microservice/src/types/Message'
 
 import * as messagesEndpoints from '../endpoints/game/messagesEndpoints'
-import { useGameInfo } from './GameInfoContext'
 import { usePlayer } from './PlayerContext'
 
 const initialContext = {
@@ -44,45 +43,34 @@ type MessagesProviderProps = {
 }
 
 function MessagesProvider({ children }: MessagesProviderProps) {
-  const { selectedUniverse } = useGameInfo()
   const { player } = usePlayer()
 
   const [messages, setMessages] = useState<MessageType[]>([])
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [isMessagesLoading, setIsMessagesLoading] = useState(true)
 
-  const universeName = selectedUniverse?.name
-
   const loadMessages = useCallback(async () => {
-    if (universeName) {
-      const response = await messagesEndpoints.getMessages(universeName)
+    const response = await messagesEndpoints.getMessages()
+    setMessages(response.data.messages)
+    setUnreadMessages(response.data.unreadMessages)
+    setIsMessagesLoading(false)
+  }, [])
+
+  const markMessagesAsRead = useCallback(async (messageIds: string[]) => {
+    if (messageIds.length > 0) {
+      const response = await messagesEndpoints.markMessagesAsRead(messageIds)
       setMessages(response.data.messages)
       setUnreadMessages(response.data.unreadMessages)
-      setIsMessagesLoading(false)
     }
-  }, [universeName])
+  }, [])
 
-  const markMessagesAsRead = useCallback(
-    async (messageIds: string[]) => {
-      if (universeName && messageIds.length > 0) {
-        const response = await messagesEndpoints.markMessagesAsRead(universeName, messageIds)
-        setMessages(response.data.messages)
-        setUnreadMessages(response.data.unreadMessages)
-      }
-    },
-    [universeName]
-  )
-
-  const deleteMessages = useCallback(
-    async (messageIds: string[]) => {
-      if (universeName && messageIds.length > 0) {
-        const response = await messagesEndpoints.deleteMessages(universeName, messageIds)
-        setMessages(response.data.messages)
-        setUnreadMessages(response.data.unreadMessages)
-      }
-    },
-    [universeName]
-  )
+  const deleteMessages = useCallback(async (messageIds: string[]) => {
+    if (messageIds.length > 0) {
+      const response = await messagesEndpoints.deleteMessages(messageIds)
+      setMessages(response.data.messages)
+      setUnreadMessages(response.data.unreadMessages)
+    }
+  }, [])
 
   // messages are loaded when the player is loaded or updated (example: a fleet arrives)
   const hasPlayer = !!player

@@ -34,7 +34,7 @@ async function processStartBuildUnitsTaskError(
 
   const player = await playerRepository.findForBuild(task.data.playerId)
 
-  if (!player || player.universeId !== task.universeId) {
+  if (!player) {
     return
   }
 
@@ -42,7 +42,7 @@ async function processStartBuildUnitsTaskError(
     (playerColony) => playerColony._id.toString() === task.data.planetId
   )
 
-  if (!planet || planet.ownerId !== task.data.playerId || planet.universeId !== task.universeId) {
+  if (!planet || planet.ownerId !== task.data.playerId) {
     return
   }
 

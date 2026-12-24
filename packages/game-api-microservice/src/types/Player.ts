@@ -26,8 +26,6 @@ export type PlayerType = {
   }
   race: RaceType
 
-  universeId: string
-
   planets: {
     principal: PlanetType
     colonies: PlanetType[]
@@ -58,7 +56,6 @@ export type PlayerData = {
   email: string
   isActivated: boolean
   raceName: string
-  universeName: string
 }
 
 export type createPlayerResponseType = { task: TaskType<NewPlayerTaskType> }

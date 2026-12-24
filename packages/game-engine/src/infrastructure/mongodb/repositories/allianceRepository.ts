@@ -2,12 +2,12 @@ import Alliance from '../models/AllianceModel'
 import Player from '../models/PlayerModel'
 import Point from '../models/PointModel'
 
-export async function findAlliance(playerId: string, universeId: string) {
-  const alliance = await Alliance.findOne({ universeId, members: playerId }).lean()
+export async function findAlliance(playerId: string) {
+  const alliance = await Alliance.findOne({ members: playerId }).lean()
   if (!alliance) {
     return null
   }
-  const players = await Player.find({ universeId, _id: { $in: alliance.members } })
+  const players = await Player.find({ _id: { $in: alliance.members } })
     .select('user.username')
     .lean()
   const totals = await Point.aggregate<{ _id: string; total: number }>([
@@ -28,8 +28,8 @@ export async function findAlliance(playerId: string, universeId: string) {
 }
 
 // Alliance name of each given player that belongs to one.
-export async function findAllianceNames(universeId: string, playerIds: string[]) {
-  const alliances = await Alliance.find({ universeId, members: { $in: playerIds } })
+export async function findAllianceNames(playerIds: string[]) {
+  const alliances = await Alliance.find({ members: { $in: playerIds } })
     .select('name members')
     .lean()
   const names = new Map<string, string>()

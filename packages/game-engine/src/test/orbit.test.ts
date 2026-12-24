@@ -57,12 +57,12 @@ async function launch(
   deposit?: number
 ) {
   const start = await createStartFleetTestTask(ctx, units, type, resources, undefined, deposit)
-  await processTestTasks([start], ctx.universe)
+  await processTestTasks([start], ctx.state)
   expect((await tasks.findById(start._id))?.errorCode).toBeNull()
   return tasks.findOne({ parentTaskId: String(start._id) }).orFail()
 }
 const arrive = async (ctx: FleetTestContext) =>
-  processTestTasks(await tasks.find({ status: 'PENDING' }), ctx.universe)
+  processTestTasks(await tasks.find({ status: 'PENDING' }), ctx.state)
 const active = () => Fleet.find({ isFinished: false })
 const stock = async (ctx: FleetTestContext) =>
   (await Planet.findById(ctx.toPlanet._id).orFail()).resources
@@ -134,7 +134,7 @@ test('simultaneous arrivals merge, splitting drops excess, and the next order pi
   } finally {
     reads.mockRestore()
   }
-  const since = ctx.universe.lastProcessedTime
+  const since = ctx.state.lastProcessedTime
   expect(await active()).toMatchObject([
     {
       isStationed: true,
@@ -169,7 +169,7 @@ test('simultaneous arrivals merge, splitting drops excess, and the next order pi
 
 test('a flight blocks whole, split and local departures from orbit', async () => {
   const ctx = await setup()
-  const { player, universe, toPlanet, fromPlanet } = ctx
+  const { player, state, toPlanet, fromPlanet } = ctx
   await Player.updateOne({ _id: player._id }, { perks: [] })
   await launch(ctx, [ship(2)], 'DEPLOY_FLEET_TYPE', 900)
   await arrive(ctx)
@@ -189,7 +189,7 @@ test('a flight blocks whole, split and local departures from orbit', async () =>
       undefined,
       mission === 'TRANSPORT_FLEET_TYPE' ? 0 : undefined
     )
-    await processTestTasks([order], universe)
+    await processTestTasks([order], state)
     expect((await tasks.findById(order._id))?.errorCode).toBe('NO_FLEET_SLOTS_AVAILABLE')
   }
   expect(await Fleet.findById(orbit._id)).toMatchObject({
@@ -215,7 +215,7 @@ test('transport deposits once and returns the remainder, including a one second 
   const [orbit] = await active()
   const local = { ...ctx, fromPlanet: ctx.toPlanet }
   const arrival = await launch(local, [ship(), troops()], 'TRANSPORT_FLEET_TYPE', 600, 400)
-  expect(arrival.executeTaskAt).toBe(ctx.universe.lastProcessedTime + 1000)
+  expect(arrival.executeTaskAt).toBe(ctx.state.lastProcessedTime + 1000)
   expect(await fleetRepository.countActive(id)).toBe(1)
   await arrive(ctx)
   expect(await fleetRepository.countActive(id)).toBe(0)
@@ -239,7 +239,7 @@ test('transport cannot promise more than its cargo', async () => {
     undefined,
     21
   )
-  await processTestTasks([invalid], ctx.universe)
+  await processTestTasks([invalid], ctx.state)
   expect((await tasks.findById(invalid._id))?.errorCode).toBe('INVALID_RESOURCES')
   expect(await active()).toHaveLength(0)
 })
@@ -280,7 +280,7 @@ test('two orbits can move in turn with one flight slot', async () => {
   })
   const id = String(player._id)
   const unit = await Unit.findOne({ name: ship().unitName }).orFail()
-  const since = ctx.universe.lastProcessedTime
+  const since = ctx.state.lastProcessedTime
   for (const planet of [toPlanet, other]) {
     await Fleet.create({
       playerId: id,
@@ -384,7 +384,7 @@ test.each([true, false])(
     await addUnitsToPlanet(other, ctx.toPlanet, [troops()])
     const start = await launch(ctx, [ship(8), troops(12)], 'ATTACK_FLEET_TYPE')
     if (home) {
-      expect(start.executeTaskAt).toBe(ctx.universe.lastProcessedTime + 1000)
+      expect(start.executeTaskAt).toBe(ctx.state.lastProcessedTime + 1000)
     }
     await arrive(ctx)
     const report = await battleReport(ctx)
@@ -428,8 +428,7 @@ test.each(['allied', 'neutral', 'undated visitor'])(
       await Alliance.create({
         name: 'Together',
         members: [String(owner._id), String(other._id)],
-        founder: String(owner._id),
-        universeId: String(ctx.universe._id)
+        founder: String(owner._id)
       })
     }
     await Unit.updateOne({ name: ship().unitName }, { 'stats.attack': 0 })
@@ -472,7 +471,7 @@ test('an order due at battle time cannot evacuate the orbit before combat', asyn
     attack.executeTaskAt!,
     50
   )
-  await processTestTasks([escape, attack], ctx.universe)
+  await processTestTasks([escape, attack], ctx.state)
   expect((await tasks.findById(escape._id))?.status).toBe('ERROR')
   expect(await active()).toMatchObject([{ resources: 50, isReturning: true }])
 })

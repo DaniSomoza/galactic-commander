@@ -22,7 +22,7 @@ Conquest and activated specials remain planned. The calculator can group players
   can be terminated. The UI limits each run to 12 players and 1,000,000 units. The race
   catalog excludes special units on the server. Custom names never trigger lookups.
 - The server constructs live inputs from persisted fleets, garrisons and perks.
-  Finish events must still match the active leg. A stable seed comes from the universe,
+  Finish events must still match the active leg. A stable seed comes from the
   planet, second and first trigger. Combatants and observers receive private
   inbox references to a single immutable report.
 - Pending finishes at potential battle destinations share the existing guarded MongoDB
@@ -51,7 +51,7 @@ and regeneration per group. Attacker and victim indices refer to this snapshot.
 The seed, private cargo and fleet manifests stay out of public data.
 
 `GET /messages` returns the planet name and report reference for each battle.
-Opening one calls `GET /battle-reports/:id?universeName=...`. The API authenticates
+Opening one calls `GET /battle-reports/:id`. The API authenticates
 the session and checks for a matching message owned by that player. It streams one
 JSON document with every round and impact in order, supporting gzip. Deleting a
 message revokes access and decrements the reader count in the same transaction.
@@ -59,7 +59,7 @@ Deleting the last copy also removes the report and its blocks.
 
 The UI renders 25 impacts at a time from the downloaded report. Changing turns
 or pages is local. The simulator retains all impacts in its worker result and saves
-the last ten simulations in IndexedDB per account and universe. The history list
+the last ten simulations in IndexedDB per account. The history list
 reads only timestamps and winners until a simulation is selected.
 
 Full downloads trade first-open latency and client memory for local navigation.

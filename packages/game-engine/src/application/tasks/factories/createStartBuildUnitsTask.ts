@@ -7,7 +7,6 @@ import {
 import getSecond from '../../../domain/shared/getSecond'
 
 function createStartBuildUnitsTask(
-  universeId: string,
   playerId: string,
   planetId: string,
   unitId: string,
@@ -17,9 +16,6 @@ function createStartBuildUnitsTask(
 ): ITask<StartBuildUnitsTaskType> {
   const task = createTask({
     type: START_BUILD_UNITS_TASK_TYPE,
-
-    universeId,
-
     data: {
       playerId,
       planetId,
@@ -28,7 +24,6 @@ function createStartBuildUnitsTask(
         amount
       }
     },
-
     executeTaskAt: executeTaskAt == null ? null : getSecond(executeTaskAt),
     parent
   })

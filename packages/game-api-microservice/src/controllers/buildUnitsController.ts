@@ -18,16 +18,12 @@ import { StartBuildUnitsData, updateBuildUnitsQueueData } from '../types/Unit'
 const buildUnitsValidationSchema = Joi.object<StartBuildUnitsData>({
   unitName: Joi.string().required(),
   amount: Joi.number().integer().min(1).required(),
-
   planetCoordinates: Joi.object({
     galaxy: Joi.number().integer().min(1).max(GALAXIES).required(),
     sector: Joi.number().integer().min(1).max(SECTORS_PER_GALAXIES).required(),
     system: Joi.number().integer().min(1).max(SYSTEM_PER_SECTORS).required(),
     planet: Joi.number().integer().min(1).max(PLANETS_PER_SYSTEM).required()
   }).required(),
-
-  universeName: Joi.string().required(),
-
   executeTaskAt: Joi.number().integer().optional()
 })
 
@@ -35,7 +31,7 @@ async function startBuildUnits(request: FastifyRequest, response: FastifyReply) 
   try {
     await validateInputData(request.body, buildUnitsValidationSchema)
 
-    const { unitName, amount, planetCoordinates, universeName, executeTaskAt } =
+    const { unitName, amount, planetCoordinates, executeTaskAt } =
       request.body as StartBuildUnitsData
 
     const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
@@ -47,7 +43,6 @@ async function startBuildUnits(request: FastifyRequest, response: FastifyReply) 
       unitName,
       amount,
       planetCoordinates,
-      universeName,
       executeTaskAt
     })
 
@@ -68,23 +63,20 @@ const updateBuildUnitsQueueValidationSchema = Joi.object<updateBuildUnitsQueueDa
       })
     )
     .required(),
-
   planetCoordinates: Joi.object({
     galaxy: Joi.number().integer().min(1).max(GALAXIES).required(),
     sector: Joi.number().integer().min(1).max(SECTORS_PER_GALAXIES).required(),
     system: Joi.number().integer().min(1).max(SYSTEM_PER_SECTORS).required(),
     planet: Joi.number().integer().min(1).max(PLANETS_PER_SYSTEM).required()
   }).required(),
-
-  unitType: Joi.string().valid('TROOP', 'SPACESHIP', 'DEFENSE').required(),
-  universeName: Joi.string().required()
+  unitType: Joi.string().valid('TROOP', 'SPACESHIP', 'DEFENSE').required()
 }).strict()
 
 async function updateBuildUnitsQueue(request: FastifyRequest, response: FastifyReply) {
   try {
     await validateInputData(request.body, updateBuildUnitsQueueValidationSchema)
 
-    const { buildUnitsQueue, unitType, universeName, planetCoordinates } =
+    const { buildUnitsQueue, unitType, planetCoordinates } =
       request.body as updateBuildUnitsQueueData
 
     const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
@@ -95,8 +87,7 @@ async function updateBuildUnitsQueue(request: FastifyRequest, response: FastifyR
       username,
       buildUnitsQueue,
       planetCoordinates,
-      unitType,
-      universeName
+      unitType
     })
 
     response.code(StatusCodes.OK).send(result)

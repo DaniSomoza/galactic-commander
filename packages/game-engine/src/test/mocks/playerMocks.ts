@@ -8,16 +8,11 @@ export const PLAYER_TEST_1_PIRATE: IPlayer = {
     email: 'username_1@test.com'
   },
   perks: [],
-
   race: pirates,
-
   planets: {
     principal: PRINCIPAL_PLANET_TEST_1,
     colonies: [PRINCIPAL_PLANET_TEST_1]
   },
-
-  universeId: 'Migration pending...',
-
   researches: {
     researched: [],
     queue: []

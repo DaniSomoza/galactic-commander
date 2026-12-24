@@ -5,9 +5,8 @@ import processTasks from '../application/engine/processTasks'
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
 import playerRepository from '../infrastructure/mongodb/repositories/playerRepository'
 import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
-import universeRepository from '../infrastructure/mongodb/repositories/universeRepository'
+import engineRepository from '../infrastructure/mongodb/repositories/engineRepository'
 import { PLAYER_TEST_1_PIRATE } from './mocks/playerMocks'
-import UNIVERSE_TEST_MOCK from './mocks/universeMocks'
 import PIRATE_FLEET_ENERGY_RESEARCH from '../assets/researches/pirates/pirate-fleet-energy-research'
 import pirates from '../assets/races/pirates'
 import PIRATE_TROOPS_POPULATION_RESEARCH from '../assets/researches/pirates/pirate-troops-population-research'
@@ -33,13 +32,9 @@ const POPULATION_VALUE_LEVEL_2 = 79
 describe('process finish research task', () => {
   describe('finish bonus research task', () => {
     it('level 1 bonus research', async () => {
-      const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-      const universeId = universe!._id.toString()
+      const state = await engineRepository.getState()
 
-      const player = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
-      )
+      const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
       const research = player?.race.researches.find(
         (research) => research.name === PIRATE_FLEET_ATTACK_RESEARCH.name
@@ -50,28 +45,23 @@ describe('process finish research task', () => {
 
       const finishResearchTask: ITask<FinishResearchTaskType> = {
         type: FINISH_RESEARCH_TASK_TYPE,
-        universeId,
         data: {
           playerId: player!._id.toString(),
           researchId: research!._id.toString(),
           researchDuration,
           researchResourceCost
         },
-
         status: PENDING_TASK_STATUS,
         isCancellable: false,
-
         executeTaskAt: null,
         processedAt: null,
         processingDuration: null,
-
         history: [
           {
             taskStatus: PENDING_TASK_STATUS,
             updatedAt: new Date().getTime()
           }
         ],
-
         errorDetails: null
       }
 
@@ -88,18 +78,17 @@ describe('process finish research task', () => {
       await player?.save()
 
       const duplicate = await taskModel.create(finishResearchTask)
-      await processTasks([duplicate, task], universe!)
+      await processTasks([duplicate, task], state)
       expect((await taskRepository.findTaskById(duplicate._id))!.status).toBe(ERROR_TASK_STATUS)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
       expect(processedTask!.status).toBe(PROCESSED_TASK_STATUS)
       expect(processedTask!.isCancellable).toBe(false)
-      expect(processedTask!.processedAt).toBe(universe?.lastProcessedTime)
+      expect(processedTask!.processedAt).toBe(state.lastProcessedTime)
 
       const researchPlayer = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
+        PLAYER_TEST_1_PIRATE.user.username
       )
 
       expect(researchPlayer?.researches.activeResearch).toBe(undefined)
@@ -111,7 +100,7 @@ describe('process finish research task', () => {
       // expect(researchPlayer?.points[0].source).toEqual(research?._id)
       // expect(researchPlayer?.points[0].sourceName).toEqual(research?.name)
       // expect(researchPlayer?.points[0].type).toEqual('Research')
-      // expect(researchPlayer?.points[0].second).toEqual(universe?.lastProcessedTime)
+      // expect(researchPlayer?.points[0].second).toEqual(state.lastProcessedTime)
 
       // old player bonus
       expect(player?.perks).toEqual([])
@@ -125,13 +114,9 @@ describe('process finish research task', () => {
     })
 
     it('level 2 bonus research', async () => {
-      const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-      const universeId = universe!._id.toString()
+      const state = await engineRepository.getState()
 
-      const player = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
-      )
+      const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
       const research = player?.race.researches.find(
         (research) => research.name === PIRATE_FLEET_ATTACK_RESEARCH.name
@@ -142,28 +127,23 @@ describe('process finish research task', () => {
 
       const finishLevel1ResearchTask: ITask<FinishResearchTaskType> = {
         type: FINISH_RESEARCH_TASK_TYPE,
-        universeId,
         data: {
           playerId: player!._id.toString(),
           researchId: research!._id.toString(),
           researchDuration,
           researchResourceCost
         },
-
         status: PENDING_TASK_STATUS,
         isCancellable: false,
-
         executeTaskAt: null,
         processedAt: null,
         processingDuration: null,
-
         history: [
           {
             taskStatus: PENDING_TASK_STATUS,
             updatedAt: new Date().getTime()
           }
         ],
-
         errorDetails: null
       }
 
@@ -180,32 +160,27 @@ describe('process finish research task', () => {
       await player?.save()
 
       // we process the task here
-      await processTasks([level1ResearchTask!], universe!)
+      await processTasks([level1ResearchTask!], state)
 
       const finishLevel2ResearchTask: ITask<FinishResearchTaskType> = {
         type: FINISH_RESEARCH_TASK_TYPE,
-        universeId,
         data: {
           playerId: player!._id.toString(),
           researchId: research!._id.toString(),
           researchDuration,
           researchResourceCost
         },
-
         status: PENDING_TASK_STATUS,
         isCancellable: false,
-
         executeTaskAt: null,
         processedAt: null,
         processingDuration: null,
-
         history: [
           {
             taskStatus: PENDING_TASK_STATUS,
             updatedAt: new Date().getTime()
           }
         ],
-
         errorDetails: null
       }
 
@@ -221,17 +196,16 @@ describe('process finish research task', () => {
       await player?.save()
 
       // we process the task here
-      await processTasks([task!], universe!)
+      await processTasks([task!], state)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
       expect(processedTask!.status).toBe(PROCESSED_TASK_STATUS)
       expect(processedTask!.isCancellable).toBe(false)
-      expect(processedTask!.processedAt).toBe(universe?.lastProcessedTime)
+      expect(processedTask!.processedAt).toBe(state.lastProcessedTime)
 
       const researchPlayer = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
+        PLAYER_TEST_1_PIRATE.user.username
       )
 
       expect(researchPlayer?.researches.activeResearch).toBe(undefined)
@@ -243,13 +217,13 @@ describe('process finish research task', () => {
       // expect(researchPlayer?.points[0].source).toEqual(research?._id)
       // expect(researchPlayer?.points[0].sourceName).toEqual(research?.name)
       // expect(researchPlayer?.points[0].type).toEqual('Research')
-      // expect(researchPlayer?.points[0].second).toEqual(universe?.lastProcessedTime)
+      // expect(researchPlayer?.points[0].second).toEqual(state.lastProcessedTime)
 
       // expect(researchPlayer?.points[1].points).toEqual(1_000)
       // expect(researchPlayer?.points[1].source).toEqual(research?._id)
       // expect(researchPlayer?.points[1].sourceName).toEqual(research?.name)
       // expect(researchPlayer?.points[1].type).toEqual('Research')
-      // expect(researchPlayer?.points[1].second).toEqual(universe?.lastProcessedTime)
+      // expect(researchPlayer?.points[1].second).toEqual(state.lastProcessedTime)
 
       // old player bonus
       expect(player?.perks).toEqual([])
@@ -265,13 +239,9 @@ describe('process finish research task', () => {
 
   describe('finish fleet energy research task', () => {
     it('level 1 fleet energy research', async () => {
-      const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-      const universeId = universe!._id.toString()
+      const state = await engineRepository.getState()
 
-      const player = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
-      )
+      const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
       const research = player?.race.researches.find(
         (research) => research.name === PIRATE_FLEET_ENERGY_RESEARCH.name
@@ -282,29 +252,23 @@ describe('process finish research task', () => {
 
       const finishResearchTask: ITask<FinishResearchTaskType> = {
         type: FINISH_RESEARCH_TASK_TYPE,
-        universeId,
-
         data: {
           playerId: player!._id.toString(),
           researchId: research!._id.toString(),
           researchDuration,
           researchResourceCost
         },
-
         status: PENDING_TASK_STATUS,
         isCancellable: false,
-
         executeTaskAt: null,
         processedAt: null,
         processingDuration: null,
-
         history: [
           {
             taskStatus: PENDING_TASK_STATUS,
             updatedAt: new Date().getTime()
           }
         ],
-
         errorDetails: null
       }
 
@@ -323,17 +287,16 @@ describe('process finish research task', () => {
       expect(calculateMaxPlayerEnergy(player!)).toBe(ENERGY_VALUE_LEVEL_0)
 
       // we process the task here
-      await processTasks([task!], universe!)
+      await processTasks([task!], state)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
       expect(processedTask!.status).toBe(PROCESSED_TASK_STATUS)
       expect(processedTask!.isCancellable).toBe(false)
-      expect(processedTask!.processedAt).toBe(universe?.lastProcessedTime)
+      expect(processedTask!.processedAt).toBe(state.lastProcessedTime)
 
       const researchPlayer = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
+        PLAYER_TEST_1_PIRATE.user.username
       )
 
       expect(researchPlayer?.researches.activeResearch).toBe(undefined)
@@ -345,20 +308,16 @@ describe('process finish research task', () => {
       // expect(researchPlayer?.points[0].source).toEqual(research?._id)
       // expect(researchPlayer?.points[0].sourceName).toEqual(research?.name)
       // expect(researchPlayer?.points[0].type).toEqual('Research')
-      // expect(researchPlayer?.points[0].second).toEqual(universe?.lastProcessedTime)
+      // expect(researchPlayer?.points[0].second).toEqual(state.lastProcessedTime)
 
       // new energy
       expect(calculateMaxPlayerEnergy(researchPlayer!)).toBe(ENERGY_VALUE_LEVEL_1)
     })
 
     it('level 2 fleet energy research', async () => {
-      const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-      const universeId = universe!._id.toString()
+      const state = await engineRepository.getState()
 
-      const player = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
-      )
+      const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
       const research = player?.race.researches.find(
         (research) => research.name === PIRATE_FLEET_ENERGY_RESEARCH.name
@@ -369,28 +328,23 @@ describe('process finish research task', () => {
 
       const level1FinishResearchTask: ITask<FinishResearchTaskType> = {
         type: FINISH_RESEARCH_TASK_TYPE,
-        universeId,
         data: {
           playerId: player!._id.toString(),
           researchId: research!._id.toString(),
           researchDuration,
           researchResourceCost
         },
-
         status: PENDING_TASK_STATUS,
         isCancellable: false,
-
         executeTaskAt: null,
         processedAt: null,
         processingDuration: null,
-
         history: [
           {
             taskStatus: PENDING_TASK_STATUS,
             updatedAt: new Date().getTime()
           }
         ],
-
         errorDetails: null
       }
 
@@ -407,32 +361,27 @@ describe('process finish research task', () => {
       await player?.save()
 
       // we process the task here
-      await processTasks([firstTask!], universe!)
+      await processTasks([firstTask!], state)
 
       const level2FinishResearchTask: ITask<FinishResearchTaskType> = {
         type: FINISH_RESEARCH_TASK_TYPE,
-        universeId,
         data: {
           playerId: player!._id.toString(),
           researchId: research!._id.toString(),
           researchDuration,
           researchResourceCost
         },
-
         status: PENDING_TASK_STATUS,
         isCancellable: false,
-
         executeTaskAt: null,
         processedAt: null,
         processingDuration: null,
-
         history: [
           {
             taskStatus: PENDING_TASK_STATUS,
             updatedAt: new Date().getTime()
           }
         ],
-
         errorDetails: null
       }
 
@@ -448,17 +397,16 @@ describe('process finish research task', () => {
       await player?.save()
 
       // we process the task here
-      await processTasks([task!], universe!)
+      await processTasks([task!], state)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
       expect(processedTask!.status).toBe(PROCESSED_TASK_STATUS)
       expect(processedTask!.isCancellable).toBe(false)
-      expect(processedTask!.processedAt).toBe(universe?.lastProcessedTime)
+      expect(processedTask!.processedAt).toBe(state.lastProcessedTime)
 
       const researchPlayer = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
+        PLAYER_TEST_1_PIRATE.user.username
       )
 
       expect(researchPlayer?.researches.activeResearch).toBe(undefined)
@@ -470,12 +418,12 @@ describe('process finish research task', () => {
       // expect(researchPlayer?.points[0].source).toEqual(research?._id)
       // expect(researchPlayer?.points[0].sourceName).toEqual(research?.name)
       // expect(researchPlayer?.points[0].type).toEqual('Research')
-      // expect(researchPlayer?.points[0].second).toEqual(universe?.lastProcessedTime)
+      // expect(researchPlayer?.points[0].second).toEqual(state.lastProcessedTime)
       // expect(researchPlayer?.points[1].points).toEqual(1_000)
       // expect(researchPlayer?.points[1].source).toEqual(research?._id)
       // expect(researchPlayer?.points[1].sourceName).toEqual(research?.name)
       // expect(researchPlayer?.points[1].type).toEqual('Research')
-      // expect(researchPlayer?.points[1].second).toEqual(universe?.lastProcessedTime)
+      // expect(researchPlayer?.points[1].second).toEqual(state.lastProcessedTime)
 
       // new energy
       expect(calculateMaxPlayerEnergy(researchPlayer!)).toBe(ENERGY_VALUE_LEVEL_2)
@@ -484,13 +432,9 @@ describe('process finish research task', () => {
 
   describe('finish troops population research task', () => {
     it('level 1 troops population research', async () => {
-      const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-      const universeId = universe!._id.toString()
+      const state = await engineRepository.getState()
 
-      const player = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
-      )
+      const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
       const research = player?.race.researches.find(
         (research) => research.name === PIRATE_TROOPS_POPULATION_RESEARCH.name
@@ -501,28 +445,23 @@ describe('process finish research task', () => {
 
       const finishResearchTask: ITask<FinishResearchTaskType> = {
         type: FINISH_RESEARCH_TASK_TYPE,
-        universeId,
         data: {
           playerId: player!._id.toString(),
           researchId: research!._id.toString(),
           researchDuration,
           researchResourceCost
         },
-
         status: PENDING_TASK_STATUS,
         isCancellable: false,
-
         executeTaskAt: null,
         processedAt: null,
         processingDuration: null,
-
         history: [
           {
             taskStatus: PENDING_TASK_STATUS,
             updatedAt: new Date().getTime()
           }
         ],
-
         errorDetails: null
       }
 
@@ -541,17 +480,16 @@ describe('process finish research task', () => {
       expect(calculateMaxPlayerPopulation(player!)).toBe(POPULATION_VALUE_LEVEL_0)
 
       // we process the task here
-      await processTasks([task!], universe!)
+      await processTasks([task!], state)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
       expect(processedTask!.status).toBe(PROCESSED_TASK_STATUS)
       expect(processedTask!.isCancellable).toBe(false)
-      expect(processedTask!.processedAt).toBe(universe?.lastProcessedTime)
+      expect(processedTask!.processedAt).toBe(state.lastProcessedTime)
 
       const researchPlayer = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
+        PLAYER_TEST_1_PIRATE.user.username
       )
 
       expect(researchPlayer?.researches.activeResearch).toBe(undefined)
@@ -563,20 +501,16 @@ describe('process finish research task', () => {
       // expect(researchPlayer?.points[0].source).toEqual(research?._id)
       // expect(researchPlayer?.points[0].sourceName).toEqual(research?.name)
       // expect(researchPlayer?.points[0].type).toEqual('Research')
-      // expect(researchPlayer?.points[0].second).toEqual(universe?.lastProcessedTime)
+      // expect(researchPlayer?.points[0].second).toEqual(state.lastProcessedTime)
 
       // new troops population value
       expect(calculateMaxPlayerPopulation(researchPlayer!)).toBe(POPULATION_VALUE_LEVEL_1)
     })
 
     it('level 2 troops population research', async () => {
-      const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-      const universeId = universe!._id.toString()
+      const state = await engineRepository.getState()
 
-      const player = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
-      )
+      const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
       const research = player?.race.researches.find(
         (research) => research.name === PIRATE_TROOPS_POPULATION_RESEARCH.name
@@ -589,28 +523,23 @@ describe('process finish research task', () => {
 
       const level1FinishResearchTask: ITask<FinishResearchTaskType> = {
         type: FINISH_RESEARCH_TASK_TYPE,
-        universeId,
         data: {
           playerId: player!._id.toString(),
           researchId: research!._id.toString(),
           researchDuration,
           researchResourceCost
         },
-
         status: PENDING_TASK_STATUS,
         isCancellable: false,
-
         executeTaskAt: null,
         processedAt: null,
         processingDuration: null,
-
         history: [
           {
             taskStatus: PENDING_TASK_STATUS,
             updatedAt: new Date().getTime()
           }
         ],
-
         errorDetails: null
       }
 
@@ -625,32 +554,27 @@ describe('process finish research task', () => {
       await player!.save()
 
       // we process the task here
-      await processTasks([firstTask!], universe!)
+      await processTasks([firstTask!], state)
 
       const level2FinishResearchTask: ITask<FinishResearchTaskType> = {
         type: FINISH_RESEARCH_TASK_TYPE,
-        universeId,
         data: {
           playerId: player!._id.toString(),
           researchId: research!._id.toString(),
           researchDuration,
           researchResourceCost
         },
-
         status: PENDING_TASK_STATUS,
         isCancellable: false,
-
         executeTaskAt: null,
         processedAt: null,
         processingDuration: null,
-
         history: [
           {
             taskStatus: PENDING_TASK_STATUS,
             updatedAt: new Date().getTime()
           }
         ],
-
         errorDetails: null
       }
 
@@ -666,17 +590,16 @@ describe('process finish research task', () => {
       await player?.save()
 
       // we process the task here
-      await processTasks([task!], universe!)
+      await processTasks([task!], state)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
       expect(processedTask!.status).toBe(PROCESSED_TASK_STATUS)
       expect(processedTask!.isCancellable).toBe(false)
-      expect(processedTask!.processedAt).toBe(universe?.lastProcessedTime)
+      expect(processedTask!.processedAt).toBe(state.lastProcessedTime)
 
       const researchPlayer = await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universeId
+        PLAYER_TEST_1_PIRATE.user.username
       )
 
       expect(researchPlayer?.researches.activeResearch).toBe(undefined)
@@ -688,12 +611,12 @@ describe('process finish research task', () => {
       // expect(researchPlayer?.points[0].source).toEqual(research?._id)
       // expect(researchPlayer?.points[0].sourceName).toEqual(research?.name)
       // expect(researchPlayer?.points[0].type).toEqual('Research')
-      // expect(researchPlayer?.points[0].second).toEqual(universe?.lastProcessedTime)
+      // expect(researchPlayer?.points[0].second).toEqual(state.lastProcessedTime)
       // expect(researchPlayer?.points[1].points).toEqual(1_000)
       // expect(researchPlayer?.points[1].source).toEqual(research?._id)
       // expect(researchPlayer?.points[1].sourceName).toEqual(research?.name)
       // expect(researchPlayer?.points[1].type).toEqual('Research')
-      // expect(researchPlayer?.points[1].second).toEqual(universe?.lastProcessedTime)
+      // expect(researchPlayer?.points[1].second).toEqual(state.lastProcessedTime)
 
       // new troops population value
       expect(calculateMaxPlayerPopulation(researchPlayer!)).toBe(POPULATION_VALUE_LEVEL_2)
@@ -701,15 +624,13 @@ describe('process finish research task', () => {
   })
 
   it('task error if no valid player is present in the research data', async () => {
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
+    const state = await engineRepository.getState()
 
     const researchDuration = 1_000
     const researchResourceCost = 1_000
 
     const finishResearchTask: ITask<FinishResearchTaskType> = {
       type: FINISH_RESEARCH_TASK_TYPE,
-      universeId,
       data: {
         // invalid playerId
         playerId: new mongoose.Types.ObjectId().toString(),
@@ -717,21 +638,17 @@ describe('process finish research task', () => {
         researchDuration,
         researchResourceCost
       },
-
       status: PENDING_TASK_STATUS,
       isCancellable: false,
-
       executeTaskAt: null,
       processedAt: null,
       processingDuration: null,
-
       history: [
         {
           taskStatus: PENDING_TASK_STATUS,
           updatedAt: new Date().getTime()
         }
       ],
-
       errorDetails: null
     }
 
@@ -739,7 +656,7 @@ describe('process finish research task', () => {
     const task = await taskModel.create(finishResearchTask)
 
     // we process the task here
-    await processTasks([task!], universe!)
+    await processTasks([task!], state)
 
     const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -748,20 +665,15 @@ describe('process finish research task', () => {
   })
 
   it('task error if no valid research is present in the research data', async () => {
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
+    const state = await engineRepository.getState()
 
-    const player = await playerRepository.findPlayerByUsername(
-      PLAYER_TEST_1_PIRATE.user.username,
-      universeId
-    )
+    const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
     const researchDuration = 1_000
     const researchResourceCost = 1_000
 
     const finishResearchTask: ITask<FinishResearchTaskType> = {
       type: FINISH_RESEARCH_TASK_TYPE,
-      universeId,
       data: {
         playerId: player!._id.toString(),
         // invalid researchId
@@ -769,21 +681,17 @@ describe('process finish research task', () => {
         researchDuration,
         researchResourceCost
       },
-
       status: PENDING_TASK_STATUS,
       isCancellable: false,
-
       executeTaskAt: null,
       processedAt: null,
       processingDuration: null,
-
       history: [
         {
           taskStatus: PENDING_TASK_STATUS,
           updatedAt: new Date().getTime()
         }
       ],
-
       errorDetails: null
     }
 
@@ -791,7 +699,7 @@ describe('process finish research task', () => {
     const task = await taskModel.create(finishResearchTask)
 
     // we process the task here
-    await processTasks([task!], universe!)
+    await processTasks([task!], state)
 
     const processedTask = await taskRepository.findTaskById(task._id)
 

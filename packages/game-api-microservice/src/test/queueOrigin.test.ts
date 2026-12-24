@@ -4,7 +4,7 @@ import taskService from '../services/taskService'
 import Player from 'game-engine/dist/infrastructure/mongodb/models/PlayerModel'
 import Planet from 'game-engine/dist/infrastructure/mongodb/models/PlanetModel'
 import PlayerUnits from 'game-engine/dist/infrastructure/mongodb/models/PlayerUnitsModel'
-import Universe from 'game-engine/dist/infrastructure/mongodb/models/UniverseModel'
+import EngineState from 'game-engine/dist/infrastructure/mongodb/models/EngineState'
 import getTaskModel from 'game-engine/dist/infrastructure/mongodb/models/TaskModel'
 import { FINISH_BUILD_UNITS_TASK_TYPE } from 'game-engine/dist/domain/types/ITask'
 import { PLAYER_TEST_1_PIRATE } from 'game-engine/dist/test/mocks/playerMocks'
@@ -13,15 +13,13 @@ import {
   PRINCIPAL_PLANET_TEST_1
 } from 'game-engine/dist/test/mocks/planetMocks'
 import { testRaceProbeUnit, testRaceDefenseUnit } from 'game-engine/dist/test/mocks/unitMocks'
-import UNIVERSE_TEST_MOCK from 'game-engine/dist/test/mocks/universeMocks'
 import attack from 'game-engine/dist/assets/researches/pirates/pirate-fleet-attack-research'
 import hull from 'game-engine/dist/assets/researches/pirates/pirate-fleet-hull-research'
 import researchService from '../services/researchService'
 import buildUnitsService from '../services/buildUnitsService'
 
 const account = {
-  username: PLAYER_TEST_1_PIRATE.user.username,
-  universeName: UNIVERSE_TEST_MOCK.name
+  username: PLAYER_TEST_1_PIRATE.user.username
 }
 const planetCoordinates = PRINCIPAL_PLANET_TEST_1.coordinates
 const tasks = getTaskModel()
@@ -40,7 +38,7 @@ async function step(count = 1) {
     .find({ status: 'PENDING', executeTaskAt: first?.executeTaskAt })
     .sort({ _id: 1 })
   expect(pending).toHaveLength(count)
-  await processTasks(pending, (await Universe.findOne())!)
+  await processTasks(pending, (await EngineState.findOne())!)
 }
 
 it('charges each batch once after concurrent and sequential retries', async () => {
@@ -95,7 +93,7 @@ it('allows different build categories to start independently', async () => {
   expect(await tasks.countDocuments({ status: 'PENDING' })).toBe(2)
 })
 
-const read = () => playerService.getPlayer(account.username, account.universeName)
+const read = () => playerService.getPlayer(account.username)
 
 it('exposes pending work on reload, then active orders and editable waiting lists', async () => {
   const { task } = await research(attack.name, hull.name)
@@ -139,7 +137,7 @@ it('resumes a queued research after a direct order takes the slot', async () => 
   await research(attack.name)
   const pending = await tasks.find({ status: 'PENDING' })
   expect(pending).toHaveLength(3)
-  await processTasks(pending, (await Universe.findOne())!)
+  await processTasks(pending, (await EngineState.findOne())!)
   expect((await Player.findOne())!.researches.queue).toEqual([attack.name])
   await step()
   await step()

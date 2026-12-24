@@ -14,11 +14,10 @@ function cleanPlayerFields(
   playerFleets: IFleetDocument[],
   playerUnits: IPlayerUnits[]
 ): PlayerType {
-  const { user, universeId, race, planets, perks, researches } = player
+  const { user, race, planets, perks, researches } = player
 
   return {
     user,
-    universeId,
     race: cleanRaceFields(race),
     planets: {
       principal: cleanPlanetFields(planets.principal, player),
@@ -41,7 +40,6 @@ function cleanPlayerFields(
         : undefined
     },
     fleets: playerFleets.map((fleet) => cleanFleetFields(fleet, player)),
-
     units: playerUnits.map((playerUnits) => {
       const planet = cleanPlanetFields(playerUnits.planet, player)
       return {

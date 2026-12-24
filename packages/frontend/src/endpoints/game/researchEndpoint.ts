@@ -11,23 +11,21 @@ import Api from '../Api'
 const gameBaseEndpoint = import.meta.env.VITE_GAME_SERVICE_ORIGIN
 
 export async function startResearch(
-  researchName: string,
-  universeName: string
+  researchName: string
 ): Promise<AxiosResponse<startResearchResponseType>> {
   const startResearchEndpoint = `${gameBaseEndpoint}${RESEARCH_PATH}`
 
-  const payload = { universeName, researchName }
+  const payload = { researchName }
 
   return await Api.post<startResearchResponseType, typeof payload>(startResearchEndpoint, payload)
 }
 
 export async function updateResearchQueue(
-  researchQueue: string[],
-  universeName: string
+  researchQueue: string[]
 ): Promise<AxiosResponse<updateResearchQueueResponseType>> {
   const updateResearchQueueEndpoint = `${gameBaseEndpoint}${RESEARCH_QUEUE_PATH}`
 
-  const payload = { universeName, researchQueue }
+  const payload = { researchQueue }
 
   return Api.post<updateResearchQueueResponseType, typeof payload>(
     updateResearchQueueEndpoint,

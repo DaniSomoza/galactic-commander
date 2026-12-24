@@ -6,7 +6,7 @@ See [attack](game.md#attack) and [colonization](game.md#colonization).
 
 ## One planet, one second, one battle at most
 
-The key is the destination planet and **simulation second** within the universe. A batch,
+The key is the destination planet and **simulation second**. A batch,
 a fleet, a mission type and a pair of players are all too narrow. Three unrelated players
 fight in one encounter with three sides. A player with two fleets has one side and two
 separate manifests. Allies share a side but retain ownership of their units and cargo.
@@ -33,12 +33,12 @@ The examples assume the proposed policies below. See the [round rules](combat-ro
 ## Where the engine changes
 
 After production, research and builds, `processSecond` groups all
-`FINISH_FLEET_UNITS_TASK` events in one arrival phase under the universe lock.
+`FINISH_FLEET_UNITS_TASK` events in one arrival phase under the engine lock.
 Fleet departures follow it. A completed build available before arrivals
 can fight. A departure later in the second must revalidate the surviving garrison.
 
 1. **Close arrivals.** Collect every due fleet finish for this second before applying
-   any mission. Validate the fleet identity, current event, owner, route, universe and
+   any mission. Validate the fleet identity, current event, owner, route and
    arrival time. Exclude cancelled, duplicate and superseded events. Group the valid inbound
    legs by destination. An arrived fleet is committed to that group and unavailable for
    other orders. Keep its units out of the garrison until settlement.
@@ -65,7 +65,7 @@ can fight. A departure later in the second must revalidate the surviving garriso
 
 ### Closing the second across batches
 
-`processUniverse` can revisit the same second during catch-up. Immediate commands can run
+`gameEngine` can revisit the same second during catch-up. Immediate commands can run
 at the last checkpoint. `getFleetDuration` truncates to whole seconds and a child created
 after its phase can currently run in a later batch at the same timestamp.
 
@@ -336,7 +336,7 @@ if load requires it.
 
 - Persist an arrival phase for the open second with a fixed input boundary and progress
   through preparation, resolution and settlement. Write one record per destination with
-  a unique universe, planet and second key. Store source IDs and versions, frozen inputs
+  a unique key for each planet and second. Store source IDs and versions, frozen inputs
   and the outcome. Mark each pass complete only when all its groups are complete.
 - Keep valid finishes pending until settlement. On restart resume the open phase before
   admitting new commands, even when the previous worker stopped between planets.

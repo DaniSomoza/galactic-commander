@@ -4,7 +4,6 @@ import planetRepository from '../../infrastructure/mongodb/repositories/planetRe
 import raceRepository from '../../infrastructure/mongodb/repositories/raceRepository'
 import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import GameEngineError from '../../domain/errors/GameEngineError'
-import universeRepository from '../../infrastructure/mongodb/repositories/universeRepository'
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
 import getPlanetImgUrl from '../../domain/planets/getPlanetImgUrl'
 import { NewPlayerTaskType } from '../../domain/types/ITask'
@@ -15,15 +14,9 @@ async function processCreateNewPlayerTask(
   second: number
 ) {
   // get all the required data from DB (sequential queries: the task runs in a transaction)
-  const availablePrincipalPlanets = await planetRepository.findAvailablePrincipalPlanets(
-    task.universeId
-  )
+  const availablePrincipalPlanets = await planetRepository.findAvailablePrincipalPlanets()
   const race = await raceRepository.findRaceById(task.data.raceId)
-  const universe = await universeRepository.findUniverseById(task.universeId)
-  const playerAlreadyExists = await playerRepository.existsByUsername(
-    task.data.username,
-    task.universeId
-  )
+  const playerAlreadyExists = await playerRepository.existsByUsername(task.data.username)
 
   if (availablePrincipalPlanets.length === 0) {
     throw new GameEngineError('NO_HOME_PLANET')
@@ -31,10 +24,6 @@ async function processCreateNewPlayerTask(
 
   if (!race) {
     throw new GameEngineError('INVALID_RACE')
-  }
-
-  if (!universe) {
-    throw new GameEngineError('INVALID_UNIVERSE')
   }
 
   if (playerAlreadyExists) {
@@ -48,16 +37,11 @@ async function processCreateNewPlayerTask(
       username: task.data.username,
       email: task.data.email
     },
-
-    universeId: universe._id.toString(),
-
     race,
-
     planets: {
       principal: principalPlanet,
       colonies: [principalPlanet]
     },
-
     perks: [
       {
         bonus: race.bonus,
@@ -66,7 +50,6 @@ async function processCreateNewPlayerTask(
         type: 'Race'
       }
     ],
-
     researches: {
       researched: [],
       queue: []

@@ -21,16 +21,11 @@ const PlayerSchema: Schema = new Schema({
     username: { type: String, required: true },
     email: { type: String, required: true }
   },
-
   race: { type: Schema.Types.ObjectId, ref: 'Race', required: true },
-
-  universeId: { type: String, required: true },
-
   planets: {
     principal: { type: Schema.Types.ObjectId, ref: 'Planet', required: true },
     colonies: [{ type: Schema.Types.ObjectId, ref: 'Planet' }]
   },
-
   perks: [
     {
       _id: false,
@@ -40,7 +35,6 @@ const PlayerSchema: Schema = new Schema({
       type: { type: String, required: true }
     }
   ],
-
   researches: {
     researched: [
       {
@@ -70,8 +64,8 @@ interface IPlayerActiveResearchDocument {
   taskId: string
 }
 
-// player of the session in a universe (playerRepository.findPlayerByUsername)
-PlayerSchema.index({ 'user.username': 1, universeId: 1 })
+// player of the session by username (playerRepository.findPlayerByUsername)
+PlayerSchema.index({ 'user.username': 1 }, { unique: true })
 
 export interface IPlayerDocument extends IPlayer, Document {
   _id: mongoose.Types.ObjectId

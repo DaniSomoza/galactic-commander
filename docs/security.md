@@ -30,12 +30,12 @@ What we protect:
 1. **The server is the only authority.** The frontend is a convenience: every rule is enforced by
    the backend. Never trust values computed by the client (costs, durations, amounts, ownership).
 2. **The player comes from the session, never from the request.** The API gets the username from
-   the JWT (`checkSessionToken`) and loads the player of that user in the requested universe. A
+   the JWT (`checkSessionToken`) and loads the player of that user. A
    request never contains a `playerId` to act as.
 3. **Ownership is checked against the database.** Planets, units, fleets, messages, tasks: the
    resource must belong to the player of the session (`ownerId`, `PlayerUnits.player`,
    `fleet.playerId`, `message.playerId`, `task.data.playerId`). For an arrival task,
-   check the referenced fleet's owner in the session player's universe, even after landing.
+   check the referenced fleet's owner, even after landing.
 4. **The engine re-validates everything when the task is executed** (see the validation rule in
    `AGENTS.md`): resources, units, limits and ownership at that second, using database data,
    never the copies stored in the task (`task.data.units` may be stale or forged).
@@ -54,8 +54,8 @@ Copy the relevant items into the pull request description.
 
 - [ ] Every endpoint that reads or changes player data requires a valid JWT
       (`getJWTFromAuthHeader` + `checkSessionToken`). Only explicitly public data (e.g. the game
-      info: universes and races) is served without session.
-- [ ] The player is loaded from the session user (`findPlayerByUsername(username, universeId)`),
+      info: races) is served without session.
+- [ ] The player is loaded from the session user (`findPlayerByUsername(username)`),
       never from an id of the request.
 - [ ] Public endpoints that can be abused (login, register, activation...) have a rate limit
       (`config.rateLimit` in the route, see `auth-microservice/src/configuration/rateLimit.ts`).
@@ -65,7 +65,7 @@ Copy the relevant items into the pull request description.
 ### Input validation (API)
 
 - [ ] Joi schema for body/query: types, `.required()`, ranges, integers (`Joi.number().integer().min(1)`
-      for amounts), max lengths, coordinates within the universe limits, ObjectIds validated
+      for amounts), max lengths, coordinates limits, ObjectIds validated
       (`Joi.string().hex().length(24)`). Unknown fields are rejected (Joi default).
 - [ ] `executeTaskAt` validated with `checkExecuteTaskAt` (only future dates).
 - [ ] No user input is used to build Mongo queries without validation (no operators like `$gt`
@@ -108,7 +108,7 @@ by guessing IDs and that exploration and transit filters still hide invisible qu
 
 ### Concurrency and timing
 
-- [ ] Duplicate requests cannot spend units or resources twice. Hold the universe
+- [ ] Duplicate requests cannot spend units or resources twice. Hold the engine
       lock and commit each task with its effects. All fleet arrivals for one second
       share a transaction. Check the active flight, task ID and arrival time before
       including a fleet. A stale arrival cannot trigger combat or change the fleet.
@@ -134,7 +134,7 @@ Every feature includes tests that try to break it, for example:
 | Domain                   | Must never be possible                                                                                                                                                                                                              |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Accounts                 | log in as another user; activate another account without its code; read the email of another user; brute force logins without limits                                                                                                |
-| Players                  | create a player for another user; have two players in the same universe; change race or perks through the API                                                                                                                       |
+| Players                  | create a player for another user; have two players for the same account; change race or perks through the API                                                                                                                       |
 | Resources                | spend resources of a planet the player does not own; spend more than available; get resources from a forged task or a repeated request                                                                                              |
 | Researches               | research something of another race; skip requirements; research two things at the same time; level up without paying                                                                                                                |
 | Units                    | build on a planet of another player; exceed population/energy; build a second hero; build units without the required researches; build with negative amounts                                                                        |
@@ -174,5 +174,5 @@ emails, payloads and raw database errors out of engine logs. Regression coverage
 
 The authenticated sender must have personally explored the destination. Apply deployment
 checks at departure. Require at least one troop at departure and arrival. Recheck exploration, vacancy and planet capacity at arrival under the
-universe lock. Never overwrite an owner or credit a failed mission's cargo to the target.
+engine lock. Never overwrite an owner or credit a failed mission's cargo to the target.
 See the simultaneous arrival and return tests in `deployment.test.ts`.

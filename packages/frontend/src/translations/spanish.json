@@ -518,7 +518,6 @@
   "FLEET_ERROR_INVALID_FROM_PLANET": "el planeta de origen no existe",
   "FLEET_ERROR_INVALID_TO_PLANET": "el planeta de destino no existe",
   "FLEET_ERROR_INVALID_PLANET": "el planeta de origen y el de destino son el mismo",
-  "FLEET_ERROR_INVALID_UNIVERSE": "los planetas no están en tu universo",
   "FLEET_ERROR_NO_FLEET_SLOTS_AVAILABLE": "no había huecos de flota libres",
   "FLEET_ERROR_INVALID_UNITS_IN_THE_PLANET": "no había unidades suficientes en el planeta de origen",
   "FLEET_ERROR_INVALID_EXPLORE_FLEET_UNITS": "las flotas de exploración solo pueden llevar una unidad de exploración",

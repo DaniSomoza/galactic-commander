@@ -10,10 +10,9 @@ const gameBaseEndpoint = import.meta.env.VITE_GAME_SERVICE_ORIGIN
 export async function getGalaxy(
   galaxy: number,
   sector: number,
-  system: number,
-  universeName: string
+  system: number
 ): Promise<AxiosResponse<getGalaxyResponseType>> {
-  const getGalaxyEndpoint = `${gameBaseEndpoint}${GALAXY_PATH}?galaxy=${galaxy}&sector=${sector}&system=${system}&universeName=${universeName}`
+  const getGalaxyEndpoint = `${gameBaseEndpoint}${GALAXY_PATH}?galaxy=${galaxy}&sector=${sector}&system=${system}`
 
   return await Api.get<getGalaxyResponseType>(getGalaxyEndpoint)
 }

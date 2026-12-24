@@ -1,8 +1,7 @@
 import getTransportError from 'game-engine/dist/domain/fleets/getTransportError'
 import localMission from 'game-engine/dist/domain/fleets/localMission'
 import createStartFleetTask from 'game-engine/dist/application/tasks/factories/createStartFleetTask'
-import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
-import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
+import findPlayer from './findPlayer'
 import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
 import unitRepository from 'game-engine/dist/infrastructure/mongodb/repositories/unitRepository'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
@@ -23,29 +22,13 @@ async function submitFleet({
   deposit,
   username,
   fleetUnits,
-  universeName,
   fromPlanetCoordinates,
   toPlanetCoordinates,
   executeTaskAt
 }: FleetOrder) {
-  const universe = await universeRepository.findUniverseByName(universeName)
+  const player = await findPlayer(username)
 
-  if (!universe) {
-    throw new NotFoundError('invalid universe', { universeName })
-  }
-
-  const universeId = universe._id.toString()
-
-  const player = await playerRepository.findPlayerByUsername(username, universeId)
-
-  if (!player) {
-    throw new NotFoundError('invalid player', { username, universeName })
-  }
-
-  const fromPlanet = await planetRepository.findPlanetByCoordinates(
-    fromPlanetCoordinates,
-    universeId
-  )
+  const fromPlanet = await planetRepository.findPlanetByCoordinates(fromPlanetCoordinates)
 
   if (!fromPlanet) {
     throw new NotFoundError('invalid from planet', {
@@ -54,7 +37,7 @@ async function submitFleet({
     })
   }
 
-  const toPlanet = await planetRepository.findPlanetByCoordinates(toPlanetCoordinates, universeId)
+  const toPlanet = await planetRepository.findPlanetByCoordinates(toPlanetCoordinates)
 
   if (!toPlanet) {
     throw new NotFoundError('invalid to planet', {
@@ -113,7 +96,7 @@ async function submitFleet({
     fleetType
   }
 
-  const startFleetTask = createStartFleetTask(universeId, fleetData, executeTaskAt)
+  const startFleetTask = createStartFleetTask(fleetData, executeTaskAt)
 
   const newTask = await taskRepository.createStartFleetTask(startFleetTask)
 

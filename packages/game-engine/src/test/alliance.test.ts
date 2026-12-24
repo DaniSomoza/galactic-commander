@@ -9,8 +9,7 @@ import { findAlliance } from '../infrastructure/mongodb/repositories/allianceRep
 import Point from '../infrastructure/mongodb/models/PointModel'
 
 async function setupAlliance() {
-  const { player, universe } = await getFleetTestContext()
-  const universeId = String(universe._id)
+  const { player, state } = await getFleetTestContext()
   const founder = String(player._id)
   const other = await Player.create({
     ...player.toObject(),
@@ -18,27 +17,24 @@ async function setupAlliance() {
     user: { username: 'Guest', email: 'guest@example.org' }
   })
   const guest = String(other._id)
-  universe.lastProcessedTime = 1700000000000
+  state.lastProcessedTime = 1700000000000
   function enqueue(playerId: string, command: AllianceCommand) {
-    return tasks.saveTask(
-      createTask({ type: 'ALLIANCE_TASK', universeId, data: { playerId, command } })
-    )
+    return tasks.saveTask(createTask({ type: 'ALLIANCE_TASK', data: { playerId, command } }))
   }
   async function run(playerId: string, command: AllianceCommand) {
     const task = await enqueue(playerId, command)
-    await processTestTasks([task], universe)
+    await processTestTasks([task], state)
     const result = await tasks.findTaskById(task._id)
     return result?.errorCode ?? result?.status
   }
   expect(await run(founder, { action: 'create', name: 'Orion' })).toBe('PROCESSED')
   const allianceId = String((await Alliance.findOne({ founder }).orFail())._id)
   const invite = { action: 'invite', allianceId, target: 'Guest' } as const
-  return { player, universe, founder, guest, run, enqueue, allianceId, invite }
+  return { player, state, founder, guest, run, enqueue, allianceId, invite }
 }
 
 test('only the creator manages members and invitations are personal, expiring and single use', async () => {
-  const { player, universe, founder, guest, run, allianceId, invite } = await setupAlliance()
-  const universeId = String(universe._id)
+  const { player, founder, guest, run, allianceId, invite } = await setupAlliance()
   expect(await run(guest, { action: 'create', name: 'orion' })).toBe('ALLIANCE_NAME')
   expect(await run(guest, { action: 'invite', allianceId, target: 'Guest' })).toBe(
     'ALLIANCE_DENIED'
@@ -81,7 +77,7 @@ test('only the creator manages members and invitations are personal, expiring an
     type: 'Battle',
     second: 1000
   })
-  expect((await findAlliance(founder, universeId))?.members[0]).toMatchObject({
+  expect((await findAlliance(founder))?.members[0]).toMatchObject({
     username: 'Guest',
     points: 20
   })
@@ -95,9 +91,9 @@ test('only the creator manages members and invitations are personal, expiring an
   }).orFail()
   expect(await run(guest, { action: 'accept', messageId: String(last._id) })).toBe('PROCESSED')
   expect(await run(guest, { action: 'leave', allianceId })).toBe('PROCESSED')
-  expect(await findAlliance(guest, universeId)).toBeNull()
+  expect(await findAlliance(guest)).toBeNull()
   expect(await run(founder, { action: 'leave', allianceId })).toBe('PROCESSED')
-  expect(await findAlliance(founder, universeId)).toBeNull()
+  expect(await findAlliance(founder)).toBeNull()
 }, 30000)
 
 test('founder cannot abandon members', async () => {
@@ -119,17 +115,17 @@ test.each([
   [86399000, 'PROCESSED'],
   [86400000, 'ALLIANCE_INVITE']
 ] as const)('accept after %i simulated milliseconds', async (offset, status) => {
-  const { universe, founder, guest, run, invite } = await setupAlliance()
-  const start = universe.lastProcessedTime
+  const { state, founder, guest, run, invite } = await setupAlliance()
+  const start = state.lastProcessedTime
   expect(await run(founder, invite)).toBe('PROCESSED')
   const message = await Message.findOne({ playerId: guest }).orFail()
   expect(message).toMatchObject({ createdAt: start, data: { expiresAt: start + 86400000 } })
-  universe.lastProcessedTime = start + offset
+  state.lastProcessedTime = start + offset
   expect(await run(guest, { action: 'accept', messageId: String(message._id) })).toBe(status)
 })
 
 test('only one of two same-second acceptances succeeds', async () => {
-  const { player, universe, founder, guest, run, invite, enqueue } = await setupAlliance()
+  const { player, state, founder, guest, run, invite, enqueue } = await setupAlliance()
   const rival = await Player.create({
     ...player.toObject(),
     _id: undefined,
@@ -143,7 +139,7 @@ test('only one of two same-second acceptances succeeds', async () => {
   const messages = await Message.find({ playerId: guest }).sort({ _id: 1 })
   const first = await enqueue(guest, { action: 'accept', messageId: String(messages[0]._id) })
   const last = await enqueue(guest, { action: 'accept', messageId: String(messages[1]._id) })
-  await processTestTasks([last, first], universe)
+  await processTestTasks([last, first], state)
   expect((await tasks.findTaskById(last._id))?.errorCode).toBe('ALLIANCE_MEMBER')
   expect(await Alliance.countDocuments({ members: guest })).toBe(1)
   expect(await Message.countDocuments({ playerId: guest, 'data.accepted': true })).toBe(1)

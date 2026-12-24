@@ -6,7 +6,7 @@ import Container from '@mui/material/Container'
 import Skeleton from '@mui/material/Skeleton'
 
 import { useAuthorization } from '../../store/AuthorizationContext'
-import { GameInfoProvider, useGameInfo } from '../../store/GameInfoContext'
+import { GameInfoProvider } from '../../store/GameInfoContext'
 import { PlayerProvider, usePlayer } from '../../store/PlayerContext'
 import { ResearchProvider } from '../../store/ResearchContext'
 import { PlayerResourcesProvider } from '../../store/PlayerResourcesContext'
@@ -31,13 +31,11 @@ function GamePage() {
   const navigate = useNavigate()
 
   const { loadPlayer } = usePlayer()
-  const { selectedUniverse } = useGameInfo()
 
   const {
     activeBuildTroopsCountdown,
     activeBuildSpaceshipsCountdown,
     activeBuildDefensesCountdown,
-
     activeBuildTroops,
     activeBuildSpaceships,
     activeBuildDefenses
@@ -59,10 +57,10 @@ function GamePage() {
       }
     }
 
-    if (selectedUniverse && sessionToken) {
+    if (sessionToken) {
       checkPlayer()
     }
-  }, [loadPlayer, selectedUniverse, sessionToken, navigate])
+  }, [loadPlayer, sessionToken, navigate])
 
   const drawerWidth = 210
 

@@ -69,19 +69,12 @@ type Props = {
   player: PlayerType
   target: PlanetType
   initialOrigin?: string
-  universeName?: string
+
   onClose: () => void
   onSent: (message: string) => void
 }
 
-export default function SendFleetDialog({
-  player,
-  target,
-  initialOrigin,
-  universeName,
-  onClose,
-  onSent
-}: Props) {
+export default function SendFleetDialog({ player, target, initialOrigin, onClose, onSent }: Props) {
   const { translate: t } = useTranslations()
   const { resources } = usePlayerResources()
   const {
@@ -122,14 +115,14 @@ export default function SendFleetDialog({
   const planet =
     known ?? (resolved && label(resolved.coordinates) === destination ? resolved : undefined)
   useEffect(() => {
-    if (!valid || !universeName || known || destination === origin) {
+    if (!valid || known || destination === origin) {
       return
     }
     let active = true
     const timer = setTimeout(async () => {
       try {
         const { galaxy, sector, system } = coordinates
-        const response = await getGalaxy(galaxy, sector, system, universeName)
+        const response = await getGalaxy(galaxy, sector, system)
         if (active) {
           setResolved(
             response.data.planets.find((p) => label(p.coordinates) === destination) ?? null
@@ -145,7 +138,7 @@ export default function SendFleetDialog({
       active = false
       clearTimeout(timer)
     }
-  }, [coordinates, destination, known, origin, universeName, valid])
+  }, [coordinates, destination, known, origin, valid])
   const [preference, setPreference] = useState<Mission>('explore')
   const [amounts, setAmounts] = useState<Record<string, string>>({})
   const [scheduled, setScheduled] = useState(false)
@@ -402,7 +395,7 @@ export default function SendFleetDialog({
             {valid &&
               destination !== origin &&
               !planet &&
-              (resolved === null || !universeName ? (
+              (resolved === null ? (
                 <Alert severity="error">{t('FLEET_LOOKUP_FAILED')}</Alert>
               ) : (
                 <Typography role="status" variant="body2">

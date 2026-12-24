@@ -11,7 +11,6 @@ import { StartResearchData, updateResearchQueueData } from '../types/Research'
 
 const researchValidationSchema = Joi.object<StartResearchData>({
   researchName: Joi.string().required(),
-  universeName: Joi.string().required(),
   executeTaskAt: Joi.number().integer().optional()
 })
 
@@ -19,7 +18,7 @@ async function startResearch(request: FastifyRequest, response: FastifyReply) {
   try {
     await validateInputData(request.body, researchValidationSchema)
 
-    const { researchName, universeName, executeTaskAt } = request.body as StartResearchData
+    const { researchName, executeTaskAt } = request.body as StartResearchData
 
     const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
 
@@ -28,7 +27,6 @@ async function startResearch(request: FastifyRequest, response: FastifyReply) {
     const startResearchTask = await researchService.startResearch({
       username,
       researchName,
-      universeName,
       executeTaskAt
     })
 
@@ -41,15 +39,14 @@ async function startResearch(request: FastifyRequest, response: FastifyReply) {
 }
 
 const updateResearchQueueValidationSchema = Joi.object<updateResearchQueueData>({
-  researchQueue: Joi.array().items(Joi.string()).required(),
-  universeName: Joi.string().required()
+  researchQueue: Joi.array().items(Joi.string()).required()
 }).strict()
 
 async function updateResearchQueue(request: FastifyRequest, response: FastifyReply) {
   try {
     await validateInputData(request.body, updateResearchQueueValidationSchema)
 
-    const { researchQueue, universeName } = request.body as updateResearchQueueData
+    const { researchQueue } = request.body as updateResearchQueueData
 
     const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
 
@@ -57,8 +54,7 @@ async function updateResearchQueue(request: FastifyRequest, response: FastifyRep
 
     const result = await researchService.updateResearchQueue({
       username,
-      researchQueue,
-      universeName
+      researchQueue
     })
 
     response.code(StatusCodes.OK).send(result)

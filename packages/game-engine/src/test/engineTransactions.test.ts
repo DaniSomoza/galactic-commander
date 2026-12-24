@@ -17,7 +17,7 @@ import playerRepository from '../infrastructure/mongodb/repositories/playerRepos
 import playerUnitsRepository from '../infrastructure/mongodb/repositories/playerUnitsRepository'
 import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
 import unitRepository from '../infrastructure/mongodb/repositories/unitRepository'
-import universeRepository from '../infrastructure/mongodb/repositories/universeRepository'
+import engineRepository from '../infrastructure/mongodb/repositories/engineRepository'
 import PIRATE_COMPUTING_RESEARCH from '../assets/researches/pirates/pirate-computing-research'
 import PIRATE_FLEET_ATTACK_RESEARCH from '../assets/researches/pirates/pirate-fleet-attack-research'
 import {
@@ -39,7 +39,6 @@ import {
 import { FLEET_ERROR_MESSAGE_TYPE } from '../domain/types/IMessage'
 import { testRaceProbeUnit, testRaceTroopUnit } from './mocks/unitMocks'
 import { PLAYER_TEST_1_PIRATE } from './mocks/playerMocks'
-import UNIVERSE_TEST_MOCK from './mocks/universeMocks'
 import {
   addUnitsToPlanet,
   createStartFleetTestTask,
@@ -56,40 +55,25 @@ describe('engine transactions', () => {
   })
 
   describe('task handlers', () => {
-    it('only considers available home planets in the locked universe', async () => {
-      const { universe, toPlanet } = await getFleetTestContext()
-      const other = await PlanetModel.create({
-        ...toPlanet.toObject(),
-        _id: undefined,
-        universeId: 'other'
-      })
-      const candidates = await planetRepository.findAvailablePrincipalPlanets(
-        universe._id.toString()
-      )
-      expect(candidates.map((p) => p._id)).toContainEqual(toPlanet._id)
-      expect(candidates.map((p) => p._id)).not.toContainEqual(other._id)
-    })
-
     it('only credits units for the finish task linked to the active build', async () => {
-      const { universe, player, fromPlanet } = await getFleetTestContext()
+      const { state, player, fromPlanet } = await getFleetTestContext()
       const probe = (await unitRepository.findUnits()).find(
         (u) => u.name === testRaceProbeUnit.name
       )!
       const start = await taskRepository.createStartBuildUnitsTask(
         createStartBuildUnitsTask(
-          universe._id.toString(),
           player._id.toString(),
           fromPlanet._id.toString(),
           probe._id.toString(),
           1
         )
       )
-      await processTestTasks([start], universe)
+      await processTestTasks([start], state)
       const model = getTaskModel()
       const finish = (await model.findOne({ type: FINISH_BUILD_UNITS_TASK_TYPE }))!
       expect(finish).toBeTruthy()
       const duplicate = await model.create({ ...finish.toObject(), _id: undefined })
-      await processTestTasks([duplicate, finish], universe)
+      await processTestTasks([duplicate, finish], state)
       expect((await taskRepository.findTaskById(duplicate._id))!.status).toBe(ERROR_TASK_STATUS)
       expect((await taskRepository.findTaskById(finish._id))!.status).toBe(PROCESSED_TASK_STATUS)
       const inventory = await playerUnitsRepository.findPlayerUnitsInThePlanet(
@@ -100,19 +84,19 @@ describe('engine transactions', () => {
     })
 
     it('rolls back the changes of a handler that fails after writing', async () => {
-      const universe = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
+      const state = await engineRepository.getState()
 
       TASK_HANDLER[NEW_PLAYER_TASK_TYPE] = {
         ...originalNewPlayerHandler,
         handler: async () => {
-          await MessageModel.create(createTestMessage(universe._id.toString()))
+          await MessageModel.create(createTestMessage())
           throw new GameEngineError('INVALID_RACE')
         }
       }
 
-      const task = await createNewPlayerTestTask(universe._id.toString())
+      const task = await createNewPlayerTestTask()
 
-      await processTasks([task], universe)
+      await processTasks([task], state)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -123,7 +107,7 @@ describe('engine transactions', () => {
 
     it('does not remove the units from the planet if the fleet can not be saved', async () => {
       const context = await getFleetTestContext()
-      const { universe, player, fromPlanet } = context
+      const { state, player, fromPlanet } = context
 
       await addUnitsToPlanet(player, fromPlanet, [{ unitName: testRaceProbeUnit.name, amount: 3 }])
 
@@ -136,7 +120,7 @@ describe('engine transactions', () => {
         .spyOn(FleetModel.prototype, 'save')
         .mockRejectedValueOnce(new Error('test fleet save error'))
 
-      await expect(processTestTasks([task], universe)).rejects.toThrow('test fleet save error')
+      await expect(processTestTasks([task], state)).rejects.toThrow('test fleet save error')
 
       const pending = await taskRepository.findTaskById(task._id)
       expect(pending!.status).toBe(PENDING_TASK_STATUS)
@@ -154,7 +138,7 @@ describe('engine transactions', () => {
       expect(await getTaskModel().countDocuments({ type: FINISH_FLEET_TASK_TYPE })).toBe(0)
 
       expect(await MessageModel.countDocuments({})).toBe(0)
-      await processTestTasks([task], universe)
+      await processTestTasks([task], state)
       expect((await taskRepository.findTaskById(task._id))!.status).toBe(PROCESSED_TASK_STATUS)
       expect(await fleetRepository.findFleetsByPlayerId(player._id.toString())).toHaveLength(1)
       expect(await getTaskModel().countDocuments({ type: FINISH_FLEET_TASK_TYPE })).toBe(1)
@@ -166,22 +150,22 @@ describe('engine transactions', () => {
     })
 
     it('rolls back the changes of a task that is not pending anymore', async () => {
-      const universe = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
+      const state = await engineRepository.getState()
 
       const handler = jest.fn(async () => {
-        await MessageModel.create(createTestMessage(universe._id.toString()))
+        await MessageModel.create(createTestMessage())
         return []
       })
       TASK_HANDLER[NEW_PLAYER_TASK_TYPE] = { ...originalNewPlayerHandler, handler }
 
       jest.spyOn(console, 'warn').mockImplementation(() => {})
 
-      const task = await createNewPlayerTestTask(universe._id.toString())
+      const task = await createNewPlayerTestTask()
 
       // another engine cycle processed the task (the task in memory is stale)
       await getTaskModel().updateOne({ _id: task._id }, { status: PROCESSED_TASK_STATUS })
 
-      await processTasks([task], universe)
+      await processTasks([task], state)
 
       expect(handler).toHaveBeenCalled()
 
@@ -194,11 +178,9 @@ describe('engine transactions', () => {
     })
 
     it('does not store the error of a task that is not pending anymore', async () => {
-      const universe = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
+      const state = await engineRepository.getState()
 
-      const onError = jest.fn(async () =>
-        MessageModel.create(createTestMessage(universe._id.toString()))
-      )
+      const onError = jest.fn(async () => MessageModel.create(createTestMessage()))
       TASK_HANDLER[NEW_PLAYER_TASK_TYPE] = {
         ...originalNewPlayerHandler,
         handler: async () => {
@@ -209,11 +191,11 @@ describe('engine transactions', () => {
 
       jest.spyOn(console, 'warn').mockImplementation(() => {})
 
-      const task = await createNewPlayerTestTask(universe._id.toString())
+      const task = await createNewPlayerTestTask()
 
       await getTaskModel().updateOne({ _id: task._id }, { status: PROCESSED_TASK_STATUS })
 
-      await processTasks([task], universe)
+      await processTasks([task], state)
 
       expect(onError).toHaveBeenCalled()
 
@@ -225,7 +207,7 @@ describe('engine transactions', () => {
     })
 
     it('retries a failed error handler without losing or duplicating its message', async () => {
-      const universe = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
+      const state = await engineRepository.getState()
 
       let fail = true
       TASK_HANDLER[NEW_PLAYER_TASK_TYPE] = {
@@ -234,20 +216,20 @@ describe('engine transactions', () => {
           throw new GameEngineError('INVALID_RACE')
         },
         onError: async () => {
-          const message = await MessageModel.create(createTestMessage(universe._id.toString()))
+          const message = await MessageModel.create(createTestMessage())
           if (fail) {
             throw new Error('test error handler error')
           }
           return message
         }
       }
-      const task = await createNewPlayerTestTask(universe._id.toString())
-      await expect(processTasks([task], universe)).rejects.toThrow('test error handler error')
+      const task = await createNewPlayerTestTask()
+      await expect(processTasks([task], state)).rejects.toThrow('test error handler error')
       expect((await taskRepository.findTaskById(task._id))!.status).toBe(PENDING_TASK_STATUS)
       expect(await MessageModel.countDocuments({})).toBe(0)
 
       fail = false
-      await processTasks([task], universe)
+      await processTasks([task], state)
       const processedTask = await taskRepository.findTaskById(task._id)
       expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
       expect(processedTask!.errorDetails).toBe('invalid race')
@@ -256,7 +238,7 @@ describe('engine transactions', () => {
 
     it('processes the tasks of the same second one by one', async () => {
       const context = await getFleetTestContext()
-      const { universe, player, fromPlanet } = context
+      const { state, player, fromPlanet } = context
 
       await addUnitsToPlanet(player, fromPlanet, [{ unitName: testRaceProbeUnit.name, amount: 1 }])
 
@@ -268,7 +250,7 @@ describe('engine transactions', () => {
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task1, task2], universe)
+      await processTestTasks([task1, task2], state)
 
       const processedTask1 = await taskRepository.findTaskById(task1._id)
       const processedTask2 = await taskRepository.findTaskById(task2._id)
@@ -292,10 +274,9 @@ describe('engine transactions', () => {
 
   describe('queues continue when a task fails', () => {
     it('starts the next research of the queue if there are no resources', async () => {
-      const universe = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
+      const state = await engineRepository.getState()
       const player = (await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universe._id.toString()
+        PLAYER_TEST_1_PIRATE.user.username
       ))!
 
       await PlanetModel.updateOne({ _id: player.planets.principal._id }, { resources: 0 })
@@ -312,14 +293,10 @@ describe('engine transactions', () => {
       )!
 
       const task = await getTaskModel<StartResearchTaskType>().create(
-        createStartResearchTask(
-          universe._id.toString(),
-          player._id.toString(),
-          research._id.toString()
-        )
+        createStartResearchTask(player._id.toString(), research._id.toString())
       )
 
-      await processTasks([task], universe)
+      await processTasks([task], state)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -340,10 +317,9 @@ describe('engine transactions', () => {
     })
 
     it('does not continue the research queue for other errors', async () => {
-      const universe = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
+      const state = await engineRepository.getState()
       const player = (await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universe._id.toString()
+        PLAYER_TEST_1_PIRATE.user.username
       ))!
 
       await PlayerModel.updateOne(
@@ -353,14 +329,10 @@ describe('engine transactions', () => {
 
       // invalid research
       const task = await getTaskModel<StartResearchTaskType>().create(
-        createStartResearchTask(
-          universe._id.toString(),
-          player._id.toString(),
-          player._id.toString()
-        )
+        createStartResearchTask(player._id.toString(), player._id.toString())
       )
 
-      await processTasks([task], universe)
+      await processTasks([task], state)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -372,10 +344,9 @@ describe('engine transactions', () => {
     })
 
     it('starts the next units of the build queue if the units can not be built', async () => {
-      const universe = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
+      const state = await engineRepository.getState()
       const player = (await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universe._id.toString()
+        PLAYER_TEST_1_PIRATE.user.username
       ))!
       const planetId = player.planets.principal._id
 
@@ -391,7 +362,6 @@ describe('engine transactions', () => {
       // the player does not have the researches required by the troop unit
       const task = await getTaskModel<StartBuildUnitsTaskType>().create(
         createStartBuildUnitsTask(
-          universe._id.toString(),
           player._id.toString(),
           planetId.toString(),
           troopUnit._id.toString(),
@@ -399,7 +369,7 @@ describe('engine transactions', () => {
         )
       )
 
-      await processTasks([task], universe)
+      await processTasks([task], state)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -422,10 +392,9 @@ describe('engine transactions', () => {
     })
 
     it('does not continue the build queue for other errors', async () => {
-      const universe = (await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name))!
+      const state = await engineRepository.getState()
       const player = (await playerRepository.findPlayerByUsername(
-        PLAYER_TEST_1_PIRATE.user.username,
-        universe._id.toString()
+        PLAYER_TEST_1_PIRATE.user.username
       ))!
       const planetId = player.planets.principal._id
 
@@ -437,7 +406,6 @@ describe('engine transactions', () => {
       // invalid unit
       const task = await getTaskModel<StartBuildUnitsTaskType>().create(
         createStartBuildUnitsTask(
-          universe._id.toString(),
           player._id.toString(),
           planetId.toString(),
           player._id.toString(),
@@ -445,7 +413,7 @@ describe('engine transactions', () => {
         )
       )
 
-      await processTasks([task], universe)
+      await processTasks([task], state)
 
       const processedTask = await taskRepository.findTaskById(task._id)
 
@@ -458,10 +426,9 @@ describe('engine transactions', () => {
   })
 })
 
-async function createNewPlayerTestTask(universeId: string) {
+async function createNewPlayerTestTask() {
   const newPlayerTask: ITask<NewPlayerTaskType> = {
     type: NEW_PLAYER_TASK_TYPE,
-    universeId,
     data: {
       username: 'transaction_test',
       email: 'transaction_test@email.com',
@@ -481,10 +448,9 @@ async function createNewPlayerTestTask(universeId: string) {
   return task
 }
 
-function createTestMessage(universeId: string) {
+function createTestMessage() {
   return {
     playerId: 'test-player',
-    universeId,
     type: FLEET_ERROR_MESSAGE_TYPE as typeof FLEET_ERROR_MESSAGE_TYPE,
     isRead: false,
     createdAt: 0,

@@ -34,18 +34,14 @@ afterEach(() => {
 })
 
 async function setupResearch() {
-  const { universe, player, fromPlanet } = await getFleetTestContext()
+  const { state, player, fromPlanet } = await getFleetTestContext()
   const research = player.race.researches.find((r) => r.name === PIRATE_FLEET_ATTACK_RESEARCH.name)!
-  const request = createStartResearchTask(
-    universe._id.toString(),
-    player._id.toString(),
-    research._id.toString()
-  )
-  return { universe, player, fromPlanet, research, request }
+  const request = createStartResearchTask(player._id.toString(), research._id.toString())
+  return { state, player, fromPlanet, research, request }
 }
 
 it('defers external requests until their own production phase and never spends the same resources twice', async () => {
-  const { universe, fromPlanet, request, research } = await setupResearch()
+  const { state, fromPlanet, request, research } = await setupResearch()
   await PlanetModel.updateOne(
     { _id: fromPlanet._id },
     { resources: research.resourceCost - 1, lastResourceProductionTime: 0 }
@@ -59,11 +55,11 @@ it('defers external requests until their own production phase and never spends t
     await model.create(request)
     return []
   })
-  await processTasks([trigger], universe)
+  await processTasks([trigger], state)
   const late = (await model.findOne({ type: START_RESEARCH_TASK_TYPE }))!
   expect(late.status).toBe('PENDING')
   const duplicate = await model.create(request)
-  await processTasks([duplicate, late], universe)
+  await processTasks([duplicate, late], state)
   expect((await model.findById(late._id))!.status).toBe('PROCESSED')
   expect((await model.findById(duplicate._id))!.errorCode).toBe('PLAYER_ALREADY_RESEARCHING')
   expect(await model.countDocuments({ type: FINISH_RESEARCH_TASK_TYPE })).toBe(1)
@@ -73,17 +69,17 @@ it('defers external requests until their own production phase and never spends t
 })
 
 it('executes a committed queue continuation in the same second with its parent and correlation ID', async () => {
-  const { universe, player, fromPlanet, request } = await setupResearch()
+  const { state, player, fromPlanet, request } = await setupResearch()
   await PlanetModel.updateOne({ _id: fromPlanet._id }, { resources: 1000000 })
   await PlayerModel.updateOne(
     { _id: player._id },
     { 'researches.queue': [PIRATE_COMPUTING_RESEARCH.name] }
   )
   const root = await model.create(request)
-  await processTasks([root], universe)
+  await processTasks([root], state)
   const finish = (await model.findOne({ parentTaskId: root._id.toString() }))!
   expect(finish.correlationId).toBe(root.correlationId)
-  await processTasks([finish], universe)
+  await processTasks([finish], state)
   const next = (await model.findOne({ parentTaskId: finish._id.toString() }))!
   expect(next).toMatchObject({
     status: 'PROCESSED',
@@ -93,7 +89,7 @@ it('executes a committed queue continuation in the same second with its parent a
 })
 
 it('rejects unknown task types, versions and malformed IDs before loading a player', async () => {
-  const { universe, request, fromPlanet } = await setupResearch()
+  const { state, request, fromPlanet } = await setupResearch()
   for (const [patch, code] of [
     [{ type: 'constructor' }, 'UNKNOWN_TASK'],
     [{ schemaVersion: 2 }, 'UNSUPPORTED_TASK_VERSION'],
@@ -101,20 +97,20 @@ it('rejects unknown task types, versions and malformed IDs before loading a play
   ] as const) {
     const task = await model.create(request)
     await model.collection.updateOne({ _id: task._id }, { $set: patch })
-    await processTasks([(await model.findById(task._id))!], universe)
+    await processTasks([(await model.findById(task._id))!], state)
     expect((await model.findById(task._id))!).toMatchObject({ status: 'ERROR', errorCode: code })
   }
   expect((await PlanetModel.findById(fromPlanet._id))!.lastResourceProductionTime).toBe(0)
 })
 
 it('logs a failed commit without payloads or a false success', async () => {
-  const { universe, request } = await setupResearch()
+  const { state, request } = await setupResearch()
   const task = await model.create(request)
   const log = jest.spyOn(logger, 'error')
   const info = jest.spyOn(logger, 'info')
   const failure = new Error('private@example.org')
   jest.spyOn(taskRepository, 'updatePendingTaskStatus').mockRejectedValueOnce(failure)
-  await expect(processTasks([task], universe)).rejects.toThrow(failure)
+  await expect(processTasks([task], state)).rejects.toThrow(failure)
   expect(log).toHaveBeenCalledWith(
     expect.objectContaining({
       event: 'task_failed',
@@ -136,7 +132,7 @@ it('uses a complete priority registry and validates build quantities without coe
     taskOrder.indexOf(START_RESEARCH_TASK_TYPE)
   )
   const id = '000000000000000000000001'
-  const valid = createStartBuildUnitsTask(id, id, id, id, 1)
+  const valid = createStartBuildUnitsTask(id, id, id, 1)
   for (const amount of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
     expect(
       validateTask({ ...valid, data: { ...valid.data, build: { unitId: id, amount } } })?.code
@@ -165,20 +161,19 @@ it('checks the requested hero across stationed, travelling and in-progress units
   expect(isHeroAlreadyBuild(hero, [], [], [planet])).toBe(true)
 })
 async function setupBuild() {
-  const { universe, player, fromPlanet } = await getFleetTestContext()
+  const { state, player, fromPlanet } = await getFleetTestContext()
   const unit = player.race.units.find((item) => item.name === testRaceProbeUnit.name)!
   await PlanetModel.updateOne(
     { _id: fromPlanet._id },
-    { resources: 1000000, lastResourceProductionTime: universe.lastProcessedTime }
+    { resources: 1000000, lastResourceProductionTime: state.lastProcessedTime }
   )
   const request = createStartBuildUnitsTask(
-    universe._id.toString(),
     player._id.toString(),
     fromPlanet._id.toString(),
     unit._id.toString(),
     1
   )
-  return { universe, fromPlanet, request, unit }
+  return { state, fromPlanet, request, unit }
 }
 
 async function childOf(parent: { _id: { toString(): string } }) {
@@ -188,22 +183,22 @@ async function childOf(parent: { _id: { toString(): string } }) {
 }
 
 it('restores a displaced research at the front and resumes it after the external order', async () => {
-  const { universe, player, fromPlanet, request, research } = await setupResearch()
+  const { state, player, fromPlanet, request, research } = await setupResearch()
   const queue = [PIRATE_COMPUTING_RESEARCH.name, research.name]
   await PlanetModel.updateOne({ _id: fromPlanet._id }, { resources: 1000000 })
   await PlayerModel.updateOne({ _id: player._id }, { 'researches.queue': queue })
   const root = await model.create(request)
-  await processTasks([root], universe)
+  await processTasks([root], state)
   const finish = await childOf(root)
   const external = await model.create({ ...request, executeTaskAt: finish.executeTaskAt })
-  await processTasks([finish, external], universe)
+  await processTasks([finish, external], state)
   expect(await childOf(finish)).toMatchObject({
     fromQueue: true,
     errorCode: 'PLAYER_ALREADY_RESEARCHING'
   })
   expect((await PlayerModel.findById(player._id))!.researches.queue).toEqual(queue)
   const end = await childOf(external)
-  await processTasks([end], universe)
+  await processTasks([end], state)
   expect(await childOf(end)).toMatchObject({
     status: 'PROCESSED',
     data: { researchId: player.race.researches.find((r) => r.name === queue[0])!._id.toString() }
@@ -212,15 +207,15 @@ it('restores a displaced research at the front and resumes it after the external
 })
 
 it('restores the original build amount and order only for a queued start', async () => {
-  const { universe, fromPlanet, request, unit } = await setupBuild()
+  const { state, fromPlanet, request, unit } = await setupBuild()
   const queue = [2, 3].map((amount) => ({ unitName: unit.name, amount }))
   await PlanetModel.updateOne({ _id: fromPlanet._id }, { 'unitBuild.spaceships.queue': queue })
   const root = await model.create(request)
-  await processTasks([root], universe)
+  await processTasks([root], state)
   const finish = await childOf(root)
   const external = await model.create({ ...request, executeTaskAt: finish.executeTaskAt })
   const duplicate = await model.create({ ...request, executeTaskAt: finish.executeTaskAt })
-  await processTasks([finish, external, duplicate], universe)
+  await processTasks([finish, external, duplicate], state)
   expect(await childOf(finish)).toMatchObject({
     fromQueue: true,
     errorCode: 'ALREADY_BUILDING_SPACESHIPS'
@@ -229,7 +224,7 @@ it('restores the original build amount and order only for a queued start', async
     queue
   )
   const end = await childOf(external)
-  await processTasks([end], universe)
+  await processTasks([end], state)
   expect(await childOf(end)).toMatchObject({ status: 'PROCESSED', data: { build: { amount: 2 } } })
   expect((await PlanetModel.findById(fromPlanet._id))!.unitBuild.spaceships.queue).toMatchObject(
     queue.slice(1)
@@ -238,15 +233,15 @@ it('restores the original build amount and order only for a queued start', async
 
 it('rejects a stationary probe without spending it or blocking later orders', async () => {
   const context = await getFleetTestContext()
-  const { player, fromPlanet, universe } = context
+  const { player, fromPlanet, state } = context
   const units = [{ unitName: testRaceProbeUnit.name, amount: 1 }]
   const stationed = await addUnitsToPlanet(player, fromPlanet, units)
   const task = await createStartFleetTestTask(context, units)
   await UnitModel.updateOne({ name: testRaceProbeUnit.name }, { 'stats.speed': 0 })
   const { request } = await setupResearch()
   await PlanetModel.updateOne({ _id: fromPlanet._id }, { resources: 1000000 })
-  const later = await model.create({ ...request, executeTaskAt: universe.lastProcessedTime + 1000 })
-  await processTasks([task, later], universe)
+  const later = await model.create({ ...request, executeTaskAt: state.lastProcessedTime + 1000 })
+  await processTasks([task, later], state)
   expect(await model.findById(task._id)).toMatchObject({
     status: 'ERROR',
     errorCode: 'INVALID_FLEET_SPEED'
@@ -257,13 +252,13 @@ it('rejects a stationary probe without spending it or blocking later orders', as
 })
 
 it('rejects invalid build and research times before spending resources', async () => {
-  const { universe, fromPlanet, unit, request } = await setupBuild()
+  const { state, fromPlanet, unit, request } = await setupBuild()
   const { research, request: researchRequest } = await setupResearch()
   await UnitModel.updateOne({ _id: unit._id }, { buildBaseTime: Number.MAX_SAFE_INTEGER })
   await ResearchModel.updateOne({ _id: research._id }, { initialTime: -1 })
   const build = await model.create(request)
   const start = await model.create(researchRequest)
-  await processTasks([build, start], universe)
+  await processTasks([build, start], state)
   expect(await model.findById(build._id)).toMatchObject({
     status: 'ERROR',
     errorCode: 'INVALID_BUILD_DURATION'
@@ -277,12 +272,12 @@ it('rejects invalid build and research times before spending resources', async (
 })
 
 it('restores an API queue start without a parent but leaves direct orders out of the queue', async () => {
-  const { universe, player, fromPlanet, request, research } = await setupResearch()
+  const { state, player, fromPlanet, request, research } = await setupResearch()
   await PlanetModel.updateOne({ _id: fromPlanet._id }, { resources: 1000000 })
   const first = await model.create(request)
   const direct = await model.create(request)
   const queued = await model.create({ ...request, fromQueue: true })
-  await processTasks([first, direct, queued], universe)
+  await processTasks([first, direct, queued], state)
   expect((await PlayerModel.findById(player._id))!.researches.queue).toEqual([research.name])
   expect(await model.findById(direct._id)).toMatchObject({
     errorCode: 'PLAYER_ALREADY_RESEARCHING'

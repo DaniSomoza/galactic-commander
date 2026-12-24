@@ -9,7 +9,6 @@ import getMaxPlayerFleets from 'game-engine/src/domain/fleets/getMaxPlayerFleets
 
 import * as fleetsEndpoints from '../endpoints/game/fleetsEndpoints'
 import { usePlayer } from './PlayerContext'
-import { useGameInfo } from './GameInfoContext'
 import waitTaskToStart from '../utils/waitTaskToStart'
 
 const initialContext = {
@@ -29,18 +28,10 @@ type fleetContextValue = {
   maxPlayerFleets: number
   currentPlayerFleets: number
   unitsInThePlanet: FleetUnitsType[]
-  transportFleet: (
-    order: Omit<DeployFleetData, 'universeName'>
-  ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
-  attackFleet: (
-    order: Omit<DeployFleetData, 'universeName'>
-  ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
-  colonizeFleet: (
-    order: Omit<DeployFleetData, 'universeName'>
-  ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
-  deployFleet: (
-    order: Omit<DeployFleetData, 'universeName'>
-  ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
+  transportFleet: (order: DeployFleetData) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
+  attackFleet: (order: DeployFleetData) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
+  colonizeFleet: (order: DeployFleetData) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
+  deployFleet: (order: DeployFleetData) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
   explorePlanetFleet: (
     fleetUnits: {
       unitName: string
@@ -69,7 +60,6 @@ type FleetProviderProps = {
 }
 
 function FleetProvider({ children }: FleetProviderProps) {
-  const { selectedUniverse } = useGameInfo()
   const { player, selectedPlanet, loadPlayer } = usePlayer()
 
   const fleets = useMemo(() => player?.fleets.filter((fleet) => !fleet.isStationed) ?? [], [player])
@@ -86,15 +76,10 @@ function FleetProvider({ children }: FleetProviderProps) {
     return planetUnits?.units || []
   }, [player, selectedPlanet])
 
-  const universeName = selectedUniverse?.name || ''
-
-  async function sendFleet(
-    endpoint: typeof fleetsEndpoints.deployFleet,
-    order: Omit<DeployFleetData, 'universeName'>
-  ) {
+  async function sendFleet(endpoint: typeof fleetsEndpoints.deployFleet, order: DeployFleetData) {
     const {
       data: { task }
-    } = await endpoint({ ...order, universeName })
+    } = await endpoint(order)
     if (order.executeTaskAt) {
       return task
     }
@@ -117,7 +102,6 @@ function FleetProvider({ children }: FleetProviderProps) {
         fleetUnits,
         fromPlanetCoordinates,
         toPlanetCoordinates,
-        universeName,
         executeTaskAt
       )
 
@@ -132,7 +116,7 @@ function FleetProvider({ children }: FleetProviderProps) {
       await loadPlayer()
       return startedTask
     },
-    [universeName, loadPlayer]
+    [loadPlayer]
   )
 
   const maxPlayerFleets = player ? getMaxPlayerFleets(player) : 1
@@ -142,9 +126,7 @@ function FleetProvider({ children }: FleetProviderProps) {
     fleets,
     maxPlayerFleets,
     currentPlayerFleets,
-
     unitsInThePlanet,
-
     deployFleet: sendFleet.bind(null, fleetsEndpoints.deployFleet),
     transportFleet: sendFleet.bind(null, fleetsEndpoints.transportFleet),
     attackFleet: sendFleet.bind(null, fleetsEndpoints.attackFleet),

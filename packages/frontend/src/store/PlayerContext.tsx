@@ -8,7 +8,6 @@ import { UnitType } from 'game-api-microservice/src/types/Unit'
 import formatCoordinatesLabel from '../utils/formatPlanetCoordinates'
 import { useAuthorization } from './AuthorizationContext'
 import { createPlayer, getPlayer } from '../endpoints/game/playerEndpoints'
-import { useGameInfo } from './GameInfoContext'
 
 const initialContext = {
   player: undefined,
@@ -28,7 +27,7 @@ type playerContextValue = {
   selectedPlanet?: PlanetType
   selectPlanet: (coordinates: string) => void
   loadPlayer: () => Promise<{ player: PlayerType } | undefined>
-  createNewPlayer: (universeName: string, raceName: string) => void
+  createNewPlayer: (raceName: string) => void
   isPlayerLoading: boolean
   createPlayerTaskId?: string
   units: UnitType[]
@@ -54,7 +53,6 @@ type PlayerProviderProps = {
 
 function PlayerProvider({ children }: PlayerProviderProps) {
   const { sessionToken } = useAuthorization()
-  const { selectedUniverse } = useGameInfo()
 
   const [pendingQueueWork, setPendingQueueWork] = useState(false)
   const [selection, selectPlanet] = useState('')
@@ -70,11 +68,9 @@ function PlayerProvider({ children }: PlayerProviderProps) {
     }
   }, [sessionToken])
 
-  const { name: universeName } = selectedUniverse || {}
-
   const loadPlayer = useCallback(async () => {
-    if (sessionToken && universeName) {
-      const response = await getPlayer(universeName)
+    if (sessionToken) {
+      const response = await getPlayer()
       const { player } = response.data
 
       setPendingQueueWork(response.data.pendingQueueWork)
@@ -91,7 +87,7 @@ function PlayerProvider({ children }: PlayerProviderProps) {
 
       return { player }
     }
-  }, [sessionToken, universeName])
+  }, [sessionToken])
 
   // The queue edit and its first start commit separately. This also covers a
   // page reload between a finish and the start of the next item.
@@ -105,8 +101,8 @@ function PlayerProvider({ children }: PlayerProviderProps) {
     return () => clearTimeout(timer)
   }, [pendingQueueWork, player, loadPlayer])
 
-  const createNewPlayer = useCallback(async (universeName: string, raceName: string) => {
-    const response = await createPlayer(universeName, raceName)
+  const createNewPlayer = useCallback(async (raceName: string) => {
+    const response = await createPlayer(raceName)
 
     const { taskId } = response.data.task
 
@@ -134,7 +130,6 @@ function PlayerProvider({ children }: PlayerProviderProps) {
     createNewPlayer,
     isPlayerLoading,
     createPlayerTaskId,
-
     units,
     raceUnits,
     planetUnits

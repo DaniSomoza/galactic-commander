@@ -10,7 +10,6 @@ import {
   updateResearchQueue as updateResearchQueueEndpoint
 } from '../endpoints/game/researchEndpoint'
 import usePolling from '../hooks/usePolling'
-import { useGameInfo } from './GameInfoContext'
 import waitTaskToStart from '../utils/waitTaskToStart'
 import waitTaskToFinish from '../utils/waitTaskToFinish'
 
@@ -55,7 +54,6 @@ type ResearchProviderProps = {
 function ResearchProvider({ children }: ResearchProviderProps) {
   const [activeResearchCountdown, setActiveResearchCountdown] = useState(0)
 
-  const { selectedUniverse } = useGameInfo()
   const { player, loadPlayer, isPlayerLoading } = usePlayer()
 
   const activeResearch = player?.researches.activeResearch
@@ -90,13 +88,13 @@ function ResearchProvider({ children }: ResearchProviderProps) {
     async (researchName: string) => {
       const {
         data: { task }
-      } = await startResearchEndpoint(researchName, selectedUniverse!.name)
+      } = await startResearchEndpoint(researchName)
 
       await waitTaskToStart(task.taskId)
 
       await loadPlayer()
     },
-    [selectedUniverse, loadPlayer]
+    [loadPlayer]
   )
 
   const updateResearchQueue = useCallback(
@@ -104,11 +102,11 @@ function ResearchProvider({ children }: ResearchProviderProps) {
       const newPlayerQueue = [...researchQueue, researchName]
       const {
         data: { task }
-      } = await updateResearchQueueEndpoint(newPlayerQueue, selectedUniverse!.name)
+      } = await updateResearchQueueEndpoint(newPlayerQueue)
       await waitTaskToFinish(task.taskId)
       await loadPlayer()
     },
-    [researchQueue, selectedUniverse, loadPlayer]
+    [researchQueue, loadPlayer]
   )
 
   const removeResearchFromQueue = useCallback(
@@ -116,11 +114,11 @@ function ResearchProvider({ children }: ResearchProviderProps) {
       const newPlayerQueue = [...researchQueue.slice(0, index), ...researchQueue.slice(index + 1)]
       const {
         data: { task }
-      } = await updateResearchQueueEndpoint(newPlayerQueue, selectedUniverse!.name)
+      } = await updateResearchQueueEndpoint(newPlayerQueue)
       await waitTaskToFinish(task.taskId)
       await loadPlayer()
     },
-    [researchQueue, selectedUniverse, loadPlayer]
+    [researchQueue, loadPlayer]
   )
 
   // TODO: create scheduleResearch

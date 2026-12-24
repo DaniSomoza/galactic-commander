@@ -7,27 +7,19 @@ import type { AllianceCommand } from 'game-engine/dist/domain/types/IAlliance'
 import findPlayer from './findPlayer'
 import cleanAllianceFields from '../utils/cleanAllianceFields'
 
-export async function getAlliance(username: string, universeName: string) {
-  const player = await findPlayer(username, universeName)
+export async function getAlliance(username: string) {
+  const player = await findPlayer(username)
   const id = String(player._id)
-  return { alliance: cleanAllianceFields(await findAlliance(id, player.universeId), id) }
+  return { alliance: cleanAllianceFields(await findAlliance(id), id) }
 }
-export async function submitAlliance(
-  username: string,
-  universeName: string,
-  command: AllianceCommand
-) {
-  const player = await findPlayer(username, universeName)
-  if (
-    command.action === 'invite' &&
-    !(await players.existsByUsername(command.target, player.universeId))
-  ) {
+export async function submitAlliance(username: string, command: AllianceCommand) {
+  const player = await findPlayer(username)
+  if (command.action === 'invite' && !(await players.existsByUsername(command.target))) {
     throw new NotFoundError('Player not found', { code: 'ALLY_NOT_FOUND' })
   }
   const task = await tasks.saveTask(
     createTask({
       type: 'ALLIANCE_TASK',
-      universeId: player.universeId,
       data: { playerId: String(player._id), command }
     })
   )

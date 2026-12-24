@@ -36,7 +36,7 @@ yarn build
   `fastdl.mongodb.org` the first time. Without access to it, use a local binary:
   `MONGOMS_SYSTEM_BINARY=/path/to/mongod`. The engine and game API tests run a single node replica set
   (`MongoMemoryReplSet`) because the engine uses transactions.
-- Every test starts with a fresh database (`src/test/testSetup.ts`): the test universe, two
+- Every test starts with a fresh database (`src/test/testSetup.ts`): the engine clock, two
   planets, the production researches and races, the mocked units (`test/mocks/unitMocks.ts`)
   and a pirate player (`PLAYER_TEST_1_PIRATE`) with the principal planet `1:1:1:1`.
 - Engine tests create a task and run it through `processTasks` (see
@@ -136,3 +136,7 @@ lines) and use `translate('KEY', ...args)`.
   negative tests that cover them.
 - Keep the commits focused; do not mix refactors of unrelated code with features.
 - The CI (`.github/workflows`) runs the linter and the tests (with coverage) on every pull request.
+
+## Deployment boundary
+
+Run each game in a separate environment with its own MongoDB. Reset the local `mongo_data` volume before starting this version so old documents and indexes are removed. The engine creates its clock and lock on startup. A normal restart must keep the volume.

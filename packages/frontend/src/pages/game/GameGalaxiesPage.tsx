@@ -23,7 +23,6 @@ import {
 import isPlanetCoordinates from 'game-engine/src/domain/planets/isPlanetCoordinates'
 
 import { usePlayer } from '../../store/PlayerContext'
-import { useGameInfo } from '../../store/GameInfoContext'
 import { useTranslations } from '../../store/TranslationContext'
 import { useFleet } from '../../store/FleetContext'
 import { getGalaxy } from '../../endpoints/game/galaxyEndpoints'
@@ -40,9 +39,6 @@ function GameGalaxiesPage() {
   const { player, isPlayerLoading, selectedPlanet } = usePlayer()
   const [order, setOrder] = useState<{ target: PlanetType; origin: string }>()
   const { fleets } = useFleet()
-  const { selectedUniverse } = useGameInfo()
-
-  const universeName = selectedUniverse?.name
 
   const [galaxy, setGalaxy] = useState(selectedPlanet?.coordinates.galaxy || 0)
   const [sector, setSector] = useState(selectedPlanet?.coordinates.sector || 0)
@@ -61,14 +57,14 @@ function GameGalaxiesPage() {
   }, [selectedPlanet])
 
   const refreshPlanets = useCallback(async () => {
-    if (universeName && galaxy && sector && system) {
+    if (galaxy && sector && system) {
       const {
         data: { planets }
-      } = await getGalaxy(galaxy, sector, system, universeName)
+      } = await getGalaxy(galaxy, sector, system)
 
       setPlanets(planets)
     }
-  }, [galaxy, sector, system, universeName])
+  }, [galaxy, sector, system])
 
   // Reload the system when a flight of the player starts or lands (exploration, colonies...).
   const flightsKey = fleets.map((fleet) => fleet.taskId).join()
@@ -406,7 +402,6 @@ function GameGalaxiesPage() {
       {order && (
         <SendFleetDialog
           target={order.target}
-          universeName={universeName}
           initialOrigin={order.origin}
           player={player}
           onClose={() => setOrder(undefined)}

@@ -10,21 +10,17 @@ import { checkSessionToken, getJWTFromAuthHeader } from 'auth-microservice/dist/
 import messageService from '../services/messageService'
 import { updateMessagesData } from '../types/Message'
 
-const getMessagesValidationSchema = Joi.object<{ universeName: string }>({
-  universeName: Joi.string().required()
-})
+const getMessagesValidationSchema = Joi.object({})
 
 async function getMessages(request: FastifyRequest, response: FastifyReply) {
   try {
     await validateInputData(request.query, getMessagesValidationSchema)
 
-    const { universeName } = request.query as { universeName: string }
-
     const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
 
     const { username } = checkSessionToken(jwtToken)
 
-    const messages = await messageService.getMessages(username, universeName)
+    const messages = await messageService.getMessages(username)
 
     response.code(StatusCodes.OK).send(messages)
   } catch (error) {
@@ -35,7 +31,6 @@ async function getMessages(request: FastifyRequest, response: FastifyReply) {
 }
 
 const updateMessagesValidationSchema = Joi.object<updateMessagesData>({
-  universeName: Joi.string().required(),
   messageIds: Joi.array().items(Joi.string().hex().length(24)).min(1).required()
 })
 
@@ -43,13 +38,13 @@ async function markMessagesAsRead(request: FastifyRequest, response: FastifyRepl
   try {
     await validateInputData(request.body, updateMessagesValidationSchema)
 
-    const { universeName, messageIds } = request.body as updateMessagesData
+    const { messageIds } = request.body as updateMessagesData
 
     const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
 
     const { username } = checkSessionToken(jwtToken)
 
-    const messages = await messageService.markMessagesAsRead(username, universeName, messageIds)
+    const messages = await messageService.markMessagesAsRead(username, messageIds)
 
     response.code(StatusCodes.OK).send(messages)
   } catch (error) {
@@ -63,13 +58,13 @@ async function deleteMessages(request: FastifyRequest, response: FastifyReply) {
   try {
     await validateInputData(request.body, updateMessagesValidationSchema)
 
-    const { universeName, messageIds } = request.body as updateMessagesData
+    const { messageIds } = request.body as updateMessagesData
 
     const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
 
     const { username } = checkSessionToken(jwtToken)
 
-    const messages = await messageService.deleteMessages(username, universeName, messageIds)
+    const messages = await messageService.deleteMessages(username, messageIds)
 
     response.code(StatusCodes.OK).send(messages)
   } catch (error) {
@@ -84,9 +79,9 @@ const reportParams = Joi.object<{ id: string }>({ id: Joi.string().hex().length(
 async function getBattleReport(request: FastifyRequest, response: FastifyReply) {
   try {
     const { username } = checkSessionToken(getJWTFromAuthHeader(request.headers.authorization))
-    const { universeName } = await getMessagesValidationSchema.validateAsync(request.query)
+    await getMessagesValidationSchema.validateAsync(request.query)
     const { id } = await reportParams.validateAsync(request.params)
-    const report = await messageService.getBattleReport(username, universeName, id)
+    const report = await messageService.getBattleReport(username, id)
     response
       .type('application/json')
       .header('Cache-Control', 'private, no-store')

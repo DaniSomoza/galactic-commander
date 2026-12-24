@@ -14,7 +14,7 @@ import { IFleetDocument } from '../../infrastructure/mongodb/models/FleetModel'
 // creates (but not saves) a message to inform the player that a mission failed.
 // Returns null if the player does not exist
 async function createFleetErrorMessage(
-  task: ParentTask & { universeId: string },
+  task: ParentTask,
   errorDetails: string,
   second: number,
   order: StartFleetTaskData | IFleetDocument
@@ -22,7 +22,7 @@ async function createFleetErrorMessage(
   const { playerId, fleetType, units, resources } = order
   const player = await playerRepository.findForFlight(playerId)
 
-  if (!player || player.universeId !== task.universeId) {
+  if (!player) {
     return null
   }
 
@@ -35,7 +35,6 @@ async function createFleetErrorMessage(
 
   const fleetErrorMessage: IMessage<FleetErrorMessageType> = {
     playerId: player._id.toString(),
-    universeId: player.universeId,
     type: FLEET_ERROR_MESSAGE_TYPE,
     isRead: false,
     createdAt: second,

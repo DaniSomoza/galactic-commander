@@ -16,21 +16,18 @@ import Api from '../Api'
 
 const gameBaseEndpoint = import.meta.env.VITE_GAME_SERVICE_ORIGIN
 
-export async function getMessages(
-  universeName: string
-): Promise<AxiosResponse<getMessagesResponseType>> {
-  const getMessagesEndpoint = `${gameBaseEndpoint}${MESSAGES_PATH}?universeName=${universeName}`
+export async function getMessages(): Promise<AxiosResponse<getMessagesResponseType>> {
+  const getMessagesEndpoint = `${gameBaseEndpoint}${MESSAGES_PATH}`
 
   return await Api.get<getMessagesResponseType>(getMessagesEndpoint)
 }
 
 export async function markMessagesAsRead(
-  universeName: string,
   messageIds: string[]
 ): Promise<AxiosResponse<updateMessagesResponseType>> {
   const markMessagesAsReadEndpoint = `${gameBaseEndpoint}${MESSAGES_READ_PATH}`
 
-  const payload = { universeName, messageIds }
+  const payload = { messageIds }
 
   return await Api.post<updateMessagesResponseType, typeof payload>(
     markMessagesAsReadEndpoint,
@@ -39,21 +36,19 @@ export async function markMessagesAsRead(
 }
 
 export async function deleteMessages(
-  universeName: string,
   messageIds: string[]
 ): Promise<AxiosResponse<updateMessagesResponseType>> {
   const deleteMessagesEndpoint = `${gameBaseEndpoint}${MESSAGES_DELETE_PATH}`
 
-  const payload = { universeName, messageIds }
+  const payload = { messageIds }
 
   return await Api.post<updateMessagesResponseType, typeof payload>(deleteMessagesEndpoint, payload)
 }
 
-export async function getBattleReport(universeName: string, reportId: string, signal: AbortSignal) {
+export async function getBattleReport(reportId: string, signal: AbortSignal) {
   const response = await Api.get<PublicBattleReport>(
     gameBaseEndpoint + BATTLE_REPORTS_PATH + '/' + reportId,
     {
-      params: { universeName },
       signal,
       timeout: 60000,
       responseType: 'json'

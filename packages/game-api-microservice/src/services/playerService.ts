@@ -1,7 +1,6 @@
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import raceRepository from 'game-engine/dist/infrastructure/mongodb/repositories/raceRepository'
-import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
 import playerUnitsRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerUnitsRepository'
 import fleetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/fleetRepository'
 import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
@@ -17,8 +16,7 @@ async function createPlayer({
   username,
   email,
   isActivated,
-  raceName,
-  universeName
+  raceName
 }: PlayerData): Promise<createPlayerResponseType> {
   if (!isActivated) {
     throw new ConflictError('user is not activated', { username })
@@ -30,19 +28,8 @@ async function createPlayer({
     throw new NotFoundError('invalid race', { raceName })
   }
 
-  const universe = await universeRepository.findUniverseByName(universeName)
-
-  if (!universe) {
-    throw new NotFoundError('invalid universe', { universeName })
-  }
-
-  const universeId = universe._id.toString()
-
-  const player = await playerRepository.findPlayerByUsername(username, universeId)
-  const duplicatedPlayerTask = await taskRepository.findNewPlayerTaskByUsername(
-    username,
-    universe._id
-  )
+  const player = await playerRepository.findPlayerByUsername(username)
+  const duplicatedPlayerTask = await taskRepository.findNewPlayerTaskByUsername(username)
 
   if (player || duplicatedPlayerTask) {
     throw new ConflictError('player already created', { username })
@@ -50,8 +37,6 @@ async function createPlayer({
 
   const newPlayerTask = createTask({
     type: NEW_PLAYER_TASK_TYPE,
-    universeId,
-
     data: {
       username,
       email,
@@ -64,25 +49,17 @@ async function createPlayer({
   return { task: cleanTaskFields(task) }
 }
 
-async function getPlayer(username: string, universeName: string): Promise<getPlayerResponseType> {
-  const universe = await universeRepository.findUniverseByName(universeName)
-
-  if (!universe) {
-    throw new NotFoundError('invalid universe', { universeName })
-  }
-
-  const universeId = universe._id.toString()
-
+async function getPlayer(username: string): Promise<getPlayerResponseType> {
   // Check before loading state. If a start commits during the read, the client
   // will refresh once more rather than keeping an intermediate snapshot.
-  const owner = await playerRepository.existsByUsername(username, universeId)
+  const owner = await playerRepository.existsByUsername(username)
   const pendingQueueWork =
-    !!owner && !!(await taskRepository.hasPendingQueueWork(universeId, owner._id.toString()))
+    !!owner && !!(await taskRepository.hasPendingQueueWork(owner._id.toString()))
   const player = owner && (await playerRepository.findPlayerById(owner._id.toString()))
 
   if (!player) {
     // TODO: create enum or const for the errors NO_PLAYER_FOUND_ERROR
-    throw new NotFoundError('no player present in this universe', { username, universeName })
+    throw new NotFoundError('player not found', { username })
   }
 
   // TODO: add future pending tasks to tack them in the frontend

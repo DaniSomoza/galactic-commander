@@ -7,11 +7,10 @@ game engine when their time arrives, even if the player is offline.
 > The values below are the current ones in the code (`packages/game-engine/src`). When a rule
 > changes, update this document in the same pull request.
 
-## Universe, galaxies and planets
+## Galaxies and planets
 
-- The game has **universes** (currently one: `alfa-universe`). A player joins a universe and
-  plays there with a race.
-- Each universe has `3 galaxies × 8 sectors × 10 systems × 12 planets` (2.880 planets), see
+- Each deployment hosts one game. Each account chooses a race and has one player.
+- The map has `3 galaxies × 8 sectors × 10 systems × 12 planets` (2.880 planets), see
   `domain/types/IPlanet.ts`. Planet coordinates are written `galaxy:sector:system:planet` (`1:2:3:4`).
 - Every planet has a **resource quality** (10% - 100%) and an amount of **resources** (one
   resource type for now, `metal`).
@@ -308,7 +307,7 @@ Each player can include one copy of each hero. Total bonuses combine race, selec
 units and optional manual bonuses. Changing race clears catalog selections and keeps
 custom units and manual bonuses. A new simulation uses a fresh seed.
 Choose a local history entry to restore its inputs and exact outcome. The browser
-retains the ten most recent simulations per universe and username. Clearing history
+retains the ten most recent simulations per username. Clearing history
 does not delete real battle messages. See the [implementation notes](combat-implementation.md).
 
 ## Not implemented yet

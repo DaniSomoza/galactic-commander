@@ -1,55 +1,45 @@
 import { ITaskDocument } from '../../infrastructure/mongodb/models/TaskModel'
-import { IUniverseDocument } from '../../infrastructure/mongodb/models/UniverseModel'
-import universeRepository from '../../infrastructure/mongodb/repositories/universeRepository'
+import engineRepository from '../../infrastructure/mongodb/repositories/engineRepository'
 import groupTasksBySeconds from './groupTasksBySeconds'
 import runInTransaction from '../../infrastructure/mongodb/runInTransaction'
 import processSecond from './processSecond'
 import { Transaction } from '../tasks/taskExecutor'
-// time that a universe stays locked without renewing the lock (see processUniverse)
+
 export const PROCESSING_LOCK_DURATION = 60_000
 
 // Each second has one transaction for arrivals and one per other task.
-// With processingLockId (the lock taken by processUniverse), the lock is renewed
+// With processingLockId (the lock taken by gameEngine), the lock is renewed
 // after every second and the processing stops if the lock was lost.
 async function processTasks(
   tasks: ITaskDocument[],
-  universe: IUniverseDocument,
+  state: { lastProcessedTime: number },
   processingLockId?: string
 ) {
-  const tasksGroupedBySeconds = groupTasksBySeconds(tasks, universe)
+  const tasksGroupedBySeconds = groupTasksBySeconds(tasks, state)
 
   const transact: Transaction = (work) =>
     runInTransaction(async () => {
       if (processingLockId) {
-        await universeRepository.guardProcessingLock(
-          universe._id,
-          processingLockId,
-          PROCESSING_LOCK_DURATION
-        )
+        await engineRepository.guardProcessingLock(processingLockId, PROCESSING_LOCK_DURATION)
       }
       return work()
     })
 
   for (const batch of tasksGroupedBySeconds) {
-    await processSecond(batch.tasks, batch.second, universe._id.toString(), transact)
-    await updateLastProcessedTime(universe, batch.second, processingLockId)
-    universe.lastProcessedTime = batch.second
+    await processSecond(batch.tasks, batch.second, transact)
+    await updateLastProcessedTime(batch.second, processingLockId)
+    state.lastProcessedTime = batch.second
   }
 }
 export default processTasks
 
-async function updateLastProcessedTime(
-  universe: IUniverseDocument,
-  second: number,
-  processingLockId?: string
-) {
+async function updateLastProcessedTime(second: number, processingLockId?: string) {
   if (!processingLockId) {
-    await universeRepository.updateLastProcessedTime(universe._id, second)
+    await engineRepository.updateLastProcessedTime(second)
     return
   }
 
-  const isLockRenewed = await universeRepository.renewProcessingLock(
-    universe._id,
+  const isLockRenewed = await engineRepository.renewProcessingLock(
     processingLockId,
     second,
     new Date().getTime(),
@@ -57,6 +47,6 @@ async function updateLastProcessedTime(
   )
 
   if (!isLockRenewed) {
-    throw new Error(`processing lock lost for universe ${universe._id.toString()}`)
+    throw new Error(`processing lock lost`)
   }
 }

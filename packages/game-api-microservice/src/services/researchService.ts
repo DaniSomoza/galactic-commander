@@ -1,8 +1,7 @@
 import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
 import { UPDATE_RESEARCH_QUEUE } from 'game-engine/dist/domain/types/ITask'
-import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
+import findPlayer from './findPlayer'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
-import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
 import createStartResearchTask from 'game-engine/dist/application/tasks/factories/createStartResearchTask'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 
@@ -13,29 +12,15 @@ import checkExecuteTaskAt from '../utils/checkExecuteTaskAt'
 type ResearchData = {
   username: string
   researchName: string
-  universeName: string
   executeTaskAt?: number
 }
 
 async function startResearch({
   username,
   researchName,
-  universeName,
   executeTaskAt
 }: ResearchData): Promise<startResearchResponseType> {
-  const universe = await universeRepository.findUniverseByName(universeName)
-
-  if (!universe) {
-    throw new NotFoundError('invalid universe', { universeName })
-  }
-
-  const universeId = universe._id.toString()
-
-  const player = await playerRepository.findPlayerByUsername(username, universeId)
-
-  if (!player) {
-    throw new NotFoundError('invalid player', { username, universeName })
-  }
+  const player = await findPlayer(username)
 
   const research = player.race.researches.find((research) => research.name === researchName)
 
@@ -46,7 +31,6 @@ async function startResearch({
   checkExecuteTaskAt(executeTaskAt)
 
   const startResearchTask = createStartResearchTask(
-    universeId,
     player._id.toString(),
     research._id.toString(),
     executeTaskAt
@@ -60,27 +44,13 @@ async function startResearch({
 type AddResearchToQueueData = {
   username: string
   researchQueue: string[]
-  universeName: string
 }
 
 async function updateResearchQueue({
   username,
-  researchQueue,
-  universeName
+  researchQueue
 }: AddResearchToQueueData): Promise<updateResearchQueueResponseType> {
-  const universe = await universeRepository.findUniverseByName(universeName)
-
-  if (!universe) {
-    throw new NotFoundError('invalid universe', { universeName })
-  }
-
-  const universeId = universe._id.toString()
-
-  const player = await playerRepository.findPlayerByUsername(username, universeId)
-
-  if (!player) {
-    throw new NotFoundError('invalid player', { username, universeName })
-  }
+  const player = await findPlayer(username)
 
   const isValidQueue = researchQueue.every((researchName) =>
     player.race.researches.some((research) => research.name === researchName)
@@ -92,7 +62,6 @@ async function updateResearchQueue({
 
   const task = createTask({
     type: UPDATE_RESEARCH_QUEUE,
-    universeId,
     data: { playerId: player._id.toString(), queue: researchQueue }
   })
   return { task: cleanTaskFields(await taskRepository.saveTask(task)) }

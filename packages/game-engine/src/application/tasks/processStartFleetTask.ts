@@ -18,7 +18,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
   const fromPlanet = await planetRepository.findPlanetById(task.data.fromPlanetId)
   const toPlanet = await planetRepository.findPlanetById(task.data.toPlanetId)
 
-  if (!player || player.universeId !== task.universeId) {
+  if (!player) {
     throw new GameEngineError('INVALID_PLAYER')
   }
 
@@ -34,13 +34,6 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
   const local = toPlanet._id.equals(fromPlanet._id)
   if (local && !localMission(task.data.fleetType)) {
     throw new GameEngineError('INVALID_PLANET')
-  }
-
-  const isSameUniverse =
-    fromPlanet.universeId === player.universeId && toPlanet.universeId === player.universeId
-
-  if (!isSameUniverse) {
-    throw new GameEngineError('INVALID_UNIVERSE')
   }
 
   if (!exploring && !toPlanet.exploredBy.includes(task.data.playerId)) {

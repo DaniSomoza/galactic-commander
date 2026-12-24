@@ -21,9 +21,8 @@ export const updateResearchQueue: TaskHandler<typeof UPDATE_RESEARCH_QUEUE> = as
   second
 ) => {
   const { playerId, queue } = task.data
-  const { universeId } = task
   const player = await playerRepository.findForResearch(playerId)
-  if (!player || player.universeId !== universeId) {
+  if (!player) {
     throw new GameEngineError('INVALID_PLAYER')
   }
   const researches = player.race.researches
@@ -34,7 +33,6 @@ export const updateResearchQueue: TaskHandler<typeof UPDATE_RESEARCH_QUEUE> = as
   const pending =
     !slot.activeResearch &&
     (await getTaskModel<typeof START_RESEARCH_TASK_TYPE>().findOne({
-      universeId,
       type: START_RESEARCH_TASK_TYPE,
       status: PENDING_TASK_STATUS,
       fromQueue: true,
@@ -61,13 +59,12 @@ export const updateBuildUnitsQueue: TaskHandler<typeof UPDATE_BUILD_UNITS_QUEUE>
   second
 ) => {
   const { playerId, planetId, unitType, queue } = task.data
-  const { universeId } = task
   const player = await playerRepository.findForBuild(playerId)
-  if (!player || player.universeId !== universeId) {
+  if (!player) {
     throw new GameEngineError('INVALID_PLAYER')
   }
   const planet = player.planets.colonies.find((item) => item._id.toString() === planetId)
-  if (!planet || planet.ownerId !== playerId || planet.universeId !== universeId) {
+  if (!planet || planet.ownerId !== playerId) {
     throw new GameEngineError('INVALID_PLANET_OWNER')
   }
   if (
@@ -80,7 +77,6 @@ export const updateBuildUnitsQueue: TaskHandler<typeof UPDATE_BUILD_UNITS_QUEUE>
   const pending =
     !slot.activeBuild &&
     (await getTaskModel<typeof START_BUILD_UNITS_TASK_TYPE>().findOne({
-      universeId,
       type: START_BUILD_UNITS_TASK_TYPE,
       status: PENDING_TASK_STATUS,
       fromQueue: true,

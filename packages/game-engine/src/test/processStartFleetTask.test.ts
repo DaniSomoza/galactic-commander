@@ -36,7 +36,7 @@ describe('process start fleet task', () => {
   describe('explore fleets', () => {
     it('process a valid explore planet fleet', async () => {
       const context = await getFleetTestContext()
-      const { universe, player, fromPlanet, toPlanet } = context
+      const { state, player, fromPlanet, toPlanet } = context
 
       await addUnitsToPlanet(player, fromPlanet, [{ unitName: testRaceProbeUnit.name, amount: 3 }])
 
@@ -44,7 +44,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task], universe)
+      await processTestTasks([task], state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -79,13 +79,12 @@ describe('process start fleet task', () => {
       expect(fleet.units[0].unit.name).toBe(testRaceProbeUnit.name)
       expect(fleet.units[0].amount).toBe(1)
       expect(fleet.duration).toBe(expectedDuration)
-      expect(fleet.startedAt).toBe(universe.lastProcessedTime)
-      expect(fleet.arriveAt).toBe(universe.lastProcessedTime + expectedDuration)
+      expect(fleet.startedAt).toBe(state.lastProcessedTime)
+      expect(fleet.arriveAt).toBe(state.lastProcessedTime + expectedDuration)
       expect(fleet.resources).toBe(0)
 
       // finish fleet task created
       const [finishFleetTask] = await taskRepository.getPendingTasksByType(
-        universe._id,
         fleet.arriveAt,
         FINISH_FLEET_TASK_TYPE
       )
@@ -99,7 +98,7 @@ describe('process start fleet task', () => {
 
     it('removes the unit from the planet if all the units are sent', async () => {
       const context = await getFleetTestContext()
-      const { universe, player, fromPlanet } = context
+      const { state, player, fromPlanet } = context
 
       await addUnitsToPlanet(player, fromPlanet, [
         { unitName: testRaceProbeUnit.name, amount: 1 },
@@ -110,7 +109,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task], universe)
+      await processTestTasks([task], state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -136,7 +135,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 2 }
       ])
 
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -165,7 +164,7 @@ describe('process start fleet task', () => {
         10
       )
 
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -183,7 +182,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -202,7 +201,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 2 }
       ])
 
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -226,7 +225,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceDefenseUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -245,7 +244,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceTroopUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -266,7 +265,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceSpaceshipUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -286,7 +285,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([firstTask], context.universe)
+      await processTestTasks([firstTask], context.state)
 
       expect((await getProcessedTask(firstTask._id))!.status).toBe(PROCESSED_TASK_STATUS)
 
@@ -294,7 +293,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([secondTask], context.universe)
+      await processTestTasks([secondTask], context.state)
 
       const processedTask = await getProcessedTask(secondTask._id)
 
@@ -330,7 +329,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([firstTask, secondTask], context.universe)
+      await processTestTasks([firstTask, secondTask], context.state)
 
       expect((await getProcessedTask(firstTask._id))!.status).toBe(PROCESSED_TASK_STATUS)
       expect((await getProcessedTask(secondTask._id))!.status).toBe(PROCESSED_TASK_STATUS)
@@ -350,7 +349,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -371,7 +370,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -383,13 +382,13 @@ describe('process start fleet task', () => {
   describe('fleet errors', () => {
     it('sends a message to the player if the fleet could not depart', async () => {
       const context = await getFleetTestContext()
-      const { universe, player } = context
+      const { state, player } = context
 
       const task = await createStartFleetTestTask(context, [
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task], universe)
+      await processTestTasks([task], state)
 
       const processedTask = await getProcessedTask(task._id)
       expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
@@ -402,7 +401,7 @@ describe('process start fleet task', () => {
 
       expect(fleetErrorMessage.type).toBe(FLEET_ERROR_MESSAGE_TYPE)
       expect(fleetErrorMessage.isRead).toBe(false)
-      expect(fleetErrorMessage.createdAt).toBe(universe.lastProcessedTime)
+      expect(fleetErrorMessage.createdAt).toBe(state.lastProcessedTime)
 
       const messageData = fleetErrorMessage.data as FleetErrorMessageData
 
@@ -413,7 +412,7 @@ describe('process start fleet task', () => {
       expect(messageData.toPlanetCoordinates).toEqual(AVAILABLE_PLANET_TEST_1.coordinates)
       expect(messageData.units).toEqual([{ unitName: testRaceProbeUnit.name, amount: 1 }])
       expect(messageData.resources).toBe(0)
-      expect(messageData.failedAt).toBe(universe.lastProcessedTime)
+      expect(messageData.failedAt).toBe(state.lastProcessedTime)
     })
 
     it('does not send messages for valid fleets', async () => {
@@ -427,7 +426,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
 
       const messages = await messageRepository.findMessagesByPlayerId(context.player._id.toString())
       expect(messages).toHaveLength(0)
@@ -442,7 +441,7 @@ describe('process start fleet task', () => {
         { unitName: testRaceProbeUnit.name, amount: 1 }
       ])
 
-      await processTestTasks([task], context.universe)
+      await processTestTasks([task], context.state)
 
       expect((await getProcessedTask(task._id))!.status).toBe(ERROR_TASK_STATUS)
       expect(await MessageModel.countDocuments({})).toBe(0)
@@ -452,9 +451,9 @@ describe('process start fleet task', () => {
   describe('scheduled fleets', () => {
     it('processes a scheduled fleet with the units available at the execution time', async () => {
       const context = await getFleetTestContext()
-      const { universe, player, fromPlanet } = context
+      const { state, player, fromPlanet } = context
 
-      const executeTaskAt = universe.lastProcessedTime + 30_000
+      const executeTaskAt = state.lastProcessedTime + 30_000
 
       // no units in the planet when the task is created
       const task = await createStartFleetTestTask(
@@ -468,7 +467,7 @@ describe('process start fleet task', () => {
       // the probe is built before the execution time
       await addUnitsToPlanet(player, fromPlanet, [{ unitName: testRaceProbeUnit.name, amount: 1 }])
 
-      await processTestTasks([task], universe)
+      await processTestTasks([task], state)
 
       const processedTask = await getProcessedTask(task._id)
 
@@ -481,7 +480,7 @@ describe('process start fleet task', () => {
 
     it('the scheduled fleets do not reserve units', async () => {
       const context = await getFleetTestContext()
-      const { universe, player, fromPlanet } = context
+      const { state, player, fromPlanet } = context
 
       await PlayerModel.updateOne(
         { _id: player._id },
@@ -500,7 +499,7 @@ describe('process start fleet task', () => {
       // only one probe in the planet
       await addUnitsToPlanet(player, fromPlanet, [{ unitName: testRaceProbeUnit.name, amount: 1 }])
 
-      const executeTaskAt = universe.lastProcessedTime + 30_000
+      const executeTaskAt = state.lastProcessedTime + 30_000
 
       const firstTask = await createStartFleetTestTask(
         context,
@@ -517,7 +516,7 @@ describe('process start fleet task', () => {
         executeTaskAt
       )
 
-      await processTestTasks([firstTask, secondTask], universe)
+      await processTestTasks([firstTask, secondTask], state)
 
       expect((await getProcessedTask(firstTask._id))!.status).toBe(PROCESSED_TASK_STATUS)
 

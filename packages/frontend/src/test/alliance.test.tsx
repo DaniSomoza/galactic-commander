@@ -5,9 +5,6 @@ import AllianceInvitation from '../components/alliance/AllianceInvitation'
 import { TranslationsProvider } from '../store/TranslationContext'
 import { readAlliance, submitAlliance } from '../endpoints/game/allianceEndpoints'
 
-vi.mock('../store/GameInfoContext', () => ({
-  useGameInfo: () => ({ selectedUniverse: { name: 'local' } })
-}))
 vi.mock('../endpoints/game/allianceEndpoints', () => ({
   readAlliance: vi.fn(),
   submitAlliance: vi.fn()
@@ -41,7 +38,7 @@ test('renders safe formatting and requires explicit confirmation before expulsio
   expect(submitAlliance).not.toHaveBeenCalled()
   fireEvent.click(screen.getByText('Confirmar'))
   await waitFor(() =>
-    expect(submitAlliance).toHaveBeenCalledWith('local', {
+    expect(submitAlliance).toHaveBeenCalledWith({
       action: 'kick',
       allianceId: 'a',
       target: 'Guest'
@@ -110,7 +107,7 @@ test('accepts a live invitation using only the recipient message reference', asy
   await waitFor(() => expect(accept).toBeEnabled())
   fireEvent.click(accept)
   expect(await screen.findByText('Invitación aceptada')).toBeInTheDocument()
-  expect(submitAlliance).toHaveBeenCalledWith('local', { action: 'accept', messageId: 'mine' })
+  expect(submitAlliance).toHaveBeenCalledWith({ action: 'accept', messageId: 'mine' })
 })
 
 test('cancelling removal never switches the dialog to disband during exit', async () => {

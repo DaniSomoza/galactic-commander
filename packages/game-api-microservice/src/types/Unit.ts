@@ -103,8 +103,6 @@ export type StartBuildUnitsData = {
   amount: number
   planetCoordinates: PlanetCoordinatesType
 
-  universeName: string
-
   executeTaskAt?: number
 }
 
@@ -112,8 +110,6 @@ export type updateBuildUnitsQueueData = {
   buildUnitsQueue: { unitName: string; amount: number }[]
   planetCoordinates: PlanetCoordinatesType
   unitType: UnitTypes
-
-  universeName: string
 }
 
 export type startBuildUnitsResponseType = { task: TaskType<StartBuildUnitsTaskType> }

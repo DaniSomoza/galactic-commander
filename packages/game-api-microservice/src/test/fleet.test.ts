@@ -1,7 +1,6 @@
 import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
 import StatusCodes from 'http-status-codes'
 
-import UNIVERSE_TEST_MOCK from 'game-engine/dist/test/mocks/universeMocks'
 import {
   AVAILABLE_PLANET_TEST_1,
   PRINCIPAL_PLANET_TEST_1
@@ -35,7 +34,6 @@ function explorePlanetRequest(body: object, authorization = getTestAuthHeader())
 }
 
 const validExploreData = {
-  universeName: UNIVERSE_TEST_MOCK.name,
   fromPlanetCoordinates: PRINCIPAL_PLANET_TEST_1.coordinates,
   toPlanetCoordinates: AVAILABLE_PLANET_TEST_1.coordinates,
   fleetUnits: [{ unitName: testRaceProbeUnit.name, amount: 1 }]
@@ -47,7 +45,7 @@ describe('explore planet fleet', () => {
       { unitName: testRaceProbeUnit.name, amount: 2 }
     ])
 
-    const { universe, player } = await getTestPlayer()
+    const { player } = await getTestPlayer()
 
     const response = await explorePlanetRequest(validExploreData)
 
@@ -56,7 +54,6 @@ describe('explore planet fleet', () => {
     const { task: taskCreated } = JSON.parse(response.body)
 
     expect(taskCreated.type).toEqual(START_FLEET_TASK_TYPE)
-    expect(taskCreated.universeId).toEqual(universe._id.toString())
     expect(taskCreated.status).toEqual(PENDING_TASK_STATUS)
     expect(taskCreated.data.playerId).toEqual(player._id.toString())
     expect(taskCreated.data.fleetType).toEqual('EXPLORE_FLEET_TYPE')
@@ -211,16 +208,6 @@ describe('explore planet fleet', () => {
     expect(response.statusCode).toEqual(StatusCodes.CREATED)
   })
 
-  it('returns error for invalid universe', async () => {
-    const response = await explorePlanetRequest({
-      ...validExploreData,
-      universeName: 'invalid_universe'
-    })
-
-    expect(response.statusCode).toEqual(StatusCodes.NOT_FOUND)
-    expect(JSON.parse(response.body).error).toEqual('invalid universe')
-  })
-
   it('returns error for invalid player', async () => {
     const response = await explorePlanetRequest(
       validExploreData,
@@ -269,7 +256,7 @@ describe('deploy fleet', () => {
     async function readStock() {
       const response = await testServer.server.inject({
         method: 'GET',
-        url: '/player?universeName=' + UNIVERSE_TEST_MOCK.name,
+        url: '/player',
         headers: { authorization: getTestAuthHeader() }
       })
       return response.json().player.units[0]?.planet.resources
@@ -425,7 +412,7 @@ it('shows only the sender’s garrison and hides foreign resources and build que
   ])
   const response = await testServer.server.inject({
     method: 'GET',
-    url: '/player?universeName=' + UNIVERSE_TEST_MOCK.name,
+    url: '/player',
     headers: { authorization: getTestAuthHeader() }
   })
   expect(response.statusCode).toBe(200)

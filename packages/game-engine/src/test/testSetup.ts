@@ -12,8 +12,9 @@ import ALL_PLANETS_MOCK, { PRINCIPAL_PLANET_TEST_1 } from './mocks/planetMocks'
 import PlanetModel from '../infrastructure/mongodb/models/PlanetModel'
 import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
-import UniverseModel from '../infrastructure/mongodb/models/UniverseModel'
-import UNIVERSE_TEST_MOCK from './mocks/universeMocks'
+import AllianceModel from '../infrastructure/mongodb/models/AllianceModel'
+import EngineState from '../infrastructure/mongodb/models/EngineState'
+import ENGINE_MOCK from './mocks/engineMock'
 import ResearchModel from '../infrastructure/mongodb/models/ResearchModel'
 import researches from '../assets/researches/researches'
 import { IPlayer } from '../domain/types/IPlayer'
@@ -44,15 +45,12 @@ export async function disconnectToTestDatabase() {
 }
 
 export async function mockTestGameDatabase() {
-  // add test universe
-  const universe = await UniverseModel.create(UNIVERSE_TEST_MOCK)
-  const universeId = universe._id.toString()
+  // add test engine state
+  await EngineState.create(ENGINE_MOCK)
 
   // add test planets
   await Promise.all(
-    ALL_PLANETS_MOCK.map(async (planet) =>
-      (await PlanetModel.create({ ...planet, universeId })).save()
-    )
+    ALL_PLANETS_MOCK.map(async (planet) => (await PlanetModel.create({ ...planet })).save())
   )
 
   // add all researches (we can use production values)
@@ -83,7 +81,6 @@ export async function mockTestGameDatabase() {
         researches: testResearches
           .filter((research) => research.raceName === race.name)
           .map((research) => research._id),
-
         units: testUnits
           .filter((unit) => unit.raceName === race.name)
           .map((research) => research._id)
@@ -101,7 +98,6 @@ export async function mockTestGameDatabase() {
   const player1: IPlayer = {
     ...PLAYER_TEST_1_PIRATE,
     race: testPlayerRace,
-    universeId,
     planets: {
       principal: principalPlanet,
       colonies: [principalPlanet]
@@ -114,11 +110,11 @@ export async function mockTestGameDatabase() {
   principalPlanet.ownerId = player1Pirate._id.toString()
 
   await principalPlanet.save()
-  await universe.save()
 }
 
 export async function restoreTestDatabase() {
-  await UniverseModel.deleteMany({})
+  await AllianceModel.deleteMany({})
+  await EngineState.deleteMany({})
   await RaceModel.deleteMany({})
   await ResearchModel.deleteMany({})
   await PlanetModel.deleteMany({})

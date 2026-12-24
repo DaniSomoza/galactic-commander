@@ -9,15 +9,10 @@ import processResourceProduction from './processResourceProduction'
 export default async function processSecond(
   tasks: ITaskDocument[],
   second: number,
-  universeId: string,
   transact: Transaction
 ) {
   const batch: ITaskDocument[] = []
   for (const task of tasks) {
-    if (task.universeId !== universeId) {
-      throw new Error('Task outside the locked universe')
-    }
-
     const invalid = validateTask(task)
 
     if (invalid) {
@@ -26,7 +21,7 @@ export default async function processSecond(
       batch.push(task)
     }
   }
-  await processResourceProduction(batch, second, transact, universeId)
+  await processResourceProduction(batch, second, transact)
   // Never re-query external commands after production. Only committed children can
   // enter a later phase. Earlier or same-phase children stay pending for the next batch.
   for (const type of taskOrder) {

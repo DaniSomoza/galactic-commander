@@ -28,7 +28,7 @@ It is a TypeScript monorepo (Yarn 1 workspaces, Node 24 LTS, see `.nvmrc`) with 
 | `packages/auth-microservice`     | Fastify REST API for users: register, email activation, login (JWT)                                                      |
 | `packages/frontend`              | React 18 + Vite + MUI SPA (translations in English and Spanish)                                                          |
 
-All the services share one MongoDB. `docker-compose.yml` runs everything locally.
+Each deployment hosts one game. Its services share one MongoDB. `docker-compose.yml` runs everything locally.
 
 ## The core idea: everything is a task
 
@@ -42,7 +42,7 @@ applies the changes (often creating the next task, like `FINISH_*`). See
 **Validation rule** (agreed, apply it to every feature):
 
 - The **API** validates only what does not depend on the game state at execution time: request
-  shape (Joi), that universe/player/planets/units exist, fixed rules (e.g. an explore fleet is
+  shape (Joi), that player/planets/units exist, fixed rules (e.g. an explore fleet is
   a single probe without resources) and that `executeTaskAt` is in the future
   (`utils/checkExecuteTaskAt.ts`).
 - The **engine** validates the game state when the task is executed: resources, units in the
@@ -50,7 +50,7 @@ applies the changes (often creating the next task, like `FINISH_*`). See
   valid _yet_ (e.g. a fleet with a probe that is still being built).
 - Rule rejections store `errorDetails`. A rejected fleet departure also sends a
   `FLEET_ERROR_MESSAGE` through `onError`. Rejected arrivals currently have no inbox notification.
-- **Consistency** — Hold the universe lock and commit state changes with task statuses.
+- **Consistency** — Hold the engine lock and commit state changes with task statuses.
   Each task has its own MongoDB transaction except fleet arrivals, which share one
   transaction per simulation second in `processArrivals`. Validate individual arrivals
   before applying effects. On unexpected failure, log and rethrow so the next cycle can

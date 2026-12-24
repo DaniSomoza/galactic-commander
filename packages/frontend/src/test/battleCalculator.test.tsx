@@ -11,7 +11,7 @@ import BattleCalculator from '../pages/tools/BattleCalculatorPage'
 import { TranslationsProvider } from '../store/TranslationContext'
 
 vi.mock('../store/PlayerContext', () => ({
-  usePlayer: () => ({ player: { user: { username: 'tester' }, universeId: 'local' } })
+  usePlayer: () => ({ player: { user: { username: 'tester' } } })
 }))
 vi.mock('../store/GameInfoContext', () => ({
   useGameInfo: () => ({
@@ -56,7 +56,7 @@ class LocalWorker {
   }
   terminate() {}
 }
-const archive = simulationHistory('battle.grouped.local.tester')
+const archive = simulationHistory('battle.grouped.tester')
 async function latest() {
   await waitFor(async () => expect(await archive.list()).toHaveLength(1))
   return (await archive.read((await archive.list())[0]))!
@@ -239,7 +239,7 @@ test('loads the entire inbox report once and browses turns locally', async () =>
   const reportId = '123456789012345678901234'
   render(
     <TranslationsProvider>
-      <InboxBattleReport universeName="local" reportId={reportId} />
+      <InboxBattleReport reportId={reportId} />
     </TranslationsProvider>
   )
   fireEvent.click(await screen.findByText(/Detalle por turno/))
@@ -250,7 +250,7 @@ test('loads the entire inbox report once and browses turns locally', async () =>
   expect(get).toHaveBeenCalledTimes(1)
   expect(get).toHaveBeenCalledWith(
     expect.stringContaining('/battle-reports/' + reportId),
-    expect.objectContaining({ params: { universeName: 'local' } })
+    expect.objectContaining({ signal: expect.any(AbortSignal) })
   )
   get.mockRestore()
 })

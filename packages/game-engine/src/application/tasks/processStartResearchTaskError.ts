@@ -24,7 +24,7 @@ async function processStartResearchTaskError(
 
   const player = await playerRepository.findForResearch(task.data.playerId)
 
-  if (!player || player.universeId !== task.universeId) {
+  if (!player) {
     return
   }
 

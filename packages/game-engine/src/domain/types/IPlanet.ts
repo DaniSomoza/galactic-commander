@@ -19,7 +19,6 @@ export type IPlanetCoordinates = {
 
 export interface IPlanet {
   name: string
-  universeId: string
 
   imgUrl: string
 

@@ -61,7 +61,7 @@ export async function loadArrival(
     playersById.set(fleet.playerId, await playerRepository.findForFlight(fleet.playerId))
   }
   const player = playersById.get(fleet.playerId)
-  if (!player || player.universeId !== task.universeId) {
+  if (!player) {
     throw new GameEngineError('INVALID_PLAYER')
   }
 
@@ -75,10 +75,6 @@ export async function loadArrival(
 
   if (toPlanet._id.equals(fromPlanet._id) && !localMission(fleet.fleetType)) {
     throw new GameEngineError('INVALID_PLANET')
-  }
-
-  if (fromPlanet.universeId !== task.universeId || toPlanet.universeId !== task.universeId) {
-    throw new GameEngineError('INVALID_FLEET')
   }
 
   if (
@@ -141,14 +137,14 @@ export async function settleArrival(arrival: Arrival, second: number, battle?: B
 
   let failure: string | undefined
   if (fleet.fleetType === 'COLONIZE_FLEET_TYPE') {
-    // Slots are not reserved at departure. The universe lock serializes arrivals.
+    // Slots are not reserved at departure. The engine lock serializes arrivals.
     failure = colonizationFailure({ fleet, player, toPlanet }, battle)
     if (!failure) {
       toPlanet.ownerId = fleet.playerId
       toPlanet.colonizedAt = second
       toPlanet.lastResourceProductionTime = second
       await PlayerModel.updateOne(
-        { _id: player._id, universeId: task.universeId },
+        { _id: player._id },
         { $addToSet: { 'planets.colonies': toPlanet._id } }
       )
       await station(fleet, toPlanet, player, second)

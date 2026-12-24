@@ -2,8 +2,6 @@ import StatusCodes from 'http-status-codes'
 
 import { createJWT } from 'auth-microservice/dist/lib/jwt'
 import PIRATE_FLEET_ATTACK_RESEARCH from 'game-engine/dist/assets/researches/pirates/pirate-fleet-attack-research'
-import UNIVERSE_TEST_MOCK from 'game-engine/dist/test/mocks/universeMocks'
-import universeRepository from 'game-engine/dist/infrastructure/mongodb/repositories/universeRepository'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import {
@@ -19,17 +17,10 @@ import { testServer } from './helpers/testServer'
 describe('researches task', () => {
   it('creates a new valid research task', async () => {
     const newResearchData = {
-      researchName: PIRATE_FLEET_ATTACK_RESEARCH.name,
-      universeName: UNIVERSE_TEST_MOCK.name
+      researchName: PIRATE_FLEET_ATTACK_RESEARCH.name
     }
 
-    const universe = await universeRepository.findUniverseByName(UNIVERSE_TEST_MOCK.name)
-    const universeId = universe!._id.toString()
-
-    const player = await playerRepository.findPlayerByUsername(
-      PLAYER_TEST_1_PIRATE.user.username,
-      universeId
-    )
+    const player = await playerRepository.findPlayerByUsername(PLAYER_TEST_1_PIRATE.user.username)
 
     const raceResearches = player!.race.researches
     const research = raceResearches.find(
@@ -57,7 +48,6 @@ describe('researches task', () => {
 
     expect(response.statusCode).toEqual(StatusCodes.CREATED)
     expect(taskCreated.type).toEqual(START_RESEARCH_TASK_TYPE)
-    expect(taskCreated.universeId).toEqual(universe!.id.toString())
     expect(taskCreated.status).toEqual(PENDING_TASK_STATUS)
     expect(taskCreated.data.playerId).toEqual(player?._id.toString())
     expect(taskCreated.data.researchId).toEqual(research?._id.toString())
@@ -83,7 +73,6 @@ describe('researches task', () => {
 
     const newResearchData = {
       researchName: PIRATE_FLEET_ATTACK_RESEARCH.name,
-      universeName: UNIVERSE_TEST_MOCK.name,
       executeTaskAt
     }
 
@@ -114,8 +103,7 @@ describe('researches task', () => {
 
   it('returns error for invalid players', async () => {
     const newResearchData = {
-      researchName: PIRATE_FLEET_ATTACK_RESEARCH.name,
-      universeName: UNIVERSE_TEST_MOCK.name
+      researchName: PIRATE_FLEET_ATTACK_RESEARCH.name
     }
 
     const userData = {
@@ -143,8 +131,7 @@ describe('researches task', () => {
 
   it('returns error for invalid research', async () => {
     const newResearchData = {
-      researchName: 'invalid_research',
-      universeName: UNIVERSE_TEST_MOCK.name
+      researchName: 'invalid_research'
     }
 
     const userData = {
@@ -175,7 +162,6 @@ describe('researches task', () => {
 
     const newResearchData = {
       researchName: PIRATE_FLEET_ATTACK_RESEARCH.name,
-      universeName: UNIVERSE_TEST_MOCK.name,
       executeTaskAt: pastDateTime
     }
 

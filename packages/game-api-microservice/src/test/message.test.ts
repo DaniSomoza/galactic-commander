@@ -8,7 +8,6 @@ import { combatUnit } from 'game-engine/dist/domain/combat/combat'
 import StatusCodes from 'http-status-codes'
 import mongoose from 'mongoose'
 
-import UNIVERSE_TEST_MOCK from 'game-engine/dist/test/mocks/universeMocks'
 import {
   AVAILABLE_PLANET_TEST_1,
   PRINCIPAL_PLANET_TEST_1
@@ -25,11 +24,8 @@ import { testServer } from './helpers/testServer'
 import { getTestAuthHeader, getTestPlayer } from './helpers/testData'
 
 async function createTestExplorationReport(playerId: string, createdAt: number, isRead = false) {
-  const { universe } = await getTestPlayer()
-
   return MessageModel.create({
     playerId,
-    universeId: universe._id.toString(),
     type: EXPLORATION_REPORT_MESSAGE_TYPE,
     isRead,
     createdAt,
@@ -75,7 +71,7 @@ describe('messages', () => {
 
     const response = await testServer.server.inject({
       method: 'GET',
-      url: `/messages?universeName=${UNIVERSE_TEST_MOCK.name}`,
+      url: `/messages`,
       headers: { authorization: getTestAuthHeader() }
     })
 
@@ -100,13 +96,12 @@ describe('messages', () => {
   })
 
   it('returns the fleet error messages', async () => {
-    const { player, universe } = await getTestPlayer()
+    const { player } = await getTestPlayer()
 
     const taskId = new mongoose.Types.ObjectId().toString()
 
     await MessageModel.create({
       playerId: player._id.toString(),
-      universeId: universe._id.toString(),
       type: FLEET_ERROR_MESSAGE_TYPE,
       isRead: false,
       createdAt: 5_000,
@@ -124,7 +119,7 @@ describe('messages', () => {
 
     const response = await testServer.server.inject({
       method: 'GET',
-      url: `/messages?universeName=${UNIVERSE_TEST_MOCK.name}`,
+      url: `/messages`,
       headers: { authorization: getTestAuthHeader() }
     })
 
@@ -146,16 +141,6 @@ describe('messages', () => {
     })
   })
 
-  it('returns a validation error without universeName', async () => {
-    const response = await testServer.server.inject({
-      method: 'GET',
-      url: '/messages',
-      headers: { authorization: getTestAuthHeader() }
-    })
-
-    expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
-  })
-
   it('marks the player messages as read', async () => {
     const { player } = await getTestPlayer()
     const playerId = player._id.toString()
@@ -169,7 +154,6 @@ describe('messages', () => {
       url: '/messages/read',
       headers: { authorization: getTestAuthHeader() },
       body: {
-        universeName: UNIVERSE_TEST_MOCK.name,
         messageIds: [message._id.toString(), otherPlayerMessage._id.toString()]
       }
     })
@@ -201,7 +185,6 @@ describe('messages', () => {
       url: '/messages/delete',
       headers: { authorization: getTestAuthHeader() },
       body: {
-        universeName: UNIVERSE_TEST_MOCK.name,
         messageIds: [message._id.toString(), otherPlayerMessage._id.toString()]
       }
     })
@@ -225,7 +208,6 @@ describe('messages', () => {
       url: '/messages/read',
       headers: { authorization: getTestAuthHeader() },
       body: {
-        universeName: UNIVERSE_TEST_MOCK.name,
         messageIds: ['invalid_id']
       }
     })
@@ -235,7 +217,7 @@ describe('messages', () => {
 })
 
 it('shares one immutable battle only with recipients and cleans up after the last deletion', async () => {
-  const { player, universe } = await getTestPlayer()
+  const { player } = await getTestPlayer()
   const result = resolveBattle(
     ['Ana', 'Leo'].map((name) => ({
       player: name,
@@ -274,7 +256,6 @@ it('shares one immutable battle only with recipients and cleans up after the las
     return MessageModel.create({
       type: 'BATTLE_REPORT_MESSAGE',
       playerId,
-      universeId: String(universe._id),
       createdAt: 1000,
       data: playerId === otherId ? data : { ...data, resourcesLost: 42 }
     })
@@ -284,7 +265,6 @@ it('shares one immutable battle only with recipients and cleans up after the las
     testServer.server.inject({
       method: 'GET',
       url: '/battle-reports/' + id,
-      query: { universeName: universe.name },
       headers: { ...headers, 'accept-encoding': encoding }
     })
   const other = await deliver(otherId)
@@ -293,7 +273,7 @@ it('shares one immutable battle only with recipients and cleans up after the las
   const mine = await deliver(String(player._id))
   const inbox = await testServer.server.inject({
     method: 'GET',
-    url: '/messages?universeName=' + universe.name,
+    url: '/messages',
     headers
   })
   expect(inbox.json().messages.map((m: { data: unknown }) => m.data)).toEqual([

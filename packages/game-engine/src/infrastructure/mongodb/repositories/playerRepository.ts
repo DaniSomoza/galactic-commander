@@ -1,7 +1,7 @@
 import PlayerModel from '../models/PlayerModel'
 
-async function findPlayerByUsername(username: string, universeId: string) {
-  return findPlayer({ 'user.username': username, universeId })
+async function findPlayerByUsername(username: string) {
+  return findPlayer({ 'user.username': username })
 }
 
 async function findPlayerById(playerId: string) {
@@ -10,7 +10,7 @@ async function findPlayerById(playerId: string) {
 
 async function findForBuild(playerId: string) {
   return PlayerModel.findById(playerId)
-    .select('universeId race planets.colonies perks researches.researched')
+    .select('race planets.colonies perks researches.researched')
     .populate({
       path: 'planets.colonies',
       model: 'Planet',
@@ -34,29 +34,29 @@ async function findForBuild(playerId: string) {
     .exec()
 }
 
-async function existsByUsername(username: string, universeId: string) {
-  return PlayerModel.exists({ 'user.username': username, universeId })
+async function existsByUsername(username: string) {
+  return PlayerModel.exists({ 'user.username': username })
 }
 
-async function findForProduction(playerId: string, universeId: string) {
-  return PlayerModel.findOne({ _id: playerId, universeId })
-    .select('perks universeId planets.colonies')
+async function findForProduction(playerId: string) {
+  return PlayerModel.findOne({ _id: playerId })
+    .select('perks planets.colonies')
     .populate({
       path: 'planets.colonies',
       model: 'Planet',
       select: 'resources lastResourceProductionTime resourceQuality',
-      match: { universeId, ownerId: playerId }
+      match: { ownerId: playerId }
     })
     .exec()
 }
 
 async function findForResearch(playerId: string) {
   return PlayerModel.findById(playerId)
-    .select('universeId race planets.principal researches perks')
+    .select('race planets.principal researches perks')
     .populate({
       path: 'planets.principal',
       model: 'Planet',
-      select: 'resources universeId ownerId',
+      select: 'resources ownerId',
       ordered: true
     })
     .populate({ path: 'race', populate: { path: 'researches', model: 'Research' }, ordered: true })
@@ -67,23 +67,21 @@ async function findForResearch(playerId: string) {
 
 async function findForFlight(playerId: string) {
   return PlayerModel.findById(playerId)
-    .select('perks universeId user.username race planets.colonies')
+    .select('perks  user.username race planets.colonies')
     .populate({ path: 'race', select: 'name maxPlanetsAllowed' })
     .lean()
     .exec()
 }
 
-// Username of each given player of the universe.
-async function findUsernames(playerIds: string[], universeId: string) {
-  const players = await PlayerModel.find({ _id: { $in: playerIds }, universeId })
+// Username of each given player in the game.
+async function findUsernames(playerIds: string[]) {
+  const players = await PlayerModel.find({ _id: { $in: playerIds } })
     .select('user.username')
     .lean()
   return new Map(players.map((player) => [String(player._id), player.user.username]))
 }
 
-async function findPlayer(
-  filter: { _id: string } | { 'user.username': string; universeId: string }
-) {
+async function findPlayer(filter: { _id: string } | { 'user.username': string }) {
   return PlayerModel.findOne(filter)
     .populate({
       ordered: true,
