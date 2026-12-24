@@ -79,6 +79,9 @@ export const FINISH_FLEET_TASK_TYPE = 'FINISH_FLEET_UNITS_TASK'
 export type FinishFleetTaskType = typeof FINISH_FLEET_TASK_TYPE
 export type FinishFleetTaskData = { fleetId: string }
 
+export const FINISH_CONQUEST_TASK_TYPE = 'FINISH_CONQUEST_TASK'
+export type FinishConquestTaskType = typeof FINISH_CONQUEST_TASK_TYPE
+
 type QueueTask = 'UPDATE_RESEARCH_QUEUE' | 'UPDATE_BUILD_UNITS_QUEUE'
 export type TaskTypesTypes =
   | 'ALLIANCE_TASK'
@@ -90,6 +93,7 @@ export type TaskTypesTypes =
   | FinishBuildUnitsTaskType
   | StartFleetTaskType
   | FinishFleetTaskType
+  | FinishConquestTaskType
 
 export type TaskData<T extends TaskTypesTypes> = T extends 'ALLIANCE_TASK'
   ? { action: string }
@@ -109,7 +113,9 @@ export type TaskData<T extends TaskTypesTypes> = T extends 'ALLIANCE_TASK'
                 ? StartFleetTaskData
                 : T extends FinishFleetTaskType
                   ? FinishFleetTaskData
-                  : never
+                  : T extends FinishConquestTaskType
+                    ? TaskPayloads[T]
+                    : never
 
 export type HistoryStatusItemType = {
   taskStatus: TaskStatus

@@ -1,12 +1,20 @@
+import { IPlayerDocument } from 'game-engine/dist/infrastructure/mongodb/models/PlayerModel'
 import computedBonus from 'game-engine/dist/domain/bonus/computedBonus'
 import fleetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/fleetRepository'
 import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import playerUnitsRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerUnitsRepository'
-import { findAllianceNames } from 'game-engine/dist/infrastructure/mongodb/repositories/allianceRepository'
+import {
+  findAllianceNames,
+  findSideMembers
+} from 'game-engine/dist/infrastructure/mongodb/repositories/allianceRepository'
 import independentGarrison from 'game-engine/dist/domain/units/independentGarrison'
 
+import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
+
+import findConquests from './findConquests'
 import findPlayer from './findPlayer'
 import cleanIncomingFleetFields from '../utils/cleanIncomingFleetFields'
+import cleanPlanetFields from '../utils/cleanPlanetFields'
 import cleanForeignUnitsFields from '../utils/cleanForeignUnitsFields'
 
 // The planets the player can watch: owned planets and planets with any of its units
@@ -21,6 +29,24 @@ async function findWatchedPlanets(playerId: string, ownedPlanets: string[]) {
 // nothing left to show (no empty cards with the name of the player).
 function hasUnits(units: { unit: unknown; amount: number }[]) {
   return units.some(({ unit, amount }) => unit && amount > 0)
+}
+
+// An ally of the owner sees the conquest even if it has not explored the planet: then the planet
+// is shown as unexplored, only with its coordinates.
+async function getConquestsInSight(player: IPlayerDocument, watchedPlanets: string[]) {
+  const playerId = player._id.toString()
+  const planets = await planetRepository.findConquestsInSight(
+    playerId,
+    watchedPlanets,
+    await findSideMembers(playerId)
+  )
+  const conquests = await findConquests(planets)
+  return planets.flatMap((planet) =>
+    conquests.get(planet._id.toString())!.map((conquest) => ({
+      ...conquest,
+      planet: cleanPlanetFields(planet, player)
+    }))
+  )
 }
 
 // Flights of other players heading to or leaving the watched planets and units of other players
@@ -99,7 +125,8 @@ async function getIncomingFleets(username: string) {
         canDetectInvisibleUnits
       )
     }),
-    foreignUnits: [...orbitUnits, ...surfaceUnits]
+    foreignUnits: [...orbitUnits, ...surfaceUnits],
+    conquests: await getConquestsInSight(player, watchedPlanets)
   }
 }
 

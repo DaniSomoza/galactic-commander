@@ -8,6 +8,13 @@ export type PlanetCoordinatesType = {
   planet: number
 }
 
+// An active conquest. It never says which units take part.
+export type ConquestType = {
+  conqueror: string
+  allianceName?: string
+  endsAt: number
+}
+
 export type PlanetType = {
   name: string
 
@@ -26,6 +33,9 @@ export type PlanetType = {
   isPrincipal: boolean
   isUnderConquer: boolean
   isExplored: boolean
+
+  // only in the galaxy page, for explored planets
+  conquests?: ConquestType[]
 
   specials: SpecialType[]
 

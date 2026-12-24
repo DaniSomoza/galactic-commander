@@ -6,13 +6,13 @@ import cleanRaceFields from './cleanRaceFields'
 import cleanFleetFields from './cleanFleetFields'
 import cleanResearchFields from './cleanResearchFields'
 import { IFleetDocument } from 'game-engine/infrastructure/mongodb/models/FleetModel'
-import { IPlayerUnits } from 'game-engine/domain/types/IPlayerUnits'
+import { IPlayerUnitsDocument } from 'game-engine/infrastructure/mongodb/models/PlayerUnitsModel'
 import cleanUnitFields from './cleanUnitFields'
 
 function cleanPlayerFields(
   player: IPlayerDocument,
   playerFleets: IFleetDocument[],
-  playerUnits: IPlayerUnits[]
+  playerUnits: IPlayerUnitsDocument[]
 ): PlayerType {
   const { user, race, planets, perks, researches } = player
 

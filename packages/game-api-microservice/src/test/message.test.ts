@@ -95,6 +95,32 @@ describe('messages', () => {
     expect(messages[1].isRead).toEqual(true)
   })
 
+  it('returns the conquest messages without internal fields', async () => {
+    const { player } = await getTestPlayer()
+    const data = {
+      planet: AVAILABLE_PLANET_TEST_1.name,
+      coordinates: AVAILABLE_PLANET_TEST_1.coordinates,
+      conqueror: 'conqueror',
+      endsAt: 9_000,
+      status: 'FAILED',
+      reason: 'NO_TROOPS'
+    }
+    await MessageModel.create({
+      playerId: String(player._id),
+      type: 'CONQUEST_MESSAGE',
+      isRead: false,
+      createdAt: 5_000,
+      data: { ...data, taskId: 'internal' }
+    })
+    const response = await testServer.server.inject({
+      method: 'GET',
+      url: `/messages`,
+      headers: { authorization: getTestAuthHeader() }
+    })
+    expect(response.json().messages).toMatchObject([{ type: 'CONQUEST_MESSAGE' }])
+    expect(response.json().messages[0].data).toEqual(data)
+  })
+
   it('returns the fleet error messages', async () => {
     const { player } = await getTestPlayer()
 

@@ -1,3 +1,4 @@
+import PlanetModel from 'game-engine/dist/infrastructure/mongodb/models/PlanetModel'
 import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
 import StatusCodes from 'http-status-codes'
 
@@ -337,6 +338,33 @@ describe('deploy fleet', () => {
       playerId: String(player._id)
     })
     expect(await FleetModel.countDocuments()).toBe(0)
+  })
+
+  it('queues a conquest, also from the target itself, and requires troops', async () => {
+    const { player } = await getTestPlayer()
+    // A principal planet is rejected by the engine: an error here would reveal it.
+    await PlanetModel.updateMany({}, { isPrincipal: true, exploredBy: [] })
+    const conquest = (extra: object = {}, authorization = getTestAuthHeader()) =>
+      testServer.server.inject({
+        method: 'POST',
+        url: '/fleet/conquest',
+        headers: { authorization },
+        body: { ...order, ...extra }
+      })
+    expect((await conquest({}, '')).statusCode).toBe(401)
+    expect((await conquest({ playerId: String(player._id) })).statusCode).toBe(400)
+    const noTroops = await conquest({ fleetUnits: [order.fleetUnits[0]] })
+    expect(noTroops.statusCode).toBe(400)
+    expect(noTroops.json().error).toBe('CONQUEST_REQUIRES_TROOPS')
+    for (const extra of [{}, { fromPlanetCoordinates: order.toPlanetCoordinates }]) {
+      const response = await conquest(extra)
+      expect(response.statusCode).toBe(201)
+      expect(response.json().task).toMatchObject({
+        status: 'PENDING',
+        data: { fleetType: 'CONQUEST_FLEET_TYPE', playerId: String(player._id) }
+      })
+    }
+    expect(await PlanetModel.countDocuments({ 'conquests.0': { $exists: true } })).toBe(0)
   })
 
   it('requires troops even for a pending colonization', async () => {

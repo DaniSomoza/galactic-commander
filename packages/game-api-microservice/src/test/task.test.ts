@@ -88,6 +88,18 @@ describe('get task', () => {
     expect((await poll()).statusCode).toBe(StatusCodes.NOT_FOUND)
   })
 
+  it('hides the task of a conquest from everyone, even its beneficiary', async () => {
+    const task = await taskRepository.saveTask(
+      createTask({
+        type: 'FINISH_CONQUEST_TASK',
+        data: { planetId: String(new mongoose.Types.ObjectId()) },
+        executeTaskAt: 1000
+      })
+    )
+    const response = await getTaskRequest(String(task._id), getTestAuthHeader())
+    expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
+  })
+
   it('returns a task of the player', async () => {
     const { player } = await getTestPlayer()
     const task = await createPlayerResearchTask()
