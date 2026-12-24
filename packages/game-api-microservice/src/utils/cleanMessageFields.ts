@@ -81,7 +81,8 @@ function cleanFleetErrorData(data: FleetErrorMessageData): FleetErrorMessageData
     units,
     resources,
     errorDetails,
-    failedAt
+    failedAt,
+    isAutomatic
   } = data
 
   return {
@@ -92,7 +93,8 @@ function cleanFleetErrorData(data: FleetErrorMessageData): FleetErrorMessageData
     units: units.map(({ unitName, amount }) => ({ unitName, amount })),
     resources,
     errorDetails,
-    failedAt
+    failedAt,
+    isAutomatic
   }
 }
 

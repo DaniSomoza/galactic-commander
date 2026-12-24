@@ -70,6 +70,25 @@ describe('explore planet fleet', () => {
     expect(startFleetTask?.status).toEqual(PENDING_TASK_STATUS)
   })
 
+  it('creates an automatic exploration', async () => {
+    const response = await explorePlanetRequest({ ...validExploreData, isAutomatic: true })
+    expect(response.statusCode).toEqual(StatusCodes.CREATED)
+    expect(response.json().task.data.isAutomatic).toBe(true)
+  })
+
+  it('only explorations can be automatic', async () => {
+    const response = await testServer.server.inject({
+      method: 'POST',
+      url: '/fleet/attack',
+      headers: { authorization: getTestAuthHeader() },
+      body: { ...validExploreData, resources: 0, isAutomatic: true }
+    })
+    expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+    expect(
+      (await explorePlanetRequest({ ...validExploreData, isAutomatic: 'always' })).statusCode
+    ).toEqual(StatusCodes.BAD_REQUEST)
+  })
+
   it('returns a validation error if no fleet units are provided', async () => {
     const response = await explorePlanetRequest({ ...validExploreData, fleetUnits: [] })
 

@@ -58,7 +58,7 @@ directly with the engine pending a separate package (see [technical debt](tech-d
    - steps 2 and 3: `FINISH_RESEARCH_TASK`, then `CANCEL_RESEARCH_TASK` and `START_RESEARCH_TASK`
    - steps 4 and 5: `FINISH_BUILD_UNITS_TASK`, then `CANCEL_BUILD_UNITS_TASK` and
      `START_BUILD_UNITS_TASK_TYPE`
-   - step 6: `ALLIANCE_TASK`
+   - step 6: `ALLIANCE_TASK`, then `STOP_EXPLORATION_TASK`
    - steps 7 and 8: `FINISH_FLEET_UNITS_TASK` together with `FINISH_CONQUEST_TASK`, then
      `RECALL_FLEET_TASK` and `START_FLEET_UNITS_TASK`
    - step 9: `ABANDON_PLANET_TASK`
@@ -113,6 +113,13 @@ landing. Battle and exploration reports keep their own snapshots.
 outbound fleet and schedules the return in one transaction. The return is marked with `isRecalled`,
 because it comes from a planet that it never reached: `findFlightsOfOthers` hides it from the
 players who watch that planet.
+
+An automatic exploration has `isAutomatic` in its departure task and in its fleets. After every
+battle and landing of the second is settled, `processArrivals` calls `continueExploration` for each
+automatic return. It creates the next `START_FLEET_UNITS_TASK`, due in the same second, inside the arrival
+transaction, so a failure cannot lose or repeat a trip. The departure runs later in that second with
+its normal validation, and its `onError` tells the player why the exploration stopped.
+`POST /fleet/explorePlanet/stop` takes the finish task of the flight and only clears `isAutomatic`.
 
 At each second, finishes precede starts. In one transaction, `processArrivals`
 loads the referenced fleets in bulk, validates pending tasks in ascending ID order
@@ -191,15 +198,17 @@ at the last completed second, before a battle or a build that is already due.
 | `FINISH_FLEET_UNITS_TASK`     | `processArrivals`             |                                                      |
 | `FINISH_CONQUEST_TASK`        | `processArrivals`             |                                                      |
 | `RECALL_FLEET_TASK`           | `recallFleet`                 |                                                      |
+| `STOP_EXPLORATION_TASK`       | `stopExploration`             |                                                      |
 | `ABANDON_PLANET_TASK`         | `abandonPlanet`               |                                                      |
 
-The cancel and recall tasks contain the ID of the finish task that the player saw, so a late or
+The cancel, recall and stop tasks contain the ID of the finish task that the player saw, so a late or
 repeated order is rejected instead of affecting the next work of the queue or another flight. The
 cost and duration of cancelled work come from that finish task.
 
 An immediate order can run at an earlier second than the one in which the API received it. These
 handlers compare the `createdAt` of the order, set by the server, with the due time of the work or
-the arrival: if it was already due, the order is rejected and the finish task completes it.
+the arrival: if it was already due, the order is rejected and the finish task completes it. The
+exception is `stopExploration`, which accepts it because the only effect is that the probe stays home.
 
 Outside the arrival batch, each task sees the changes committed by earlier tasks.
 

@@ -46,6 +46,18 @@ function findOrbitPlanetIds(playerId: string): Promise<unknown[]> {
   return FleetModel.distinct('toPlanet', { playerId, isStationed: true, isFinished: false }).exec()
 }
 
+// Planets that a probe of the player is on its way to explore (only their ids).
+async function findExplorationTargetIds(playerId: string) {
+  const planetIds: unknown[] = await FleetModel.distinct('toPlanet', {
+    playerId,
+    fleetType: 'EXPLORE_FLEET_TYPE',
+    isReturning: false,
+    isStationed: false,
+    isFinished: false
+  }).exec()
+  return planetIds.map(String)
+}
+
 // Fleets of other players parked in orbit of the given planets.
 function findForeignOrbits(planetIds: string[], playerId: string) {
   return FleetModel.find({
@@ -123,6 +135,7 @@ const fleetRepository = {
   findFlightsOfOthers,
   findForeignOrbits,
   findOrbitPlanetIds,
+  findExplorationTargetIds,
   countActive,
   findFleetById,
   findFleetsByPlayerId

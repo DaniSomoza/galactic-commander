@@ -72,6 +72,8 @@ export type StartFleetTaskData = {
   resources: number
   fleetType: FleetTypes
   deposit?: number
+  // only explorations
+  isAutomatic?: boolean
 }
 
 export const FINISH_FLEET_TASK_TYPE = 'FINISH_FLEET_UNITS_TASK'
@@ -93,6 +95,10 @@ export type AbandonPlanetTaskData = { playerId: string; planetId: string }
 export const RECALL_FLEET_TASK_TYPE = 'RECALL_FLEET_TASK'
 export type RecallFleetTaskType = typeof RECALL_FLEET_TASK_TYPE
 export type RecallFleetTaskData = { playerId: string; fleetId: string; finishTaskId: string }
+
+export const STOP_EXPLORATION_TASK_TYPE = 'STOP_EXPLORATION_TASK'
+export type StopExplorationTaskType = typeof STOP_EXPLORATION_TASK_TYPE
+export type StopExplorationTaskData = RecallFleetTaskData
 
 export const CANCEL_RESEARCH_TASK_TYPE = 'CANCEL_RESEARCH_TASK'
 export type CancelResearchTaskType = typeof CANCEL_RESEARCH_TASK_TYPE
@@ -121,6 +127,7 @@ export interface TaskPayloads {
   [START_FLEET_TASK_TYPE]: StartFleetTaskData
   [FINISH_FLEET_TASK_TYPE]: FinishFleetTaskData
   [RECALL_FLEET_TASK_TYPE]: RecallFleetTaskData
+  [STOP_EXPLORATION_TASK_TYPE]: StopExplorationTaskData
   [ABANDON_PLANET_TASK_TYPE]: AbandonPlanetTaskData
   [FINISH_CONQUEST_TASK_TYPE]: FinishConquestTaskData
 }

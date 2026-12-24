@@ -493,6 +493,25 @@ immediate and cannot be scheduled. Returns and local missions cannot be recalled
   the fleet coming back.
 - A conquest that was cancelled because the departure left it without units is not recovered.
 
+## Automatic exploration
+
+An exploration can be automatic. When the probe returns, it leaves again in the same second for the
+next planet, without the player doing anything. Each trip is a normal exploration, with its report.
+
+- **First planet:** the one chosen by the player.
+- **Next planets:** in the order of the coordinates (`1:1:1:1`, `1:1:1:2`...). Planets already explored
+  by the player are skipped, and those to which one of their probes is already on its way.
+- **End:** at the last planet of the map. It does not start again from `1:1:1:1`. The player receives
+  a message.
+- **It stops** when the probe cannot leave again, for example without a free fleet slot, without a
+  probe of the same type or when the origin is no longer owned. The player receives a message with
+  the reason. The other orders that the player gave for that second go first.
+- **Turning it off:** the player can do it at any moment of the trip. The probe completes it and lands.
+  [Recalling the fleet](#recalling-a-fleet) also turns it off.
+- Several can run at once, each one with its own probe and slot.
+- If the origin is lost, the probe stays in orbit there, as any other return.
+- Players who see the fleet cannot know that it is automatic.
+
 ## Exploration reports
 
 When an explore fleet arrives, the player receives an **exploration report** (a message) with a

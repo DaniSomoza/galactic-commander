@@ -20,6 +20,7 @@ export const COLONIZE_FLEET_PATH = `${FLEET_PATH}/colonize`
 export const CONQUEST_FLEET_PATH = `${FLEET_PATH}/conquest`
 export const DEPLOY_FLEET_PATH = `${FLEET_PATH}/deploy`
 export const EXPLORE_PLANET_FLEET_PATH = `${FLEET_PATH}/explorePlanet`
+export const STOP_EXPLORATION_PATH = `${EXPLORE_PLANET_FLEET_PATH}/stop`
 export const RECALL_FLEET_PATH = `${FLEET_PATH}/recall`
 export const INCOMING_FLEETS_PATH = `${FLEET_PATH}/incoming`
 

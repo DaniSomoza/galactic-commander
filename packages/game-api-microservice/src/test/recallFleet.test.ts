@@ -25,19 +25,22 @@ import { getTestAuthHeader, getTestPlayer } from './helpers/testData'
 
 const id = () => new Types.ObjectId().toString()
 
-function recall(body: object | undefined, authorization?: string) {
+function post(url: string, body: object | undefined, authorization?: string) {
   return testServer.server.inject({
     method: 'POST',
-    url: '/fleet/recall',
+    url,
     headers: authorization ? { authorization } : {},
     body
   })
 }
 
-const recallTasks = () => getTaskModel().countDocuments({ type: 'RECALL_FLEET_TASK' })
+const RECALL = '/fleet/recall'
+const STOP = '/fleet/explorePlanet/stop'
+const orders = () =>
+  getTaskModel().countDocuments({ type: { $in: ['RECALL_FLEET_TASK', 'STOP_EXPLORATION_TASK'] } })
 
 // a flight that left ten seconds ago and arrives in one hour
-async function createFlight(playerId: string) {
+async function createFlight(playerId: string, changes: object = {}) {
   const startedAt = getSecond(Date.now()) - 10_000
   const arriveAt = startedAt + 3_600_000
   const units = await unitRepository.findUnits()
@@ -70,7 +73,8 @@ async function createFlight(playerId: string) {
     duration: arriveAt - startedAt,
     fleetType: 'ATTACK_FLEET_TYPE',
     resources: 0,
-    taskId: String(finish._id)
+    taskId: String(finish._id),
+    ...changes
   })
   return { fleetId: String(fleetId), taskId: String(finish._id) }
 }
@@ -85,7 +89,7 @@ describe('/fleet/recall', () => {
     const { fleetId, taskId } = await createFlight(playerId)
     await EngineState.updateOne({}, { lastProcessedTime: getSecond(Date.now()) })
 
-    const response = await recall({ taskId: transform(taskId) }, getTestAuthHeader())
+    const response = await post(RECALL, { taskId: transform(taskId) }, getTestAuthHeader())
     expect(response.statusCode).toBe(StatusCodes.CREATED)
     const { task } = response.json()
     expect(task).toMatchObject({ type: 'RECALL_FLEET_TASK', status: 'PENDING' })
@@ -98,12 +102,38 @@ describe('/fleet/recall', () => {
     expect((await FleetModel.findById(fleetId))!.isFinished).toBe(true)
     expect(await FleetModel.countDocuments({ isRecalled: true, isFinished: false })).toBe(1)
   })
+})
 
+it('turns off the automatic exploration without changing the flight', async () => {
+  const { player } = await getTestPlayer()
+  const playerId = String(player._id)
+  const flight = { fleetType: 'EXPLORE_FLEET_TYPE', isAutomatic: true }
+  const { fleetId, taskId } = await createFlight(playerId, flight)
+  await EngineState.updateOne({}, { lastProcessedTime: getSecond(Date.now()) })
+
+  const response = await post(STOP, { taskId }, getTestAuthHeader())
+  expect(response.statusCode).toBe(StatusCodes.CREATED)
+  const { task } = response.json()
+  expect(task).toMatchObject({ type: 'STOP_EXPLORATION_TASK', status: 'PENDING' })
+  expect(task.data).toEqual({ playerId, fleetId, finishTaskId: taskId })
+  // the API only creates the task
+  expect((await FleetModel.findById(fleetId))!.isAutomatic).toBe(true)
+
+  await gameEngine()
+  expect((await getTaskModel().findById(task.taskId))!.status).toBe('PROCESSED')
+  expect(await FleetModel.findById(fleetId)).toMatchObject({
+    isAutomatic: false,
+    isFinished: false,
+    taskId
+  })
+})
+
+describe.each([RECALL, STOP])('orders for a flight: %s', (url) => {
   it('requires a session', async () => {
     const { player } = await getTestPlayer()
     const { taskId } = await createFlight(String(player._id))
-    expect((await recall({ taskId })).statusCode).toBe(StatusCodes.UNAUTHORIZED)
-    expect(await recallTasks()).toBe(0)
+    expect((await post(url, { taskId })).statusCode).toBe(StatusCodes.UNAUTHORIZED)
+    expect(await orders()).toBe(0)
   })
 
   it('rejects invalid payloads, including schedules', async () => {
@@ -118,9 +148,9 @@ describe('/fleet/recall', () => {
       { taskId, playerId: id() },
       { taskId, fleetId }
     ]) {
-      expect((await recall(body, getTestAuthHeader())).statusCode).toBe(StatusCodes.BAD_REQUEST)
+      expect((await post(url, body, getTestAuthHeader())).statusCode).toBe(StatusCodes.BAD_REQUEST)
     }
-    expect(await recallTasks()).toBe(0)
+    expect(await orders()).toBe(0)
   })
 
   it('returns the same error for foreign, missing and other tasks', async () => {
@@ -144,10 +174,10 @@ describe('/fleet/recall', () => {
       String(research._id),
       id()
     ]) {
-      const response = await recall({ taskId }, getTestAuthHeader())
+      const response = await post(url, { taskId }, getTestAuthHeader())
       expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
       expect(response.json().error).toBe('invalid task')
     }
-    expect(await recallTasks()).toBe(0)
+    expect(await orders()).toBe(0)
   })
 })

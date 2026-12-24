@@ -23,7 +23,8 @@ const initialContext = {
   conquestFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   deployFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   explorePlanetFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
-  recallFleet: () => Promise.resolve()
+  recallFleet: () => Promise.resolve(),
+  stopExploration: () => Promise.resolve()
 }
 
 type fleetContextValue = {
@@ -43,10 +44,13 @@ type fleetContextValue = {
     }[],
     fromPlanetCoordinates: PlanetCoordinatesType,
     toPlanetCoordinates: PlanetCoordinatesType,
-    executeTaskAt?: number
+    executeTaskAt?: number,
+    isAutomatic?: boolean
   ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
   // the finish task of the flight
   recallFleet: (taskId: string) => Promise<void>
+  // the probe completes the flight and does not leave again
+  stopExploration: (taskId: string) => Promise<void>
 }
 
 const fleetContext = createContext<fleetContextValue>(initialContext)
@@ -102,13 +106,15 @@ function FleetProvider({ children }: FleetProviderProps) {
       }[],
       fromPlanetCoordinates: PlanetCoordinatesType,
       toPlanetCoordinates: PlanetCoordinatesType,
-      executeTaskAt?: number
+      executeTaskAt?: number,
+      isAutomatic?: boolean
     ) => {
       const response = await fleetsEndpoints.explorePlanetFleet(
         fleetUnits,
         fromPlanetCoordinates,
         toPlanetCoordinates,
-        executeTaskAt
+        executeTaskAt,
+        isAutomatic
       )
 
       const { task } = response.data
@@ -139,6 +145,20 @@ function FleetProvider({ children }: FleetProviderProps) {
     [loadPlayer]
   )
 
+  const stopExploration = useCallback(
+    async (taskId: string) => {
+      const {
+        data: { task }
+      } = await fleetsEndpoints.stopExploration(taskId)
+      const { status } = await waitTaskToFinish(task.taskId)
+      await loadPlayer()
+      if (status === 'ERROR') {
+        throw new Error('stop rejected')
+      }
+    },
+    [loadPlayer]
+  )
+
   const maxPlayerFleets = player ? getMaxPlayerFleets(player) : 1
   const currentPlayerFleets = fleets.length
 
@@ -153,7 +173,8 @@ function FleetProvider({ children }: FleetProviderProps) {
     colonizeFleet: sendFleet.bind(null, fleetsEndpoints.colonizeFleet),
     conquestFleet: sendFleet.bind(null, fleetsEndpoints.conquestFleet),
     explorePlanetFleet,
-    recallFleet
+    recallFleet,
+    stopExploration
   }
 
   return <fleetContext.Provider value={value}>{children}</fleetContext.Provider>

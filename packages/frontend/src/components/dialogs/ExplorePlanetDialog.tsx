@@ -64,6 +64,7 @@ function ExplorePlanetDialog({
   const [selectedProbeName, setSelectedProbeName] = useState<string>()
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState<string>()
+  const [isAutomatic, setIsAutomatic] = useState(false)
   const [isScheduled, setIsScheduled] = useState(false)
   const [scheduleDate, setScheduleDate] = useState(getDefaultScheduleDate)
 
@@ -75,6 +76,7 @@ function ExplorePlanetDialog({
           selectedPlanet?.coordinates || { galaxy: 1, sector: 1, system: 1, planet: 1 }
       )
       setError(undefined)
+      setIsAutomatic(false)
       setIsScheduled(false)
       setScheduleDate(getDefaultScheduleDate())
     }
@@ -154,7 +156,12 @@ function ExplorePlanetDialog({
     setIsSending(true)
     setError(undefined)
 
-    const result = await explorePlanet(selectedProbe.unit.name, coordinates, executeTaskAt)
+    const result = await explorePlanet(
+      selectedProbe.unit.name,
+      coordinates,
+      executeTaskAt,
+      isAutomatic
+    )
 
     setIsSending(false)
 
@@ -255,6 +262,23 @@ function ExplorePlanetDialog({
           </Box>
 
           <Alert severity="info">{translate('EXPLORE_PLANET_DIALOG_RULES')}</Alert>
+
+          <Box>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={isAutomatic}
+                  onChange={(event) => setIsAutomatic(event.target.checked)}
+                />
+              }
+              label={translate('AUTOMATIC_EXPLORATION')}
+            />
+            {isAutomatic && (
+              <Typography variant="body2" color="textSecondary">
+                {translate('AUTOMATIC_EXPLORATION_RULES')}
+              </Typography>
+            )}
+          </Box>
 
           {/* schedule the exploration */}
           <Stack

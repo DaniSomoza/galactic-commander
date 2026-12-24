@@ -1,6 +1,6 @@
 import type { FleetTypes } from 'game-engine/dist/domain/types/IFleet'
 import { ConquestType, PlanetCoordinatesType, PlanetType } from './Planet'
-import { RecallFleetTaskType, StartFleetTaskType, TaskType } from './Task'
+import { RecallFleetTaskType, StartFleetTaskType, StopExplorationTaskType, TaskType } from './Task'
 import { UnitType } from './Unit'
 
 export interface FleetUnitsType {
@@ -20,6 +20,8 @@ export interface FleetType {
   deposit?: number
   isReturning: boolean
   isFinished: boolean
+  // an exploration that continues with the next planet when the probe returns
+  isAutomatic?: boolean
 
   fromPlanet: PlanetType
   toPlanet: PlanetType
@@ -87,12 +89,20 @@ export type ExplorePlanetData = {
     amount: number
   }[]
   executeTaskAt?: number
+  isAutomatic?: boolean
 }
 
-export type DeployFleetData = ExplorePlanetData & { resources: number; deposit?: number }
+export type DeployFleetData = Omit<ExplorePlanetData, 'isAutomatic'> & {
+  resources: number
+  deposit?: number
+}
 
 // the finish task of the flight
 export type RecallFleetData = { taskId: string }
+
+export type StopExplorationData = RecallFleetData
+
+export type stopExplorationResponseType = { task: TaskType<StopExplorationTaskType> }
 
 export type recallFleetResponseType = { task: TaskType<RecallFleetTaskType> }
 

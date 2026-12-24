@@ -90,6 +90,7 @@ export async function station(
   target.isReturning = false
   target.taskId = undefined
   target.deposit = undefined
+  target.isAutomatic = false
   if (home) {
     await landFleet(target, planet, second)
   } else {

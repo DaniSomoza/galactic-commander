@@ -174,6 +174,7 @@ export async function settleArrival(arrival: Arrival, second: number, battle?: B
     fleetType: fleet.fleetType,
     units: fleet.units,
     resources: fleet.resources,
+    isAutomatic: fleet.isAutomatic,
     isReturning: true,
     fromPlanet: toPlanet,
     toPlanet: fromPlanet,

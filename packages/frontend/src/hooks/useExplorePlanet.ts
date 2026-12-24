@@ -63,7 +63,8 @@ function useExplorePlanet() {
     async (
       probeName: string,
       toPlanetCoordinates: PlanetCoordinatesType,
-      executeTaskAt?: number
+      executeTaskAt?: number,
+      isAutomatic?: boolean
     ): Promise<ExplorePlanetResult> => {
       const planetCoordinates = formatCoordinatesLabel(toPlanetCoordinates)
 
@@ -80,7 +81,8 @@ function useExplorePlanet() {
           exploreFleet,
           selectedPlanet.coordinates,
           toPlanetCoordinates,
-          executeTaskAt
+          executeTaskAt,
+          isAutomatic
         )
 
         if (task.status === 'ERROR') {

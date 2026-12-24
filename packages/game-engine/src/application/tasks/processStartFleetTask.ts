@@ -49,7 +49,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     throw new GameEngineError('PRINCIPAL_PLANET')
   }
 
-  const { playerId, fromPlanetId, fleetType, deposit } = task.data
+  const { playerId, fromPlanetId, fleetType, deposit, isAutomatic } = task.data
   const home = fromPlanet.ownerId === playerId
   const surface = await playerUnitsRepository.findPlayerUnitsInThePlanet(playerId, fromPlanetId)
   const orbit = home ? undefined : (await fleetRepository.findOrbit(fromPlanetId, playerId))[0]
@@ -106,6 +106,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
       resources,
       fleetType,
       deposit,
+      isAutomatic,
       isReturning: false,
       stationedAt,
       startedAt: second,

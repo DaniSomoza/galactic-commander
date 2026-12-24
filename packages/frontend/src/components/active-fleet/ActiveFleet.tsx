@@ -6,6 +6,8 @@ import AccordionSummary from '@mui/material/AccordionSummary'
 import AccordionDetails from '@mui/material/AccordionDetails'
 import Divider from '@mui/material/Divider'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import AutorenewRoundedIcon from '@mui/icons-material/AutorenewRounded'
+import Tooltip from '@mui/material/Tooltip'
 import RocketLaunchIcon from '@mui/icons-material/RocketLaunch'
 
 import { FleetType } from 'game-api-microservice/src/types/Fleets'
@@ -23,6 +25,7 @@ import FleetCountdown from './FleetCountdown'
 import FleetDetails, { FleetDetail } from './FleetDetails'
 import { AmountOfUnitsLabel, FleetTypeLabel } from './FleetLabels'
 import RecallFleet from './RecallFleet'
+import StopExploration from './StopExploration'
 
 type FleetProps = {
   fleet: FleetType
@@ -73,6 +76,15 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
               <>
                 <RocketLaunchIcon />
                 <FleetTypeLabel fleetType={fleet.fleetType} />
+                {fleet.isAutomatic && (
+                  <Tooltip title={translate('AUTOMATIC_EXPLORATION')} arrow>
+                    <AutorenewRoundedIcon
+                      fontSize="small"
+                      color="primary"
+                      titleAccess={translate('AUTOMATIC_EXPLORATION')}
+                    />
+                  </Tooltip>
+                )}
               </>
             }
             units={<AmountOfUnitsLabel fleetUnits={fleet.units} />}
@@ -99,8 +111,9 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
         </AccordionDetails>
       </Accordion>
       {/* Outside the summary, which is a button. Every flight keeps the space to align the list. */}
-      <Box sx={{ width: 30, flexShrink: 0, paddingTop: 2 }}>
+      <Box sx={{ width: 30, flexShrink: 0, paddingTop: fleet.isAutomatic ? 0.5 : 2 }}>
         {canBeRecalled && <RecallFleet fleet={fleet} />}
+        {fleet.isAutomatic && fleetCountdown > 0 && <StopExploration fleet={fleet} />}
       </Box>
     </Stack>
   )

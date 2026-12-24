@@ -31,6 +31,8 @@ export interface IFleet {
   isReturning: boolean
   // a return from a planet that the fleet never reached
   isRecalled?: boolean
+  // the probe leaves for the next unexplored planet when it returns
+  isAutomatic?: boolean
   isFinished: boolean
   fromPlanet: IPlanet
   toPlanet: IPlanet

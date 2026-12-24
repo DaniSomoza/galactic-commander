@@ -4,6 +4,8 @@ import Alert from '@mui/material/Alert'
 
 import { FleetErrorMessageDataType } from 'game-api-microservice/src/types/Message'
 
+import FLEET_ERRORS from 'game-engine/src/domain/errors/fleetErrors'
+
 import { useTranslations } from '../../store/TranslationContext'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import formatTimestamp from '../../utils/formatTimestamp'
@@ -43,7 +45,7 @@ function FleetErrorMessage({ fleetError }: FleetErrorMessageProps) {
         )}
       </Typography>
 
-      <Alert severity="error">
+      <Alert severity={errorDetails === FLEET_ERRORS.NO_PLANETS_TO_EXPLORE ? 'info' : 'error'}>
         {translate('FLEET_ERROR_MESSAGE_REASON', translateFleetError(errorDetails, translate))}
       </Alert>
 

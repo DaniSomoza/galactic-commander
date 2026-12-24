@@ -69,6 +69,7 @@ export type FleetErrorMessageData = {
   resources: number
   errorDetails: string
   failedAt: number
+  isAutomatic?: boolean
 }
 
 export type ConquestMessageType = 'CONQUEST_MESSAGE'

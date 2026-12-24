@@ -116,12 +116,32 @@ describe('explore planet dialog', () => {
       [{ unitName: probeUnit.name, amount: 1 }],
       selectedPlanet.coordinates,
       TARGET_COORDINATES,
-      undefined
+      undefined,
+      false
     )
     expect(onExplorePlanet).toHaveBeenCalledWith({
       severity: 'success',
       message: 'Sonda enviada al planeta 1:1:1:2'
     })
+  })
+
+  it('sends an automatic exploration and explains how it works', async () => {
+    const explorePlanetFleet = mockContexts()
+    explorePlanetFleet.mockResolvedValue({ status: 'PROCESSED', errorDetails: null })
+    renderDialog()
+    expect(screen.queryByText(/siguiente planeta sin explorar/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Exploración automática'))
+    expect(screen.getByText(/siguiente planeta sin explorar/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Enviar sonda'))
+    await waitFor(() =>
+      expect(explorePlanetFleet).toHaveBeenCalledWith(
+        [{ unitName: probeUnit.name, amount: 1 }],
+        selectedPlanet.coordinates,
+        TARGET_COORDINATES,
+        undefined,
+        true
+      )
+    )
   })
 
   it('shows a warning (but allows to send the fleet) without probes in the planet', () => {
@@ -212,7 +232,8 @@ describe('explore planet dialog', () => {
       [{ unitName: probeUnit.name, amount: 1 }],
       selectedPlanet.coordinates,
       TARGET_COORDINATES,
-      executeTaskAt
+      executeTaskAt,
+      false
     )
     expect(onExplorePlanet).toHaveBeenCalledWith({
       severity: 'success',

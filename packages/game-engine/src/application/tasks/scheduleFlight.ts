@@ -37,6 +37,7 @@ export default async function scheduleFlight(
     ...flight,
     duration: flight.arriveAt - flight.startedAt,
     isRecalled: flight.isRecalled ?? false,
+    isAutomatic: flight.isAutomatic ?? false,
     isStationed: false,
     isFinished: false,
     taskId: String(arrival._id)
