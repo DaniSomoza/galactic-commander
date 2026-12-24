@@ -147,6 +147,28 @@ async function addArrival(
   return task
 }
 
+// A conquest of the rival, with enough troops to take an undefended planet.
+async function addConquest({ rival, colony }: Context, endsAt: number) {
+  await addUnitsToPlanet(rival, colony, [troops(5)])
+  const expiry = await tasks.create({
+    type: 'FINISH_CONQUEST_TASK',
+    data: { planetId: String(colony._id) },
+    executeTaskAt: endsAt,
+    status: 'PENDING',
+    isCancellable: false,
+    parentTaskId: '0'.repeat(24),
+    history: []
+  })
+  const conquest = {
+    playerId: String(rival._id),
+    startedAt: 0,
+    endsAt,
+    taskId: String(expiry._id)
+  }
+  await Planet.updateOne({ _id: colony._id }, { conquests: [conquest] })
+  return expiry
+}
+
 afterEach(() => jest.restoreAllMocks())
 
 it('releases the colony, its ships and its troops, and destroys its defenses', async () => {
@@ -262,6 +284,57 @@ it('produces until the last second and leaves the cost of the active builds', as
   expect((await tasks.findById(finish._id))!.status).toBe('CANCELLED')
 })
 
+describe.each(['PROCESSED', 'CANCELLED', 'ERROR'])(
+  'an active build whose finish task is already %s',
+  (status) => {
+    async function setupClosedBuild() {
+      const context = await setup([])
+      const { colony, playerId } = context
+      const planetId = String(colony._id)
+      const build = { unitId: planetId, unitType: 'TROOP' as const, amount: 1, resourceCost: 1e9 }
+      const finish = await tasks.create(
+        createTask({
+          type: FINISH_BUILD_UNITS_TASK_TYPE,
+          data: { playerId, planetId, build: { ...build, duration: 1 } }
+        })
+      )
+      await tasks.updateOne({ _id: finish._id }, { status })
+      const activeBuild = {
+        ...build,
+        unitName: 'x',
+        energy: 0,
+        taskId: String(finish._id),
+        executeTaskAt: 1
+      }
+      const queue = [{ unitName: 'x', amount: 1 }]
+      await Planet.updateOne({ _id: colony._id }, { 'unitBuild.troops': { activeBuild, queue } })
+      return { context, finish }
+    }
+
+    async function expectNoRefund(context: Context, finish: { _id: unknown }) {
+      const planet = await readColony(context)
+      expect(planet.resources).toBe(STOCK)
+      expect(planet.unitBuild.troops.activeBuild).toBeUndefined()
+      expect(planet.unitBuild.troops.queue).toHaveLength(0)
+      expect((await tasks.findById(finish._id))!.status).toBe(status)
+    }
+
+    it('is removed without a refund when the planet is abandoned', async () => {
+      const { context, finish } = await setupClosedBuild()
+      expect((await abandon(context)).status).toBe('PROCESSED')
+      expect((await readColony(context)).ownerId).toBeNull()
+      await expectNoRefund(context, finish)
+    })
+
+    it('is removed without a refund when the planet is conquered', async () => {
+      const { context, finish } = await setupClosedBuild()
+      await run([await addConquest(context, context.second)], context.second)
+      expect((await readColony(context)).ownerId).toBe(String(context.rival._id))
+      await expectNoRefund(context, finish)
+    })
+  }
+)
+
 describe('rejected orders', () => {
   it('rejects the principal planet', async () => {
     const context = await setup()
@@ -313,23 +386,7 @@ describe('other orders of the same second', () => {
   it('is rejected when a conquest takes the planet in that second', async () => {
     const context = await setup([])
     const { rival, colony, second } = context
-    await addUnitsToPlanet(rival, colony, [troops(5)])
-    const expiry = await tasks.create({
-      type: 'FINISH_CONQUEST_TASK',
-      data: { planetId: String(colony._id) },
-      executeTaskAt: second,
-      status: 'PENDING',
-      isCancellable: false,
-      parentTaskId: '0'.repeat(24),
-      history: []
-    })
-    const conquest = {
-      playerId: String(rival._id),
-      startedAt: 0,
-      endsAt: second,
-      taskId: String(expiry._id)
-    }
-    await Planet.updateOne({ _id: colony._id }, { conquests: [conquest] })
+    const expiry = await addConquest(context, second)
     const order = await abandonOrder(context, { executeTaskAt: second })
     await run([order, expiry], second)
     expect((await tasks.findById(order._id))!.errorCode).toBe('INVALID_PLANET_OWNER')
@@ -363,29 +420,13 @@ describe('other orders of the same second', () => {
 describe('after abandoning', () => {
   it('keeps the active conquest against the neutral planet', async () => {
     const context = await setup([])
-    const { rival, colony, second } = context
-    await addUnitsToPlanet(rival, colony, [troops(5)])
-    const conquest = {
-      playerId: String(rival._id),
-      startedAt: second,
-      endsAt: second + 1_000,
-      taskId: ''
-    }
-    const expiry = await tasks.create({
-      type: 'FINISH_CONQUEST_TASK',
-      data: { planetId: String(colony._id) },
-      executeTaskAt: conquest.endsAt,
-      status: 'PENDING',
-      isCancellable: false,
-      parentTaskId: '0'.repeat(24),
-      history: []
-    })
-    conquest.taskId = String(expiry._id)
-    await Planet.updateOne({ _id: colony._id }, { conquests: [conquest] })
+    const { rival, second } = context
+    const endsAt = second + 1_000
+    const expiry = await addConquest(context, endsAt)
     await abandon(context)
     expect((await readColony(context)).conquests).toHaveLength(1)
 
-    await run([expiry], conquest.endsAt)
+    await run([expiry], endsAt)
     expect((await readColony(context)).ownerId).toBe(String(rival._id))
   })
 

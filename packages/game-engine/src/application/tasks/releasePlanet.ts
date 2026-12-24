@@ -25,14 +25,17 @@ export default async function releasePlanet(
 }
 
 // The owner cannot empty the planet by ordering builds before losing it. Queued units are not
-// paid yet, so only the active builds return their cost.
+// paid yet, so only the active builds return their cost. A build whose finish task is already closed
+// is removed without a refund: it was delivered, refunded or rejected before.
 async function cancelBuilds(planet: IPlanetDocument, second: number) {
   const { troops, spaceships, defenses } = planet.unitBuild
   for (const builds of [troops, spaceships, defenses]) {
     if (builds.activeBuild) {
       const { taskId, resourceCost } = builds.activeBuild
-      await taskRepository.cancelPendingTask(taskId, second)
-      planet.resources += resourceCost
+      const isCancelled = await taskRepository.cancelPendingTask(taskId, second)
+      if (isCancelled) {
+        planet.resources += resourceCost
+      }
       builds.activeBuild = undefined
     }
     builds.queue = []

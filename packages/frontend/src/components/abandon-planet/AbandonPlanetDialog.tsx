@@ -46,7 +46,12 @@ function AbandonPlanetDialog({ planet, onClose }: AbandonPlanetDialogProps) {
     return formatNumber(amount, true)
   }
 
-  const { troops, spaceships, defenses } = planet.unitBuild
+  const colony = player?.planets.colonies.find((colony) =>
+    isPlanetCoordinates(colony, planet.coordinates)
+  )
+  const isLost = hasError && !colony
+
+  const { troops, spaceships, defenses } = (colony ?? planet).unitBuild
   const activeBuilds = [troops, spaceships, defenses].filter(({ activeBuild }) => activeBuild)
 
   const consequences = [
@@ -69,10 +74,21 @@ function AbandonPlanetDialog({ planet, onClose }: AbandonPlanetDialogProps) {
         throw new Error('abandon rejected')
       }
       onClose()
-      await loadPlayer()
+      await refreshPlayer()
     } catch {
       setHasError(true)
+      // the planet may have been lost, and the interface would still show it as a colony
+      await refreshPlayer()
       setIsAbandoning(false)
+    }
+  }
+
+  // A failed refresh does not change the result of the order.
+  async function refreshPlayer() {
+    try {
+      await loadPlayer()
+    } catch {
+      // the next refresh of the player shows it
     }
   }
 
@@ -88,25 +104,36 @@ function AbandonPlanetDialog({ planet, onClose }: AbandonPlanetDialogProps) {
 
       <DialogContent>
         <Stack spacing={1}>
-          <Typography>{translate('ABANDON_PLANET_DESCRIPTION')}</Typography>
-          <Stack component="ul" spacing={0.5} sx={{ margin: 0, paddingLeft: 3 }}>
-            {consequences.map((consequence) => (
-              <Typography key={consequence} component="li" variant="body2" color="textSecondary">
-                {consequence}
-              </Typography>
-            ))}
-          </Stack>
+          {!isLost && (
+            <>
+              <Typography>{translate('ABANDON_PLANET_DESCRIPTION')}</Typography>
+              <Stack component="ul" spacing={0.5} sx={{ margin: 0, paddingLeft: 3 }}>
+                {consequences.map((consequence) => (
+                  <Typography
+                    key={consequence}
+                    component="li"
+                    variant="body2"
+                    color="textSecondary"
+                  >
+                    {consequence}
+                  </Typography>
+                ))}
+              </Stack>
+            </>
+          )}
           {hasError && <Alert severity="error">{translate('ABANDON_PLANET_ERROR')}</Alert>}
         </Stack>
       </DialogContent>
 
       <DialogActions>
         <Button onClick={onClose} disabled={isAbandoning}>
-          {translate('ABANDON_PLANET_KEEP')}
+          {translate(isLost ? 'ABANDON_PLANET_CLOSE' : 'ABANDON_PLANET_KEEP')}
         </Button>
-        <Button color="error" onClick={confirm} disabled={isAbandoning}>
-          {translate('ABANDON_PLANET_CONFIRM')}
-        </Button>
+        {!isLost && (
+          <Button color="error" onClick={confirm} disabled={isAbandoning}>
+            {translate('ABANDON_PLANET_CONFIRM')}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   )

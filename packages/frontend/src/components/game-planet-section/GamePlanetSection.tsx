@@ -78,13 +78,9 @@ function GamePlanetSection() {
           )}
         </Box>
 
-        {/* the principal planet cannot be abandoned */}
-        {!isLoading && !selectedPlanet.isPrincipal && (
+        {!isLoading && (
           <Box sx={{ position: 'absolute', top: 0, right: 0 }}>
-            <AbandonPlanet
-              key={formatCoordinatesLabel(selectedPlanet.coordinates)}
-              planet={selectedPlanet}
-            />
+            <AbandonPlanet planet={selectedPlanet} />
           </Box>
         )}
 

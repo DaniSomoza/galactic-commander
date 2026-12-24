@@ -165,6 +165,7 @@
   "ABANDON_PLANET_SHIPS": "Ships that move to orbit: {0}. Fighters without a berth stay on the surface",
   "ABANDON_PLANET_TROOPS": "Troops that stay on the surface: {0}. They are still yours and a fleet can collect them",
   "ABANDON_PLANET_KEEP": "Keep planet",
+  "ABANDON_PLANET_CLOSE": "Close",
   "ABANDON_PLANET_CONFIRM": "Abandon planet",
   "ABANDON_PLANET_ERROR": "The planet could not be abandoned. You may no longer own it.",
   "CANCEL_WORK_BUTTON": "Cancel {0}",

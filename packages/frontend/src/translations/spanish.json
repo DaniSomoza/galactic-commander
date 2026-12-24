@@ -165,6 +165,7 @@
   "ABANDON_PLANET_SHIPS": "Naves que pasan a órbita: {0}. Los cazas sin plaza se quedan en la superficie",
   "ABANDON_PLANET_TROOPS": "Tropas que se quedan en la superficie: {0}. Siguen siendo tuyas y puedes recogerlas con una flota",
   "ABANDON_PLANET_KEEP": "Conservar planeta",
+  "ABANDON_PLANET_CLOSE": "Cerrar",
   "ABANDON_PLANET_CONFIRM": "Abandonar planeta",
   "ABANDON_PLANET_ERROR": "No se ha podido abandonar el planeta. Puede que ya no sea tuyo.",
   "CANCEL_WORK_BUTTON": "Cancelar {0}",

@@ -188,7 +188,8 @@ conquest task must match an active conquest of its planet by ID and time, so a f
 repeated task cannot cause a battle or transfer a planet. A conquered planet changes owner
 only in `transferPlanet`, in the same transaction as the battle, the stock and the player's colonies.
 The planet limit is checked at that moment. The active builds are refunded and cancelled there too,
-so they return their cost once and cannot deliver units later.
+so they return their cost once and cannot deliver units later. A build whose finish task is already
+closed is removed without a refund.
 
 An alliance change cancels the conquests that it invalidates in its own transaction. It only touches
 the tasks linked to those conquests.

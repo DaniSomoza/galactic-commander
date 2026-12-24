@@ -13,27 +13,37 @@ type AbandonPlanetProps = {
   planet: PlanetType
 }
 
-// Button of a colony. What is lost is confirmed in a dialog.
+// Button of the selected colony. What is lost is confirmed in a dialog.
 function AbandonPlanet({ planet }: AbandonPlanetProps) {
   const { translate } = useTranslations()
-  const [isOpen, setIsOpen] = useState(false)
+  // The dialog keeps its planet, so it can explain an error after the colony is lost and the
+  // principal planet is selected.
+  const [planetToAbandon, setPlanetToAbandon] = useState<PlanetType>()
 
   const label = translate('ABANDON_PLANET_BUTTON', formatCoordinatesLabel(planet.coordinates))
 
   return (
     <>
-      <Tooltip title={label} arrow>
-        <IconButton
-          size="small"
-          onClick={() => setIsOpen(true)}
-          aria-label={label}
-          sx={{ fontSize: '18px', padding: 0.25 }}
-        >
-          <CancelRoundedIcon color="error" fontSize="inherit" />
-        </IconButton>
-      </Tooltip>
+      {/* the principal planet cannot be abandoned */}
+      {!planet.isPrincipal && (
+        <Tooltip title={label} arrow>
+          <IconButton
+            size="small"
+            onClick={() => setPlanetToAbandon(planet)}
+            aria-label={label}
+            sx={{ fontSize: '18px', padding: 0.25 }}
+          >
+            <CancelRoundedIcon color="error" fontSize="inherit" />
+          </IconButton>
+        </Tooltip>
+      )}
 
-      {isOpen && <AbandonPlanetDialog planet={planet} onClose={() => setIsOpen(false)} />}
+      {planetToAbandon && (
+        <AbandonPlanetDialog
+          planet={planetToAbandon}
+          onClose={() => setPlanetToAbandon(undefined)}
+        />
+      )}
     </>
   )
 }
