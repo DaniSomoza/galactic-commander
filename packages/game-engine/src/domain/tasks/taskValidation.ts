@@ -16,6 +16,7 @@ import {
   START_FLEET_TASK_TYPE,
   FINISH_FLEET_TASK_TYPE,
   RECALL_FLEET_TASK_TYPE,
+  ABANDON_PLANET_TASK_TYPE,
   FINISH_CONQUEST_TASK_TYPE
 } from '../types/ITask'
 import GameEngineError from '../errors/GameEngineError'
@@ -133,6 +134,7 @@ export const schemas = {
   [START_FLEET_TASK_TYPE]: Joi.object(flight),
   [FINISH_FLEET_TASK_TYPE]: Joi.object({ fleetId: id }),
   [RECALL_FLEET_TASK_TYPE]: Joi.object({ playerId: id, fleetId: id, finishTaskId: id }),
+  [ABANDON_PLANET_TASK_TYPE]: Joi.object({ playerId: id, planetId: id }),
   [FINISH_CONQUEST_TASK_TYPE]: Joi.object({ planetId: id })
 } satisfies Record<TaskType, Joi.ObjectSchema>
 

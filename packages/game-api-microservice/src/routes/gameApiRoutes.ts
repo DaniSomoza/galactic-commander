@@ -7,6 +7,7 @@ import buildUnitsRoutes from './buildUnitsRoutes'
 import gameInfoRoutes from './gameInfoRoutes'
 import taskRoutes from './taskRoutes'
 import galaxyRoutes from './galaxyRoutes'
+import planetRoutes from './planetRoutes'
 import fleetRoutes from './FleetRoutes'
 import messageRoutes from './messageRoutes'
 
@@ -19,6 +20,7 @@ const gameApiRoutes: Route[] = [
   ...gameInfoRoutes,
   ...taskRoutes,
   ...galaxyRoutes,
+  ...planetRoutes,
   ...fleetRoutes,
   ...messageRoutes
 ]

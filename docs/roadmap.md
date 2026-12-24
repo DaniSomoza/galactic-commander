@@ -30,18 +30,18 @@ scheduled tasks processed by the game engine, so players can plan their moves ah
 
 ### Players and game content
 
-| Item                                                               | Status                                    |
-| ------------------------------------------------------------------ | ----------------------------------------- |
-| Select a race, player dashboard                                    | ✅                                        |
-| Races, researches and units as code (migrations)                   | ✅                                        |
-| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                        |
-| Content of the other 6 races (researches and units)                | ⬜ [alpha](alpha/08-races-content.md)     |
-| Special units and special heroes (`assets/units/specials` empty)   | ⬜ [alpha](alpha/05-special-planets.md)   |
-| Special planets                                                    | ⬜ [alpha](alpha/05-special-planets.md)   |
-| Initial neutral garrisons                                          | ⬜ [alpha](alpha/04-initial-garrisons.md) |
-| Abandon planets                                                    | ⬜ [alpha](alpha/03-abandon-planets.md)   |
-| More galaxies depending on the number of players ❓                | ⬜                                        |
-| Moons, deep space ❓                                               | ⬜                                        |
+| Item                                                               | Status                                       |
+| ------------------------------------------------------------------ | -------------------------------------------- |
+| Select a race, player dashboard                                    | ✅                                           |
+| Races, researches and units as code (migrations)                   | ✅                                           |
+| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                           |
+| Content of the other 6 races (researches and units)                | ⬜ [alpha](alpha/08-races-content.md)        |
+| Special units and special heroes (`assets/units/specials` empty)   | ⬜ [alpha](alpha/05-special-planets.md)      |
+| Special planets                                                    | ⬜ [alpha](alpha/05-special-planets.md)      |
+| Initial neutral garrisons                                          | ⬜ [alpha](alpha/04-initial-garrisons.md)    |
+| Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet) |
+| More galaxies depending on the number of players ❓                | ⬜                                           |
+| Moons, deep space ❓                                               | ⬜                                           |
 
 ### Researches and units
 
@@ -81,8 +81,8 @@ of planets. Surface units and parked fleets use no slots.
 
 ### Conquest
 
-Implemented with the rules in [Conquest](game.md#conquest). [Abandoning a planet](alpha/03-abandon-planets.md)
-will let a player at the planet limit free a slot before a conquest ends.
+Implemented with the rules in [Conquest](game.md#conquest). [Abandoning a planet](game.md#abandoning-a-planet)
+lets a player at the planet limit free a slot before a conquest ends.
 
 ### Battles
 

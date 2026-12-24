@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography'
 import Tooltip from '@mui/material/Tooltip'
 import { green } from '@mui/material/colors'
 
+import AbandonPlanet from '../abandon-planet/AbandonPlanet'
 import Image from '../image/Image'
 import formatNumber from '../../utils/formatNumber'
 import { usePlayer } from '../../store/PlayerContext'
@@ -76,6 +77,16 @@ function GamePlanetSection() {
             </Paper>
           )}
         </Box>
+
+        {/* the principal planet cannot be abandoned */}
+        {!isLoading && !selectedPlanet.isPrincipal && (
+          <Box sx={{ position: 'absolute', top: 0, right: 0 }}>
+            <AbandonPlanet
+              key={formatCoordinatesLabel(selectedPlanet.coordinates)}
+              planet={selectedPlanet}
+            />
+          </Box>
+        )}
 
         <Box
           sx={{

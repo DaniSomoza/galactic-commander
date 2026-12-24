@@ -1,5 +1,6 @@
 import processAlliance from './processAlliance'
 import { updateResearchQueue, updateBuildUnitsQueue } from './updateQueues'
+import abandonPlanet from './abandonPlanet'
 import recallFleet from './recallFleet'
 import { cancelResearch, cancelBuildUnits } from './cancelWork'
 import GameEngineError from '../../domain/errors/GameEngineError'
@@ -22,6 +23,7 @@ import {
   START_FLEET_TASK_TYPE,
   FINISH_FLEET_TASK_TYPE,
   RECALL_FLEET_TASK_TYPE,
+  ABANDON_PLANET_TASK_TYPE,
   FINISH_CONQUEST_TASK_TYPE,
   FinishConquestTaskType,
   FinishFleetTaskType
@@ -107,7 +109,9 @@ export const TASK_HANDLER: TaskHandlerType = {
     handler: processStartFleetTask,
     onError: processStartFleetTaskError,
     priority: 70
-  }
+  },
+  // After the battles of the second, and after the fleets that leave the planet with its stock.
+  [ABANDON_PLANET_TASK_TYPE]: { handler: abandonPlanet, priority: 80 }
 }
 
 export const taskOrder = (Object.keys(TASK_HANDLER) as TaskType[]).sort(

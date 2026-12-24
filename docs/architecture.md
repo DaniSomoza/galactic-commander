@@ -61,6 +61,7 @@ directly with the engine pending a separate package (see [technical debt](tech-d
    - step 6: `ALLIANCE_TASK`
    - steps 7 and 8: `FINISH_FLEET_UNITS_TASK` together with `FINISH_CONQUEST_TASK`, then
      `RECALL_FLEET_TASK` and `START_FLEET_UNITS_TASK`
+   - step 9: `ABANDON_PLANET_TASK`
 
    Finish tasks run before start tasks of the same kind, so a queue can continue in the same
    second (a finished research starts the next one of the queue). The batch closes before production. An external command arriving later
@@ -157,7 +158,16 @@ Several expiries of a second settle in the order in which their fleets were sent
 arrival task), whatever their planet. Each one sees the planet slots left by the previous ones.
 The rules are pure functions in `domain/conquest`. They receive the units
 that count and return the reason to deny, interrupt or fail a conquest. `transferPlanet` changes
-the owner, cancels the active builds with their finish tasks and returns their cost to the planet.
+the owner after `releasePlanet` releases the previous one.
+
+### Losing a planet
+
+`releasePlanet` is shared by the conquest and by `ABANDON_PLANET_TASK`. It removes the owner and the
+colony, cancels the active builds with their finish tasks, returns their cost to the planet and
+moves the ships to orbit. `abandonPlanet` also destroys the defenses and updates the perks.
+
+The API sets `executeTaskAt` of the abandon task to the current second. Without a date it would run
+at the last completed second, before a battle or a build that is already due.
 
 ### Handlers
 
@@ -177,6 +187,7 @@ the owner, cancels the active builds with their finish tasks and returns their c
 | `FINISH_FLEET_UNITS_TASK`     | `processArrivals`             |                                                      |
 | `FINISH_CONQUEST_TASK`        | `processArrivals`             |                                                      |
 | `RECALL_FLEET_TASK`           | `recallFleet`                 |                                                      |
+| `ABANDON_PLANET_TASK`         | `abandonPlanet`               |                                                      |
 
 The cancel and recall tasks contain the ID of the finish task that the player saw, so a late or
 repeated order is rejected instead of affecting the next work of the queue or another flight. The

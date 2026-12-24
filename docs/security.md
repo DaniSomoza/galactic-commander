@@ -138,6 +138,7 @@ Every feature includes tests that try to break it, for example:
 | Resources                | spend resources of a planet the player does not own; spend more than available; get resources from a forged task or a repeated request                                                                                                                                        |
 | Researches               | research something of another race; skip requirements; research two things at the same time; level up without paying                                                                                                                                                          |
 | Units                    | build on a planet of another player; exceed population/energy; build a second hero; build units without the required researches; build with negative amounts                                                                                                                  |
+| Planets                  | abandon a planet of another player or the principal one; learn from the error whether a foreign planet is principal; choose when the order runs; duplicate units or stock by repeating it                                                                                     |
 | Fleets                   | send units of another player or from a planet without them; send defenses; exceed fleet slots or capacities; break the fleet type rules (explore = one probe, no resources); receive the units back twice; change a fleet in flight, except for recalling an own outbound one |
 | Exploration / fog of war | see an unexplored planet; see the resources/units of another player planet outside a report; see invisible units in exploration or transit without detection                                                                                                                  |
 | Messages                 | read, mark or delete messages of another player                                                                                                                                                                                                                               |
@@ -184,8 +185,8 @@ whether the target is a principal planet, as the player may not have explored it
 the exploration first, so an unexplored destination always gives the same error, and only then
 rejects a principal planet. It decides the rest at arrival and at expiry. A
 conquest task must match an active conquest of its planet by ID and time, so a forged, stale or
-repeated task cannot cause a battle or transfer a planet. A planet changes owner only in
-`transferPlanet`, in the same transaction as the battle, the stock and the player's colonies.
+repeated task cannot cause a battle or transfer a planet. A conquered planet changes owner
+only in `transferPlanet`, in the same transaction as the battle, the stock and the player's colonies.
 The planet limit is checked at that moment. The active builds are refunded and cancelled there too,
 so they return their cost once and cannot deliver units later.
 

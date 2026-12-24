@@ -17,6 +17,7 @@ export const gameErrors = {
   INVALID_RACE: 'invalid race',
   PLAYER_ALREADY_CREATED: 'player already created',
   INVALID_ACTIVE_BUILD: 'invalid active build',
+  PRINCIPAL_PLANET_ABANDONED: 'principal planets cannot be abandoned',
   INVALID_CONQUEST: 'invalid conquest',
   INVALID_FLEET: 'invalid fleet',
   INVALID_FLEET_UNIT: 'invalid fleet unit',

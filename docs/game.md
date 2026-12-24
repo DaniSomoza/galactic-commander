@@ -329,6 +329,27 @@ If Ana and Bruno become allies during the countdown, both conquests continue. Th
 succeed cancels the other because the planet now belongs to its side. When both expire in
 the same second, the first task wins.
 
+## Abandoning a planet
+
+The player can give up a colony from the image of the selected planet. It is immediate, cannot be
+scheduled and cannot be undone. The principal planet cannot be abandoned.
+
+- The planet becomes neutral and its slot is free again. It stays explored.
+- **Stock:** it stays on the planet, with the full cost of the active builds. The queues are emptied.
+- **Defenses:** they are destroyed, and their bonuses are lost. The points earned are kept.
+- **Ships:** they move to orbit. Fighters without a berth stay on the surface.
+- **Troops:** they stay on the surface and still belong to the player. They fight in the battles of
+  the planet, and a fleet can collect them.
+- **Fleets on their way** to the planet, returns included, follow the usual rules: they stay in orbit there.
+- **Active conquests** of other players continue against the neutral planet, with a final battle
+  against whoever is there. Nobody receives a message.
+
+The order runs after everything else that happens in the second in which it is received. A battle comes
+first, with the defenses in it, and if the planet is lost the order is rejected. A fleet sent just
+before still leaves with its cargo. The slot is free from the next second.
+
+Anyone who explored the planet can colonize it again, including the previous owner.
+
 ## Deploy and transport
 
 All missions except exploration require personal exploration by departure.
