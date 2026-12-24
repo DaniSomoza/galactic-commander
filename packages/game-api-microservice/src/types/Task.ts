@@ -86,11 +86,13 @@ export type CancelResearchTaskType = 'CANCEL_RESEARCH_TASK'
 export type CancelBuildUnitsTaskType = 'CANCEL_BUILD_UNITS_TASK'
 export type RecallFleetTaskType = 'RECALL_FLEET_TASK'
 type CancelTask = CancelResearchTaskType | CancelBuildUnitsTaskType | RecallFleetTaskType
+export type AbandonPlanetTaskType = 'ABANDON_PLANET_TASK'
 type QueueTask = 'UPDATE_RESEARCH_QUEUE' | 'UPDATE_BUILD_UNITS_QUEUE'
 export type TaskTypesTypes =
   | 'ALLIANCE_TASK'
   | QueueTask
   | CancelTask
+  | AbandonPlanetTaskType
   | NewPlayerTaskType
   | StartResearchTaskType
   | FinishResearchTaskType
@@ -102,7 +104,7 @@ export type TaskTypesTypes =
 
 export type TaskData<T extends TaskTypesTypes> = T extends 'ALLIANCE_TASK'
   ? { action: string }
-  : T extends QueueTask | CancelTask
+  : T extends QueueTask | CancelTask | AbandonPlanetTaskType
     ? TaskPayloads[T]
     : T extends NewPlayerTaskType
       ? NewPlayerTaskData

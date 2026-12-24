@@ -1,4 +1,5 @@
 import { SpecialType } from './Special'
+import { AbandonPlanetTaskType, TaskType } from './Task'
 import { BuildUnitsQueueType, BuildUnitsType, UnitType } from './Unit'
 
 export type PlanetCoordinatesType = {
@@ -58,5 +59,9 @@ export type PlanetType = {
 
   units: UnitType[]
 }
+
+export type AbandonPlanetData = { planetCoordinates: PlanetCoordinatesType }
+
+export type abandonPlanetResponseType = { task: TaskType<AbandonPlanetTaskType> }
 
 export type getGalaxyResponseType = { planets: PlanetType[] }

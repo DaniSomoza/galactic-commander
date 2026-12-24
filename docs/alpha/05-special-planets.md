@@ -33,7 +33,7 @@ centers of gravity: a reason for players to meet and fight over a few planets of
   with translation keys. The migration places each one on a random planet.
 - The secret is only the coordinates. The repository is public, so the list of special planets is not
   secret.
-- One function handles the loss of a planet, and both conquest and abandon use it. It finds the
+- `releasePlanet` handles the loss of a planet, and both conquest and abandon use it. It finds the
   heroes of that planet on every surface, orbit and flight of the player, removes them, adjusts
   the affected fleets and updates the bonuses.
 - Reuse `fitFleet` to calculate what still fits, and `updatePerks` for the bonuses.

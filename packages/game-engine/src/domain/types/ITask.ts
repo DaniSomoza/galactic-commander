@@ -86,6 +86,10 @@ export const UPDATE_RESEARCH_QUEUE = 'UPDATE_RESEARCH_QUEUE'
 export const UPDATE_BUILD_UNITS_QUEUE = 'UPDATE_BUILD_UNITS_QUEUE'
 
 // Both point to the finish task that the player saw, so a late order never cancels the next work.
+export const ABANDON_PLANET_TASK_TYPE = 'ABANDON_PLANET_TASK'
+export type AbandonPlanetTaskType = typeof ABANDON_PLANET_TASK_TYPE
+export type AbandonPlanetTaskData = { playerId: string; planetId: string }
+
 export const RECALL_FLEET_TASK_TYPE = 'RECALL_FLEET_TASK'
 export type RecallFleetTaskType = typeof RECALL_FLEET_TASK_TYPE
 export type RecallFleetTaskData = { playerId: string; fleetId: string; finishTaskId: string }
@@ -117,6 +121,7 @@ export interface TaskPayloads {
   [START_FLEET_TASK_TYPE]: StartFleetTaskData
   [FINISH_FLEET_TASK_TYPE]: FinishFleetTaskData
   [RECALL_FLEET_TASK_TYPE]: RecallFleetTaskData
+  [ABANDON_PLANET_TASK_TYPE]: AbandonPlanetTaskData
   [FINISH_CONQUEST_TASK_TYPE]: FinishConquestTaskData
 }
 

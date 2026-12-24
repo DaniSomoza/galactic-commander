@@ -25,7 +25,8 @@ one is useful alone and can be reviewed separately.
   through `cleanPlanetFields`.
 - Enemy means owned by a player of another side. Allied means owned by another member of the alliance.
 - Extract the planet with its buttons from `GameGalaxiesPage` and use it in both pages.
-- The button to [abandon](03-abandon-planets.md) appears on own colonies.
+- The button to [abandon](../game.md#abandoning-a-planet) appears on own colonies. Today it is in the image of the
+  selected planet.
 
 ## Edge cases
 
