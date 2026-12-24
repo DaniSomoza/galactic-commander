@@ -154,11 +154,15 @@ async function cancelBuildUnits({
   const player = await findPlayer(username)
   const playerId = player._id.toString()
 
-  const { data } = await findPlayerTask(playerId, taskId, FINISH_BUILD_UNITS_TASK_TYPE)
+  const finishTask = await findPlayerTask(playerId, taskId, FINISH_BUILD_UNITS_TASK_TYPE)
 
   const task = createTask({
     type: CANCEL_BUILD_UNITS_TASK_TYPE,
-    data: { playerId, planetId: data.planetId, finishTaskId: taskId }
+    data: {
+      playerId,
+      planetId: finishTask.data.planetId,
+      finishTaskId: finishTask._id.toString()
+    }
   })
   return { task: cleanTaskFields(await taskRepository.saveTask(task)) }
 }

@@ -1,3 +1,4 @@
+import gameEngine from '../application/engine/game-engine'
 import processTasks from '../application/engine/processTasks'
 import createStartBuildUnitsTask from '../application/tasks/factories/createStartBuildUnitsTask'
 import createStartResearchTask from '../application/tasks/factories/createStartResearchTask'
@@ -9,6 +10,7 @@ import {
   FINISH_BUILD_UNITS_TASK_TYPE,
   FINISH_RESEARCH_TASK_TYPE
 } from '../domain/types/ITask'
+import EngineState from '../infrastructure/mongodb/models/EngineState'
 import PlanetModel from '../infrastructure/mongodb/models/PlanetModel'
 import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
 import PlayerUnitsModel from '../infrastructure/mongodb/models/PlayerUnitsModel'
@@ -27,6 +29,7 @@ const DURATION = 100_000
 
 afterEach(() => {
   jest.restoreAllMocks()
+  jest.useRealTimers()
 })
 
 async function setup() {
@@ -40,10 +43,11 @@ async function setup() {
   return { ...context, start: state.lastProcessedTime, playerId: String(player._id) }
 }
 
-async function run(documents: object[], second: number) {
+// The orders are received in the second in which they run, unless the test says otherwise.
+async function run(documents: object[], second: number, receivedAt = second) {
   const created = []
   for (const document of documents) {
-    created.push(await tasks.create(document))
+    created.push(await tasks.create({ createdAt: new Date(receivedAt), ...document }))
   }
   await processTasks(created, { lastProcessedTime: second })
   return created
@@ -152,7 +156,7 @@ describe('cancel research', () => {
 
   it('gives priority to the research that finishes in the same second', async () => {
     const { start, fromPlanet, playerId, finish, cancel } = await startResearch()
-    const order = await tasks.create(cancel())
+    const order = await tasks.create({ ...cancel(), createdAt: new Date(start) })
     await processTasks([order, (await reload(finish))!], { lastProcessedTime: start + DURATION })
     expect((await reload(finish))!.status).toBe('PROCESSED')
     expect((await reload(order))!.errorCode).toBe('INVALID_ACTIVE_RESEARCH')
@@ -213,7 +217,7 @@ describe('cancel builds', () => {
 
   it('gives priority to the build that finishes in the same second', async () => {
     const { start, planetId, finish, cancel } = await startBuild()
-    const order = await tasks.create(cancel())
+    const order = await tasks.create({ ...cancel(), createdAt: new Date(start) })
     await processTasks([order, (await reload(finish))!], { lastProcessedTime: start + DURATION })
     expect((await reload(order))!.errorCode).toBe('INVALID_ACTIVE_BUILD')
     expect((await PlayerUnitsModel.findOne())!.units[0].amount).toBe(1)
@@ -227,4 +231,132 @@ describe('cancel builds', () => {
     expect((await reload(order))!.errorCode).toBe('INVALID_PLANET_OWNER')
     expect(await stock(planetId)).toBe(STOCK - COST)
   })
+})
+
+// Only Date is controlled: the database driver needs the real timers.
+function setClock(now: number) {
+  jest.useFakeTimers({
+    now,
+    doNotFake: [
+      'hrtime',
+      'nextTick',
+      'performance',
+      'queueMicrotask',
+      'setImmediate',
+      'clearImmediate',
+      'setInterval',
+      'clearInterval',
+      'setTimeout',
+      'clearTimeout'
+    ]
+  })
+}
+
+describe.each([
+  { work: 'research', startWork: () => startResearch(), errorCode: 'INVALID_ACTIVE_RESEARCH' },
+  { work: 'build', startWork: () => startBuild(), errorCode: 'INVALID_ACTIVE_BUILD' }
+])('moment in which the cancellation of a $work is received', ({ startWork, errorCode }) => {
+  // The engine has completed every second up to the checkpoint. The order arrives afterwards and
+  // a later cycle takes it, as in production.
+  async function cancelThroughEngine(
+    receivedAfter: number,
+    { checkpointAfter = DURATION - 1_000, cycleAfter = DURATION } = {}
+  ) {
+    const context = await startWork()
+    const { start, fromPlanet, finish, cancel } = context
+    await EngineState.updateOne({}, { lastProcessedTime: start + checkpointAfter })
+
+    setClock(start + receivedAfter)
+    const order = await taskRepository.saveTask(createTask(cancel()))
+    setClock(start + cycleAfter)
+    await gameEngine()
+
+    return {
+      order: (await reload(order))!,
+      finish: (await reload(finish))!,
+      stock: await stock(fromPlanet._id)
+    }
+  }
+
+  it('accepts it until the last instant before the work is due', async () => {
+    const { order, finish, stock } = await cancelThroughEngine(DURATION - 1)
+    expect(order.status).toBe('PROCESSED')
+    expect(finish.status).toBe('CANCELLED')
+    expect(stock).toBe(STOCK - COST + 9)
+  })
+
+  it.each([
+    ['at the due second', DURATION, DURATION],
+    ['within the due second', DURATION + 200, DURATION + 200],
+    ['later, with a delayed engine', DURATION + 5_000, DURATION + 10_000]
+  ])('rejects it %s and completes the work', async (_, receivedAfter, cycleAfter) => {
+    const { order, finish, stock } = await cancelThroughEngine(receivedAfter, { cycleAfter })
+    expect(order).toMatchObject({ status: 'ERROR', errorCode })
+    expect(finish.status).toBe('PROCESSED')
+    expect(stock).toBe(STOCK - COST)
+  })
+
+  it('accepts an order received in time that runs after the work was due', async () => {
+    const { order, finish, stock } = await cancelThroughEngine(DURATION - 5_000, {
+      checkpointAfter: DURATION / 2,
+      cycleAfter: DURATION * 2
+    })
+    expect(order.status).toBe('PROCESSED')
+    expect(finish.status).toBe('CANCELLED')
+    // calculated at the simulation time, as every other effect of the order
+    expect(stock).toBe(STOCK - COST + 450)
+  })
+})
+
+async function activeWork(playerId: string, planetId: unknown) {
+  const { researches } = (await PlayerModel.findById(playerId).lean())!
+  const { resources, unitBuild } = (await PlanetModel.findById(planetId).lean())!
+  return { researches, resources, unitBuild }
+}
+
+describe.each([
+  {
+    work: 'research',
+    startWork: async () => {
+      const { player } = await setup()
+      return startResearch([player.race.researches[1].name])
+    },
+    errorCode: 'INVALID_ACTIVE_RESEARCH'
+  },
+  {
+    work: 'build',
+    startWork: async () => {
+      const context = await startBuild()
+      await PlanetModel.updateOne(
+        { _id: context.planetId },
+        { 'unitBuild.spaceships.queue': [{ unitName: context.unit.name, amount: 3 }] }
+      )
+      return context
+    },
+    errorCode: 'INVALID_ACTIVE_BUILD'
+  }
+])('rejected cancellation of a $work', ({ startWork, errorCode }) => {
+  it('changes nothing when it is received too late', async () => {
+    const { start, playerId, fromPlanet, finish, cancel } = await startWork()
+    const before = await activeWork(playerId, fromPlanet._id)
+    const [order] = await run([cancel()], start + DURATION - 1_000, start + DURATION)
+    expect(await reload(order)).toMatchObject({ status: 'ERROR', errorCode })
+    expect(await activeWork(playerId, fromPlanet._id)).toEqual(before)
+    expect((await reload(finish))!.status).toBe('PENDING')
+    expect(await tasks.countDocuments({ parentTaskId: String(order._id) })).toBe(0)
+  })
+
+  it.each(['PROCESSED', 'CANCELLED', 'ERROR'])(
+    'changes nothing when the finish task is already %s',
+    async (status) => {
+      const { start, playerId, fromPlanet, finish, cancel } = await startWork()
+      await tasks.updateOne({ _id: finish._id }, { status })
+      const before = await activeWork(playerId, fromPlanet._id)
+      const [order] = await run([cancel()], start)
+      expect(await reload(order)).toMatchObject({ status: 'ERROR', errorCode })
+      expect(await activeWork(playerId, fromPlanet._id)).toEqual(before)
+      expect((await reload(finish))!.status).toBe(status)
+      expect(await tasks.countDocuments({ parentTaskId: String(order._id) })).toBe(0)
+    }
+  )
 })

@@ -176,6 +176,10 @@ The two cancel tasks contain the ID of the finish task that the player saw, so a
 order is rejected instead of cancelling the next work of the queue. Cost and duration come from that
 finish task.
 
+An immediate order can run at an earlier second than the one in which the API received it. The cancel
+handlers compare the `createdAt` of the order, set by the server, with the due time of the work: if
+the work was already due, the order is rejected and the finish task completes it.
+
 Outside the arrival batch, each task sees the changes committed by earlier tasks.
 
 ### Alliance changes

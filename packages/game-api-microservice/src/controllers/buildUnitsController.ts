@@ -100,7 +100,9 @@ async function updateBuildUnitsQueue(request: FastifyRequest, response: FastifyR
 
 const cancelBuildUnitsValidationSchema = Joi.object<CancelBuildUnitsData>({
   taskId: Joi.string().hex().length(24).required()
-}).strict()
+})
+  .strict()
+  .required()
 
 async function cancelBuildUnits(request: FastifyRequest, response: FastifyReply) {
   try {

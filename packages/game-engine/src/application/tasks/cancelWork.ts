@@ -8,6 +8,7 @@ import {
 } from '../../domain/types/ITask'
 import { UnitTypes } from '../../domain/types/IUnit'
 import GameEngineError from '../../domain/errors/GameEngineError'
+import isOrderedInTime from '../../domain/tasks/isOrderedInTime'
 import calculateCancelRefund from '../../domain/resources/calculateCancelRefund'
 import { buildUnitsType } from '../../domain/units/buildQueues'
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
@@ -38,8 +39,14 @@ export const cancelResearch: TaskHandler<typeof CANCEL_RESEARCH_TASK_TYPE> = asy
   if (!active || active.taskId !== finishTaskId || !finishTask) {
     throw new GameEngineError('INVALID_ACTIVE_RESEARCH')
   }
+  if (!isOrderedInTime(task.createdAt, active.executeTaskAt)) {
+    throw new GameEngineError('INVALID_ACTIVE_RESEARCH')
+  }
 
-  await taskRepository.cancelPendingTask(finishTaskId, second)
+  const isCancelled = await taskRepository.cancelPendingTask(finishTaskId, second)
+  if (!isCancelled) {
+    throw new GameEngineError('INVALID_ACTIVE_RESEARCH')
+  }
   planet.resources += calculateCancelRefund({
     resourceCost: finishTask.data.researchResourceCost,
     duration: finishTask.data.researchDuration,
@@ -75,8 +82,14 @@ export const cancelBuildUnits: TaskHandler<typeof CANCEL_BUILD_UNITS_TASK_TYPE> 
   if (!unitType || !active || !finishTask) {
     throw new GameEngineError('INVALID_ACTIVE_BUILD')
   }
+  if (!isOrderedInTime(task.createdAt, active.executeTaskAt)) {
+    throw new GameEngineError('INVALID_ACTIVE_BUILD')
+  }
 
-  await taskRepository.cancelPendingTask(finishTaskId, second)
+  const isCancelled = await taskRepository.cancelPendingTask(finishTaskId, second)
+  if (!isCancelled) {
+    throw new GameEngineError('INVALID_ACTIVE_BUILD')
+  }
   planet.resources += calculateCancelRefund({
     resourceCost: active.resourceCost,
     duration: finishTask.data.build.duration,

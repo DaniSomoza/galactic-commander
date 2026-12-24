@@ -114,7 +114,8 @@ cannot be scheduled. Queued items are not paid yet, so they are removed without 
   450 halfway.
 - It returns to the planet that paid: the principal planet for researches, and the planet of the
   build for units. It is available before the next item of the queue starts in that same second.
-- Work that finishes in that same second is completed and the cancellation is rejected.
+- An order received when the work is already due is rejected and the work is completed, even if the
+  engine is late. An order received before is valid even if it runs later.
 - Cancelled work gives no points, levels or units. A cancelled hero can be built again.
 - Losing a planet is not a cancellation: its [active builds](#conquest) return their full cost to it.
 

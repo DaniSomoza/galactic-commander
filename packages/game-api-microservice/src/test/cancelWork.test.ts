@@ -6,6 +6,15 @@ import {
   FINISH_BUILD_UNITS_TASK_TYPE,
   FINISH_RESEARCH_TASK_TYPE
 } from 'game-engine/dist/domain/types/ITask'
+import gameEngine from 'game-engine/dist/application/engine/game-engine'
+import EngineState from 'game-engine/dist/infrastructure/mongodb/models/EngineState'
+import PlayerModel from 'game-engine/dist/infrastructure/mongodb/models/PlayerModel'
+import PlanetModel from 'game-engine/dist/infrastructure/mongodb/models/PlanetModel'
+import UnitModel from 'game-engine/dist/infrastructure/mongodb/models/UnitModel'
+import attack from 'game-engine/dist/assets/researches/pirates/pirate-fleet-attack-research'
+import { PRINCIPAL_PLANET_TEST_1 } from 'game-engine/dist/test/mocks/planetMocks'
+import { testRaceProbeUnit } from 'game-engine/dist/test/mocks/unitMocks'
+import getSecond from 'game-engine/dist/domain/shared/getSecond'
 import getTaskModel from 'game-engine/dist/infrastructure/mongodb/models/TaskModel'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 
@@ -36,7 +45,7 @@ async function createFinishTasks(playerId: string) {
   return { '/research/cancel': research, '/units/cancel': build }
 }
 
-function post(url: string, body: object, authorization?: string) {
+function post(url: string, body: object | undefined, authorization?: string) {
   return testServer.server.inject({
     method: 'POST',
     url,
@@ -77,7 +86,8 @@ describe.each(urls)('%s', (url) => {
     const foreign = (await createFinishTasks(id()))[url]
     const own = await createFinishTasks(String(player._id))
     const wrongType = own[urls.find((other) => other !== url)!]
-    for (const taskId of [String(foreign._id), String(wrongType._id), id()]) {
+    const foreignId = String(foreign._id)
+    for (const taskId of [foreignId, foreignId.toUpperCase(), String(wrongType._id), id()]) {
       const response = await post(url, { taskId }, getTestAuthHeader())
       expect(response.statusCode).toBe(StatusCodes.NOT_FOUND)
       expect(response.json().error).toBe('invalid task')
@@ -98,6 +108,7 @@ describe.each(urls)('%s', (url) => {
   it('rejects invalid payloads, including schedules', async () => {
     const taskId = id()
     for (const body of [
+      undefined,
       {},
       { taskId: 'invalid' },
       { taskId: { $ne: null } },
@@ -108,5 +119,46 @@ describe.each(urls)('%s', (url) => {
       expect(response.statusCode).toBe(StatusCodes.BAD_REQUEST)
     }
     expect(await pendingCancels()).toBe(0)
+  })
+})
+
+describe('identifiers in any letter case', () => {
+  const mixCase = (value: string) =>
+    [...value].map((char, i) => (i % 2 ? char.toUpperCase() : char)).join('')
+  const { coordinates } = PRINCIPAL_PLANET_TEST_1
+
+  // starts real work and returns the ID of its finish task
+  const startWork = {
+    '/research/cancel': async () => {
+      await post('/research', { researchName: attack.name }, getTestAuthHeader())
+      await gameEngine()
+      return (await PlayerModel.findOne())!.researches.activeResearch!.taskId
+    },
+    '/units/cancel': async () => {
+      await UnitModel.updateOne({ name: testRaceProbeUnit.name }, { buildBaseTime: 100_000 })
+      const order = { unitName: testRaceProbeUnit.name, amount: 1, planetCoordinates: coordinates }
+      await post('/units', order, getTestAuthHeader())
+      await gameEngine()
+      return (await PlanetModel.findOne({ coordinates }))!.unitBuild.spaceships.activeBuild!.taskId
+    }
+  }
+
+  it.each([
+    ['/research/cancel', 'upper', (value: string) => value.toUpperCase()],
+    ['/research/cancel', 'mixed', mixCase],
+    ['/units/cancel', 'upper', (value: string) => value.toUpperCase()],
+    ['/units/cancel', 'mixed', mixCase]
+  ] as const)('%s cancels the work with an ID in %s case', async (url, _, transform) => {
+    await EngineState.updateOne({}, { lastProcessedTime: getSecond(Date.now()) })
+    const finishTaskId = await startWork[url]()
+
+    const response = await post(url, { taskId: transform(finishTaskId) }, getTestAuthHeader())
+    expect(response.statusCode).toBe(StatusCodes.CREATED)
+    const { task } = response.json()
+    expect(task.data.finishTaskId).toBe(finishTaskId)
+
+    await gameEngine()
+    expect((await getTaskModel().findById(task.taskId))!.status).toBe('PROCESSED')
+    expect((await getTaskModel().findById(finishTaskId))!.status).toBe('CANCELLED')
   })
 })

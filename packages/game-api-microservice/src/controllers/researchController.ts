@@ -67,7 +67,9 @@ async function updateResearchQueue(request: FastifyRequest, response: FastifyRep
 
 const cancelResearchValidationSchema = Joi.object<CancelResearchData>({
   taskId: Joi.string().hex().length(24).required()
-}).strict()
+})
+  .strict()
+  .required()
 
 async function cancelResearch(request: FastifyRequest, response: FastifyReply) {
   try {

@@ -86,11 +86,11 @@ async function cancelResearch({
   const player = await findPlayer(username)
   const playerId = player._id.toString()
 
-  await findPlayerTask(playerId, taskId, FINISH_RESEARCH_TASK_TYPE)
+  const finishTask = await findPlayerTask(playerId, taskId, FINISH_RESEARCH_TASK_TYPE)
 
   const task = createTask({
     type: CANCEL_RESEARCH_TASK_TYPE,
-    data: { playerId, finishTaskId: taskId }
+    data: { playerId, finishTaskId: finishTask._id.toString() }
   })
   return { task: cleanTaskFields(await taskRepository.saveTask(task)) }
 }
