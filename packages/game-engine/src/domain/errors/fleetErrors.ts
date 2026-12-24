@@ -1,6 +1,10 @@
 // errors thrown while a fleet task is processed (also used by the frontend to translate them)
 const FLEET_ERRORS = {
   COLONIZATION_REQUIRES_TROOPS: 'colonization requires at least one troop',
+  CONQUEST_REQUIRES_TROOPS: 'conquest requires at least one troop on the planet',
+  CONQUEST_FRIENDLY_PLANET: 'planet already controlled by your side',
+  CONQUEST_ALREADY_ACTIVE: 'your side is already conquering this planet',
+  PRINCIPAL_PLANET: 'principal planets cannot be conquered',
   PLANET_OCCUPIED: 'planet already colonized',
   NO_PLANET_SLOTS: 'no planet slots available',
   RETURN_STRANDED: 'return unavailable, survivors landed at destination',

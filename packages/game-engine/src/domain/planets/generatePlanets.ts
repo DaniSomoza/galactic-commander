@@ -37,7 +37,6 @@ function generatePlanets(): IPlanet[] {
             },
             isSpecial: false,
             isPrincipal: false,
-            isUnderConquer: false,
             isExplored: false,
             specials: [],
             unitBuild: {

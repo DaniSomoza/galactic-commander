@@ -40,3 +40,9 @@ export async function findAllianceNames(playerIds: string[]) {
   }
   return names
 }
+
+// The player and the members of its alliance.
+export async function findSideMembers(playerId: string) {
+  const alliance = await Alliance.findOne({ members: playerId }).select('members').lean()
+  return alliance?.members ?? [playerId]
+}

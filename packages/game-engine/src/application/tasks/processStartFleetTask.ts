@@ -1,3 +1,4 @@
+import { cancelInterruptedConquests, loadConquestContext } from './conquest'
 import { applyFleetFit } from './fleetStation'
 import localMission from '../../domain/fleets/localMission'
 import completionTime from '../../domain/tasks/completionTime'
@@ -37,6 +38,10 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
   const local = toPlanet._id.equals(fromPlanet._id)
   if (local && !localMission(task.data.fleetType)) {
     throw new GameEngineError('INVALID_PLANET')
+  }
+
+  if (task.data.fleetType === 'CONQUEST_FLEET_TYPE' && toPlanet.isPrincipal) {
+    throw new GameEngineError('PRINCIPAL_PLANET')
   }
 
   if (!exploring && !toPlanet.exploredBy.includes(task.data.playerId)) {
@@ -90,7 +95,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     await fromPlanet.save()
   }
 
-  return scheduleFlight(
+  const children = await scheduleFlight(
     task,
     {
       playerId,
@@ -107,6 +112,13 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     },
     remaining.reuse ? orbit : undefined
   )
+  // A local mission never leaves the planet.
+  if (fromPlanet.conquests.length && !local) {
+    const context = await loadConquestContext([fromPlanet])
+    await cancelInterruptedConquests(fromPlanet, context, second)
+    await fromPlanet.save()
+  }
+  return children
 }
 
 export default processStartFleetTask

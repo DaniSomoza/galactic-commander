@@ -1,7 +1,17 @@
 import mongoose, { Schema, Model, Document } from 'mongoose'
 
-import { IPlanet } from '../../../domain/types/IPlanet'
+import { IConquest, IPlanet } from '../../../domain/types/IPlanet'
 import { BuildUnitsQueueSchema, BuildUnitsSchema, IUnitDocument } from './UnitModel'
+
+const ConquestSchema = new Schema(
+  {
+    playerId: { type: String, required: true },
+    startedAt: { type: Number, required: true },
+    endsAt: { type: Number, required: true },
+    taskId: { type: String, required: true }
+  },
+  { _id: false }
+)
 
 const PlanetSchema: Schema = new Schema(
   {
@@ -25,8 +35,8 @@ const PlanetSchema: Schema = new Schema(
     },
     isSpecial: { type: Boolean, required: true, default: false },
     isPrincipal: { type: Boolean, required: true, default: false },
-    isUnderConquer: { type: Boolean, required: true, default: false },
     isExplored: { type: Boolean, required: true, default: false },
+    conquests: [ConquestSchema],
     specials: [
       {
         type: Schema.Types.ObjectId,
@@ -82,10 +92,14 @@ PlanetSchema.index({
   'coordinates.planet': 1
 })
 
+// Only planets under conquest are indexed (planetRepository.findConquestsInSight).
+PlanetSchema.index({ 'conquests.endsAt': 1 }, { sparse: true })
+
 export interface IPlanetDocument extends IPlanet, Document {
   _id: mongoose.Types.ObjectId
 
   lastBattleAt?: number
+  conquests: IConquest[]
   units: IUnitDocument[]
 
   exploredBy: string[]

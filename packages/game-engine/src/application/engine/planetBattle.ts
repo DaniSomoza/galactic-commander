@@ -3,6 +3,7 @@ import resolveBattle, { BattleReport, BattleResult } from '../../domain/combat/r
 import survivorsBySource from '../../domain/combat/survivorsBySource'
 import GameEngineError from '../../domain/errors/GameEngineError'
 import getFleetResourceCapacity from '../../domain/fleets/getFleetResourceCapacity'
+import staysAtDestination from '../../domain/fleets/staysAtDestination'
 import shareLoot from '../../domain/fleets/shareLoot'
 import hasBonus from '../../domain/shared/hasBonus'
 import MessageModel from '../../infrastructure/mongodb/models/MessageModel'
@@ -69,6 +70,14 @@ export async function settlePlanetBattle(battle: PlanetBattle) {
   await deliverReports(battle, loot, claims)
 }
 
+// Call it before the settlement reduces the fleets.
+export function survivesBattle({ sides, result }: PlanetBattle, fleet: Arrival['fleet']) {
+  const { source } = sides.fleets.find((entry) => entry.fleet === fleet)!
+  return result.stacks.some(({ origins }) =>
+    origins.some((origin) => origin.source === source && origin.alive > 0)
+  )
+}
+
 // Units with a bonus lost by each player: their perks must be rebuilt.
 export function lostBonusUnits({ result, sides }: PlanetBattle) {
   const losses = new Map<string, Set<IUnitDocument>>()
@@ -102,7 +111,7 @@ async function applyCasualties({ trigger, second, sides, result }: PlanetBattle)
     const original = fleet.units
     fleet.units = survivors(original, source)
     const wasStationed = fleet.isStationed
-    const endsHere = fleet.isReturning || fleet.fleetType === 'DEPLOY_FLEET_TYPE'
+    const endsHere = fleet.isReturning || staysAtDestination(fleet.fleetType)
     const staysInOrbit = wasStationed || (endsHere && trigger.planet.ownerId !== fleet.playerId)
     const mode = staysInOrbit ? 'orbit' : 'flight'
     await applyFleetFit(fleet, planet, { player, second, mode, original })

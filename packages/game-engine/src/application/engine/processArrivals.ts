@@ -1,31 +1,28 @@
-import GameEngineError from '../../domain/errors/GameEngineError'
-import { FinishFleetTaskType } from '../../domain/types/ITask'
 import { logger, taskContext } from '../../infrastructure/logging/engineLogger'
 import { recordTask } from '../../infrastructure/metrics/engineMetrics'
-import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
-import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
-import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
-import { Arrival, loadArrival, settleArrival } from '../tasks/fleetArrival'
+import { ConquestLanding, findConquest } from '../tasks/conquest'
+import { Arrival, settleArrival } from '../tasks/fleetArrival'
 import { recordTaskFailure, Transaction } from '../tasks/taskExecutor'
 import {
   attacks,
   BattleTrigger,
   lostBonusUnits,
+  PlanetBattle,
   resolvePlanetBattle,
-  settlePlanetBattle
+  settlePlanetBattle,
+  survivesBattle
 } from './planetBattle'
-import { loadBattleForces, observing } from './prepareForces'
+import { ArrivalPhaseTask, Completion, loadPlanetVisits, PlanetVisit } from './planetVisits'
+import { BattleForces, loadBattleForces, observing } from './prepareForces'
 import { produceForPlayers } from './processResourceProduction'
+import settleConquests from './settleConquests'
 import updatePerks from './updatePerks'
-
-type ArrivalTask = ITaskTypeDocument<FinishFleetTaskType>
-type Completion = { task: ArrivalTask; error?: GameEngineError }
 
 // Read and settle the entire arrival phase in one transaction. A retry rebuilds
 // the batch from pending tasks and current fleets before applying any effects.
 export default async function processArrivals(
-  tasks: ArrivalTask[],
+  tasks: ArrivalPhaseTask[],
   second: number,
   transact: Transaction
 ) {
@@ -39,7 +36,7 @@ export default async function processArrivals(
   // A failure affects the whole batch. Log only after transaction retries are exhausted.
   const { completions, battles } = await transact(async () => {
     attempts++
-    pending = (await taskRepository.findPendingByIds(tasks.map((t) => t._id))) as ArrivalTask[]
+    pending = (await taskRepository.findPendingByIds(tasks.map((t) => t._id))) as ArrivalPhaseTask[]
     const settled = await settleArrivals(pending, second)
     await completeTasks(settled.completions, second, started)
     return settled
@@ -68,31 +65,38 @@ export default async function processArrivals(
   }
 }
 
-async function settleArrivals(tasks: ArrivalTask[], second: number) {
-  const { arrivals, rejected } = await loadArrivals(tasks)
-  const arrivalsByPlanetId = groupByPlanet(arrivals)
-  const triggers = findBattleTriggers(arrivalsByPlanetId)
+async function settleArrivals(tasks: ArrivalPhaseTask[], second: number) {
+  const { arrivals, visits, rejected } = await loadPlanetVisits(tasks)
+  const disputed = visits.filter((visit) => findHostileArrival(visit) || visit.expiring.length)
 
-  // Finish tasks have no playerId in the earlier production phase. Include
-  // attacked owners so the stock used for loot is current before settlement.
+  // These tasks have no playerId in the earlier production phase. Include the
+  // owners at risk so their stock is current before it is looted or transferred.
   const involved = new Set(arrivals.map(({ fleet }) => fleet.playerId))
-  for (const { planet } of triggers.values()) {
+  for (const { planet } of disputed) {
     if (planet.ownerId) {
       involved.add(planet.ownerId)
     }
   }
   await produceForPlayers([...involved], second)
 
-  const battles = await resolveBattles(arrivalsByPlanetId, triggers, [...involved], second)
-  for (const battle of battles) {
+  const battles = await resolveBattles(disputed, [...involved], second)
+  const landingsByPlanetId = findConquestLandings(visits, battles)
+  for (const battle of battles.values()) {
     await settlePlanetBattle(battle)
   }
   for (const arrival of arrivals) {
-    if (!observing(arrival) && !triggers.has(String(arrival.toPlanet._id))) {
+    if (!observing(arrival) && !battles.has(String(arrival.toPlanet._id))) {
       await settleArrival(arrival, second)
     }
   }
-  for (const battle of battles) {
+  const contested = visits.filter(
+    ({ planetId, planet, expiring }) =>
+      expiring.length ||
+      landingsByPlanetId.has(planetId) ||
+      (planet.conquests.length && battles.has(planetId))
+  )
+  await settleConquests(contested, landingsByPlanetId, second)
+  for (const battle of battles.values()) {
     for (const [playerId, units] of lostBonusUnits(battle)) {
       await updatePerks(playerId, units, second)
     }
@@ -102,78 +106,100 @@ async function settleArrivals(tasks: ArrivalTask[], second: number) {
     await settleArrival(arrival, second)
   }
 
-  const completions: Completion[] = [...rejected, ...arrivals.map(({ task }) => ({ task }))]
-  return { completions, battles }
+  const processed: Completion[] = [
+    ...arrivals.map(({ task }) => ({ task })),
+    ...visits.flatMap(({ expiring }) => expiring.map((task) => ({ task })))
+  ]
+  return { completions: [...rejected, ...processed], battles: [...battles.values()] }
 }
 
-// An invalid arrival is rejected alone. The rest of the batch continues.
-async function loadArrivals(tasks: ArrivalTask[]) {
-  const fleets = await fleetRepository.findArrivingFleets(tasks.map((task) => task.data.fleetId))
-  // A retry starts with fresh player data. Same-owner arrivals share the opening state.
-  const senders = new Set([...fleets.values()].map((fleet) => fleet.playerId))
-  const playersById = await playerRepository.findFlightPlayers([...senders])
-  const arrivals: Arrival[] = []
-  const rejected: Completion[] = []
-  for (const task of tasks) {
-    try {
-      const fleet = fleets.get(task.data.fleetId.toLowerCase())
-      arrivals.push(loadArrival(task, fleet, playersById))
-    } catch (error) {
-      if (!(error instanceof GameEngineError)) {
-        throw error
-      }
-      rejected.push({ task, error })
-    }
-  }
-  return { arrivals, rejected }
-}
-
-function groupByPlanet(arrivals: Arrival[]) {
-  const byPlanetId = new Map<string, Arrival[]>()
-  for (const arrival of arrivals) {
-    const planetId = String(arrival.toPlanet._id)
-    const group = byPlanetId.get(planetId) ?? []
-    group.push(arrival)
-    byPlanetId.set(planetId, group)
-  }
-  return byPlanetId
-}
-
-// At most one battle per planet: every arrival of the second joins it.
-function findBattleTriggers(arrivalsByPlanetId: Map<string, Arrival[]>) {
-  const triggers = new Map<string, BattleTrigger>()
-  for (const [planetId, arrivals] of arrivalsByPlanetId) {
-    const hostile = arrivals.find((arrival) => attacks(arrival) || claimsNeutralPlanet(arrival))
-    if (hostile) {
-      triggers.set(planetId, {
-        taskId: String(hostile.task._id),
-        planet: hostile.toPlanet,
-        attackedOwner: attacks(hostile) ? hostile.toPlanet.ownerId : null
-      })
-    }
-  }
-  return triggers
-}
-
-function claimsNeutralPlanet({ fleet, toPlanet }: Arrival) {
-  return !fleet.isReturning && fleet.fleetType === 'COLONIZE_FLEET_TYPE' && !toPlanet.ownerId
-}
-
-// Resolve every battle from the same opening state before settling any of them.
-async function resolveBattles(
-  arrivalsByPlanetId: Map<string, Arrival[]>,
-  triggers: Map<string, BattleTrigger>,
-  involved: string[],
-  second: number
-) {
-  if (!triggers.size) {
-    return []
-  }
-  const planetIds = [...triggers.keys()].sort()
-  const presence = await loadBattleForces(planetIds, involved)
-  return planetIds.map((id) =>
-    resolvePlanetBattle(arrivalsByPlanetId.get(id)!, triggers.get(id)!, second, presence.get(id)!)
+function findHostileArrival({ planet, arrivals }: PlanetVisit) {
+  return arrivals.find(
+    (arrival) => attacks(arrival) || (colonizes(arrival) && planet.ownerId === null)
   )
+}
+
+function colonizes({ fleet }: Arrival) {
+  return !fleet.isReturning && fleet.fleetType === 'COLONIZE_FLEET_TYPE'
+}
+
+function conquers({ fleet }: Arrival) {
+  return !fleet.isReturning && fleet.fleetType === 'CONQUEST_FLEET_TYPE'
+}
+
+// At most one battle per planet: every arrival and expiry of the second shares it.
+// Resolve them all from the same opening state before settling any of them.
+async function resolveBattles(visits: PlanetVisit[], involved: string[], second: number) {
+  const battles = new Map<string, PlanetBattle>()
+  if (!visits.length) {
+    return battles
+  }
+  const conquerors = visits.flatMap(({ planet }) => planet.conquests.map((c) => c.playerId))
+  const presenceByPlanetId = await loadBattleForces(
+    visits.map(({ planetId }) => planetId),
+    [...involved, ...conquerors]
+  )
+  for (const visit of visits) {
+    const presence = presenceByPlanetId.get(visit.planetId)!
+    const trigger = findBattleTrigger(visit, presence)
+    if (trigger) {
+      const battle = resolvePlanetBattle(visit.arrivals, trigger, second, presence)
+      battles.set(visit.planetId, battle)
+    }
+  }
+  return battles
+}
+
+function findBattleTrigger(visit: PlanetVisit, presence: BattleForces): BattleTrigger | null {
+  const { planet, expiring } = visit
+  const hostile = findHostileArrival(visit)
+  // A conqueror that left its alliance may have nobody on the planet: there is no final battle.
+  const expiry = expiring.find((task) => {
+    const conquest = findConquest(planet, String(task._id))!
+    return hasForces(conquest.playerId, visit, presence)
+  })
+  const task = hostile?.task ?? expiry
+  if (!task) {
+    return null
+  }
+  const threatensOwner = !!expiry || (!!hostile && attacks(hostile))
+  return {
+    taskId: String(task._id),
+    planet,
+    attackedOwner: threatensOwner ? planet.ownerId : null
+  }
+}
+
+function hasForces(playerId: string, { arrivals }: PlanetVisit, presence: BattleForces) {
+  const { orbit, stationed, sideByPlayerId } = presence
+  const sideOf = (id: string) => sideByPlayerId.get(id) ?? id
+  const garrisons = stationed.filter(({ units }) => units.some(({ amount }) => amount > 0))
+  const occupants = [
+    ...orbit.map((fleet) => fleet.playerId),
+    ...arrivals.filter((arrival) => !observing(arrival)).map(({ fleet }) => fleet.playerId),
+    ...garrisons.flatMap(({ player }) => (player ? [String(player._id)] : []))
+  ]
+  return occupants.some((id) => sideOf(id) === sideOf(playerId))
+}
+
+// Keep the original manifests: landing merges the fleets and battles reduce them.
+function findConquestLandings(visits: PlanetVisit[], battles: Map<string, PlanetBattle>) {
+  const landingsByPlanetId = new Map<string, ConquestLanding[]>()
+  for (const { planetId, arrivals } of visits) {
+    const battle = battles.get(planetId)
+    const landings = arrivals.filter(conquers).map(({ task, fleet }) => {
+      const { playerId, fleetType, units, resources, fromPlanet, toPlanet } = fleet
+      return {
+        task,
+        fleet: { playerId, fleetType, units, resources, fromPlanet, toPlanet },
+        survived: !battle || survivesBattle(battle, fleet)
+      }
+    })
+    if (landings.length) {
+      landingsByPlanetId.set(planetId, landings)
+    }
+  }
+  return landingsByPlanetId
 }
 
 async function completeTasks(completions: Completion[], second: number, started: number) {

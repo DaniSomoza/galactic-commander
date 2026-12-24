@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 
 import getTaskModel from '../models/TaskModel'
 import {
+  CANCELLED_TASK_STATUS,
   ERROR_TASK_STATUS,
   ITask,
   UPDATE_RESEARCH_QUEUE,
@@ -102,6 +103,18 @@ async function updatePendingTaskStatus(
   return matchedCount === 1
 }
 
+async function cancelPendingTask(taskId: string, processedAt: number) {
+  await getTaskModel<TaskType>()
+    .updateOne(
+      { _id: taskId, status: PENDING_TASK_STATUS },
+      {
+        $set: { status: CANCELLED_TASK_STATUS, processedAt, isCancellable: false },
+        $push: { history: { taskStatus: CANCELLED_TASK_STATUS, updatedAt: Date.now() } }
+      }
+    )
+    .exec()
+}
+
 async function saveTask<T extends TaskType>(task: ITask<T>) {
   const Task = getTaskModel<T>()
   return new Task(task).save()
@@ -148,6 +161,7 @@ const taskRepository = {
   getPendingTasksByType,
   findPendingByIds,
   updatePendingTaskStatus,
+  cancelPendingTask,
   findNewPlayerTaskByUsername
 }
 

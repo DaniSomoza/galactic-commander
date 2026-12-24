@@ -1,3 +1,4 @@
+import { ConquestFailure } from '../conquest/getConquestFailure'
 import { FleetTypes } from './IFleet'
 import { IPlanetCoordinates } from './IPlanet'
 import { ISpecial } from './ISpecial'
@@ -69,9 +70,21 @@ export type FleetErrorMessageData = {
   failedAt: number
 }
 
+export type ConquestMessageType = 'CONQUEST_MESSAGE'
+
+export type ConquestMessageData = {
+  planet: string
+  coordinates: IPlanetCoordinates
+  conqueror: string
+  endsAt: number
+  status: 'STARTED' | 'SUCCEEDED' | 'FAILED'
+  reason?: ConquestFailure
+}
+
 export type MessageType =
   | 'ALLIANCE_INVITATION'
   | 'BATTLE_REPORT_MESSAGE'
+  | ConquestMessageType
   | ExplorationReportMessageType
   | FleetErrorMessageType
 
@@ -83,7 +96,9 @@ export type MessageData<T extends MessageType> = T extends 'ALLIANCE_INVITATION'
       ? ExplorationReportMessageData
       : T extends FleetErrorMessageType
         ? FleetErrorMessageData
-        : never
+        : T extends ConquestMessageType
+          ? ConquestMessageData
+          : never
 
 export interface IMessage<Type extends MessageType> {
   playerId: string

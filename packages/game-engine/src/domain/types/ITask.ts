@@ -78,6 +78,10 @@ export const FINISH_FLEET_TASK_TYPE = 'FINISH_FLEET_UNITS_TASK'
 export type FinishFleetTaskType = typeof FINISH_FLEET_TASK_TYPE
 export type FinishFleetTaskData = { fleetId: string }
 
+export const FINISH_CONQUEST_TASK_TYPE = 'FINISH_CONQUEST_TASK'
+export type FinishConquestTaskType = typeof FINISH_CONQUEST_TASK_TYPE
+export type FinishConquestTaskData = { planetId: string }
+
 export const UPDATE_RESEARCH_QUEUE = 'UPDATE_RESEARCH_QUEUE'
 export const UPDATE_BUILD_UNITS_QUEUE = 'UPDATE_BUILD_UNITS_QUEUE'
 
@@ -97,6 +101,7 @@ export interface TaskPayloads {
   [FINISH_BUILD_UNITS_TASK_TYPE]: FinishBuildUnitsTaskData
   [START_FLEET_TASK_TYPE]: StartFleetTaskData
   [FINISH_FLEET_TASK_TYPE]: FinishFleetTaskData
+  [FINISH_CONQUEST_TASK_TYPE]: FinishConquestTaskData
 }
 
 export type TaskType = keyof TaskPayloads

@@ -90,7 +90,7 @@ function createExplorationReport({
         resourceQuality: planet.resourceQuality,
         isSpecial: planet.isSpecial,
         isPrincipal: planet.isPrincipal,
-        isUnderConquer: planet.isUnderConquer,
+        isUnderConquer: planet.conquests.length > 0,
         specials: [...planet.specials],
         owner: planetOwner
           ? {
