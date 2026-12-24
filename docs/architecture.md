@@ -55,8 +55,9 @@ directly with the engine pending a separate package (see [technical debt](tech-d
 
    - step 0: resource production of the planets of the players involved
    - step 1: `NEW_PLAYER_TASK`
-   - steps 2 and 3: `FINISH_RESEARCH_TASK`, then `START_RESEARCH_TASK`
-   - steps 4 and 5: `FINISH_BUILD_UNITS_TASK`, then `START_BUILD_UNITS_TASK_TYPE`
+   - steps 2 and 3: `FINISH_RESEARCH_TASK`, then `CANCEL_RESEARCH_TASK` and `START_RESEARCH_TASK`
+   - steps 4 and 5: `FINISH_BUILD_UNITS_TASK`, then `CANCEL_BUILD_UNITS_TASK` and
+     `START_BUILD_UNITS_TASK_TYPE`
    - step 6: `ALLIANCE_TASK`
    - steps 7 and 8: `FINISH_FLEET_UNITS_TASK` together with `FINISH_CONQUEST_TASK`, then
      `START_FLEET_UNITS_TASK`
@@ -164,10 +165,20 @@ the owner, cancels the active builds with their finish tasks and returns their c
 | `FINISH_RESEARCH_TASK`        | `processFinishResearchTask`   |                                                      |
 | `START_BUILD_UNITS_TASK_TYPE` | `processStartBuildUnitsTask`  | next units of the build queue (resources, amount...) |
 | `FINISH_BUILD_UNITS_TASK`     | `processFinishBuildUnitsTask` |                                                      |
+| `CANCEL_RESEARCH_TASK`        | `cancelResearch`              |                                                      |
+| `CANCEL_BUILD_UNITS_TASK`     | `cancelBuildUnits`            |                                                      |
 | `ALLIANCE_TASK`               | `processAlliance`             |                                                      |
 | `START_FLEET_UNITS_TASK`      | `processStartFleetTask`       | `FLEET_ERROR_MESSAGE` to the player                  |
 | `FINISH_FLEET_UNITS_TASK`     | `processArrivals`             |                                                      |
 | `FINISH_CONQUEST_TASK`        | `processArrivals`             |                                                      |
+
+The two cancel tasks contain the ID of the finish task that the player saw, so a late or repeated
+order is rejected instead of cancelling the next work of the queue. Cost and duration come from that
+finish task.
+
+An immediate order can run at an earlier second than the one in which the API received it. The cancel
+handlers compare the `createdAt` of the order, set by the server, with the due time of the work: if
+the work was already due, the order is rejected and the finish task completes it.
 
 Outside the arrival batch, each task sees the changes committed by earlier tasks.
 

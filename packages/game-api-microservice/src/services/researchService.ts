@@ -1,11 +1,20 @@
 import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
-import { UPDATE_RESEARCH_QUEUE } from 'game-engine/dist/domain/types/ITask'
+import {
+  CANCEL_RESEARCH_TASK_TYPE,
+  FINISH_RESEARCH_TASK_TYPE,
+  UPDATE_RESEARCH_QUEUE
+} from 'game-engine/dist/domain/types/ITask'
 import findPlayer from './findPlayer'
+import findPlayerTask from './findPlayerTask'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import createStartResearchTask from 'game-engine/dist/application/tasks/factories/createStartResearchTask'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 
-import { startResearchResponseType, updateResearchQueueResponseType } from '../types/Research'
+import {
+  cancelResearchResponseType,
+  startResearchResponseType,
+  updateResearchQueueResponseType
+} from '../types/Research'
 import cleanTaskFields from '../utils/cleanTaskFields'
 import checkExecuteTaskAt from '../utils/checkExecuteTaskAt'
 
@@ -67,9 +76,29 @@ async function updateResearchQueue({
   return { task: cleanTaskFields(await taskRepository.saveTask(task)) }
 }
 
+type CancelResearchData = { username: string; taskId: string }
+
+// The game engine checks that the research is still active.
+async function cancelResearch({
+  username,
+  taskId
+}: CancelResearchData): Promise<cancelResearchResponseType> {
+  const player = await findPlayer(username)
+  const playerId = player._id.toString()
+
+  const finishTask = await findPlayerTask(playerId, taskId, FINISH_RESEARCH_TASK_TYPE)
+
+  const task = createTask({
+    type: CANCEL_RESEARCH_TASK_TYPE,
+    data: { playerId, finishTaskId: finishTask._id.toString() }
+  })
+  return { task: cleanTaskFields(await taskRepository.saveTask(task)) }
+}
+
 const researchService = {
   startResearch,
-  updateResearchQueue
+  updateResearchQueue,
+  cancelResearch
 }
 
 export default researchService

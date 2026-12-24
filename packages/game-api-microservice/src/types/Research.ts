@@ -1,6 +1,6 @@
 import { IBonus } from 'game-engine/dist/domain/types/IBonus'
 
-import { StartResearchTaskType, TaskType } from './Task'
+import { CancelResearchTaskType, StartResearchTaskType, TaskType } from './Task'
 
 export type ResearchType = {
   name: string
@@ -23,5 +23,8 @@ export type updateResearchQueueData = {
   researchQueue: string[]
 }
 
+export type CancelResearchData = { taskId: string }
+
 export type startResearchResponseType = { task: TaskType<StartResearchTaskType> }
 export type updateResearchQueueResponseType = { task: TaskType<'UPDATE_RESEARCH_QUEUE'> }
+export type cancelResearchResponseType = { task: TaskType<CancelResearchTaskType> }

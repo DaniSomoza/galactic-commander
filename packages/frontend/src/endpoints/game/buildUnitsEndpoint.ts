@@ -1,10 +1,12 @@
 import { AxiosResponse } from 'axios'
 
 import {
+  BUILD_UNITS_CANCEL_PATH,
   BUILD_UNITS_PATH,
   BUILD_UNITS_QUEUE_PATH
 } from 'game-api-microservice/src/routes/constants'
 import {
+  cancelBuildUnitsResponseType,
   startBuildUnitsResponseType,
   UnitTypes,
   updateBuildUnitsQueueResponseType
@@ -43,4 +45,14 @@ export async function updateBuildUnitsQueue(
     updateBuildUnitsQueueEndpoint,
     payload
   )
+}
+
+export async function cancelBuildUnits(
+  taskId: string
+): Promise<AxiosResponse<cancelBuildUnitsResponseType>> {
+  const cancelBuildUnitsEndpoint = `${gameBaseEndpoint}${BUILD_UNITS_CANCEL_PATH}`
+
+  const payload = { taskId }
+
+  return Api.post<cancelBuildUnitsResponseType, typeof payload>(cancelBuildUnitsEndpoint, payload)
 }

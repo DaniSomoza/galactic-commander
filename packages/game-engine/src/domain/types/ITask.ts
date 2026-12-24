@@ -85,6 +85,15 @@ export type FinishConquestTaskData = { planetId: string }
 export const UPDATE_RESEARCH_QUEUE = 'UPDATE_RESEARCH_QUEUE'
 export const UPDATE_BUILD_UNITS_QUEUE = 'UPDATE_BUILD_UNITS_QUEUE'
 
+// Both point to the finish task that the player saw, so a late order never cancels the next work.
+export const CANCEL_RESEARCH_TASK_TYPE = 'CANCEL_RESEARCH_TASK'
+export type CancelResearchTaskType = typeof CANCEL_RESEARCH_TASK_TYPE
+export type CancelResearchTaskData = { playerId: string; finishTaskId: string }
+
+export const CANCEL_BUILD_UNITS_TASK_TYPE = 'CANCEL_BUILD_UNITS_TASK'
+export type CancelBuildUnitsTaskType = typeof CANCEL_BUILD_UNITS_TASK_TYPE
+export type CancelBuildUnitsTaskData = { playerId: string; planetId: string; finishTaskId: string }
+
 export interface TaskPayloads {
   ALLIANCE_TASK: { playerId: string; command: import('./IAlliance').AllianceCommand }
   [UPDATE_RESEARCH_QUEUE]: { playerId: string; queue: string[] }
@@ -99,6 +108,8 @@ export interface TaskPayloads {
   [FINISH_RESEARCH_TASK_TYPE]: FinishResearchTaskData
   [START_BUILD_UNITS_TASK_TYPE]: StartBuildUnitsTaskData
   [FINISH_BUILD_UNITS_TASK_TYPE]: FinishBuildUnitsTaskData
+  [CANCEL_RESEARCH_TASK_TYPE]: CancelResearchTaskData
+  [CANCEL_BUILD_UNITS_TASK_TYPE]: CancelBuildUnitsTaskData
   [START_FLEET_TASK_TYPE]: StartFleetTaskData
   [FINISH_FLEET_TASK_TYPE]: FinishFleetTaskData
   [FINISH_CONQUEST_TASK_TYPE]: FinishConquestTaskData

@@ -40,9 +40,11 @@ TaskSchema.index({ status: 1, type: 1, executeTaskAt: 1 })
 
 export interface ITaskDocument extends ITask<TaskType>, Document {
   _id: Types.ObjectId
+  createdAt: Date
 }
 export interface ITaskTypeDocument<Type extends TaskType> extends ITask<Type>, Document {
   _id: Types.ObjectId
+  createdAt: Date
 }
 
 export default function getTaskModel<Type extends TaskType>() {

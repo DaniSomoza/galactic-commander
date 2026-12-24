@@ -103,6 +103,22 @@ Units are built on a planet and belong to the race (or are special units):
 - Units with a bonus give it to the player multiplied by the amount of units built (e.g. heroes).
 - Finished researches and units give **points** to the player (`Point` model, not shown yet).
 
+## Cancelling researches and builds
+
+The player can cancel the active research and the active build of each line. It is immediate and
+cannot be scheduled. Queued items are not paid yet, so they are removed without a penalty.
+
+- The refund loses 10% and then decreases with the time that has passed:
+  `cost × 0.9 × remaining time / total time`, rounded down
+  (`domain/resources/calculateCancelRefund.ts`). For a cost of 1,000, it is 900 at the start and
+  450 halfway.
+- It returns to the planet that paid: the principal planet for researches, and the planet of the
+  build for units. It is available before the next item of the queue starts in that same second.
+- An order received when the work is already due is rejected and the work is completed, even if the
+  engine is late. An order received before is valid even if it runs later.
+- Cancelled work gives no points, levels or units. A cancelled hero can be built again.
+- Losing a planet is not a cancellation: its [active builds](#conquest) return their full cost to it.
+
 ## Fleets
 
 A fleet travels or waits in orbit. Three inventories can coexist at a planet.

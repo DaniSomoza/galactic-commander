@@ -10,6 +10,8 @@ import { PlanetType } from 'game-api-microservice/src/types/Planet'
 
 import { usePlayer } from '../../store/PlayerContext'
 import { useTranslations } from '../../store/TranslationContext'
+import { useBuildUnits } from '../../store/buildUnitsContext'
+import CancelWork from '../cancel-work/CancelWork'
 import UnitCard from '../unit-card/UnitCard'
 import formatTimestamp from '../../utils/formatTimestamp'
 import formatTimer from '../../utils/formatTimer'
@@ -24,6 +26,7 @@ type ActiveUnitsBuildProps = {
 
 function ActiveUnitsBuild({ activeBuild, activeBuildCountdown }: ActiveUnitsBuildProps) {
   const { player, isPlayerLoading, selectedPlanet, units } = usePlayer()
+  const { cancelBuildUnits } = useBuildUnits()
   const { translate } = useTranslations()
 
   if (!selectedPlanet || !player || isPlayerLoading) {
@@ -55,6 +58,17 @@ function ActiveUnitsBuild({ activeBuild, activeBuildCountdown }: ActiveUnitsBuil
   return (
     <Paper variant="outlined">
       <UnitCard disableBorder unit={unit} amount={activeBuild.amount} isAvailable>
+        {/* cancel button */}
+        <Box sx={{ position: 'absolute', top: 0, right: 0 }}>
+          <CancelWork
+            key={activeBuild.taskId}
+            name={translate(unit.name)}
+            taskId={activeBuild.taskId}
+            executeTaskAt={activeBuild.executeTaskAt}
+            onCancel={cancelBuildUnits}
+          />
+        </Box>
+
         {/* unit build countdown */}
         <Box
           sx={{

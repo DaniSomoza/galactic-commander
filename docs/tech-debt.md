@@ -26,6 +26,11 @@ should be its own pull request (propose it first). Remove the item when it is fi
   reconcile the current leg atomically, notify the owner and test that a retry
   cannot duplicate units, loot or deposits. Unexpected transaction failures already
   retry pending work and need no replacement task.
+- **Reloading the page loses the player.** `AuthorizationProvider` sets the token of the API client in
+  an effect that runs after the effects of the game page. After a reload, the first requests have
+  no token, return 401 and send the player to the create player page.
+- **`yarn start:frontend` fails.** `GameAlliancePage` imports a value from `game-engine/dist`, which is
+  CommonJS, and the Vite dev server cannot load it. The production build works.
 - **Measure database cost.** Profile query counts and transaction latency for production,
   research, builds and flights before reducing remaining population of related documents.
 

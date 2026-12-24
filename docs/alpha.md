@@ -13,16 +13,16 @@ How to read the feature documents:
 
 ## Selected features, in order
 
-| #   | Feature                                                                | Size   | Needs | Why here                                                                                               |
-| --- | ---------------------------------------------------------------------- | ------ | ----- | ------------------------------------------------------------------------------------------------------ |
-| 1   | [Cancel researches and builds](alpha/01-cancel-research-and-builds.md) | Small  | –     | Independent. It is the first order that cancels a pending task, and the next ones follow its pattern   |
-| 2   | [Recall fleets](alpha/02-recall-fleets.md)                             | Medium | –     | Automatic exploration needs it                                                                         |
-| 3   | [Abandon planets](alpha/03-abandon-planets.md)                         | Medium | –     | Completes the ways to lose a planet, which special planets must handle                                 |
-| 4   | [Initial garrisons](alpha/04-initial-garrisons.md)                     | Medium | –     | Changes the creation of the universe, as special planets do. It sets the difficulty of the early game  |
-| 5   | [Special planets](alpha/05-special-planets.md)                         | Large  | 3, 4  | Losing a planet must already work in every case                                                        |
-| 6   | [Planets section](alpha/06-planets-section.md)                         | Medium | 3, 5  | Shows special planets in their own tab and offers to abandon a planet                                  |
-| 7   | [Automatic exploration](alpha/07-automatic-exploration.md)             | Medium | 2     | Uses the recall to stop. The planets section makes its results useful                                  |
-| 8   | [Content of the other six races](alpha/08-races-content.md)            | Huge   | –     | Independent of the code above. One pull request per race, **in parallel** with the rest from the start |
+| #   | Feature                                                                     | Size   | Needs | Why here                                                                                               |
+| --- | --------------------------------------------------------------------------- | ------ | ----- | ------------------------------------------------------------------------------------------------------ |
+| 1   | ✅ [Cancel researches and builds](game.md#cancelling-researches-and-builds) | Small  | –     | Independent. It is the first order that cancels a pending task, and the next ones follow its pattern   |
+| 2   | [Recall fleets](alpha/02-recall-fleets.md)                                  | Medium | –     | Automatic exploration needs it                                                                         |
+| 3   | [Abandon planets](alpha/03-abandon-planets.md)                              | Medium | –     | Completes the ways to lose a planet, which special planets must handle                                 |
+| 4   | [Initial garrisons](alpha/04-initial-garrisons.md)                          | Medium | –     | Changes the creation of the universe, as special planets do. It sets the difficulty of the early game  |
+| 5   | [Special planets](alpha/05-special-planets.md)                              | Large  | 3, 4  | Losing a planet must already work in every case                                                        |
+| 6   | [Planets section](alpha/06-planets-section.md)                              | Medium | 3, 5  | Shows special planets in their own tab and offers to abandon a planet                                  |
+| 7   | [Automatic exploration](alpha/07-automatic-exploration.md)                  | Medium | 2     | Uses the recall to stop. The planets section makes its results useful                                  |
+| 8   | [Content of the other six races](alpha/08-races-content.md)                 | Huge   | –     | Independent of the code above. One pull request per race, **in parallel** with the rest from the start |
 
 Features 1, 2, 3, 4 and 8 do not depend on each other, so their order can change. The race content
 is by far the largest item and most of it is design work. It will probably decide the date of the

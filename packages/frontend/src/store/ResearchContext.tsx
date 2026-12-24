@@ -6,6 +6,7 @@ import getSecond from 'game-engine/src/domain/shared/getSecond'
 
 import { usePlayer } from './PlayerContext'
 import {
+  cancelResearch as cancelResearchEndpoint,
   startResearch as startResearchEndpoint,
   updateResearchQueue as updateResearchQueueEndpoint
 } from '../endpoints/game/researchEndpoint'
@@ -21,7 +22,8 @@ const initialContext = {
   isResearchLoading: true,
   startResearch: () => Promise.resolve(),
   updateResearchQueue: () => Promise.resolve(),
-  removeResearchFromQueue: () => Promise.resolve()
+  removeResearchFromQueue: () => Promise.resolve(),
+  cancelResearch: () => Promise.resolve()
 }
 
 type researchContextValue = {
@@ -33,6 +35,8 @@ type researchContextValue = {
   startResearch: (researchName: string) => Promise<void>
   updateResearchQueue: (researchName: string) => Promise<void>
   removeResearchFromQueue: (index: number) => Promise<void>
+  // the finish task of the active work
+  cancelResearch: (taskId: string) => Promise<void>
 }
 
 const researchContext = createContext<researchContextValue>(initialContext)
@@ -121,8 +125,21 @@ function ResearchProvider({ children }: ResearchProviderProps) {
     [researchQueue, loadPlayer]
   )
 
+  const cancelResearch = useCallback(
+    async (taskId: string) => {
+      const {
+        data: { task }
+      } = await cancelResearchEndpoint(taskId)
+      const { status } = await waitTaskToFinish(task.taskId)
+      await loadPlayer()
+      if (status === 'ERROR') {
+        throw new Error('cancellation rejected')
+      }
+    },
+    [loadPlayer]
+  )
+
   // TODO: create scheduleResearch
-  // TODO: create cancelResearch
 
   // TODO: create reorderResearch Queue
 
@@ -134,7 +151,8 @@ function ResearchProvider({ children }: ResearchProviderProps) {
     isResearchLoading,
     startResearch,
     updateResearchQueue,
-    removeResearchFromQueue
+    removeResearchFromQueue,
+    cancelResearch
   }
 
   return <researchContext.Provider value={value}>{children}</researchContext.Provider>

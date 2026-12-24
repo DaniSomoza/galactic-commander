@@ -149,6 +149,15 @@
   "GAME_PLAYER_ACTIVE_RESEARCH_END_DATE": "The research will be completed on {0}",
   "GAME_PLAYER_ACTIVE_RESEARCH_LEVEL": "You are researching from level {0} to level {1}",
 
+  "CANCEL_WORK_BUTTON": "Cancel {0}",
+  "CANCEL_WORK_TITLE": "Cancel {0}?",
+  "CANCEL_WORK_REFUND": "You will recover {0} of the {1} resources it cost.",
+  "CANCEL_WORK_DESCRIPTION": "You lose 10% of the cost and part of the rest for the time that has passed. The next item in the queue starts right away.",
+  "CANCEL_WORK_KEEP": "Go back",
+  "CANCEL_WORK_CONFIRM": "Cancel work",
+  "CANCEL_WORK_LOAD_ERROR": "The refund could not be calculated. Try again.",
+  "CANCEL_WORK_ERROR": "It could not be cancelled. It may have finished already.",
+
   "NAV_BAR_DASHBOARD": "Dashboard",
   "NAV_BAR_RESEARCHES": "Researches",
   "NAV_BAR_RESOURCES": "Resources",

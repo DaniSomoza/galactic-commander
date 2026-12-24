@@ -3,8 +3,10 @@ export const GAME_INFO_PATH = '/game'
 export const TASK_PATH = '/task'
 export const RESEARCH_PATH = '/research'
 export const RESEARCH_QUEUE_PATH = `${RESEARCH_PATH}/queue`
+export const RESEARCH_CANCEL_PATH = `${RESEARCH_PATH}/cancel`
 export const BUILD_UNITS_PATH = '/units'
 export const BUILD_UNITS_QUEUE_PATH = `${BUILD_UNITS_PATH}/queue`
+export const BUILD_UNITS_CANCEL_PATH = `${BUILD_UNITS_PATH}/cancel`
 export const GALAXY_PATH = '/galaxy'
 
 export const FLEET_PATH = '/fleet'

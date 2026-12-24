@@ -13,13 +13,15 @@ import formatTimer from '../../utils/formatTimer'
 import { GAME_RESEARCHES_PATH } from '../../routes/routes'
 import { useResearch } from '../../store/ResearchContext'
 import { useTranslations } from '../../store/TranslationContext'
+import CancelWork from '../cancel-work/CancelWork'
 import ResearchCard from '../research-card/ResearchCard'
 
 function ActiveResearch() {
   const navigate = useNavigate()
   const { translate } = useTranslations()
 
-  const { activeResearch, activeResearchCountdown, isResearchLoading } = useResearch()
+  const { activeResearch, activeResearchCountdown, isResearchLoading, cancelResearch } =
+    useResearch()
 
   if (isResearchLoading) {
     return (
@@ -41,6 +43,17 @@ function ActiveResearch() {
             height={200}
             width={200}
           >
+            {/* cancel button */}
+            <Box sx={{ position: 'absolute', top: 0, right: 0 }}>
+              <CancelWork
+                key={activeResearch.taskId}
+                name={translate(activeResearch.research!.name)}
+                taskId={activeResearch.taskId}
+                executeTaskAt={activeResearch.executeTaskAt}
+                onCancel={cancelResearch}
+              />
+            </Box>
+
             {/* Research countdown */}
             <Box
               sx={{

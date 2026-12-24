@@ -103,8 +103,9 @@ async function updatePendingTaskStatus(
   return matchedCount === 1
 }
 
+// Returns false if the task was already processed or cancelled.
 async function cancelPendingTask(taskId: string, processedAt: number) {
-  await getTaskModel<TaskType>()
+  const { matchedCount } = await getTaskModel<TaskType>()
     .updateOne(
       { _id: taskId, status: PENDING_TASK_STATUS },
       {
@@ -113,6 +114,8 @@ async function cancelPendingTask(taskId: string, processedAt: number) {
       }
     )
     .exec()
+
+  return matchedCount === 1
 }
 
 async function saveTask<T extends TaskType>(task: ITask<T>) {

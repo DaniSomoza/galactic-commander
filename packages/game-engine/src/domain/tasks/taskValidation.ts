@@ -11,6 +11,8 @@ import {
   FINISH_RESEARCH_TASK_TYPE,
   START_BUILD_UNITS_TASK_TYPE,
   FINISH_BUILD_UNITS_TASK_TYPE,
+  CANCEL_RESEARCH_TASK_TYPE,
+  CANCEL_BUILD_UNITS_TASK_TYPE,
   START_FLEET_TASK_TYPE,
   FINISH_FLEET_TASK_TYPE,
   FINISH_CONQUEST_TASK_TYPE
@@ -125,6 +127,8 @@ export const schemas = {
       resourceCost: value
     }).required()
   }),
+  [CANCEL_RESEARCH_TASK_TYPE]: Joi.object({ playerId: id, finishTaskId: id }),
+  [CANCEL_BUILD_UNITS_TASK_TYPE]: Joi.object({ playerId: id, planetId: id, finishTaskId: id }),
   [START_FLEET_TASK_TYPE]: Joi.object(flight),
   [FINISH_FLEET_TASK_TYPE]: Joi.object({ fleetId: id }),
   [FINISH_CONQUEST_TASK_TYPE]: Joi.object({ planetId: id })
