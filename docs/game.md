@@ -134,14 +134,15 @@ unloaded, carried away or dropped by ships that lose capacity. See [battle settl
 
 Fleet types (`domain/types/IFleet.ts`):
 
-| Fleet type                            | Status      | Rules                                                                                                                                    |
-| ------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Explore planet                        | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
-| Deploy units                          | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
-| Colonize                              | implemented | a deployment fleet with at least one troop can settle an explored, unowned planet if a slot is available at arrival                      |
-| [Attack](#attack)                     | implemented | fight at an explored planet and return with eligible loot                                                                                |
-| Transport resources                   | implemented | deposit a specified amount and return with the remainder                                                                                 |
-| Conquer, pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
+| Fleet type                   | Status      | Rules                                                                                                                                    |
+| ---------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Explore planet               | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
+| Deploy units                 | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
+| Colonize                     | implemented | a deployment fleet with at least one troop can settle an explored, unowned planet if a slot is available at arrival                      |
+| [Attack](#attack)            | implemented | fight at an explored planet and return with eligible loot                                                                                |
+| Transport resources          | implemented | deposit a specified amount and return with the remainder                                                                                 |
+| [Conquer](#conquest)         | implemented | deploy at an explored planet with at least one troop and take it after 24 hours                                                          |
+| Pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
 
 ## Attack
 
@@ -196,7 +197,75 @@ has no return leg. A second simultaneous colonization by the new owner returns h
 with its surviving manifest because the planet is already occupied.
 
 On success the new owner also lands their existing orbit here. Passengers and ships join the surface and their cargo enters stock.
-Other players retain their orbits. A planet under conquest already has an owner.
+Other players retain their orbits. A neutral planet under conquest can still be colonized.
+The conquest then continues against the new owner, unless both are on the same side.
+
+## Conquest
+
+Choose **Conquer** in **Send fleet** to take an explored planet from its owner. A side is
+an alliance or a player without one. The fleet deploys as usual and starts a **24-hour**
+countdown. Its arrival does not cause a battle.
+
+```mermaid
+flowchart TD
+    A[Conquest fleet arrives and deploys] --> B{Can the conquest start?}
+    B -->|No| C[Stay deployed and notify the player]
+    B -->|Yes| D[24-hour countdown]
+    D --> E{Does the side keep units on the planet?}
+    E -->|No| F[Cancel at once]
+    E -->|Yes, at expiry| G[Final battle]
+    G --> H{A troop of the side survives and no other side keeps troops or defenses?}
+    H -->|No| I[The conquest fails and survivors stay]
+    H -->|Yes| J{Free planet slot?}
+    J -->|No| I
+    J -->|Yes| K[The planet changes owner]
+```
+
+**Start**
+
+- The fleet needs at least one troop at departure and one surviving troop at arrival.
+- Principal planets cannot be conquered. The planet cannot belong to your side at arrival.
+  Neutral planets are allowed.
+- You can start with every planet slot in use. The slot is checked only at the end.
+- Each side can have one active conquest per planet. When several fleets of a side arrive
+  together, the player of the first task is the beneficiary. The others deploy.
+- Rival sides can conquer the same planet at the same time, each with its own countdown.
+- Units already deployed on the planet can start a conquest from it with a local mission.
+  This always gives a new 24-hour countdown.
+
+**During the countdown**
+
+- Any unit of the side keeps the conquest alive, including allied units and ships
+  without troops. Troops can arrive at any time before the end. The beneficiary does not need units there.
+- The conquest is cancelled when no unit of the side remains, whether it left or was
+  destroyed, or when the planet starts to belong to the side.
+- Everyone who explored the planet sees the beneficiary, their alliance and the time left,
+  but never the units. The owner, their allies and players with units there also see it in
+  Fleets. An ally who has not explored the planet sees only its coordinates.
+
+**End**
+
+- The expiry causes a battle with every unit on the planet and every arrival of that second.
+  Orders to leave in the last second depart after the battle, so retreating then does not avoid it.
+- After the battle the side needs a troop on the planet. Troops and defenses of every
+  other side must be destroyed, including those of third parties that are not conquering it.
+  Enemy ships in orbit do not prevent the conquest. A draw follows the same rule.
+- The beneficiary needs a free planet slot at that moment.
+- On success the planet and its stock change owner. The beneficiary's orbit lands and the
+  previous owner's surviving ships move to orbit. The active builds are lost
+  without a refund, and the queues are emptied, until builds can be cancelled.
+- The conqueror and the owner receive messages at the start and at the end. Only the
+  conqueror learns why a conquest failed. There is no protection period afterwards.
+
+For example, Ana and Bruno are rivals and conquer Carla's planet. Ana arrives at 10:00 and
+Bruno at 12:00. At 10:00 the next day everyone fights. If Ana's side keeps a troop and all the troops and
+defenses of Bruno and Carla fall, Ana gets the planet. Bruno's conquest continues against Ana
+if he still has ships there, and he can bring troops before 12:00. If Bruno has nothing left,
+it is cancelled. If Bruno's troops survive, Ana's conquest fails.
+
+If Ana and Bruno become allies during the countdown, both conquests continue. The first to
+succeed cancels the other because the planet now belongs to its side. When both expire in
+the same second, the first task wins.
 
 ## Deploy and transport
 
@@ -209,7 +278,7 @@ combat, combining units and cargo and keeping the earlier arrival time.
 after losses, and returns with the rest. The recipient can be any explored planet.
 Transport and deployment join battles without starting them.
 
-Only **Attack** and **Transport resources** may select the origin itself. The whole
+Only **Attack**, **Transport resources** and **Conquer** may select the origin itself. The whole
 mission takes one second. There is no second flight. The fleet fights if a battle
 occurs at departure or arrival and retains its local presence. Use a local transport
 to unload part of an orbital hold without moving away.
@@ -312,6 +381,6 @@ does not delete real battle messages. See the [implementation notes](combat-impl
 
 ## Not implemented yet
 
-Conquest, special planets and specials,
+Special planets and specials,
 ranking/points page, the scheduling UI for researches and units, and the content of the races
 other than pirates. See the [roadmap](roadmap.md).

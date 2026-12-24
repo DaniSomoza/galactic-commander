@@ -176,3 +176,19 @@ The authenticated sender must have personally explored the destination. Apply de
 checks at departure. Require at least one troop at departure and arrival. Recheck exploration, vacancy and planet capacity at arrival under the
 engine lock. Never overwrite an owner or credit a failed mission's cargo to the target.
 See the simultaneous arrival and return tests in `deployment.test.ts`.
+
+## Conquest
+
+The API derives the conqueror from the session and checks shape and troops. It does not say
+whether the target is a principal planet, as the player may not have explored it. The engine rejects
+it at departure and decides the rest at arrival and at expiry. A
+conquest task must match an active conquest of its planet by ID and time, so a forged, stale or
+repeated task cannot cause a battle or transfer a planet. A planet changes owner only in
+`transferPlanet`, in the same transaction as the battle, the stock and the player's colonies.
+The planet limit is checked at that moment.
+
+Expose only the conqueror, their alliance and the end time, and only to players who explored
+the planet, own it, are allied with its owner or have units there. Never expose units, player
+IDs or task IDs. An unexplored planet shows only its coordinates. Only the conqueror receives
+the reason of a failure, as it reveals which forces remain. See `conquest.test.ts` in the engine
+and the fleet, galaxy and message tests in the API.

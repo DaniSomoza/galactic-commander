@@ -93,17 +93,18 @@ Separate **triggering combat** from **participating in combat**. Deployments and
 returns reinforce their owner's side whenever another arrival triggers combat.
 Record outbound exploration probes separately as observers before counting sides.
 
-| Source                       | Can trigger? | If a battle occurs                     | After resolution                                   |
-| ---------------------------- | ------------ | -------------------------------------- | -------------------------------------------------- |
-| Stationed forces             | No           | Fight for their owner's side           | Survivors stay with that owner                     |
-| Colonization                 | Yes          | Fight for the sender's side            | Evaluate the claim or return survivors             |
-| Deployment                   | No           | Reinforce the sender's side on arrival | Land at home or stay in orbit with cargo           |
-| Returning leg of any mission | No           | Same as deployment                     | Apply deployment rules at the original origin      |
-| Outbound exploration         | No           | Observe only                           | Report after settlement and return the probe       |
-| Transport resources          | No           | Fight for the sender                   | Deposit surviving cargo up to the order and return |
-| Future conquest              | Proposed yes | Join the same encounter                | Apply mission-specific eligibility after combat    |
-| Attack                       | Yes          | Fight for the sender’s side            | Return with eligible loot after victory            |
-| Future theft                 | To decide    | Define explicitly per mission          | Allocate stock only after combat                   |
+| Source                       | Can trigger? | If a battle occurs                          | After resolution                                   |
+| ---------------------------- | ------------ | ------------------------------------------- | -------------------------------------------------- |
+| Stationed forces             | No           | Fight for their owner's side                | Survivors stay with that owner                     |
+| Colonization                 | Yes          | Fight for the sender's side                 | Evaluate the claim or return survivors             |
+| Deployment                   | No           | Reinforce the sender's side on arrival      | Land at home or stay in orbit with cargo           |
+| Returning leg of any mission | No           | Same as deployment                          | Apply deployment rules at the original origin      |
+| Outbound exploration         | No           | Observe only                                | Report after settlement and return the probe       |
+| Transport resources          | No           | Fight for the sender                        | Deposit surviving cargo up to the order and return |
+| Conquest arrival             | No           | Same as deployment                          | Stay deployed and start the countdown if allowed   |
+| Conquest expiry              | Yes          | It has no units of its own. Everyone fights | Transfer the planet or fail                        |
+| Attack                       | Yes          | Fight for the sender’s side                 | Return with eligible loot after victory            |
+| Future theft                 | To decide    | Define explicitly per mission               | Allocate stock only after combat                   |
 
 A return always takes precedence over its original mission type. No encounter starts
 solely because rival garrisons coexist. An empty owner contributes no phantom forces.
@@ -257,11 +258,10 @@ whereas a colony claim depends on surviving forces after battle.
   garrison. Originally autonomous fighters may fly independently. Unloaded resources
   enter planetary stock. If a return cannot fly, apply deployment rules locally and notify the sender.
 - **Attack.** Apply [proportional loot](#attack-and-loot) after battle. No surface troops are required.
+- **Conquest.** An expiry triggers the battle if the side still has units there. Decide the
+  [conquest](game.md#conquest) after every mission of the second, from the units that remain on the planet.
+  Settle expiries first in task order, then cancel interrupted conquests and finally start new ones.
 - **Future missions.** Attack and theft must share a finite remaining balance.
-  Conquest must follow the
-  [24-hour rules](roadmap.md#conquest-planned), including cancellation on total loss
-  and at most one active claim. Later conquest arrivals treated as deployments inherit
-  deployment trigger rules.
 
 ## Departures after combat
 

@@ -58,7 +58,7 @@ cd packages/frontend && npx tsc -b && npx eslint src
 Run `yarn workspace game-engine build` then `yarn workspace game-engine benchmark`.
 The script seeds an isolated temporary MongoDB replica set. It advances the game
 clock between batches of 60 registrations, build starts, build completions,
-local attacks, exploration, returns, research and two-sided battles. Scout flights
+local attacks, exploration, returns, research, two-sided battles and the start and end of conquests. Scout flights
 are synchronized to measure one arrival batch. Each line reports elapsed wall time
 and MongoDB commands for one engine cycle. Use
 `BENCH_LATENCY=1 yarn workspace game-engine benchmark` to add a TCP proxy with
@@ -100,7 +100,8 @@ Local timings vary and do not predict sustained throughput or large battles.
    `{ fleetId }` in the arrival task data.
 4. Define combat participation in `application/engine/processArrivals.ts` and
    `prepareForces.ts` where needed. Validate the flight in `loadArrival` and handle
-   the mission in `settleArrival`, both in `application/tasks/fleetArrival.ts`.
+   the mission in `settleArrival`, both in `application/tasks/fleetArrival.ts`. A mission that
+   stays at the destination belongs in `domain/fleets/staysAtDestination.ts`.
 5. Add the API endpoint with static validation, frontend actions and translations.
    Test simultaneous arrivals, stale tasks and rollback with the other missions.
 

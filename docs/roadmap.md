@@ -68,26 +68,20 @@ of planets. Surface units and parked fleets use no slots.
 | Transport resources             | ✅     | deposit cargo and return                                                      |
 | Colonize / planetary base       | ✅     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`               |
 | Attack                          | ✅     | [Combat and proportional loot](game.md#attack)                                |
-| Conquer                         | ⬜     | see the planned conquest rules below                                          |
+| Conquer                         | ✅     | [24-hour countdown and final battle](game.md#conquest)                        |
 | Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                           |
 | Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)               |
 | Automated scout / expedition ❓ | ⬜     | not designed yet                                                              |
 | Invisible fleets                | ⬜     | optional activated special with a long cooldown, separate from unit detection |
 | Intergalactic travel            | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`          |
 
-### Conquest (planned)
+### Conquest
 
-Only a conquest fleet can take a planet from its owner. Like colonization, conquest requires
-at least one troop aboard to control the surface. Ships alone cannot start the timer.
-On arrival, the fleet deploys its
-ships and starts a **24-hour** countdown. Only one conquest may be active on a planet.
-Later conquest fleets arriving during that period become ordinary deployments and cannot
-replace the claimant or reset the timer.
+Implemented with the rules in [Conquest](game.md#conquest). Pending work:
 
-If all the conquering forces are destroyed at any point during the countdown, cancel the
-conquest immediately. At expiry, ownership transfers to the initiating player only if troops
-of that player's alliance remain on the planet. Otherwise the existing owner keeps it.
-Colonization never triggers this mechanic.
+- **Abandon a planet**, so a player at the planet limit can free a slot before a conquest ends.
+- **Cancel builds**. A transfer must then cancel the previous owner's builds and return their
+  cost to the planet. Today they are dropped without a refund (`TODO` in `transferPlanet.ts`).
 
 ### Battles
 
