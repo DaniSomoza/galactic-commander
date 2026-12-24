@@ -29,6 +29,8 @@ export type ConquestLanding = {
   survived: boolean
 }
 
+type Survivors = { playerId: string | null; units: PlanetPresence['units'] }[]
+
 type ConquestContext = {
   sideOf: (playerId: string) => string
   presenceByPlanetId: Map<string, PlanetPresence[]>
@@ -39,7 +41,8 @@ type ConquestContext = {
 // The number of reads does not depend on the number of planets.
 export async function loadConquestContext(
   planets: IPlanetDocument[],
-  landings: ConquestLanding[] = []
+  landings: ConquestLanding[] = [],
+  combatants: string[] = []
 ): Promise<ConquestContext> {
   const planetIds = planets.map((planet) => String(planet._id))
   const groups = [
@@ -56,7 +59,9 @@ export async function loadConquestContext(
     }
   }
   const occupants = groups.map(({ playerId }) => playerId)
-  const alliances = await findAllianceNames([...new Set([...contenders, ...occupants])])
+  const alliances = await findAllianceNames([
+    ...new Set([...contenders, ...occupants, ...combatants])
+  ])
   const playersById = await playerRepository.findFlightPlayers([...contenders])
 
   // Player ids never start with a bracket, so a player cannot match an alliance.
@@ -83,10 +88,12 @@ export function findConquest(planet: IPlanetDocument, taskId: string) {
   return planet.conquests.find((conquest) => conquest.taskId === taskId)
 }
 
-// The countdown is over and its battle is settled: transfer the planet or give up.
+// The countdown is over: the survivors of the final battle decide, whatever they do next.
+// The list is empty if there was no battle because the side had nobody left on the planet.
 export async function finishConquest(
   planet: IPlanetDocument,
   conquest: IConquest,
+  survivors: Survivors,
   context: ConquestContext,
   second: number
 ) {
@@ -94,6 +101,10 @@ export async function finishConquest(
   const conqueror = context.playersById.get(conquest.playerId)
   const failure = getConquestFailure({
     ...situationOf(planet, conquest.playerId, context),
+    presence: survivors.map(({ playerId, units }) => ({
+      side: playerId && context.sideOf(playerId),
+      units
+    })),
     hasPlanetSlot: !!conqueror && conqueror.planets.colonies.length < getPlanetLimit(conqueror)
   })
   if (failure || !conqueror) {

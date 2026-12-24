@@ -259,7 +259,7 @@ whereas a colony claim depends on surviving forces after battle.
   enter planetary stock. If a return cannot fly, apply deployment rules locally and notify the sender.
 - **Attack.** Apply [proportional loot](#attack-and-loot) after battle. No surface troops are required.
 - **Conquest.** An expiry triggers the battle if the side still has units there. Decide the
-  [conquest](game.md#conquest) after every mission of the second, from the units that remain on the planet.
+  [conquest](game.md#conquest) only from the survivors of that battle, before anyone leaves.
   Settle expiries first in task order, then cancel interrupted conquests and finally start new ones.
 - **Future missions.** Attack and theft must share a finite remaining balance.
 

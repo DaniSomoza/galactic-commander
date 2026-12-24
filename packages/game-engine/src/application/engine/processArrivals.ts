@@ -95,7 +95,7 @@ async function settleArrivals(tasks: ArrivalPhaseTask[], second: number) {
       landingsByPlanetId.has(planetId) ||
       (planet.conquests.length && battles.has(planetId))
   )
-  await settleConquests(contested, landingsByPlanetId, second)
+  await settleConquests(contested, landingsByPlanetId, battles, second)
   for (const battle of battles.values()) {
     for (const [playerId, units] of lostBonusUnits(battle)) {
       await updatePerks(playerId, units, second)

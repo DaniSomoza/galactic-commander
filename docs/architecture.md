@@ -133,12 +133,13 @@ only while a conquest of the planet matches its ID and time. Otherwise it fails 
 Expiries belong to the arrival phase because they share its battle. `loadPlanetVisits` groups the
 arrivals and expiries of a second by planet. After the battles and missions, `settleConquests`
 reads once the units left on every planet with a conquest at stake, and the sides of their players. It then
-settles expiries, cancels interrupted conquests and starts new ones. The number of reads does not
+settles expiries with the survivors of the battle (`battleSurvivors`). The units left on the planet only
+decide which other conquests are interrupted or start. The number of reads does not
 depend on the number of planets. Batches without conquests skip them.
 
 A departure can also leave a side without units, so `processStartFleetTask` checks the origin when
-it has active conquests. The rules are pure functions in `domain/conquest`. They receive who stays
-on the planet and return the reason to deny, interrupt or fail a conquest. `transferPlanet` changes the owner.
+it has active conquests. The rules are pure functions in `domain/conquest`. They receive the units
+that count and return the reason to deny, interrupt or fail a conquest. `transferPlanet` changes the owner.
 
 ### Handlers
 

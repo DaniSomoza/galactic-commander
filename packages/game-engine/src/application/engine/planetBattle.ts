@@ -78,6 +78,14 @@ export function survivesBattle({ sides, result }: PlanetBattle, fleet: Arrival['
   )
 }
 
+// Everybody alive at the end of the battle, including those who go home afterwards.
+export function battleSurvivors({ sides, result }: PlanetBattle) {
+  return result.stacks.map(({ player, unit, alive }) => ({
+    playerId: sides.playerIdByName.get(player) ?? null,
+    units: [{ unit: sides.catalog.get(unit.name)!, amount: alive }]
+  }))
+}
+
 // Units with a bonus lost by each player: their perks must be rebuilt.
 export function lostBonusUnits({ result, sides }: PlanetBattle) {
   const losses = new Map<string, Set<IUnitDocument>>()

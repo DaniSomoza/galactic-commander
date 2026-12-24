@@ -214,7 +214,7 @@ flowchart TD
     D --> E{Does the side keep units on the planet?}
     E -->|No| F[Cancel at once]
     E -->|Yes, at expiry| G[Final battle]
-    G --> H{A troop of the side survives and no other side keeps troops or defenses?}
+    G --> H{A troop of the side survives and no troops or defenses of other sides do?}
     H -->|No| I[The conquest fails and survivors stay]
     H -->|Yes| J{Free planet slot?}
     J -->|No| I
@@ -247,7 +247,9 @@ flowchart TD
 
 - The expiry causes a battle with every unit on the planet and every arrival of that second.
   Orders to leave in the last second depart after the battle, so retreating then does not avoid it.
-- After the battle the side needs a troop on the planet. Troops and defenses of every
+- Only the survivors at the end of that battle count. What they do next does not matter. For example,
+  the troops of an allied attack count even though they return home afterwards.
+- The side needs a surviving troop. Troops and defenses of every
   other side must be destroyed, including those of third parties that are not conquering it.
   Enemy ships in orbit do not prevent the conquest. A draw follows the same rule.
 - The beneficiary needs a free planet slot at that moment.

@@ -508,6 +508,36 @@ describe('the end of the countdown', () => {
     expect(await Fleet.countDocuments({ isStationed: true, isFinished: false })).toBe(1)
   })
 
+  it.each([
+    ['an ally', true],
+    ['a rival', false]
+  ])('counts the troops of %s that attack and then go home', async (_name, allied) => {
+    const ctx = await setup()
+    const raider = await createPlayer(ctx, 'raider')
+    if (allied) {
+      await ally(ctx.conqueror, raider)
+    }
+    // Without troops of its own the conqueror would fail, and with them it would succeed.
+    await conquer(ctx)
+    if (allied) {
+      const orbit = await Fleet.findOne({ isStationed: true, isFinished: false }).orFail()
+      orbit.units = orbit.units.filter(({ unit }) => unit.type === 'SPACESHIP')
+      await orbit.save()
+    }
+    await Unit.updateMany({}, { 'stats.attack': 0 })
+    const { endsAt } = (await readTarget(ctx)).conquests[0]
+    const raid = [ships(), troops()]
+    const attack = await addArrival(ctx, raider, raid, 'ATTACK_FLEET_TYPE', endsAt)
+    await processTestTasks([...(await pending('FINISH_CONQUEST_TASK')), attack], ctx.state)
+
+    expect(await battles()).toBe(1)
+    const returning = { playerId: String(raider._id), isReturning: true, isFinished: false }
+    expect(await Fleet.countDocuments(returning)).toBe(1)
+    const winner = allied ? ctx.conqueror : ctx.owner
+    expect((await readTarget(ctx)).ownerId).toBe(String(winner._id))
+    expect((await news(ctx.conqueror._id))[1]).toBe(allied ? 'SUCCEEDED' : 'FAILED DEFENDED')
+  })
+
   it('fails without a planet slot', async () => {
     const ctx = await setup()
     await conquer(ctx)
