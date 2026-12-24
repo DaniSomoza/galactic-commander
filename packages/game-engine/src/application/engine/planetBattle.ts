@@ -70,14 +70,6 @@ export async function settlePlanetBattle(battle: PlanetBattle) {
   await deliverReports(battle, loot, claims)
 }
 
-// Call it before the settlement reduces the fleets.
-export function survivesBattle({ sides, result }: PlanetBattle, fleet: Arrival['fleet']) {
-  const { source } = sides.fleets.find((entry) => entry.fleet === fleet)!
-  return result.stacks.some(({ origins }) =>
-    origins.some((origin) => origin.source === source && origin.alive > 0)
-  )
-}
-
 // Everybody alive at the end of the battle, including those who go home afterwards.
 export function battleSurvivors({ sides, result }: PlanetBattle) {
   return result.stacks.map(({ player, unit, alive }) => ({

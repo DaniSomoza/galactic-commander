@@ -212,7 +212,7 @@ the planet after the final battle.**
 | Moment    | What the side needs                                                                                     |
 | --------- | ------------------------------------------------------------------------------------------------------- |
 | Departure | Any valid fleet, even without troops                                                                    |
-| Start     | At least one unit of the conquest fleet itself, if it arrives in the middle of a battle                 |
+| Start     | Any unit on the planet after the battle of that second, if there is one. Units of an ally are enough    |
 | Countdown | Any unit on the planet, in orbit or on the surface. One ship of an ally is enough                       |
 | End       | A surviving troop, no surviving troops or defenses of any other side, and a free slot for the conqueror |
 
@@ -221,7 +221,7 @@ flowchart TD
     A[Send any fleet, with or without troops] --> B[Arrive]
     B --> C{Is there another cause for a battle?}
     C -->|Yes| D[Battle]
-    D --> E{Did a unit of this fleet survive?}
+    D --> E{Does a unit of the side remain on the planet?}
     E -->|No| F[No conquest]
     C -->|No| G{Can the conquest start?}
     E -->|Yes| G
@@ -245,10 +245,12 @@ flowchart TD
   Neutral planets are allowed.
 - You can start with every planet slot in use. The slot is checked only at the end.
 - Each side can have one active conquest per planet. When several fleets of a side arrive
-  together, the first task whose fleet keeps any unit decides the beneficiary. The others deploy.
-  For example, Ana and Bruno are allies and Ana's task is first. If she only keeps a ship and Bruno
-  keeps ships and troops, Ana is the beneficiary. If her fleet is destroyed, it is Bruno.
-- A destroyed fleet cannot start a conquest, even if allies have units on the planet.
+  together, the player of the first task is the beneficiary. The others deploy.
+- If a battle of that second destroys the conquest fleet, the conquest still starts when units of
+  an ally remain on the planet, deployed before or in that second. Allied fleets that attack or
+  transport and go home do not count.
+- For example, Ana and Bruno are allies, both send a conquest and Ana's task is first. If her fleet is
+  destroyed but Bruno's survives, the conquest starts and Ana is the beneficiary.
 - Rival sides can conquer the same planet at the same time, each with its own countdown.
 - Units already deployed on the planet can start a conquest from it with a local mission.
 - Every start gives a new 24-hour countdown.

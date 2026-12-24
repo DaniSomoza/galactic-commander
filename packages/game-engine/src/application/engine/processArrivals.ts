@@ -10,8 +10,7 @@ import {
   lostBonusUnits,
   PlanetBattle,
   resolvePlanetBattle,
-  settlePlanetBattle,
-  survivesBattle
+  settlePlanetBattle
 } from './planetBattle'
 import { ArrivalPhaseTask, Completion, loadPlanetVisits, PlanetVisit } from './planetVisits'
 import { loadBattleForces, observing } from './prepareForces'
@@ -80,7 +79,7 @@ async function settleArrivals(tasks: ArrivalPhaseTask[], second: number) {
   await produceForPlayers([...involved], second)
 
   const battles = await resolveBattles(disputed, [...involved], second)
-  const landingsByPlanetId = findConquestLandings(visits, battles)
+  const landingsByPlanetId = findConquestLandings(visits)
   for (const battle of battles.values()) {
     await settlePlanetBattle(battle)
   }
@@ -167,16 +166,14 @@ function findBattleTrigger(visit: PlanetVisit): BattleTrigger | null {
 }
 
 // Keep the original manifests: landing merges the fleets and battles reduce them.
-function findConquestLandings(visits: PlanetVisit[], battles: Map<string, PlanetBattle>) {
+function findConquestLandings(visits: PlanetVisit[]) {
   const landingsByPlanetId = new Map<string, ConquestLanding[]>()
   for (const { planetId, arrivals } of visits) {
-    const battle = battles.get(planetId)
     const landings = arrivals.filter(conquers).map(({ task, fleet }) => {
       const { playerId, fleetType, units, resources, fromPlanet, toPlanet } = fleet
       return {
         task,
-        fleet: { playerId, fleetType, units, resources, fromPlanet, toPlanet },
-        survived: !battle || survivesBattle(battle, fleet)
+        fleet: { playerId, fleetType, units, resources, fromPlanet, toPlanet }
       }
     })
     if (landings.length) {

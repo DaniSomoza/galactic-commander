@@ -27,7 +27,6 @@ import transferPlanet from './transferPlanet'
 export type ConquestLanding = {
   task: ParentTask
   fleet: FailedFleet
-  survived: boolean
 }
 
 type Survivors = { playerId: string | null; units: PlanetPresence['units'] }[]
@@ -172,11 +171,9 @@ export async function startConquests(
   for (const landing of landings) {
     const { playerId } = landing.fleet
     const denial = getConquestDenial({
+      ...situationOf(planet, playerId, context),
       isPrincipal: planet.isPrincipal,
-      side: context.sideOf(playerId),
-      ownerSide: planet.ownerId && context.sideOf(planet.ownerId),
-      activeSides,
-      fleetSurvived: landing.survived
+      activeSides
     })
     if (denial) {
       denied.push({ landing, error: FLEET_ERRORS[denial] })

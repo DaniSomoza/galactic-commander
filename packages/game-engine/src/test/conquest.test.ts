@@ -309,23 +309,40 @@ describe('starting a conquest', () => {
     expect(await battles()).toBe(0)
   })
 
-  it('does not start if a battle of the same second destroys the fleet, even with allies', async () => {
-    const ctx = await setup()
-    const raider = await createPlayer(ctx, 'raider')
-    const partner = await createPlayer(ctx, 'partner')
-    await ally(ctx.conqueror, partner)
-    await Unit.updateMany({ name: { $ne: testRaceProbeUnit.name } }, { 'stats.health': 1e6 })
-    await addUnitsToPlanet(partner, ctx.target, [troops(5)])
-    await send(ctx, [probes()])
-    await addArrival(ctx, raider, [ships(9)], 'ATTACK_FLEET_TYPE')
-    await arrive(ctx)
-    expect(await battles()).toBe(1)
-    expect((await readTarget(ctx)).conquests).toHaveLength(0)
-    expect(await pending('FINISH_CONQUEST_TASK')).toHaveLength(0)
-    expect(await rejections(ctx.conqueror._id)).toEqual([
-      'the conquest fleet was destroyed on arrival'
-    ])
-  })
+  // Only the probe of the conqueror can die in this battle.
+  it.each([
+    ['nobody else is there', null, false],
+    ['an ally has units there', 'garrison', true],
+    ['an ally deploys in that second', 'DEPLOY_FLEET_TYPE', true],
+    ['an ally attacks in that second and goes home', 'ATTACK_FLEET_TYPE', false]
+  ] as const)(
+    'checks the side if a battle destroys the fleet and %s',
+    async (_name, help, starts) => {
+      const ctx = await setup()
+      const raider = await createPlayer(ctx, 'raider')
+      const partner = await createPlayer(ctx, 'partner')
+      await ally(ctx.conqueror, partner)
+      await Unit.updateMany({ name: { $ne: testRaceProbeUnit.name } }, { 'stats.health': 1e6 })
+      await send(ctx, [probes()])
+      await addArrival(ctx, raider, [ships(9)], 'ATTACK_FLEET_TYPE')
+      if (help === 'garrison') {
+        await addUnitsToPlanet(partner, ctx.target, [troops(5)])
+      } else if (help) {
+        await addArrival(ctx, partner, [ships()], help)
+      }
+      await arrive(ctx)
+      expect(await battles()).toBe(1)
+      expect(
+        await Fleet.exists({ playerId: String(ctx.conqueror._id), isFinished: false })
+      ).toBeNull()
+      const beneficiaries = (await readTarget(ctx)).conquests.map(({ playerId }) => playerId)
+      expect(beneficiaries).toEqual(starts ? [String(ctx.conqueror._id)] : [])
+      expect(await pending('FINISH_CONQUEST_TASK')).toHaveLength(starts ? 1 : 0)
+      expect(await rejections(ctx.conqueror._id)).toEqual(
+        starts ? [] : ['your side has no units left on the planet']
+      )
+    }
+  )
 
   it('starts if the fleet loses its troops in a battle but keeps a ship', async () => {
     const ctx = await setup()
@@ -339,23 +356,18 @@ describe('starting a conquest', () => {
     expect((await readTarget(ctx)).conquests).toHaveLength(1)
   })
 
-  // Only the probes can die in this battle.
-  it.each([
-    ['survives without troops', ships(), 'conqueror'],
-    ['is destroyed', probes(), 'partner']
-  ])('chooses between allied fleets if the first %s', async (_name, unit, beneficiary) => {
+  it('belongs to the first task of the side, even if only the fleet of an ally survives', async () => {
     const ctx = await setup()
     const raider = await createPlayer(ctx, 'raider')
     const partner = await createPlayer(ctx, 'partner')
     await ally(ctx.conqueror, partner)
     await Unit.updateMany({ name: { $ne: testRaceProbeUnit.name } }, { 'stats.health': 1e6 })
-    await send(ctx, [unit])
+    await send(ctx, [probes()])
     await addArrival(ctx, partner, [ships(), troops()])
     await addArrival(ctx, raider, [ships(9)], 'ATTACK_FLEET_TYPE')
     await arrive(ctx)
     const { conquests } = await readTarget(ctx)
-    const expected = beneficiary === 'partner' ? partner : ctx.conqueror
-    expect(conquests).toMatchObject([{ playerId: String(expected._id) }])
+    expect(conquests).toMatchObject([{ playerId: String(ctx.conqueror._id) }])
   })
 
   it('starts after winning a battle of the same second', async () => {
