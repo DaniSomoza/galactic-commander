@@ -2,12 +2,26 @@
 
 [![Coverage Status](https://coveralls.io/repos/github/DaniSomoza/galactic-commander/badge.svg?branch=main)](https://coveralls.io/github/DaniSomoza/galactic-commander?branch=main)
 
-This is the repository of the Galactic Commander Game monorepo.
+Galactic Commander is a persistent multiplayer space strategy game for the browser. Players choose a
+race, research technologies, build units, explore and conquer planets, and fight in real time, even
+while they are offline.
+
+It is a TypeScript monorepo with four packages:
+
+| Package                          | What it is                                          |
+| -------------------------------- | --------------------------------------------------- |
+| `packages/game-engine`           | Game rules and the engine that processes every task |
+| `packages/game-api-microservice` | REST API of the game                                |
+| `packages/auth-microservice`     | REST API of the accounts                            |
+| `packages/frontend`              | Web client (React)                                  |
+
+## Documentation
 
 - Game rules and concepts: [docs/game.md](docs/game.md)
 - Architecture: [docs/architecture.md](docs/architecture.md)
 - Development guide (setup, testing and recipes): [docs/development.md](docs/development.md)
 - Known issues and technical debt: [docs/tech-debt.md](docs/tech-debt.md)
+- Plan of the first alpha: [docs/alpha.md](docs/alpha.md)
 - Roadmap with the current status and design direction: [docs/roadmap.md](docs/roadmap.md)
 - Security rules and checklist for every feature: [docs/security.md](docs/security.md)
 - Instructions for AI coding agents: [AGENTS.md](AGENTS.md)
@@ -16,39 +30,53 @@ This is the repository of the Galactic Commander Game monorepo.
 
 ### Requisites
 
-Install Docker
+Docker with Docker Compose. To run the tests or develop without containers you also need Node.js
+24.10 or later (see `.nvmrc`) and Yarn 1.
 
-### Create `.env` file
+### Start the game
 
-create `.env` file, you can copy the `.env.example` file.
+Create the `.env` file from the example:
 
 ```bash
 cp .env.example .env
 ```
 
-### Run the containers
+New accounts are activated with a link sent by email. Set `EMAIL_USERNAME` and `EMAIL_PASSWORD` with a
+Gmail account to receive it.
 
-#### build containers
+Build and start the containers:
 
 ```bash
 docker-compose build
 ```
 
-#### run images
-
 ```bash
 docker-compose up
 ```
 
-### Tests
+With the example values, the game is at <http://localhost:3000>.
 
-#### run tests
+### Develop
+
+```bash
+yarn install
+```
+
+```bash
+yarn build
+```
+
+The [development guide](docs/development.md) explains how to work on each package.
+
+### Tests
 
 ```bash
 yarn test
 ```
 
-#### generate coverage report
+```bash
+yarn lint:check
+```
 
 ```bash
 yarn coverage
@@ -56,80 +84,28 @@ yarn coverage
 
 ## Roadmap
 
-- [ ] **Authentication flows**: Create Users and update user flows.
-  - [ ] Register User
-  - [ ] Validate User (email verification)
-  - [ ] Login User
-  - [ ] Auto Refresh session token
-  - [ ] Change Password
-  - [ ] Forgot Password
-  - [ ] Delete User
-  - [ ] Change User email
-  - [ ] Change User data
-- [ ] **Create Players**: Player Creation flow.
-  - [ ] Select race.
-  - [ ] Show player dashboard.
-  - [ ] Races as a code.
-  - [ ] Units as a code.
-- [ ] **Build Units**: Players build units:
-  - [ ] Build race Troops
-  - [ ] Build race Spaceships
-  - [ ] Build race Defenses
-  - [ ] Build race Heroes
-  - [ ] Build special Units
-  - [ ] Build special Heroes
-- [ ] **Fleets**: Players can crate fleets:
-  - [x] Explore planet fleets (create explore reports)
-  - [x] Colonize explored, unowned planets
-  - [x] Deploy ships, troops and cargo to explored planets and view your away garrisons
-  - [ ] collect resources fleets
-  - [ ] transport resources/troops/star fighters fleets
-  - [ ] attack planet fleets
-  - [x] conquer planet fleets
-  - [ ] counter-attack planet fleets
-  - [ ] pirate attack fleets
-- [ ] **Battles**: Players can crate fleets:
-  - [ ] Battle reports
-  - [ ] Implement battles
-  - [ ] Capture units feature
-- [ ] **Extra frontend features**: Frontend sections:
-  - [ ] schedule tasks feature
-  - [ ] notifications feature
-  - [ ] favorite planets feature
-  - [ ] snackbars feature
-  - [ ] messages in game feature (add a chat?)
-  - [ ] Game alerts in game feature (example: news, maintenance, bugs etc)
-  - [x] Exploration reports feature
-  - [ ] Battle reports feature
-  - [ ] Points section
-  - [ ] Player Task section
-- [ ] **Active Specials**: Players enable/disable specials
-  - [ ] race Specials (researches?)
-  - [ ] heroe Specials
-  - [ ] planet Specials
-- [ ] **CDN for images and assets**: Add CDN to store assets like images (player profile pics ???)
-- [x] **translations**: Add translate support in the Frontend:
-  - [ ] spanish translations
-  - [ ] english translations
-  - [ ] galician translations
-  - [ ] french translations
-  - [ ] italian translations
-  - [ ] german translations
-- [ ] **Content**: all content via game migrations
-  - [ ] Races
-  - [ ] Units
-  - [ ] Heroes
-  - [ ] Specials
-  - [ ] Planets
-  - [ ] Special Planets
-  - [ ] Special Units
-- [x] **Auth microservice**: Create users, validate email, retrieve user info, and create user sessions (JWT)
-- [ ] **Github actions**: Add Github actions
-  - [x] Linter Action
-  - [x] Test Action
-  - [x] Coverage Action
-  - [ ] Sonar Action
-  - [ ] Deploy test branch Action
-- [x] **Tests**: Add unit tests with jest
-- [ ] **First release**: Release system & dev & prod environments (GitHub actions).
-- [ ] **Badges**: Add badges in the README.md
+The next goal is the **alpha 0.0.1**, a first version to test the game dynamics with a few players.
+The plan, the order and the details of every feature are in [docs/alpha.md](docs/alpha.md).
+
+**Playable today**, with the pirates:
+
+- [x] Accounts: register, activation by email and login
+- [x] Researches and units, with queues, requirements, bonuses and heroes
+- [x] Fleets: explore, deploy, transport, attack, colonize and conquer, now or at a chosen time
+- [x] Battles with several sides, loot, reports and a simulator
+- [x] Alliances, incoming fleets and messages
+- [x] English and Spanish
+
+**Alpha 0.0.1**, in this order:
+
+- [ ] [Cancel researches and builds](docs/alpha/01-cancel-research-and-builds.md)
+- [ ] [Recall fleets](docs/alpha/02-recall-fleets.md)
+- [ ] [Abandon planets](docs/alpha/03-abandon-planets.md)
+- [ ] [Initial garrisons](docs/alpha/04-initial-garrisons.md)
+- [ ] [Special planets](docs/alpha/05-special-planets.md)
+- [ ] [Planets section](docs/alpha/06-planets-section.md)
+- [ ] [Automatic exploration](docs/alpha/07-automatic-exploration.md)
+- [ ] [Content of the other six races](docs/alpha/08-races-content.md), in parallel
+- [ ] Production environment and first release
+
+The status of every area and the ideas for later versions are in [docs/roadmap.md](docs/roadmap.md).
