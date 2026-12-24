@@ -14,6 +14,7 @@ type Flight = Omit<StartFleetTaskData, 'fromPlanetId' | 'toPlanetId'> & {
   startedAt: number
   arriveAt: number
   isReturning: boolean
+  isRecalled?: boolean
   stationedAt?: number
 }
 
@@ -35,6 +36,7 @@ export default async function scheduleFlight(
   fleet.set({
     ...flight,
     duration: flight.arriveAt - flight.startedAt,
+    isRecalled: flight.isRecalled ?? false,
     isStationed: false,
     isFinished: false,
     taskId: String(arrival._id)

@@ -9,6 +9,7 @@ import getMaxPlayerFleets from 'game-engine/src/domain/fleets/getMaxPlayerFleets
 
 import * as fleetsEndpoints from '../endpoints/game/fleetsEndpoints'
 import { usePlayer } from './PlayerContext'
+import waitTaskToFinish from '../utils/waitTaskToFinish'
 import waitTaskToStart from '../utils/waitTaskToStart'
 
 const initialContext = {
@@ -21,7 +22,8 @@ const initialContext = {
   colonizeFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   conquestFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   deployFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
-  explorePlanetFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>)
+  explorePlanetFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
+  recallFleet: () => Promise.resolve()
 }
 
 type fleetContextValue = {
@@ -43,6 +45,8 @@ type fleetContextValue = {
     toPlanetCoordinates: PlanetCoordinatesType,
     executeTaskAt?: number
   ) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
+  // the finish task of the flight
+  recallFleet: (taskId: string) => Promise<void>
 }
 
 const fleetContext = createContext<fleetContextValue>(initialContext)
@@ -121,6 +125,20 @@ function FleetProvider({ children }: FleetProviderProps) {
     [loadPlayer]
   )
 
+  const recallFleet = useCallback(
+    async (taskId: string) => {
+      const {
+        data: { task }
+      } = await fleetsEndpoints.recallFleet(taskId)
+      const { status } = await waitTaskToFinish(task.taskId)
+      await loadPlayer()
+      if (status === 'ERROR') {
+        throw new Error('recall rejected')
+      }
+    },
+    [loadPlayer]
+  )
+
   const maxPlayerFleets = player ? getMaxPlayerFleets(player) : 1
   const currentPlayerFleets = fleets.length
 
@@ -134,7 +152,8 @@ function FleetProvider({ children }: FleetProviderProps) {
     attackFleet: sendFleet.bind(null, fleetsEndpoints.attackFleet),
     colonizeFleet: sendFleet.bind(null, fleetsEndpoints.colonizeFleet),
     conquestFleet: sendFleet.bind(null, fleetsEndpoints.conquestFleet),
-    explorePlanetFleet
+    explorePlanetFleet,
+    recallFleet
   }
 
   return <fleetContext.Provider value={value}>{children}</fleetContext.Provider>

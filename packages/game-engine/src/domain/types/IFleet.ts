@@ -29,6 +29,8 @@ export interface IFleet {
   stationedAt?: number
   deposit?: number
   isReturning: boolean
+  // a return from a planet that the fleet never reached
+  isRecalled?: boolean
   isFinished: boolean
   fromPlanet: IPlanet
   toPlanet: IPlanet

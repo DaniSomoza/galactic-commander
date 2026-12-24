@@ -1,3 +1,12 @@
+import { Types } from 'mongoose'
+
+import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
+import {
+  FINISH_FLEET_TASK_TYPE,
+  FinishFleetTaskType,
+  RECALL_FLEET_TASK_TYPE
+} from 'game-engine/dist/domain/types/ITask'
+import fleetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/fleetRepository'
 import getTransportError from 'game-engine/dist/domain/fleets/getTransportError'
 import localMission from 'game-engine/dist/domain/fleets/localMission'
 import createStartFleetTask from 'game-engine/dist/application/tasks/factories/createStartFleetTask'
@@ -10,7 +19,7 @@ import isValidExploreFleet from 'game-engine/dist/domain/fleets/isValidExploreFl
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
 
-import { DeployFleetData } from '../types/Fleets'
+import { DeployFleetData, RecallFleetData } from '../types/Fleets'
 import cleanTaskFields from '../utils/cleanTaskFields'
 import checkExecuteTaskAt from '../utils/checkExecuteTaskAt'
 
@@ -103,4 +112,31 @@ async function submitFleet({
   return { task: cleanTaskFields(newTask) }
 }
 
-export default { submitFleet }
+// The finish task of the flight identifies it. The engine checks if it can still be recalled.
+async function recallFleet({ username, taskId }: RecallFleetData & { username: string }) {
+  const player = await findPlayer(username)
+  const playerId = player._id.toString()
+
+  const finishTask = await taskRepository.findTaskById<FinishFleetTaskType>(
+    new Types.ObjectId(taskId)
+  )
+  // a flight of another player returns the same error as one that does not exist
+  if (
+    finishTask?.type !== FINISH_FLEET_TASK_TYPE ||
+    !(await fleetRepository.ownsFleet(playerId, finishTask.data.fleetId))
+  ) {
+    throw new NotFoundError('invalid task', { taskId })
+  }
+
+  const task = createTask({
+    type: RECALL_FLEET_TASK_TYPE,
+    data: {
+      playerId,
+      fleetId: finishTask.data.fleetId,
+      finishTaskId: finishTask._id.toString()
+    }
+  })
+  return { task: cleanTaskFields(await taskRepository.saveTask(task)) }
+}
+
+export default { submitFleet, recallFleet }

@@ -24,10 +24,14 @@ async function findFleetById(fleetId: string) {
   return FleetModel.findById(fleetId).populate(fleetPaths())
 }
 
-// Flights of other players heading to or leaving the given planets.
+// Flights of other players heading to or leaving the given planets. A recalled fleet never reached
+// the planet that it comes from, so nobody there can see it.
 function findFlightsOfOthers(planetIds: string[], playerId: string) {
   return FleetModel.find({
-    $or: [{ toPlanet: { $in: planetIds } }, { fromPlanet: { $in: planetIds } }],
+    $or: [
+      { toPlanet: { $in: planetIds } },
+      { fromPlanet: { $in: planetIds }, isRecalled: { $ne: true } }
+    ],
     playerId: { $ne: playerId },
     isStationed: false,
     isFinished: false

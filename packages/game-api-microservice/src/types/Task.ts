@@ -84,7 +84,8 @@ export type FinishConquestTaskType = typeof FINISH_CONQUEST_TASK_TYPE
 
 export type CancelResearchTaskType = 'CANCEL_RESEARCH_TASK'
 export type CancelBuildUnitsTaskType = 'CANCEL_BUILD_UNITS_TASK'
-type CancelTask = CancelResearchTaskType | CancelBuildUnitsTaskType
+export type RecallFleetTaskType = 'RECALL_FLEET_TASK'
+type CancelTask = CancelResearchTaskType | CancelBuildUnitsTaskType | RecallFleetTaskType
 type QueueTask = 'UPDATE_RESEARCH_QUEUE' | 'UPDATE_BUILD_UNITS_QUEUE'
 export type TaskTypesTypes =
   | 'ALLIANCE_TASK'

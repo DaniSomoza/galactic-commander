@@ -149,6 +149,13 @@
   "GAME_PLAYER_ACTIVE_RESEARCH_END_DATE": "La investigación se completará el {0}",
   "GAME_PLAYER_ACTIVE_RESEARCH_LEVEL": "Estás investigando del nivel {0} al nivel {1}",
 
+  "RECALL_FLEET_BUTTON": "Interrumpir la flota hacia {0}",
+  "RECALL_FLEET_TITLE": "¿Interrumpir la flota hacia {0}?",
+  "RECALL_FLEET_DURATION": "Dará la vuelta ahora y llegará a {0} en {1}.",
+  "RECALL_FLEET_DESCRIPTION": "No cumplirá su misión. Las unidades y la carga vuelven con ella. La flota ocupa su hueco hasta que llegue.",
+  "RECALL_FLEET_KEEP": "Seguir el viaje",
+  "RECALL_FLEET_CONFIRM": "Interrumpir flota",
+  "RECALL_FLEET_ERROR": "No se ha podido interrumpir la flota. Puede que ya haya llegado.",
   "CANCEL_WORK_BUTTON": "Cancelar {0}",
   "CANCEL_WORK_TITLE": "¿Cancelar {0}?",
   "CANCEL_WORK_REFUND": "Recuperarás {0} de los {1} recursos que costó.",

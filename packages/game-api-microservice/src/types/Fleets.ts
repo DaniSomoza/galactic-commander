@@ -1,6 +1,6 @@
 import type { FleetTypes } from 'game-engine/dist/domain/types/IFleet'
 import { ConquestType, PlanetCoordinatesType, PlanetType } from './Planet'
-import { StartFleetTaskType, TaskType } from './Task'
+import { RecallFleetTaskType, StartFleetTaskType, TaskType } from './Task'
 import { UnitType } from './Unit'
 
 export interface FleetUnitsType {
@@ -90,5 +90,10 @@ export type ExplorePlanetData = {
 }
 
 export type DeployFleetData = ExplorePlanetData & { resources: number; deposit?: number }
+
+// the finish task of the flight
+export type RecallFleetData = { taskId: string }
+
+export type recallFleetResponseType = { task: TaskType<RecallFleetTaskType> }
 
 export type explorePlanetFleetResponseType = { task: TaskType<StartFleetTaskType> }

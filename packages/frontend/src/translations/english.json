@@ -149,6 +149,13 @@
   "GAME_PLAYER_ACTIVE_RESEARCH_END_DATE": "The research will be completed on {0}",
   "GAME_PLAYER_ACTIVE_RESEARCH_LEVEL": "You are researching from level {0} to level {1}",
 
+  "RECALL_FLEET_BUTTON": "Recall the fleet to {0}",
+  "RECALL_FLEET_TITLE": "Recall the fleet to {0}?",
+  "RECALL_FLEET_DURATION": "It will turn around now and reach {0} in {1}.",
+  "RECALL_FLEET_DESCRIPTION": "Its mission will not happen. The units and the cargo come back. The fleet keeps its slot until it arrives.",
+  "RECALL_FLEET_KEEP": "Keep flying",
+  "RECALL_FLEET_CONFIRM": "Recall fleet",
+  "RECALL_FLEET_ERROR": "The fleet could not be recalled. It may have arrived already.",
   "CANCEL_WORK_BUTTON": "Cancel {0}",
   "CANCEL_WORK_TITLE": "Cancel {0}?",
   "CANCEL_WORK_REFUND": "You will recover {0} of the {1} resources it cost.",

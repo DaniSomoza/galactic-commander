@@ -1,5 +1,6 @@
 import processAlliance from './processAlliance'
 import { updateResearchQueue, updateBuildUnitsQueue } from './updateQueues'
+import recallFleet from './recallFleet'
 import { cancelResearch, cancelBuildUnits } from './cancelWork'
 import GameEngineError from '../../domain/errors/GameEngineError'
 
@@ -20,6 +21,7 @@ import {
   CANCEL_BUILD_UNITS_TASK_TYPE,
   START_FLEET_TASK_TYPE,
   FINISH_FLEET_TASK_TYPE,
+  RECALL_FLEET_TASK_TYPE,
   FINISH_CONQUEST_TASK_TYPE,
   FinishConquestTaskType,
   FinishFleetTaskType
@@ -99,6 +101,8 @@ export const TASK_HANDLER: TaskHandlerType = {
     handler: undefined, // Settled with the fleet arrivals.
     priority: 60
   },
+  // A fleet that arrives in this second cannot be recalled.
+  [RECALL_FLEET_TASK_TYPE]: { handler: recallFleet, priority: 65 },
   [START_FLEET_TASK_TYPE]: {
     handler: processStartFleetTask,
     onError: processStartFleetTaskError,

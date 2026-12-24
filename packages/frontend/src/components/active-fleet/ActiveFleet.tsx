@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
 import Accordion from '@mui/material/Accordion'
 import AccordionSummary from '@mui/material/AccordionSummary'
 import AccordionDetails from '@mui/material/AccordionDetails'
@@ -7,6 +9,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import RocketLaunchIcon from '@mui/icons-material/RocketLaunch'
 
 import { FleetType } from 'game-api-microservice/src/types/Fleets'
+import isPlanetCoordinates from 'game-engine/src/domain/planets/isPlanetCoordinates'
 
 import { useTranslations } from '../../store/TranslationContext'
 import useCountdown from '../../hooks/useCountdown'
@@ -19,6 +22,7 @@ import { compactDetailsSx, compactSummarySx } from './compactAccordionSx'
 import FleetCountdown from './FleetCountdown'
 import FleetDetails, { FleetDetail } from './FleetDetails'
 import { AmountOfUnitsLabel, FleetTypeLabel } from './FleetLabels'
+import RecallFleet from './RecallFleet'
 
 type FleetProps = {
   fleet: FleetType
@@ -56,39 +60,49 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
     })
   }
 
+  // Returns and local missions cannot be recalled.
+  const isLocalMission = isPlanetCoordinates(fleet.fromPlanet, fleet.toPlanet.coordinates)
+  const canBeRecalled = !fleet.isReturning && !isLocalMission && fleetCountdown > 0
+
   return (
-    <Accordion disableGutters>
-      <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={compactSummarySx}>
-        <FleetSummaryLayout
-          labels={
-            <>
-              <RocketLaunchIcon />
-              <FleetTypeLabel fleetType={fleet.fleetType} />
-            </>
-          }
-          units={<AmountOfUnitsLabel fleetUnits={fleet.units} />}
-          route={
-            <FleetPlanetsLabel
-              fromPlanet={fleet.fromPlanet}
-              toPlanet={fleet.toPlanet}
-              isReturning={fleet.isReturning}
-            />
-          }
-          countdown={
-            <FleetCountdown
-              countdown={fleetCountdown}
-              tooltip={translate('FLEET_ARRIVAL_TOOLTIP', formatTimestamp(fleet.arriveAt))}
-            />
-          }
-        />
-      </AccordionSummary>
+    <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 0.5 }}>
+      <Accordion disableGutters sx={{ flexGrow: 1, minWidth: 0 }}>
+        <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={compactSummarySx}>
+          <FleetSummaryLayout
+            labels={
+              <>
+                <RocketLaunchIcon />
+                <FleetTypeLabel fleetType={fleet.fleetType} />
+              </>
+            }
+            units={<AmountOfUnitsLabel fleetUnits={fleet.units} />}
+            route={
+              <FleetPlanetsLabel
+                fromPlanet={fleet.fromPlanet}
+                toPlanet={fleet.toPlanet}
+                isReturning={fleet.isReturning}
+              />
+            }
+            countdown={
+              <FleetCountdown
+                countdown={fleetCountdown}
+                tooltip={translate('FLEET_ARRIVAL_TOOLTIP', formatTimestamp(fleet.arriveAt))}
+              />
+            }
+          />
+        </AccordionSummary>
 
-      <Divider />
+        <Divider />
 
-      <AccordionDetails sx={compactDetailsSx}>
-        <FleetDetails units={fleet.units} details={details} />
-      </AccordionDetails>
-    </Accordion>
+        <AccordionDetails sx={compactDetailsSx}>
+          <FleetDetails units={fleet.units} details={details} />
+        </AccordionDetails>
+      </Accordion>
+      {/* Outside the summary, which is a button. Every flight keeps the space to align the list. */}
+      <Box sx={{ width: 30, flexShrink: 0, paddingTop: 2 }}>
+        {canBeRecalled && <RecallFleet fleet={fleet} />}
+      </Box>
+    </Stack>
   )
 }
 
