@@ -21,6 +21,38 @@ game engine when their time arrives, even if the player is offline.
   follows the same rules as any other planet (exploration, deployment, colonization, conquest).
   The only difference is that it grants special units, heroes or abilities to its owner.
 
+### Initial garrisons
+
+Some neutral planets are defended by independent units. They are created once, with the universe,
+and never come back.
+
+- Planets below 50% of resource quality are empty.
+- The others have between 30 and 200 troops, and between 30 and 50 fighters. The maximum grows with the
+  quality, and the amount is random up to it (`domain/planets/generateGarrison.ts`). A rich planet
+  probably has more units than a poor one, but not always.
+
+| Quality | Troops   | Fighters |
+| ------- | -------- | -------- |
+| 50%     | 30       | 30       |
+| 60%     | 30 - 64  | 30 - 34  |
+| 75%     | 30 - 115 | 30 - 40  |
+| 90%     | 30 - 166 | 30 - 46  |
+| 100%    | 30 - 200 | 30 - 50  |
+
+| Unit                 | Type    | Attack | Shield | Health | Points |
+| -------------------- | ------- | ------ | ------ | ------ | ------ |
+| Militia              | Troop   | 5      | 0      | 10     | 15     |
+| Colonial Guard       | Troop   | 10     | 0      | 15     | 30     |
+| Mercenary            | Troop   | 15     | 0      | 20     | 60     |
+| Patrol Fighter       | Fighter | 40     | 0      | 120    | 60     |
+| Colonial Interceptor | Fighter | 80     | 10     | 200    | 120    |
+
+The weakest types are the most common. No race can build these units.
+
+They must be defeated to colonize, conquer or loot the planet, and they control its surface, so their troops
+fire from the first round. They never leave or start a battle. Exploration reports show them as
+`NPC #1`. The garrison of the planet given to a new player is removed.
+
 ## Players and races
 
 - A new player chooses a **race** and gets a random free **principal planet** (100% resource

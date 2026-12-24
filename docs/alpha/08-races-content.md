@@ -23,7 +23,7 @@ The alpha will have the seven races. Only the pirates can be played today.
 3. Images of the race, researches and units.
 4. The content in `assets/`, without new code. If a race needs a new mechanic, it goes in another
    pull request first.
-5. A balance check against the pirates and the [initial garrisons](04-initial-garrisons.md) with the simulator.
+5. A balance check against the pirates and the [initial garrisons](../game.md#initial-garrisons) with the simulator.
 
 Every race needs at least: a probe, a ship with troop capacity, a troop, and the researches of fleet energy
 and troop population. Without them it cannot explore or colonize.

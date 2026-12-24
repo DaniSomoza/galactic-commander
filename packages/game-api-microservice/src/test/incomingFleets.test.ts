@@ -377,15 +377,20 @@ describe('units of other players on watched planets', () => {
     ])
   })
 
-  it('shows units of other players and independent garrisons on the surface', async () => {
+  it.each([
+    ['a deleted player', new Types.ObjectId()],
+    ['an initial garrison', null]
+  ])('shows units of other players and of %s on the surface', async (_name, independent) => {
     const enemy = await createOtherPlayer('enemy')
     await createSurfaceUnits(enemy._id.toString(), PRINCIPAL_PLANET_TEST_1.coordinates, [
       { unitName: testRaceSpaceshipUnit.name, amount: 2 }
     ])
-    // units of a deleted player
-    await createSurfaceUnits(new Types.ObjectId().toString(), PRINCIPAL_PLANET_TEST_1.coordinates, [
-      { unitName: testRaceProbeUnit.name, amount: 1 }
-    ])
+    const garrison = await createSurfaceUnits(
+      new Types.ObjectId().toString(),
+      PRINCIPAL_PLANET_TEST_1.coordinates,
+      [{ unitName: testRaceProbeUnit.name, amount: 1 }]
+    )
+    await PlayerUnitsModel.updateOne({ _id: garrison._id }, { player: independent })
     // an empty garrison is ignored
     await createSurfaceUnits(enemy._id.toString(), PRINCIPAL_PLANET_TEST_1.coordinates, [
       { unitName: testRaceProbeUnit.name, amount: 0 }

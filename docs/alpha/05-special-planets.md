@@ -13,7 +13,9 @@ centers of gravity: a reason for players to meet and fight over a few planets of
   troops and resources that no longer fit are lost, and so is the whole fleet if no ship remains.
 - Their coordinates are random and secret. They are decided in the migration that creates the
   universe, and each player only discovers a special planet by exploring it.
-- They have an [initial garrison](04-initial-garrisons.md) like every planet.
+- They always have **100% of resource quality**, so they are also worth it for their production.
+- They always have an [initial garrison](../game.md#initial-garrisons), with the amounts of any planet of
+  100%: 30 to 200 troops and 30 to 50 fighters.
 - Activatable specials are out of scope. `Planet.specials` stays unused.
 
 ## Today
@@ -31,6 +33,8 @@ centers of gravity: a reason for players to meet and fight over a few planets of
 
 - Define the special planets as content in `assets/`: name, description, image, units and heroes,
   with translation keys. The migration places each one on a random planet.
+- Set their quality before `createInitialGarrisons` runs, because the garrison depends on it. The
+  initial stock also depends on the quality.
 - The secret is only the coordinates. The repository is public, so the list of special planets is not
   secret.
 - `releasePlanet` handles the loss of a planet, and both conquest and abandon use it. It finds the
@@ -82,7 +86,7 @@ centers of gravity: a reason for players to meet and fight over a few planets of
 
 ## Tests
 
-Random placement and never as a home; hidden while unexplored; build by the owner only; loss by
+Random placement and never as a home; 100% of quality and a garrison on every one; hidden while unexplored; build by the owner only; loss by
 conquest and by abandoning, with the hero on a surface, in orbit, outbound, returning, alone, with
 fighters, with too many troops and cargo, and in a battle of that second; bonuses; other
 conquests cancelled; other special units kept; new owner builds the hero; rollback.

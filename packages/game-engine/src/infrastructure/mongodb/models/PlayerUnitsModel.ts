@@ -13,7 +13,8 @@ const PlanetUnitsSchema = new Schema(
 )
 
 const PlayerUnitsSchema = new Schema({
-  player: { type: Schema.Types.ObjectId, ref: 'Player', required: true },
+  // null for the neutral units of the initial garrisons
+  player: { type: Schema.Types.ObjectId, ref: 'Player', default: null },
   stationedAt: Number,
   units: [PlanetUnitsSchema],
   planet: { type: Schema.Types.ObjectId, ref: 'Planet', required: true }
@@ -26,7 +27,7 @@ PlayerUnitsSchema.index({ planet: 1 })
 export interface IPlayerUnitsDocument extends IPlayerUnits, Document {
   _id: Types.ObjectId
 
-  player: IPlayerDocument
+  player: IPlayerDocument | null
 
   units: {
     amount: number

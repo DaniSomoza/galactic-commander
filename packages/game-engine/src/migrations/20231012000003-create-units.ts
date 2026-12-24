@@ -2,6 +2,7 @@ import { Db } from 'mongodb'
 
 import connectToDatabase, { disconnectFromDatabase } from '../infrastructure/mongodb/Database'
 import researchRepository from '../infrastructure/mongodb/repositories/researchesRepository'
+import createInitialGarrisons from '../application/universe/createInitialGarrisons'
 import units from '../assets/units/units'
 import unitRepository from '../infrastructure/mongodb/repositories/unitRepository'
 
@@ -22,9 +23,13 @@ export async function up() {
 
   await unitRepository.insertUnits(unitsWithRequisites)
 
+  // the planets exist since the first migration, but their garrisons need the units
+  await createInitialGarrisons()
+
   return await disconnectFromDatabase()
 }
 
 export async function down(db: Db) {
-  return await db.collection('races').deleteMany({})
+  await db.collection('playerunits').deleteMany({ player: null })
+  return await db.collection('units').deleteMany({})
 }

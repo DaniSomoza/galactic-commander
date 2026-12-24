@@ -64,6 +64,13 @@ async function findPlanetsBySystem(galaxy: number, sector: number, system: numbe
     .exec()
 }
 
+async function findPlanetsByQuality(minResourceQuality: number) {
+  return PlanetModel.find({ resourceQuality: { $gte: minResourceQuality } })
+    .select('resourceQuality')
+    .lean()
+    .exec()
+}
+
 async function insertPlanets(planets: IPlanet[]) {
   return PlanetModel.insertMany(planets)
 }
@@ -76,6 +83,7 @@ const planetRepository = {
   findPlanetByCoordinates,
   findAvailablePrincipalPlanetIds,
   findPlanetsBySystem,
+  findPlanetsByQuality,
   insertPlanets
 }
 

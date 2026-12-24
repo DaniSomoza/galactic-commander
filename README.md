@@ -101,7 +101,7 @@ The plan, the order and the details of every feature are in [docs/alpha.md](docs
 - [x] [Cancel researches and builds](docs/game.md#cancelling-researches-and-builds)
 - [x] [Recall fleets](docs/game.md#recalling-a-fleet)
 - [x] [Abandon planets](docs/game.md#abandoning-a-planet)
-- [ ] [Initial garrisons](docs/alpha/04-initial-garrisons.md)
+- [x] [Initial garrisons](docs/game.md#initial-garrisons)
 - [ ] [Special planets](docs/alpha/05-special-planets.md)
 - [ ] [Planets section](docs/alpha/06-planets-section.md)
 - [ ] [Automatic exploration](docs/alpha/07-automatic-exploration.md)

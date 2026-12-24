@@ -38,7 +38,7 @@ scheduled tasks processed by the game engine, so players can plan their moves ah
 | Content of the other 6 races (researches and units)                | ⬜ [alpha](alpha/08-races-content.md)        |
 | Special units and special heroes (`assets/units/specials` empty)   | ⬜ [alpha](alpha/05-special-planets.md)      |
 | Special planets                                                    | ⬜ [alpha](alpha/05-special-planets.md)      |
-| Initial neutral garrisons                                          | ⬜ [alpha](alpha/04-initial-garrisons.md)    |
+| Initial neutral garrisons                                          | ✅ [game rules](game.md#initial-garrisons)   |
 | Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet) |
 | More galaxies depending on the number of players ❓                | ⬜                                           |
 | Moons, deep space ❓                                               | ⬜                                           |
