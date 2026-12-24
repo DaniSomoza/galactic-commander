@@ -1,17 +1,17 @@
 import { Db } from 'mongodb'
 
+import specialPlanets from '../assets/planets/specialPlanets'
 import generatePlanets from '../domain/planets/generatePlanets'
+import placeSpecialPlanets from '../domain/planets/placeSpecialPlanets'
 import connectToDatabase, { disconnectFromDatabase } from '../infrastructure/mongodb/Database'
 import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
 
-// TODO: add specials planets
 // TODO: add specials
-// TODO: add special units
 
 export async function up() {
   await connectToDatabase()
 
-  const planets = generatePlanets()
+  const planets = placeSpecialPlanets(generatePlanets(), specialPlanets)
 
   await planetRepository.insertPlanets(planets)
 

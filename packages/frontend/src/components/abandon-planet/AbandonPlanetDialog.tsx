@@ -11,6 +11,7 @@ import Typography from '@mui/material/Typography'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 import { UnitTypes } from 'game-api-microservice/src/types/Unit'
 import isPlanetCoordinates from 'game-engine/src/domain/planets/isPlanetCoordinates'
+import isHeroAlreadyBuild from 'game-engine/src/domain/units/isHeroAlreadyBuild'
 
 import { abandonPlanet } from '../../endpoints/game/planetEndpoints'
 import { usePlayer } from '../../store/PlayerContext'
@@ -38,8 +39,14 @@ function AbandonPlanetDialog({ planet, onClose }: AbandonPlanetDialogProps) {
     player?.units.find((garrison) => isPlanetCoordinates(garrison.planet, planet.coordinates))
       ?.units ?? []
 
+  // the heroes of a special planet are lost with it, wherever they are
+  const lostHeroes = planet.units.filter((unit) =>
+    isHeroAlreadyBuild(unit, player?.units ?? [], player?.fleets)
+  )
+  const keptUnits = units.filter(({ unit }) => !lostHeroes.some(({ name }) => name === unit.name))
+
   function amountOf(type: UnitTypes) {
-    const amount = units.reduce(
+    const amount = keptUnits.reduce(
       (total, { unit, amount }) => total + (unit.type === type ? amount : 0),
       0
     )
@@ -54,12 +61,15 @@ function AbandonPlanetDialog({ planet, onClose }: AbandonPlanetDialogProps) {
   const { troops, spaceships, defenses } = (colony ?? planet).unitBuild
   const activeBuilds = [troops, spaceships, defenses].filter(({ activeBuild }) => activeBuild)
 
+  const heroNames = lostHeroes.map(({ name }) => translate(name)).join(', ')
+
   const consequences = [
     translate('ABANDON_PLANET_STOCK', formatNumber(resources[planetLabel] ?? 0, true)),
     translate('ABANDON_PLANET_DEFENSES', amountOf('DEFENSE')),
     translate('ABANDON_PLANET_BUILDS', activeBuilds.length),
     translate('ABANDON_PLANET_SHIPS', amountOf('SPACESHIP')),
-    translate('ABANDON_PLANET_TROOPS', amountOf('TROOP'))
+    translate('ABANDON_PLANET_TROOPS', amountOf('TROOP')),
+    ...(heroNames ? [translate('ABANDON_PLANET_HEROES', heroNames)] : [])
   ]
 
   async function confirm() {

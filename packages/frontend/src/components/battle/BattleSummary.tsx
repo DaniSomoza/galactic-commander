@@ -23,7 +23,7 @@ export default function BattleSummary({
         sx={{ p: 2, borderLeft: 4, borderColor: winner ? 'success.main' : 'warning.main' }}
       >
         <Typography variant="overline">
-          {report.planet || t('SIM_RESULT')}
+          {t(report.planet || 'SIM_RESULT')}
           {report.coordinates &&
             ' · [' +
               [

@@ -1,4 +1,5 @@
 import type { TaskHandler } from './taskRegistry'
+import { cancelConquestsOnPlanets } from './conquest'
 import releasePlanet from './releasePlanet'
 import updatePerks from '../engine/updatePerks'
 import { ABANDON_PLANET_TASK_TYPE } from '../../domain/types/ITask'
@@ -26,10 +27,11 @@ const abandonPlanet: TaskHandler<typeof ABANDON_PLANET_TASK_TYPE> = async (task,
     throw new GameEngineError('PRINCIPAL_PLANET_ABANDONED')
   }
 
-  await releasePlanet(planet, player, second)
+  const heroPlanetIds = await releasePlanet(planet, player, second)
   planet.colonizedAt = 0
   await planet.save()
   await destroyDefenses(planet, playerId, second)
+  await cancelConquestsOnPlanets(heroPlanetIds, second)
   return []
 }
 

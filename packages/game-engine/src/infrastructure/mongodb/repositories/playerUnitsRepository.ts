@@ -2,6 +2,7 @@ import { Types } from 'mongoose'
 
 import { logger } from '../../logging/engineLogger'
 import PlayerUnitsModel from '../models/PlayerUnitsModel'
+import { IUnitDocument } from '../models/UnitModel'
 
 function playerUnitPaths(includeRace = false) {
   return [
@@ -92,6 +93,14 @@ function findBuildInventory(playerId: string) {
     .exec()
 }
 
+// Removes the units from every surface. Returns the planets where the player had any.
+async function removeUnits(playerId: string, units: IUnitDocument[]) {
+  const filter = { player: playerId, 'units.unit': { $in: units } }
+  const planetIds: unknown[] = await PlayerUnitsModel.distinct('planet', filter).exec()
+  await PlayerUnitsModel.updateMany(filter, { $pull: { units: { unit: { $in: units } } } })
+  return planetIds.map(String)
+}
+
 type IndependentUnits = {
   planet: Types.ObjectId
   stationedAt: number
@@ -109,6 +118,7 @@ async function deleteIndependentUnits(planetId: string) {
 const playerUnitsRepository = {
   insertIndependentUnits,
   deleteIndependentUnits,
+  removeUnits,
   findBuildInventory,
   findForeignUnits,
   findPresentUnits,

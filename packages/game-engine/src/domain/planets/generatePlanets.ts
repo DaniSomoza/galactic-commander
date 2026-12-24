@@ -9,6 +9,7 @@ import {
 } from '../types/IPlanet'
 import getRandomNumber from '../shared/getRandomNumber'
 import getSecond from '../shared/getSecond'
+import getInitialResources from './getInitialResources'
 import getPlanetImgUrl from './getPlanetImgUrl'
 
 // TODO: add more galaxies based on number of players, time, etc... (and send an email notification for it)
@@ -26,7 +27,7 @@ function generatePlanets(): IPlanet[] {
             imgUrl: getPlanetImgUrl(resourceQuality),
             ownerId: null,
             colonizedAt: 0,
-            resources: getRandomNumber(100, resourceQuality * 100),
+            resources: getInitialResources(resourceQuality),
             resourceQuality,
             lastResourceProductionTime: getSecond(new Date().getTime()),
             coordinates: {

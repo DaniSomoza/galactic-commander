@@ -21,7 +21,7 @@ type FleetPlanetImageProps = {
 function FleetPlanetImage({ planet, size = DEFAULT_SIZE }: FleetPlanetImageProps) {
   const { translate } = useTranslations()
   const address = formatCoordinatesLabel(planet.coordinates)
-  const name = planet.name || translate('FLEET_UNKNOWN')
+  const name = translate(planet.name || 'FLEET_UNKNOWN')
 
   return (
     <Tooltip title={name} arrow>

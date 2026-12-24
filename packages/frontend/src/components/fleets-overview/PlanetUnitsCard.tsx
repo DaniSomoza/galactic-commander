@@ -44,7 +44,7 @@ function PlanetUnitsCard({
 }: PlanetUnitsCardProps) {
   const { translate } = useTranslations()
   const [isExpanded, setIsExpanded] = useState(false)
-  const planetName = planet.name || translate('FLEET_UNKNOWN')
+  const planetName = translate(planet.name || 'FLEET_UNKNOWN')
 
   return (
     <Paper data-testid={testId}>

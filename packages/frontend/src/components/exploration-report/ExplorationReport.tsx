@@ -25,6 +25,8 @@ function ExplorationReport({ report }: ExplorationReportProps) {
 
   const { planet, units, exploredAt, fromPlanetCoordinates } = report
 
+  // the names of the special planets are translation keys
+  const planetName = translate(planet.name)
   const planetCoordinates = formatCoordinatesLabel(planet.coordinates)
 
   return (
@@ -35,7 +37,7 @@ function ExplorationReport({ report }: ExplorationReportProps) {
       }}
     >
       <Typography variant="h6" component="h2">
-        {translate('EXPLORATION_REPORT_TITLE', planet.name, planetCoordinates)}
+        {translate('EXPLORATION_REPORT_TITLE', planetName, planetCoordinates)}
       </Typography>
 
       <Typography
@@ -59,7 +61,7 @@ function ExplorationReport({ report }: ExplorationReportProps) {
           alignItems: 'flex-start'
         }}
       >
-        <Image src={planet.imgUrl} alt={planet.name} height={'160px'} width={'160px'} border />
+        <Image src={planet.imgUrl} alt={planetName} height={'160px'} width={'160px'} border />
 
         <Stack
           sx={{
@@ -67,7 +69,7 @@ function ExplorationReport({ report }: ExplorationReportProps) {
             flexGrow: 1
           }}
         >
-          <ReportField label={translate('EXPLORATION_REPORT_PLANET_NAME')} value={planet.name} />
+          <ReportField label={translate('EXPLORATION_REPORT_PLANET_NAME')} value={planetName} />
 
           <ReportField
             label={translate('EXPLORATION_REPORT_PLANET_COORDINATES')}
@@ -124,6 +126,10 @@ function ExplorationReport({ report }: ExplorationReportProps) {
           </Stack>
         </Stack>
       </Stack>
+
+      {planet.description && (
+        <Typography variant="body2">{translate(planet.description)}</Typography>
+      )}
 
       <Divider />
 

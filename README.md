@@ -102,7 +102,7 @@ The plan, the order and the details of every feature are in [docs/alpha.md](docs
 - [x] [Recall fleets](docs/game.md#recalling-a-fleet)
 - [x] [Abandon planets](docs/game.md#abandoning-a-planet)
 - [x] [Initial garrisons](docs/game.md#initial-garrisons)
-- [ ] [Special planets](docs/alpha/05-special-planets.md)
+- [x] [Special planets](docs/game.md#special-planets)
 - [ ] [Planets section](docs/alpha/06-planets-section.md)
 - [ ] [Automatic exploration](docs/alpha/07-automatic-exploration.md)
 - [ ] [Content of the other six races](docs/alpha/08-races-content.md), in parallel

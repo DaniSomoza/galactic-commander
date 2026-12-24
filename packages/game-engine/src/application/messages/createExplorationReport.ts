@@ -84,6 +84,7 @@ function createExplorationReport({
       exploredAt: second,
       planet: {
         name: planet.name,
+        description: planet.description,
         imgUrl: planet.imgUrl,
         coordinates: copyCoordinates(planet.coordinates),
         resources: Math.floor(resources),

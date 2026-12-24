@@ -19,7 +19,7 @@ How to read the feature documents:
 | 2   | ✅ [Recall fleets](game.md#recalling-a-fleet)                               | Medium | –     | Automatic exploration needs it                                                                         |
 | 3   | ✅ [Abandon planets](game.md#abandoning-a-planet)                           | Medium | –     | Completes the ways to lose a planet, which special planets must handle                                 |
 | 4   | ✅ [Initial garrisons](game.md#initial-garrisons)                           | Medium | –     | Changes the creation of the universe, as special planets do. It sets the difficulty of the early game  |
-| 5   | [Special planets](alpha/05-special-planets.md)                              | Large  | 3, 4  | Losing a planet must already work in every case                                                        |
+| 5   | ✅ [Special planets](game.md#special-planets)                               | Large  | 3, 4  | Losing a planet must already work in every case                                                        |
 | 6   | [Planets section](alpha/06-planets-section.md)                              | Medium | 3, 5  | Shows special planets in their own tab and offers to abandon a planet                                  |
 | 7   | [Automatic exploration](alpha/07-automatic-exploration.md)                  | Medium | 2     | Uses the recall to stop. The planets section makes its results useful                                  |
 | 8   | [Content of the other six races](alpha/08-races-content.md)                 | Huge   | –     | Independent of the code above. One pull request per race, **in parallel** with the rest from the start |

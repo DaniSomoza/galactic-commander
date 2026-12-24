@@ -25,6 +25,7 @@ export type ExplorationReportPlayerUnits = {
 
 export type ExplorationReportPlanet = {
   name: string
+  description?: string
   imgUrl: string
   coordinates: IPlanetCoordinates
 

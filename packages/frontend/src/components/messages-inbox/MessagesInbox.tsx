@@ -84,7 +84,7 @@ function getMessageTitle(
     return translate('ALLY_INVITATION', message.data.name)
   }
   if (message.type === 'BATTLE_REPORT_MESSAGE') {
-    return translate('SIM_REPORT') + ' · ' + message.data.planet
+    return translate('SIM_REPORT') + ' · ' + translate(message.data.planet)
   }
   if (message.type === 'EXPLORATION_REPORT_MESSAGE') {
     return translate(
