@@ -1,9 +1,8 @@
 import { IPlanetDocument } from 'game-engine/infrastructure/mongodb/models/PlanetModel'
 import { IPlayerDocument } from 'game-engine/infrastructure/mongodb/models/PlayerModel'
-import { IPlanet } from 'game-engine/domain/types/IPlanet'
 import { PlanetType } from '../types/Planet'
 
-function cleanPlanetFields(planet: IPlanetDocument | IPlanet, player: IPlayerDocument): PlanetType {
+function cleanPlanetFields(planet: IPlanetDocument, player: IPlayerDocument): PlanetType {
   const {
     name,
     imgUrl,
@@ -15,7 +14,7 @@ function cleanPlanetFields(planet: IPlanetDocument | IPlanet, player: IPlayerDoc
     coordinates,
     isSpecial,
     isPrincipal,
-    isUnderConquer,
+    conquests,
     specials,
     unitBuild,
     units,
@@ -62,7 +61,7 @@ function cleanPlanetFields(planet: IPlanetDocument | IPlanet, player: IPlayerDoc
     coordinates,
     isSpecial,
     isPrincipal,
-    isUnderConquer,
+    isUnderConquer: conquests.length > 0,
     isExplored,
     specials,
     unitBuild: isPlayerPlanet ? unitBuild : EMPTY_BUILD_UNITS_QUEUE,

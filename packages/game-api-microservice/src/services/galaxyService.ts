@@ -7,6 +7,7 @@ import {
 } from 'game-engine/dist/domain/types/IPlanet'
 import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
 
+import findConquests from './findConquests'
 import cleanPlanetFields from '../utils/cleanPlanetFields'
 
 type Coordinates = {
@@ -32,8 +33,15 @@ async function getGalaxy(username: string, coordinates: Coordinates) {
 
   const planets = await planetRepository.findPlanetsBySystem(galaxy, sector, system)
 
+  // an unexplored planet does not reveal that it is under conquest
+  const explored = planets.filter(({ exploredBy }) => exploredBy.includes(player._id.toString()))
+  const conquests = await findConquests(explored)
+
   return {
-    planets: planets.map((planet) => cleanPlanetFields(planet, player))
+    planets: planets.map((planet) => ({
+      ...cleanPlanetFields(planet, player),
+      conquests: conquests.get(planet._id.toString())
+    }))
   }
 }
 

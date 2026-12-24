@@ -3,6 +3,7 @@ import isValidDeposit from '../../domain/fleets/isValidDeposit'
 import scheduleFlight from './scheduleFlight'
 import getFleetDuration from '../../domain/fleets/getFleetDuration'
 import localMission from '../../domain/fleets/localMission'
+import staysAtDestination from '../../domain/fleets/staysAtDestination'
 import { station } from './fleetStation'
 import type { BattleResult } from '../../domain/combat/resolveBattle'
 import getAmountOfTroops from '../../domain/fleets/getAmountOfTroops'
@@ -126,7 +127,7 @@ export async function settleArrival(arrival: Arrival, second: number, battle?: B
   }
   if (
     fleet.isReturning ||
-    fleet.fleetType === 'DEPLOY_FLEET_TYPE' ||
+    staysAtDestination(fleet.fleetType) ||
     fromPlanet._id.equals(toPlanet._id)
   ) {
     return station(fleet, toPlanet, player, second)

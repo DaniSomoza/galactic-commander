@@ -17,7 +17,6 @@ export const PRINCIPAL_PLANET_TEST_1: IPlanet = {
   },
   isSpecial: false,
   isPrincipal: true,
-  isUnderConquer: false,
   isExplored: true,
   specials: [],
   unitBuild: {
@@ -51,7 +50,6 @@ export const AVAILABLE_PLANET_TEST_1: IPlanet = {
   },
   isSpecial: false,
   isPrincipal: false,
-  isUnderConquer: false,
   isExplored: false,
   specials: [],
   unitBuild: {

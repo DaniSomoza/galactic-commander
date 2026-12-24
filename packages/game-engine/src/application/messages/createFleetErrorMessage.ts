@@ -11,13 +11,18 @@ import { StartFleetTaskData } from '../../domain/types/ITask'
 import { ParentTask } from '../tasks/taskFactory'
 import { IFleetDocument } from '../../infrastructure/mongodb/models/FleetModel'
 
+export type FailedFleet = Pick<
+  IFleetDocument,
+  'playerId' | 'fleetType' | 'units' | 'resources' | 'fromPlanet' | 'toPlanet'
+>
+
 // creates (but not saves) a message to inform the player that a mission failed.
 // Returns null if the player does not exist
 async function createFleetErrorMessage(
   task: ParentTask,
   errorDetails: string,
   second: number,
-  order: StartFleetTaskData | IFleetDocument
+  order: StartFleetTaskData | FailedFleet
 ): Promise<IMessageDocument<FleetErrorMessageType> | null> {
   const { playerId, fleetType, units, resources } = order
   const player = await playerRepository.findForFlight(playerId)

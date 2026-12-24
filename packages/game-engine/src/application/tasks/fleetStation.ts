@@ -31,6 +31,15 @@ async function landFleet(fleet: Fleet, planet: Planet, second: number) {
   fleet.isStationed = false
 }
 
+// A new owner keeps its units on the surface.
+export async function landOrbit(planet: Planet, playerId: string, second: number) {
+  const [orbit] = await fleetRepository.findOrbit(String(planet._id), playerId)
+  if (orbit) {
+    await landFleet(orbit, planet, second)
+    await orbit.save()
+  }
+}
+
 type FleetFitOptions = {
   player: FlightPlayer | null
   second: number
@@ -61,7 +70,12 @@ export async function applyFleetFit(
   }
 }
 
-export async function station(fleet: Fleet, planet: Planet, player: FlightPlayer, second: number) {
+export async function station(
+  fleet: Fleet,
+  planet: Planet,
+  player: FlightPlayer | null,
+  second: number
+) {
   const [orbit] = await fleetRepository.findOrbit(String(planet._id), fleet.playerId)
   const home = planet.ownerId === fleet.playerId
   if (orbit) {

@@ -1,5 +1,5 @@
 import type { FleetTypes } from 'game-engine/dist/domain/types/IFleet'
-import { PlanetCoordinatesType, PlanetType } from './Planet'
+import { ConquestType, PlanetCoordinatesType, PlanetType } from './Planet'
 import { StartFleetTaskType, TaskType } from './Task'
 import { UnitType } from './Unit'
 
@@ -70,9 +70,13 @@ export interface ForeignUnitsType extends OtherPlayerType {
   resources?: number
 }
 
+// A conquest the player takes part in: as beneficiary, as (ally of the) owner or with units there.
+export type ConquestInSightType = ConquestType & { planet: PlanetType }
+
 export type getIncomingFleetsResponseType = {
   fleets: IncomingFleetType[]
   foreignUnits: ForeignUnitsType[]
+  conquests: ConquestInSightType[]
 }
 
 export type ExplorePlanetData = {

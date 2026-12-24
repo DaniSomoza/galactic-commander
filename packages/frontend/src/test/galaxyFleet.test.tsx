@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { vi } from 'vitest'
 import { TranslationsProvider } from '../store/TranslationContext'
+import { getGalaxy } from '../endpoints/game/galaxyEndpoints'
 import GameGalaxiesPage from '../pages/game/GameGalaxiesPage'
 
 const home = {
@@ -54,7 +55,7 @@ vi.mock('../components/planet-card/PlanetCard', () => ({
   )
 }))
 vi.mock('../endpoints/game/galaxyEndpoints', () => ({
-  getGalaxy: async () => ({ data: { planets: [target] } })
+  getGalaxy: vi.fn(async () => ({ data: { planets: [target] } }))
 }))
 
 it('keeps the selected planet as origin when sending a fleet from a planet card', async () => {
@@ -91,4 +92,94 @@ it('keeps the selected planet as origin when sending a fleet from a planet card'
     target: { value: '3' }
   })
   expect(dialog.getByText('Enviar flota al planeta 1:1:1:3')).toBeInTheDocument()
+})
+
+it('shows rival conquests with their countdown and reloads the planet after the end', async () => {
+  const response = (conquests: { conqueror: string; allianceName?: string; endsAt: number }[]) =>
+    ({ data: { planets: [{ ...target, conquests }] } }) as unknown as Awaited<
+      ReturnType<typeof getGalaxy>
+    >
+  vi.mocked(getGalaxy)
+    .mockClear()
+    .mockResolvedValueOnce(
+      response([
+        { conqueror: 'raider', allianceName: 'Pirates', endsAt: Date.now() + 1_000 },
+        { conqueror: 'lonely', endsAt: Date.now() + 3_600_000 }
+      ])
+    )
+    .mockResolvedValueOnce(response([]))
+  render(
+    <TranslationsProvider>
+      <GameGalaxiesPage />
+    </TranslationsProvider>
+  )
+  expect(await screen.findByText('Conquista de raider [Pirates]')).toBeInTheDocument()
+  expect(screen.getByText('Conquista de lonely')).toBeInTheDocument()
+  await waitFor(() => expect(screen.queryByTestId('conquest-countdown')).not.toBeInTheDocument(), {
+    timeout: 4_500
+  })
+  expect(getGalaxy).toHaveBeenCalledTimes(2)
+})
+
+describe('conquests after the end of the countdown', () => {
+  type Response = Awaited<ReturnType<typeof getGalaxy>>
+  const response = (conquerors: string[]) => {
+    const conquests = conquerors.map((conqueror) => ({ conqueror, endsAt: Date.now() + 1_000 }))
+    return { data: { planets: [{ ...target, conquests }] } } as unknown as Response
+  }
+  // React applies the updates at the end of each act: advance in small steps.
+  async function wait(seconds: number) {
+    for (let second = 0; second < seconds; second++) {
+      await act(() => vi.advanceTimersByTimeAsync(1_000))
+    }
+  }
+
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  function renderPage() {
+    return render(
+      <TranslationsProvider>
+        <GameGalaxiesPage />
+      </TranslationsProvider>
+    )
+  }
+
+  it('retries slowly while the engine is late, once for all of them, and then stops', async () => {
+    const late = response(['raider', 'lonely'])
+    vi.mocked(getGalaxy)
+      .mockReset()
+      .mockResolvedValueOnce(late)
+      .mockResolvedValueOnce(late)
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValue(response([]))
+    renderPage()
+    await wait(5)
+    expect(getGalaxy).toHaveBeenCalledTimes(2)
+    expect(screen.getAllByTestId('conquest-countdown')).toHaveLength(2)
+    await wait(15)
+    expect(getGalaxy).toHaveBeenCalledTimes(3)
+    await wait(15)
+    expect(screen.queryByTestId('conquest-countdown')).not.toBeInTheDocument()
+    await wait(60)
+    expect(getGalaxy).toHaveBeenCalledTimes(4)
+  })
+
+  it('ignores the late response of another system and stops when the page closes', async () => {
+    let answer: (value: Response) => void = () => undefined
+    vi.mocked(getGalaxy)
+      .mockReset()
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      .mockResolvedValue(response(['current']))
+    const { unmount } = renderPage()
+    fireEvent.click(screen.getByLabelText('Mostrar sistema 2'))
+    await wait(1)
+    answer(response(['old']))
+    await wait(1)
+    expect(screen.getByText('Conquista de current')).toBeInTheDocument()
+    expect(screen.queryByText('Conquista de old')).not.toBeInTheDocument()
+    unmount()
+    await wait(60)
+    expect(getGalaxy).toHaveBeenCalledTimes(2)
+  })
 })

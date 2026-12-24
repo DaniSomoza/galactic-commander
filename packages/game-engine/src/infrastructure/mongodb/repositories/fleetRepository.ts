@@ -73,6 +73,20 @@ function findOrbit(toPlanet: string | string[], playerId?: string) {
     .populate(fleetPaths())
 }
 
+// Fleets that remain on the given planets: in orbit or on a local mission.
+async function findPresentUnits(planetIds: string[]) {
+  const fleets = await FleetModel.find({ toPlanet: { $in: planetIds }, isFinished: false })
+    .select('playerId units fromPlanet toPlanet isStationed')
+    .populate('units.unit', 'type')
+    .lean()
+  return fleets
+    .filter(
+      ({ isStationed, fromPlanet, toPlanet }) =>
+        isStationed || String(fromPlanet) === String(toPlanet)
+    )
+    .map(({ playerId, toPlanet, units }) => ({ playerId, planetId: String(toPlanet), units }))
+}
+
 // Capacity and hero checks only need quantities and unit attributes.
 function findBuildInventory(playerId: string) {
   return FleetModel.find({ playerId, isFinished: false })
@@ -86,6 +100,7 @@ const fleetRepository = {
   ownsFleet,
   findArrivingFleets,
   findOrbit,
+  findPresentUnits,
   findFlightsOfOthers,
   findForeignOrbits,
   findOrbitPlanetIds,

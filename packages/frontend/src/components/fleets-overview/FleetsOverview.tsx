@@ -18,6 +18,7 @@ import SendFleetDialog from '../dialogs/SendFleetDialog'
 import DeployedUnits from './DeployedUnits'
 import IncomingFleet from './IncomingFleet'
 import ForeignUnits from './ForeignUnits'
+import PlanetConquest from './PlanetConquest'
 
 const REFRESH_INTERVAL = 15_000
 const ARRIVAL_REFRESH_DELAY = 2_000
@@ -29,7 +30,7 @@ function FleetsOverview() {
   const { translate } = useTranslations()
   const { player, selectedPlanet, loadPlayer } = usePlayer()
   const { fleets } = useFleet()
-  const { incomingFleets, foreignUnits, loadIncomingFleets } = useIncomingFleets()
+  const { incomingFleets, foreignUnits, conquests, loadIncomingFleets } = useIncomingFleets()
   const [movingFrom, setMovingFrom] = useState<Deployment>()
   const [sentMessage, setSentMessage] = useState('')
 
@@ -49,7 +50,7 @@ function FleetsOverview() {
 
   usePolling(refreshFleets, REFRESH_INTERVAL)
 
-  // The engine settles an arrival (and its battle) after its second: refresh a moment later.
+  // The engine settles an arrival or a conquest (and its battle) after its second: refresh a moment later.
   // One shared timer: simultaneous arrivals refresh once, after the last one.
   const arrivalRefresh = useRef<ReturnType<typeof setTimeout>>(undefined)
   const onFleetArrive = useCallback(() => {
@@ -72,6 +73,18 @@ function FleetsOverview() {
         <Alert severity="warning" variant="outlined">
           {translate('FLEETS_OVERVIEW_OUTDATED')}
         </Alert>
+      )}
+
+      {conquests.length > 0 && (
+        <FleetsSection title={translate('FLEETS_OVERVIEW_CONQUESTS', conquests.length)}>
+          {conquests.map((conquest) => (
+            <PlanetConquest
+              key={`${formatCoordinatesLabel(conquest.planet.coordinates)}-${conquest.conqueror}`}
+              conquest={conquest}
+              onEnd={onFleetArrive}
+            />
+          ))}
+        </FleetsSection>
       )}
 
       {fleets.length > 0 && (

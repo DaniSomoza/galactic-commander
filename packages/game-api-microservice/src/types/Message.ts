@@ -65,9 +65,14 @@ export type FleetErrorMessageDataType = {
   failedAt: number
 }
 
+export type ConquestMessageType = 'CONQUEST_MESSAGE'
+export type ConquestMessageDataType =
+  import('game-engine/dist/domain/types/IMessage').ConquestMessageData
+
 export type MessageTypes =
   | 'ALLIANCE_INVITATION'
   | 'BATTLE_REPORT_MESSAGE'
+  | ConquestMessageType
   | ExplorationReportMessageType
   | FleetErrorMessageType
 
@@ -81,7 +86,9 @@ export type MessageDataType<T extends MessageTypes> = T extends 'ALLIANCE_INVITA
       ? ExplorationReportMessageDataType
       : T extends FleetErrorMessageType
         ? FleetErrorMessageDataType
-        : never
+        : T extends ConquestMessageType
+          ? ConquestMessageDataType
+          : never
 
 type BaseMessageType<T extends MessageTypes> = {
   messageId: string

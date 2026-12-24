@@ -444,3 +444,137 @@ describe('units of other players on watched planets', () => {
     expect(await readForeignUnits()).toMatchObject([{ username: 'enemy', isOrbit: true }])
   })
 })
+
+describe('conquests in sight', () => {
+  const ENDS_AT = 90_000_000
+
+  async function startConquest(ownerId: string | null) {
+    const conqueror = await createOtherPlayer('conqueror')
+    await PlanetModel.updateOne(
+      { 'coordinates.planet': AVAILABLE_PLANET_TEST_1.coordinates.planet },
+      {
+        ownerId,
+        exploredBy: [],
+        conquests: [
+          {
+            playerId: String(conqueror._id),
+            startedAt: 1_000,
+            endsAt: ENDS_AT,
+            taskId: 'secret-task'
+          }
+        ]
+      }
+    )
+    return conqueror
+  }
+
+  async function readConquests() {
+    const response = await getIncomingFleets()
+    expect(response.statusCode).toEqual(StatusCodes.OK)
+    expect(response.body).not.toContain('secret-task')
+    return JSON.parse(response.body).conquests
+  }
+
+  const join = (name: string, ...members: { _id: unknown }[]) =>
+    Alliance.create({
+      name,
+      founder: String(members[0]._id),
+      members: members.map(({ _id }) => String(_id))
+    })
+
+  it('hides them from players that are not involved, even allies of the conqueror', async () => {
+    const { player } = await getTestPlayer()
+    const conqueror = await startConquest(null)
+    await join('Raiders', conqueror, player)
+    expect(await readConquests()).toEqual([])
+  })
+
+  it('shows an ally of the owner the coordinates of an unexplored planet', async () => {
+    const { player } = await getTestPlayer()
+    const owner = await createOtherPlayer('owner')
+    const conqueror = await startConquest(String(owner._id))
+    await join('Defenders', owner, player)
+    await join('Raiders', conqueror)
+
+    expect(await readConquests()).toMatchObject([
+      {
+        conqueror: 'conqueror',
+        allianceName: 'Raiders',
+        endsAt: ENDS_AT,
+        planet: {
+          name: '',
+          isExplored: false,
+          ownerId: null,
+          isUnderConquer: false,
+          coordinates: AVAILABLE_PLANET_TEST_1.coordinates
+        }
+      }
+    ])
+  })
+
+  it('shows them to the owner', async () => {
+    const { player } = await getTestPlayer()
+    await startConquest(String(player._id))
+    expect(await readConquests()).toHaveLength(1)
+  })
+
+  it('shows them to the beneficiary without units on the planet', async () => {
+    const { player } = await getTestPlayer()
+    await startConquest(null)
+    expect(await readConquests()).toHaveLength(0)
+    await PlanetModel.updateMany(
+      { 'conquests.0': { $exists: true } },
+      { 'conquests.0.playerId': String(player._id) }
+    )
+    expect(await readConquests()).toHaveLength(1)
+  })
+
+  it('shows them to a player with units on the surface or in orbit', async () => {
+    const { player } = await getTestPlayer()
+    await startConquest(null)
+    const units = [{ unitName: testRaceSpaceshipUnit.name, amount: 1 }]
+    const surface = await createSurfaceUnits(
+      String(player._id),
+      AVAILABLE_PLANET_TEST_1.coordinates,
+      units
+    )
+    expect(await readConquests()).toHaveLength(1)
+    await surface.deleteOne()
+    expect(await readConquests()).toHaveLength(0)
+    await createFlight({
+      playerId: String(player._id),
+      fromCoordinates: PRINCIPAL_PLANET_TEST_1.coordinates,
+      toCoordinates: AVAILABLE_PLANET_TEST_1.coordinates,
+      isStationed: true
+    })
+    expect(await readConquests()).toHaveLength(1)
+  })
+
+  it('shows them in the galaxy only after exploring the planet', async () => {
+    const { player } = await getTestPlayer()
+    await startConquest(null)
+    const { galaxy, sector, system, planet } = AVAILABLE_PLANET_TEST_1.coordinates
+    async function readPlanet() {
+      const response = await testServer.server.inject({
+        method: 'GET',
+        url: `/galaxy?galaxy=${galaxy}&sector=${sector}&system=${system}`,
+        headers: { authorization: getTestAuthHeader() }
+      })
+      expect(response.statusCode).toEqual(StatusCodes.OK)
+      expect(response.body).not.toContain('secret-task')
+      const { planets } = JSON.parse(response.body)
+      return planets.find((entry: typeof AVAILABLE_PLANET_TEST_1) => {
+        return entry.coordinates.planet === planet
+      })
+    }
+    const unexplored = await readPlanet()
+    expect(unexplored.conquests).toBeUndefined()
+    expect(unexplored.isUnderConquer).toBe(false)
+
+    await PlanetModel.updateMany({}, { exploredBy: [String(player._id)] })
+    expect(await readPlanet()).toMatchObject({
+      isUnderConquer: true,
+      conquests: [{ conqueror: 'conqueror', endsAt: ENDS_AT }]
+    })
+  })
+})

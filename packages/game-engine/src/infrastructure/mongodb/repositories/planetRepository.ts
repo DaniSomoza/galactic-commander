@@ -5,12 +5,42 @@ async function findPlanetById(planetId: string) {
   return PlanetModel.findById(planetId).exec()
 }
 
+async function findPlanetsByIds(planetIds: string[]) {
+  return PlanetModel.find({ _id: { $in: planetIds } })
+    .sort({ _id: 1 })
+    .exec()
+}
+
+// Planets under conquest that involve a player: as a conqueror, or through a watched or owned planet.
+async function findConquestsInSight(playerId: string, planetIds: string[], ownerIds: string[]) {
+  return PlanetModel.find({
+    'conquests.endsAt': { $gt: 0 },
+    $or: [
+      { _id: { $in: planetIds } },
+      { ownerId: { $in: ownerIds } },
+      { 'conquests.playerId': playerId }
+    ]
+  })
+    .sort({ _id: 1 })
+    .exec()
+}
+
+// The first condition uses the index of the planets under conquest.
+async function findPlanetsUnderConquestBy(playerIds: string[]) {
+  return PlanetModel.find({
+    'conquests.endsAt': { $gt: 0 },
+    'conquests.playerId': { $in: playerIds }
+  })
+    .sort({ _id: 1 })
+    .exec()
+}
+
 async function findAvailablePrincipalPlanetIds() {
   return PlanetModel.distinct('_id', {
     isSpecial: false,
     isPrincipal: false,
     isExplored: false,
-    isUnderConquer: false,
+    'conquests.0': { $exists: false },
     ownerId: null
   }).exec()
 }
@@ -40,6 +70,9 @@ async function insertPlanets(planets: IPlanet[]) {
 
 const planetRepository = {
   findPlanetById,
+  findPlanetsByIds,
+  findConquestsInSight,
+  findPlanetsUnderConquestBy,
   findPlanetByCoordinates,
   findAvailablePrincipalPlanetIds,
   findPlanetsBySystem,

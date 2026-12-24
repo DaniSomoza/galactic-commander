@@ -11,6 +11,7 @@ const transportFleet = vi.fn()
 const attackFleet = vi.fn()
 const colonizeFleet = vi.fn()
 const deployFleet = vi.fn()
+const conquestFleet = vi.fn()
 vi.mock('../store/FleetContext', () => ({
   useFleet: () => ({
     explorePlanetFleet,
@@ -18,6 +19,7 @@ vi.mock('../store/FleetContext', () => ({
     transportFleet,
     attackFleet,
     colonizeFleet,
+    conquestFleet,
     currentPlayerFleets,
     maxPlayerFleets: 1
   })
@@ -44,7 +46,8 @@ function open(
   neutral = false,
   fighterSpeed = 0,
   maxPlanetsAllowed = 2,
-  ownerId: string | null = null
+  ownerId: string | null = null,
+  isPrincipal = false
 ) {
   const player = {
     planets: { principal: own ? origin : target, colonies: own ? [origin] : [] },
@@ -105,7 +108,7 @@ function open(
     <TranslationsProvider>
       <SendFleetDialog
         initialOrigin="1:1:1:1"
-        target={{ ...target, ownerId }}
+        target={{ ...target, ownerId, isPrincipal }}
         player={player}
         onClose={vi.fn()}
         onSent={onSent}
@@ -484,4 +487,54 @@ it('separates the transported cargo from the amount to deposit', async () => {
     expect.objectContaining({ resources: 40, deposit: 15 })
   )
   await waitFor(() => expect(sent).toHaveBeenCalled())
+})
+
+it('sends a conquest without troops to an enemy planet and without free planet slots', async () => {
+  conquestFleet.mockResolvedValue({ status: 'PROCESSED' })
+  const sent = open(true, false, 0, 1, 'other')
+  pick('Ship')
+  fireEvent.mouseDown(screen.getByText('Desplegar'))
+  fireEvent.click(screen.getByRole('option', { name: 'Conquistar' }))
+  expect(screen.getByText(/Las tropas solo hacen falta en la batalla final/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar flota' }))
+  expect(conquestFleet).toHaveBeenCalledWith(
+    expect.objectContaining({
+      toPlanetCoordinates: target.coordinates,
+      fleetUnits: [{ unitName: 'Ship', amount: 1 }]
+    })
+  )
+  await waitFor(() => expect(sent).toHaveBeenCalled())
+})
+
+it('starts a conquest with units already deployed on the planet', async () => {
+  conquestFleet.mockResolvedValue({ status: 'PROCESSED' })
+  open(false, true, 0, 2, 'other')
+  pick('Ship')
+  pick('Troop')
+  for (const [name, value] of Object.entries(origin.coordinates)) {
+    const field = { galaxy: 'Galaxia', sector: 'Sector', system: 'Sistema', planet: 'Planeta' }[
+      name
+    ]!
+    fireEvent.change(quantity(field), { target: { value: String(value) } })
+  }
+  fireEvent.mouseDown(screen.getByRole('combobox'))
+  fireEvent.click(screen.getByRole('option', { name: 'Conquistar' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar flota' }))
+  await waitFor(() =>
+    expect(conquestFleet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fromPlanetCoordinates: origin.coordinates,
+        toPlanetCoordinates: origin.coordinates
+      })
+    )
+  )
+})
+
+it('does not offer to conquer a principal planet', () => {
+  open(true, false, 0, 2, 'other', true)
+  pick('Ship')
+  fireEvent.mouseDown(screen.getByText('Desplegar'))
+  const option = screen.getByRole('option', { name: /^Conquistar/ })
+  expect(option).toHaveTextContent(/principales no se pueden/)
+  expect(option).toHaveAttribute('aria-disabled', 'true')
 })

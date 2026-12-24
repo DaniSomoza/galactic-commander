@@ -113,6 +113,16 @@ const foreignUnits = [
   }
 ]
 
+// an ally of the owner that has not explored the planet only receives its coordinates
+const conquests = [
+  {
+    conqueror: 'raider',
+    allianceName: 'Pirates',
+    endsAt: future,
+    planet: { isExplored: false, imgUrl: '/hidden.png', coordinates: target.coordinates }
+  }
+]
+
 // stable, as the real loadPlayer (useCallback)
 const loadPlayer = vi.fn(async () => undefined)
 
@@ -136,7 +146,7 @@ vi.mock('../store/PlayerResourcesContext', () => ({
   usePlayerResources: () => ({ resources: {} })
 }))
 vi.mock('../endpoints/game/fleetsEndpoints', () => ({
-  getIncomingFleets: vi.fn(async () => ({ data: { fleets: incoming, foreignUnits } }))
+  getIncomingFleets: vi.fn(async () => ({ data: { fleets: incoming, foreignUnits, conquests } }))
 }))
 vi.mock('../endpoints/game/galaxyEndpoints', () => ({
   getGalaxy: async () => ({ data: { planets: [target] } })
@@ -314,4 +324,13 @@ it('warns when the fleets could not be updated', async () => {
       'No se han podido actualizar las flotas: la información puede estar desactualizada.'
     )
   ).toBeInTheDocument()
+})
+
+it('shows who is conquering a planet in sight, even if it is not explored', async () => {
+  renderOverview()
+  await screen.findByRole('region', { name: 'Conquistas en curso (1)' })
+  const conquest = section(/Conquistas en curso/)
+  expect(conquest.getByText('1:1:1:3')).toBeInTheDocument()
+  expect(conquest.getByText('Conquista de raider [Pirates]')).toBeInTheDocument()
+  expect(conquest.getByText(/^(01:00:00|00:59:\d\d)$/)).toBeInTheDocument()
 })

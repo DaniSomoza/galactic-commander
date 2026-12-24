@@ -19,6 +19,7 @@ const initialContext = {
   transportFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   attackFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   colonizeFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
+  conquestFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   deployFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>),
   explorePlanetFleet: () => Promise.resolve({} as TaskType<'START_FLEET_UNITS_TASK'>)
 }
@@ -31,6 +32,7 @@ type fleetContextValue = {
   transportFleet: (order: DeployFleetData) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
   attackFleet: (order: DeployFleetData) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
   colonizeFleet: (order: DeployFleetData) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
+  conquestFleet: (order: DeployFleetData) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
   deployFleet: (order: DeployFleetData) => Promise<TaskType<'START_FLEET_UNITS_TASK'>>
   explorePlanetFleet: (
     fleetUnits: {
@@ -131,6 +133,7 @@ function FleetProvider({ children }: FleetProviderProps) {
     transportFleet: sendFleet.bind(null, fleetsEndpoints.transportFleet),
     attackFleet: sendFleet.bind(null, fleetsEndpoints.attackFleet),
     colonizeFleet: sendFleet.bind(null, fleetsEndpoints.colonizeFleet),
+    conquestFleet: sendFleet.bind(null, fleetsEndpoints.conquestFleet),
     explorePlanetFleet
   }
 

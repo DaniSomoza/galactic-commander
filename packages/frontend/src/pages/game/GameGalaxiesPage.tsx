@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Box from '@mui/material/Box'
@@ -26,6 +26,7 @@ import { usePlayer } from '../../store/PlayerContext'
 import { useTranslations } from '../../store/TranslationContext'
 import { useFleet } from '../../store/FleetContext'
 import { getGalaxy } from '../../endpoints/game/galaxyEndpoints'
+import ConquestCountdown from '../../components/conquest/ConquestCountdown'
 import PlanetCard from '../../components/planet-card/PlanetCard'
 import Loader from '../../components/loader/Loader'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
@@ -33,6 +34,9 @@ import SendFleetDialog from '../../components/dialogs/SendFleetDialog'
 import ExplorePlanetDialog from '../../components/dialogs/ExplorePlanetDialog'
 import useExplorePlanet, { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
 import getDeployments from '../../utils/getDeployments'
+
+const CONQUEST_REFRESH_DELAY = 2_000
+const CONQUEST_REFRESH_INTERVAL = 15_000
 
 function GameGalaxiesPage() {
   const { translate } = useTranslations()
@@ -56,13 +60,15 @@ function GameGalaxiesPage() {
     }
   }, [selectedPlanet])
 
+  // A response older than the last request is ignored: the player can change the system meanwhile.
+  const lastRequest = useRef(0)
   const refreshPlanets = useCallback(async () => {
     if (galaxy && sector && system) {
-      const {
-        data: { planets }
-      } = await getGalaxy(galaxy, sector, system)
-
-      setPlanets(planets)
+      const request = ++lastRequest.current
+      const response = await getGalaxy(galaxy, sector, system)
+      if (request === lastRequest.current) {
+        setPlanets(response.data.planets)
+      }
     }
   }, [galaxy, sector, system])
 
@@ -71,6 +77,27 @@ function GameGalaxiesPage() {
   useEffect(() => {
     refreshPlanets()
   }, [refreshPlanets, flightsKey])
+
+  // The engine settles a conquest after its last second: reload a moment later.
+  const conquestRefresh = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const refreshAfterConquest = useCallback(() => {
+    clearTimeout(conquestRefresh.current)
+    conquestRefresh.current = setTimeout(refreshPlanets, CONQUEST_REFRESH_DELAY)
+  }, [refreshPlanets])
+  useEffect(() => () => clearTimeout(conquestRefresh.current), [refreshPlanets])
+
+  // The engine can be late, and a conquest can be cancelled before its end.
+  const hasConquests = planets.some(({ conquests }) => conquests?.length)
+  useEffect(() => {
+    if (!hasConquests) {
+      return
+    }
+    const timer = setInterval(() => {
+      // Keep the last data after an error and try again in the next interval.
+      refreshPlanets().catch(() => undefined)
+    }, CONQUEST_REFRESH_INTERVAL)
+    return () => clearInterval(timer)
+  }, [hasConquests, refreshPlanets])
 
   if (!player || isPlayerLoading || !selectedPlanet) {
     return <Loader isLoading />
@@ -387,6 +414,16 @@ function GameGalaxiesPage() {
                       </Paper>
                     </Box>
                   </PlanetCard>
+                  {/* as wide as the planet image: long names wrap */}
+                  <Box sx={{ width: 200 }}>
+                    {planet.conquests?.map((conquest) => (
+                      <ConquestCountdown
+                        key={conquest.conqueror}
+                        conquest={conquest}
+                        onEnd={refreshAfterConquest}
+                      />
+                    ))}
+                  </Box>
                   {!!stationed && (
                     <Typography variant="caption" color="primary">
                       {translate('DEPLOY_STATIONED', stationed)}

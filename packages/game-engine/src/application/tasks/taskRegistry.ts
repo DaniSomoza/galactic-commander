@@ -16,7 +16,10 @@ import {
   START_BUILD_UNITS_TASK_TYPE,
   FINISH_BUILD_UNITS_TASK_TYPE,
   START_FLEET_TASK_TYPE,
-  FINISH_FLEET_TASK_TYPE
+  FINISH_FLEET_TASK_TYPE,
+  FINISH_CONQUEST_TASK_TYPE,
+  FinishConquestTaskType,
+  FinishFleetTaskType
 } from '../../domain/types/ITask'
 import processStartBuildUnitsTask from './processStartBuildUnitsTask'
 import processFinishBuildUnitsTask from './processFinishBuildUnitsTask'
@@ -38,16 +41,19 @@ export type TaskErrorHandler<Type extends TaskType> = (
   second: number
 ) => Promise<unknown>
 
+// These tasks can share a battle, so processArrivals settles them together.
+export type ArrivalPhaseTaskType = FinishFleetTaskType | FinishConquestTaskType
+
 type TaskHandlerType = {
   [Type in TaskType]: {
-    handler: TaskHandler<Type> | (Type extends typeof FINISH_FLEET_TASK_TYPE ? undefined : never)
+    handler: TaskHandler<Type> | (Type extends ArrivalPhaseTaskType ? undefined : never)
     onError?: TaskErrorHandler<Type>
     usesCatalog?: boolean
     priority: number
   }
 }
 
-// Fleet arrivals share a transaction. Other handlers run one task at a time.
+// Fleet arrivals and conquest expiries share a transaction. Other handlers run one task at a time.
 export const TASK_HANDLER: TaskHandlerType = {
   ALLIANCE_TASK: { handler: processAlliance, priority: 55 },
   // Apply edits before a finish can consume the waiting list in this second.
@@ -81,6 +87,10 @@ export const TASK_HANDLER: TaskHandlerType = {
   },
   [FINISH_FLEET_TASK_TYPE]: {
     handler: undefined, // The entire phase runs in processArrivals.
+    priority: 60
+  },
+  [FINISH_CONQUEST_TASK_TYPE]: {
+    handler: undefined, // Settled with the fleet arrivals.
     priority: 60
   },
   [START_FLEET_TASK_TYPE]: {

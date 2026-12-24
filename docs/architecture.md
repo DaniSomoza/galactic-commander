@@ -58,7 +58,8 @@ directly with the engine pending a separate package (see [technical debt](tech-d
    - steps 2 and 3: `FINISH_RESEARCH_TASK`, then `START_RESEARCH_TASK`
    - steps 4 and 5: `FINISH_BUILD_UNITS_TASK`, then `START_BUILD_UNITS_TASK_TYPE`
    - step 6: `ALLIANCE_TASK`
-   - steps 7 and 8: `FINISH_FLEET_UNITS_TASK`, then `START_FLEET_UNITS_TASK`
+   - steps 7 and 8: `FINISH_FLEET_UNITS_TASK` together with `FINISH_CONQUEST_TASK`, then
+     `START_FLEET_UNITS_TASK`
 
    Finish tasks run before start tasks of the same kind, so a queue can continue in the same
    second (a finished research starts the next one of the queue). The batch closes before production. An external command arriving later
@@ -81,10 +82,10 @@ directly with the engine pending a separate package (see [technical debt](tech-d
 ### Fleet lifecycle
 
 The API authenticates, checks the request and creates a start task. Deployment,
-attack, colonization and transport use the same coordinates, unit selection,
+attack, colonization, conquest and transport use the same coordinates, unit selection,
 integer `resources` and optional future `executeTaskAt`. Only `POST /fleet/transport`
 takes `deposit`, an integer between zero and `resources`. Local routes are limited
-to attack and transport. Exploration retains its single-probe contract.
+to attack, transport and conquest. Exploration retains its single-probe contract.
 
 At departure the engine checks personal exploration, ownership, slots and the
 sender's combined surface and orbital inventory. `planFleet` allocates aboard units
@@ -122,6 +123,36 @@ create a linked finish at the original planet. Destroyed fleets close without a
 return. The fleet transition and task status commit together. A rollback leaves
 the previous flight and its pending task intact.
 
+### Conquest lifecycle
+
+`Planet.conquests` holds the active conquests as `{ playerId, startedAt, endsAt, taskId }`. The
+task `FINISH_CONQUEST_TASK` only contains `{ planetId }` and expires at `endsAt`. It is valid
+only while a conquest of the planet matches its ID and time. Otherwise it fails with
+`INVALID_CONQUEST` without causing a battle. Cancelling a conquest also cancels its pending task.
+
+Expiries belong to the arrival phase because they share its battle. `loadPlanetVisits` groups the
+arrivals and expiries of a second by planet. After the battles and missions, `settleConquests`
+reads once the units left on every planet with a conquest at stake, and the sides of their players. It then
+settles expiries with the survivors of the battle (`battleSurvivors`). The units left on the planet only
+decide which other conquests are interrupted or start. The number of reads does not
+depend on the number of planets. Batches without conquests skip them.
+
+Every active conquest is valid when the arrival phase starts, so an expiry always causes its battle.
+Two other changes can invalidate a conquest, and both cancel it in their own transaction:
+
+- A departure can leave a side without units. `processStartFleetTask` checks the origin when
+  it has active conquests.
+- A new member, a leave or a kick changes the sides. `processAlliance` checks the conquests of the previous and
+  resulting members with the new composition (`cancelConquestsAfterAllianceChange`). It runs
+  before the arrivals of its second. Creating or dissolving an alliance involves
+  a single player, so no side changes.
+
+Several expiries of a second settle in the order in which their fleets were sent (`parentTaskId`, the
+arrival task), whatever their planet. Each one sees the planet slots left by the previous ones.
+The rules are pure functions in `domain/conquest`. They receive the units
+that count and return the reason to deny, interrupt or fail a conquest. `transferPlanet` changes
+the owner, cancels the active builds with their finish tasks and returns their cost to the planet.
+
 ### Handlers
 
 | Task type                     | Handler                       | `onError`                                            |
@@ -136,6 +167,7 @@ the previous flight and its pending task intact.
 | `ALLIANCE_TASK`               | `processAlliance`             |                                                      |
 | `START_FLEET_UNITS_TASK`      | `processStartFleetTask`       | `FLEET_ERROR_MESSAGE` to the player                  |
 | `FINISH_FLEET_UNITS_TASK`     | `processArrivals`             |                                                      |
+| `FINISH_CONQUEST_TASK`        | `processArrivals`             |                                                      |
 
 Outside the arrival batch, each task sees the changes committed by earlier tasks.
 
@@ -196,7 +228,7 @@ Unexpected factory errors still abort the transaction so a broken child cannot c
   production and in the bulk write. A retry rereads the clocks, so a colony cannot
   earn twice or move backwards. A failure rolls back the whole production pass.
   Arrival tasks only contain fleet IDs. Their transaction advances valid flight
-  owners and attacked planet owners together before settlement. Casualty-related
+  owners and the owners of attacked or expiring planets together before settlement. Casualty-related
   perk changes still advance the affected player before changing their bonus.
 - Construction and research share a read-only snapshot of race definitions, units
   and research requirements for one batch. These definitions come from the seed
@@ -232,20 +264,20 @@ the task) and must be checked against the database.
 
 ## Data model (MongoDB, Mongoose)
 
-| Model         | Collection      | Notes                                                                                   |
-| ------------- | --------------- | --------------------------------------------------------------------------------------- |
-| `EngineState` | engine          | `lastProcessedTime`, `processingLockId`, `processingLockExpiresAt`                      |
-| `Planet`      | planets         | coordinates, owner, resources, build lines (`unitBuild`), `exploredBy`                  |
-| `Player`      | players         | unique `user.username`, race (ref), planets (refs), perks, researches (+ active, queue) |
-| `Race`        | races           | game content (refs to researches and units)                                             |
-| `Research`    | researches      | game content                                                                            |
-| `Unit`        | units           | game content                                                                            |
-| `PlayerUnits` | playerunits     | surface units per player and planet, with `stationedAt`                                 |
-| `Fleet`       | fleets          | flight or orbit, cargo, `isStationed`, `stationedAt`, return and finish flags           |
-| `Task`        | tasks           | `data` is `Mixed` (typed by `TaskData<Type>`)                                           |
-| `Message`     | messages        | player inbox; `data` is `Mixed` (typed by `MessageData<Type>`)                          |
-| `Point`       | points          | points earned by researches and units                                                   |
-| `User`        | users (auth db) | auth microservice                                                                       |
+| Model         | Collection      | Notes                                                                                      |
+| ------------- | --------------- | ------------------------------------------------------------------------------------------ |
+| `EngineState` | engine          | `lastProcessedTime`, `processingLockId`, `processingLockExpiresAt`                         |
+| `Planet`      | planets         | coordinates, owner, resources, build lines (`unitBuild`), `exploredBy`, active `conquests` |
+| `Player`      | players         | unique `user.username`, race (ref), planets (refs), perks, researches (+ active, queue)    |
+| `Race`        | races           | game content (refs to researches and units)                                                |
+| `Research`    | researches      | game content                                                                               |
+| `Unit`        | units           | game content                                                                               |
+| `PlayerUnits` | playerunits     | surface units per player and planet, with `stationedAt`                                    |
+| `Fleet`       | fleets          | flight or orbit, cargo, `isStationed`, `stationedAt`, return and finish flags              |
+| `Task`        | tasks           | `data` is `Mixed` (typed by `TaskData<Type>`)                                              |
+| `Message`     | messages        | player inbox; `data` is `Mixed` (typed by `MessageData<Type>`)                             |
+| `Point`       | points          | points earned by researches and units                                                      |
+| `User`        | users (auth db) | auth microservice                                                                          |
 
 - Indexes are declared in the schemas (`Schema.index`) and created by Mongoose when the services
   start (Task, Fleet, PlayerUnits, Planet, Player, Message).
@@ -278,7 +310,8 @@ the task) and must be checked against the database.
 - Responses: `{ task }` for created tasks (201), `{ player }`, `{ planets }`, `{ messages,
 unreadMessages }`...
 - Players only see what they are allowed to see: `cleanPlanetFields` hides unexplored planets and
-  the resources/build queues of planets of other players.
+  the resources/build queues of planets of other players. The active conquests of an explored planet
+  include the conqueror, their alliance and the end time (`findConquests`).
 
 ## Frontend
 

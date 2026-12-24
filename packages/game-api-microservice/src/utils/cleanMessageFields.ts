@@ -2,6 +2,7 @@ import type { Invitation } from 'game-engine/dist/domain/types/IAlliance'
 import type { BattleReference } from 'game-engine/dist/domain/combat/resolveBattle'
 import { IMessageDocument } from 'game-engine/dist/infrastructure/mongodb/models/MessageModel'
 import {
+  ConquestMessageData,
   EXPLORATION_REPORT_MESSAGE_TYPE,
   ExplorationReportMessageData,
   FLEET_ERROR_MESSAGE_TYPE,
@@ -43,6 +44,15 @@ function cleanMessageFields(message: IMessageDocument, second: number): MessageT
         resourcesLost,
         loot: loot?.map(({ origin, resources }) => ({ origin, resources }))
       }
+    }
+  }
+  if (type === 'CONQUEST_MESSAGE') {
+    const { planet, coordinates, conqueror, endsAt, status, reason } =
+      message.data as ConquestMessageData
+    return {
+      ...baseMessage,
+      type,
+      data: { planet, coordinates, conqueror, endsAt, status, reason }
     }
   }
   if (type === FLEET_ERROR_MESSAGE_TYPE) {

@@ -17,6 +17,15 @@ export type IPlanetCoordinates = {
 
 // TODO: implement moons ??
 
+// The countdown of a conquest. Each side can have one per planet.
+export interface IConquest {
+  // receives the planet if the conquest succeeds
+  playerId: string
+  startedAt: number
+  endsAt: number
+  taskId: string
+}
+
 export interface IPlanet {
   name: string
 
@@ -33,7 +42,6 @@ export interface IPlanet {
 
   isSpecial: boolean
   isPrincipal: boolean
-  isUnderConquer: boolean
   isExplored: boolean
 
   specials: ISpecial[]

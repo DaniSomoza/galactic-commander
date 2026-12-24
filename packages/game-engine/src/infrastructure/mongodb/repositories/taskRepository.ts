@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 
 import getTaskModel from '../models/TaskModel'
 import {
+  CANCELLED_TASK_STATUS,
   ERROR_TASK_STATUS,
   ITask,
   UPDATE_RESEARCH_QUEUE,
@@ -57,6 +58,14 @@ async function getPendingTasksByType(second: number, type: TaskType) {
     .exec()
 }
 
+// Tasks of a batch that no earlier cycle has processed or cancelled, in a stable order.
+async function findPendingByIds(ids: mongoose.Types.ObjectId[]) {
+  return getTaskModel<TaskType>()
+    .find({ _id: { $in: ids }, status: PENDING_TASK_STATUS })
+    .sort({ _id: 1 })
+    .exec()
+}
+
 type ProcessedTaskStatus = typeof PROCESSED_TASK_STATUS | typeof ERROR_TASK_STATUS
 
 type ProcessedTaskUpdate = {
@@ -92,6 +101,18 @@ async function updatePendingTaskStatus(
     .exec()
 
   return matchedCount === 1
+}
+
+async function cancelPendingTask(taskId: string, processedAt: number) {
+  await getTaskModel<TaskType>()
+    .updateOne(
+      { _id: taskId, status: PENDING_TASK_STATUS },
+      {
+        $set: { status: CANCELLED_TASK_STATUS, processedAt, isCancellable: false },
+        $push: { history: { taskStatus: CANCELLED_TASK_STATUS, updatedAt: Date.now() } }
+      }
+    )
+    .exec()
 }
 
 async function saveTask<T extends TaskType>(task: ITask<T>) {
@@ -138,7 +159,9 @@ const taskRepository = {
   getNextPendingSecond,
   getPendingTasks,
   getPendingTasksByType,
+  findPendingByIds,
   updatePendingTaskStatus,
+  cancelPendingTask,
   findNewPlayerTaskByUsername
 }
 

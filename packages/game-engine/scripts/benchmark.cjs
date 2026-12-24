@@ -198,6 +198,47 @@ async function run() {
       }))
     )
     await measure('battle')
+
+    // Each player conquers a neutral planet. Every countdown ends at the same instant.
+    const troop = await db.collection('units').findOne({ type: 'TROOP' })
+    const neutral = await db.collection('planets').find({ ownerId: null }).limit(60).toArray()
+    await db.collection('races').updateMany({}, { $set: { maxPlanetsAllowed: 9 } })
+    mock.timers.tick(60000)
+    const landingAt = Math.floor(Date.now() / 1000) * 1000
+    const conquests = players.map((player, i) => ({
+      ...flights[i],
+      _id: new mongoose.Types.ObjectId(),
+      toPlanet: neutral[i]._id,
+      units: [
+        { unit: ship._id, amount: 1 },
+        { unit: troop._id, amount: 1 }
+      ],
+      fleetType: 'CONQUEST_FLEET_TYPE',
+      startedAt: landingAt - 60000,
+      arriveAt: landingAt,
+      taskId: String(new mongoose.Types.ObjectId())
+    }))
+    await tasks.updateMany({ status: 'PENDING' }, { $set: { status: 'CANCELLED' } })
+    await db.collection('fleets').insertMany(conquests)
+    await tasks.insertMany(
+      conquests.map((fleet) => ({
+        _id: new mongoose.Types.ObjectId(fleet.taskId),
+        ...createTask({
+          type: 'FINISH_FLEET_UNITS_TASK',
+          executeTaskAt: landingAt,
+          data: { fleetId: String(fleet._id) }
+        })
+      }))
+    )
+    await measure('conquest start')
+    mock.timers.tick(86400000)
+    await measure('conquest end')
+    assert.equal(
+      await db
+        .collection('planets')
+        .countDocuments({ _id: { $in: neutral.map((p) => p._id) }, ownerId: { $ne: null } }),
+      60
+    )
   } finally {
     mock.timers.reset()
     await mongoose.disconnect()

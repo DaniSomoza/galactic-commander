@@ -8,6 +8,7 @@ import { UnitType } from 'game-api-microservice/src/types/Unit'
 import { TranslationsProvider } from '../store/TranslationContext'
 import ExplorationReport from '../components/exploration-report/ExplorationReport'
 import MessagesInbox from '../components/messages-inbox/MessagesInbox'
+import ConquestMessage from '../components/conquest/ConquestMessage'
 import FleetErrorMessage from '../components/fleet-error-message/FleetErrorMessage'
 
 const testUnit: UnitType = {
@@ -224,5 +225,65 @@ describe('fleet error message', () => {
     )
 
     expect(screen.getByText('La flota a 1:2:3:4 no pudo partir')).toBeInTheDocument()
+  })
+})
+
+describe('conquest messages', () => {
+  function renderConquest(data: Partial<MessageType<'CONQUEST_MESSAGE'>['data']>) {
+    const message: MessageType<'CONQUEST_MESSAGE'> = {
+      messageId: 'conquest',
+      type: 'CONQUEST_MESSAGE',
+      isRead: false,
+      createdAt: Date.now(),
+      data: {
+        planet: 'Target',
+        coordinates: { galaxy: 1, sector: 2, system: 3, planet: 4 },
+        conqueror: 'raider',
+        endsAt: new Date(2024, 0, 1, 10, 0, 0).getTime(),
+        status: 'STARTED',
+        ...data
+      }
+    }
+    render(
+      <TranslationsProvider>
+        <>
+          <MessagesInbox messages={[message]} onSelectMessage={vi.fn()} />
+          <ConquestMessage conquest={message.data} />
+        </>
+      </TranslationsProvider>
+    )
+  }
+
+  it('warns about a conquest in the inbox and the detail', () => {
+    renderConquest({})
+    expect(screen.getAllByText('Ha empezado la conquista de 1:2:3:4')).toHaveLength(2)
+    expect(screen.getByText(/raider está conquistando Target/)).toBeInTheDocument()
+  })
+
+  it('explains the failure only when the reason is received', () => {
+    renderConquest({ status: 'FAILED', reason: 'NO_PLANET_SLOTS' })
+    expect(screen.getAllByText('Ha fallado la conquista de 1:2:3:4')).toHaveLength(2)
+    expect(screen.getByText('No tenías ningún hueco libre para planetas.')).toBeInTheDocument()
+  })
+
+  it('explains why a conquest did not start', () => {
+    render(
+      <TranslationsProvider>
+        <FleetErrorMessage
+          fleetError={{
+            taskId: 'task_id',
+            fleetType: 'CONQUEST_FLEET_TYPE',
+            fromPlanetCoordinates: { galaxy: 1, sector: 1, system: 1, planet: 1 },
+            toPlanetCoordinates: { galaxy: 1, sector: 2, system: 3, planet: 4 },
+            units: [],
+            resources: 0,
+            errorDetails: FLEET_ERRORS.CONQUEST_ALREADY_ACTIVE,
+            failedAt: Date.now()
+          }}
+        />
+      </TranslationsProvider>
+    )
+    expect(screen.getByText('No ha empezado la conquista de 1:2:3:4')).toBeInTheDocument()
+    expect(screen.getByText(/Tu bando ya está conquistando este planeta/)).toBeInTheDocument()
   })
 })

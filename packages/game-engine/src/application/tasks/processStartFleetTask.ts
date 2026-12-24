@@ -1,3 +1,4 @@
+import { cancelInterruptedConquests, loadConquestContext } from './conquest'
 import { applyFleetFit } from './fleetStation'
 import localMission from '../../domain/fleets/localMission'
 import completionTime from '../../domain/tasks/completionTime'
@@ -41,6 +42,11 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
 
   if (!exploring && !toPlanet.exploredBy.includes(task.data.playerId)) {
     throw new GameEngineError('UNEXPLORED_DESTINATION')
+  }
+
+  // Check it after the exploration: the error must not reveal an unexplored principal planet.
+  if (task.data.fleetType === 'CONQUEST_FLEET_TYPE' && toPlanet.isPrincipal) {
+    throw new GameEngineError('PRINCIPAL_PLANET')
   }
 
   const { playerId, fromPlanetId, fleetType, deposit } = task.data
@@ -90,7 +96,7 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     await fromPlanet.save()
   }
 
-  return scheduleFlight(
+  const children = await scheduleFlight(
     task,
     {
       playerId,
@@ -107,6 +113,13 @@ async function processStartFleetTask(task: ITaskTypeDocument<StartFleetTaskType>
     },
     remaining.reuse ? orbit : undefined
   )
+  // A local mission never leaves the planet.
+  if (fromPlanet.conquests.length && !local) {
+    const context = await loadConquestContext([fromPlanet])
+    await cancelInterruptedConquests(fromPlanet, context, second)
+    await fromPlanet.save()
+  }
+  return children
 }
 
 export default processStartFleetTask

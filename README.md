@@ -85,7 +85,7 @@ yarn coverage
   - [ ] collect resources fleets
   - [ ] transport resources/troops/star fighters fleets
   - [ ] attack planet fleets
-  - [ ] conquer planet fleets
+  - [x] conquer planet fleets
   - [ ] counter-attack planet fleets
   - [ ] pirate attack fleets
 - [ ] **Battles**: Players can crate fleets:

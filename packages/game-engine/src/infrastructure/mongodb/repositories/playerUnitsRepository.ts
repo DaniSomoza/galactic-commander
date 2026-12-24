@@ -67,6 +67,19 @@ async function findForeignUnits(planetIds: string[], playerId: string) {
     .populate(playerUnitPaths())
 }
 
+// Units on the surface of the given planets, without loading their players.
+async function findPresentUnits(planetIds: string[]) {
+  const garrisons = await PlayerUnitsModel.find({ planet: { $in: planetIds } })
+    .select('player planet units')
+    .populate('units.unit', 'type')
+    .lean()
+  return garrisons.map(({ player, planet, units }) => ({
+    playerId: String(player),
+    planetId: String(planet),
+    units
+  }))
+}
+
 // Capacity and hero checks only need quantities and unit attributes.
 function findBuildInventory(playerId: string) {
   return PlayerUnitsModel.find({ player: playerId })
@@ -78,6 +91,7 @@ function findBuildInventory(playerId: string) {
 const playerUnitsRepository = {
   findBuildInventory,
   findForeignUnits,
+  findPresentUnits,
   findPlanetIdsWithUnits,
   findPlayerUnitsById,
   findPlayerUnits,
