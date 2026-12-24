@@ -54,7 +54,7 @@ function PlanetSelector() {
             <MenuItem key={address} value={address} sx={{ gap: 1.5 }}>
               <Image src={planet.imgUrl} alt="" height="40px" width="40px" border />
               <Stack>
-                <Typography variant="body2">{planet.name || address}</Typography>
+                <Typography variant="body2">{translate(planet.name || address)}</Typography>
                 <Typography variant="caption" color="text.secondary">
                   {address}
                   {address === home && ' · ' + translate('EXPLORATION_REPORT_PRINCIPAL_PLANET')}

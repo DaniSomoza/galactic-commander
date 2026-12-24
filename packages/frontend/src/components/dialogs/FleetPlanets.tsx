@@ -10,13 +10,13 @@ type Props = {
   disabled: boolean
   onSelect: (planet: PlanetType) => void
 }
-function PlanetThumbnail({ planet }: { planet: PlanetType }) {
+function PlanetThumbnail({ planet, name }: { planet: PlanetType; name: string }) {
   return (
     <Box component="span" sx={{ display: 'block', width: '100%', position: 'relative' }}>
       <Box
         component="img"
         src={planet.imgUrl}
-        alt={planet.name}
+        alt={name}
         sx={{
           width: 120,
           height: 120,
@@ -56,7 +56,7 @@ export default function FleetPlanets({ planets, selected, role, disabled, onSele
       {planets.map((planet) => {
         const address = label(planet.coordinates)
         const active = address === selected
-        const name = planet.name || t('FLEET_UNKNOWN')
+        const name = t(planet.name || 'FLEET_UNKNOWN')
         return (
           <ButtonBase
             key={address}
@@ -84,7 +84,7 @@ export default function FleetPlanets({ planets, selected, role, disabled, onSele
                 borderColor: active ? 'primary.main' : 'transparent'
               }}
             >
-              <PlanetThumbnail planet={planet} />
+              <PlanetThumbnail planet={planet} name={name} />
             </Box>
             <Typography
               component="span"

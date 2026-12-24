@@ -89,19 +89,20 @@ export function findConquest(planet: IPlanetDocument, taskId: string) {
 }
 
 // The countdown is over: the survivors of the final battle decide, whatever they do next.
+// Returns the planets that the heroes of the previous owner left.
 export async function finishConquest(
   planet: IPlanetDocument,
   conquest: IConquest,
   survivors: Survivors,
   context: ConquestContext,
   second: number
-) {
+): Promise<string[]> {
   removeConquest(planet, conquest)
   const conqueror = context.playersById.get(conquest.playerId)
   if (!conqueror) {
     // The player no longer exists, so nobody can receive the planet.
     await notify(planet, conquest, context, second, { status: 'FAILED' })
-    return
+    return []
   }
   const failure = getConquestFailure({
     ...situationOf(planet, conquest.playerId, context),
@@ -113,11 +114,11 @@ export async function finishConquest(
   })
   if (failure) {
     await notify(planet, conquest, context, second, { status: 'FAILED', reason: failure })
-    return
+    return []
   }
   await notify(planet, conquest, context, second, { status: 'SUCCEEDED' })
   const previousOwner = planet.ownerId ? (context.playersById.get(planet.ownerId) ?? null) : null
-  await transferPlanet({ planet, previousOwner, newOwner: conqueror, second })
+  const heroPlanetIds = await transferPlanet({ planet, previousOwner, newOwner: conqueror, second })
   // Another conquest of the same second must see the slots that changed.
   conqueror.planets.colonies.push(planet)
   if (previousOwner) {
@@ -125,6 +126,7 @@ export async function finishConquest(
       (colony) => !planet._id.equals(String(colony))
     )
   }
+  return heroPlanetIds
 }
 
 // Cancels the conquests whose side has left the planet, died there or already controls it.
@@ -146,7 +148,19 @@ export async function cancelInterruptedConquests(
 // A change of members can leave a conquest without units, or its planet in friendly hands.
 // Both depend on the side of the conqueror, so only the conquests of these players can change.
 export async function cancelConquestsAfterAllianceChange(playerIds: string[], second: number) {
-  const planets = await planetRepository.findPlanetsUnderConquestBy(playerIds)
+  await reviewConquests(await planetRepository.findPlanetsUnderConquestBy(playerIds), second)
+}
+
+// Losing a hero can also leave a conquest without units.
+export async function cancelConquestsOnPlanets(planetIds: string[], second: number) {
+  const planets = planetIds.length ? await planetRepository.findPlanetsByIds(planetIds) : []
+  await reviewConquests(
+    planets.filter(({ conquests }) => conquests.length),
+    second
+  )
+}
+
+async function reviewConquests(planets: IPlanetDocument[], second: number) {
   if (!planets.length) {
     return
   }

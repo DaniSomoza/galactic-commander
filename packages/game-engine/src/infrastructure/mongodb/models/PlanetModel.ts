@@ -16,6 +16,7 @@ const ConquestSchema = new Schema(
 const PlanetSchema: Schema = new Schema(
   {
     name: { type: String, required: true },
+    description: String,
     imgUrl: { type: String, required: true },
     ownerId: {
       type: String,

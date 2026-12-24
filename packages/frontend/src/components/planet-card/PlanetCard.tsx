@@ -9,6 +9,7 @@ import { green, orange } from '@mui/material/colors'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import Image from '../image/Image'
+import PlanetName from '../planet-name/PlanetName'
 import { useTranslations } from '../../store/TranslationContext'
 
 type PlanetCardProps = {
@@ -35,7 +36,7 @@ function PlanetCard({ disableBorder = false, planet, children }: PlanetCardProps
         >
           <Image
             src={planet.imgUrl}
-            alt={planet.name}
+            alt={translate(planet.name)}
             height={'200px'}
             width={'200px'}
             border={!disableBorder}
@@ -53,27 +54,7 @@ function PlanetCard({ disableBorder = false, planet, children }: PlanetCardProps
               }}
             >
               <Paper variant="outlined">
-                <Stack
-                  direction={'row'}
-                  sx={{
-                    gap: 0.5,
-                    padding: 0.4,
-                    paddingLeft: 0.6,
-                    paddingRight: 0.8,
-                    alignItems: 'center'
-                  }}
-                >
-                  {/* {unit.isHero && <StarsIcon fontSize="small" color="info" />} */}
-                  {/* TODO: isSpecial Planet! */}
-                  <Typography
-                    variant="body1"
-                    sx={{
-                      fontSize: 12
-                    }}
-                  >
-                    {planet.name}
-                  </Typography>
-                </Stack>
+                <PlanetName planet={planet} />
               </Paper>
             </Box>
           )}

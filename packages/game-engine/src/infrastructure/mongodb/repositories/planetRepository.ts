@@ -1,3 +1,5 @@
+import { Types } from 'mongoose'
+
 import PlanetModel from '../models/PlanetModel'
 import { IPlanet, IPlanetCoordinates } from '../../../domain/types/IPlanet'
 
@@ -75,6 +77,10 @@ async function insertPlanets(planets: IPlanet[]) {
   return PlanetModel.insertMany(planets)
 }
 
+async function setSpecialPlanetUnits(name: string, unitIds: Types.ObjectId[]) {
+  await PlanetModel.updateOne({ name, isSpecial: true }, { units: unitIds }).orFail()
+}
+
 const planetRepository = {
   findPlanetById,
   findPlanetsByIds,
@@ -84,7 +90,8 @@ const planetRepository = {
   findAvailablePrincipalPlanetIds,
   findPlanetsBySystem,
   findPlanetsByQuality,
-  insertPlanets
+  insertPlanets,
+  setSpecialPlanetUnits
 }
 
 export default planetRepository

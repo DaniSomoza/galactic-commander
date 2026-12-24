@@ -202,7 +202,7 @@ function ExplorePlanetDialog({
             >
               {translate(
                 'EXPLORE_PLANET_DIALOG_ORIGIN',
-                selectedPlanet.name,
+                translate(selectedPlanet.name),
                 formatCoordinatesLabel(selectedPlanet.coordinates)
               )}
             </Typography>

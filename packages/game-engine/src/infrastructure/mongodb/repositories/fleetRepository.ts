@@ -1,4 +1,5 @@
 import FleetModel from '../models/FleetModel'
+import { IUnitDocument } from '../models/UnitModel'
 
 function fleetPaths() {
   return [
@@ -84,10 +85,7 @@ async function findPresentUnits(planetIds: string[]) {
     .populate('units.unit', 'type')
     .lean()
   return fleets
-    .filter(
-      ({ isStationed, fromPlanet, toPlanet }) =>
-        isStationed || String(fromPlanet) === String(toPlanet)
-    )
+    .filter(isPresent)
     .map(({ playerId, toPlanet, units }) => ({ playerId, planetId: String(toPlanet), units }))
 }
 
@@ -99,7 +97,24 @@ function findBuildInventory(playerId: string) {
     .exec()
 }
 
+// Removes the units from every orbit and flight. Returns the planets where the player had any:
+// in orbit or on a local mission.
+async function removeUnits(playerId: string, units: IUnitDocument[]) {
+  const filter = { playerId, isFinished: false, 'units.unit': { $in: units } }
+  const fleets = await FleetModel.find(filter).select('fromPlanet toPlanet isStationed').lean()
+  await FleetModel.updateMany(filter, { $pull: { units: { unit: { $in: units } } } })
+  return fleets.filter(isPresent).map(({ toPlanet }) => String(toPlanet))
+}
+
+type Location = { isStationed?: boolean; fromPlanet: unknown; toPlanet: unknown }
+
+// An orbit or a local mission never leaves the planet.
+function isPresent({ isStationed, fromPlanet, toPlanet }: Location) {
+  return isStationed || String(fromPlanet) === String(toPlanet)
+}
+
 const fleetRepository = {
+  removeUnits,
   findBuildInventory,
   ownsFleet,
   findArrivingFleets,

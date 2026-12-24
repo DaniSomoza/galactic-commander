@@ -16,10 +16,7 @@ game engine when their time arrives, even if the player is offline.
   resource type for now, `metal`).
 - A planet can be **explored** by a player (`exploredBy`). Unexplored planets are shown hidden in
   the galaxy view (no name, no data).
-- Planets can be **special** (`isSpecial`, `specials`): not implemented yet, see the
-  [plan](alpha/05-special-planets.md). A special planet
-  follows the same rules as any other planet (exploration, deployment, colonization, conquest).
-  The only difference is that it grants special units, heroes or abilities to its owner.
+- A few planets are [special](#special-planets) and give unique units and heroes to their owner.
 
 ### Initial garrisons
 
@@ -52,6 +49,36 @@ The weakest types are the most common. No race can build these units.
 They must be defeated to colonize, conquer or loot the planet, and they control its surface, so their troops
 fire from the first round. They never leave or start a battle. Exploration reports show them as
 `NPC #1`. The garrison of the planet given to a new player is removed.
+
+### Special planets
+
+A special planet follows the rules of any other planet (exploration, colonization, conquest,
+abandoning), and it also lets its owner build units that no race has. There is one today:
+
+**Arrakis** (`assets/planets/specialPlanets.ts`, `assets/units/specials`)
+
+| Unit          | Type           | Attack | Shield | Health | Cost  | Energy | Bonus                                                            |
+| ------------- | -------------- | ------ | ------ | ------ | ----- | ------ | ---------------------------------------------------------------- |
+| Fremen        | Troop          | 50     | 10     | 45     | 200   | –      | –                                                                |
+| Lisan al Gaib | Hero troop     | 280    | 90     | 900    | 3,000 | 500    | +40% troops attack, +30% troops health, +25% resource production |
+| Sandworm      | Ground defense | 260    | 40     | 600    | 900   | 100    | –                                                                |
+
+- **Place:** random and secret, decided when the universe is created. A player discovers it by
+  exploring it. It is never a principal planet.
+- **Production:** always 100% of resource quality, with the
+  [initial garrison](#initial-garrisons) of any planet of 100%.
+- **Building:** only the owner, only on that planet, and without researches. The units use
+  population and energy like the others. Allies do not share them.
+- **Bonus:** the planet itself gives none. It comes from its hero, while the player has it.
+- **Losing the planet**, by conquest or by abandoning it, removes its hero and the bonus of the hero
+  at once, on any surface, orbit or flight. The other units already built are kept. A flight
+  without its hero continues as planned.
+- A hero that defends the planet in the final battle fights first and then disappears.
+- If the hero was the only unit of a conquest on another planet, that conquest fails.
+- Nothing is removed if the player is left above a limit. To get the hero back, the player must recover the
+  planet and pay for it again. The new owner can build it at once.
+
+Special planets show the star of the heroes, their own image and a description.
 
 ## Players and races
 
@@ -370,6 +397,7 @@ scheduled and cannot be undone. The principal planet cannot be abandoned.
 - **Stock:** it stays on the planet, with the full cost of the active builds. The queues are emptied.
 - **Defenses:** they are destroyed, and their bonuses are lost. The points earned are kept.
 - **Ships:** they move to orbit. Fighters without a berth stay on the surface.
+- **Heroes of a [special planet](#special-planets):** they disappear, wherever they are.
 - **Troops:** they stay on the surface and still belong to the player. They fight in the battles of
   the planet, and a fleet can collect them.
 - **Fleets on their way** to the planet, returns included, follow the usual rules: they stay in orbit there.
@@ -515,6 +543,6 @@ does not delete real battle messages. See the [implementation notes](combat-impl
 
 ## Not implemented yet
 
-Special planets and specials,
+Activatable specials,
 ranking/points page, the scheduling UI for researches and units, and the content of the races
 other than pirates. See the [roadmap](roadmap.md).

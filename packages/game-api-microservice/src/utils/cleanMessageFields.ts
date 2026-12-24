@@ -107,6 +107,7 @@ function cleanExplorationReportData(
     exploredAt,
     planet: {
       name: planet.name,
+      description: planet.description,
       imgUrl: planet.imgUrl,
       coordinates: planet.coordinates,
       resources: planet.resources,

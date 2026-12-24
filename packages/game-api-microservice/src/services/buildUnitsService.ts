@@ -57,6 +57,8 @@ async function startBuildUnits({
     })
   }
 
+  await planet.populate('units')
+
   const raceUnit = player.race.units.find((unit) => unit.name === unitName)
   const planetUnit = planet.units.find((unit) => unit.name === unitName)
 
@@ -118,6 +120,8 @@ async function updateBuildUnitsQueue({
       planetCoordinates
     })
   }
+
+  await planet.populate('units')
 
   const isValidQueue = buildUnitsQueue.every(({ unitName }) => {
     const raceUnit = player.race.units.find((unit) => unit.name === unitName)

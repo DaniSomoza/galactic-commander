@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   waitTaskToFinish: vi.fn(),
   loadPlayer: vi.fn(),
   selectedPlanet: {} as object,
-  colonies: [] as object[]
+  colonies: [] as object[],
+  fleets: [] as object[]
 }))
 
 const coordinates = { galaxy: 1, sector: 1, system: 1, planet: 2 }
@@ -19,6 +20,7 @@ const colony = {
   isPrincipal: false,
   resourceQuality: 50,
   coordinates,
+  units: [],
   unitBuild: { troops: { activeBuild: {} }, spaceships: {}, defenses: {} }
 }
 const principal = {
@@ -26,7 +28,7 @@ const principal = {
   isPrincipal: true,
   coordinates: { ...coordinates, planet: 1 }
 }
-const units = [
+const units: { unit: { type: string; name?: string }; amount: number }[] = [
   { unit: { type: 'SPACESHIP' }, amount: 4 },
   { unit: { type: 'TROOP' }, amount: 10 },
   { unit: { type: 'TROOP' }, amount: 5 },
@@ -39,7 +41,11 @@ vi.mock('../store/PlayerContext', () => ({
   usePlayer: () => ({
     selectedPlanet: mocks.selectedPlanet,
     loadPlayer: mocks.loadPlayer,
-    player: { planets: { colonies: mocks.colonies }, units: [{ planet: colony, units }] }
+    player: {
+      planets: { colonies: mocks.colonies },
+      units: [{ planet: colony, units }],
+      fleets: mocks.fleets
+    }
   })
 }))
 vi.mock('../store/PlayerResourcesContext', () => ({
@@ -60,6 +66,7 @@ const openButton = () => screen.queryByRole('button', { name: 'Abandonar el plan
 const confirmButton = () => screen.getByRole('button', { name: 'Abandonar planeta' })
 
 beforeEach(() => {
+  mocks.fleets = []
   mocks.loadPlayer.mockReset().mockResolvedValue(undefined)
   mocks.abandonPlanet.mockReset().mockResolvedValue({ data: { task: { taskId: 'order' } } })
   mocks.waitTaskToFinish.mockReset().mockResolvedValue({ status: 'PROCESSED' })
@@ -80,6 +87,49 @@ it('lists what is lost and abandons the colony after confirming', async () => {
   expect(mocks.abandonPlanet).toHaveBeenCalledWith(coordinates)
   expect(mocks.waitTaskToFinish).toHaveBeenCalledWith('order')
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+})
+
+const hero = { name: 'TROOP_LISAN_AL_GAIB_HERO_NAME', type: 'TROOP', isHero: true }
+const arrakis = {
+  ...colony,
+  name: 'PLANET_ARRAKIS_NAME',
+  description: 'PLANET_ARRAKIS_DESCRIPTION',
+  isSpecial: true,
+  units: [{ name: 'TROOP_FREMEN_NAME', type: 'TROOP', isHero: false }, hero]
+}
+
+it('shows the name and the star of a special planet', () => {
+  renderPlanet(arrakis)
+  expect(screen.getByText('Arrakis')).toBeInTheDocument()
+  expect(screen.getByTitle('Planeta especial')).toBeInTheDocument()
+  expect(screen.getByLabelText(/dunas sin fin/)).toBeInTheDocument()
+})
+
+it('does not show the star on the other planets', () => {
+  renderPlanet()
+  expect(screen.getByText('Colony')).toBeInTheDocument()
+  expect(screen.queryByTitle('Planeta especial')).not.toBeInTheDocument()
+})
+
+it('warns about the hero that is lost, even in a flight', () => {
+  const { unmount } = renderPlanet(arrakis)
+  fireEvent.click(openButton()!)
+  expect(screen.queryByText(/Héroes que pierdes/)).not.toBeInTheDocument()
+  unmount()
+
+  mocks.fleets = [{ units: [{ unit: hero, amount: 1 }] }]
+  renderPlanet(arrakis)
+  fireEvent.click(openButton()!)
+  expect(screen.getByText(/Héroes que pierdes.*: Lisan al Gaib/)).toBeInTheDocument()
+})
+
+it('does not count the lost hero among the troops that stay', () => {
+  units.push({ unit: hero, amount: 1 })
+  renderPlanet(arrakis)
+  fireEvent.click(openButton()!)
+  units.pop()
+  expect(screen.getByText(/Héroes que pierdes/)).toBeInTheDocument()
+  expect(screen.getByText(/en la superficie: 15/)).toBeInTheDocument()
 })
 
 it('keeps the planet when the player goes back', async () => {

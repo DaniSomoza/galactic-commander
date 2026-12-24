@@ -29,7 +29,7 @@ function ConquestMessage({ conquest }: ConquestMessageProps) {
         {conquestMessageTitle(conquest, translate)}
       </Typography>
       <Alert severity={severity}>
-        {translate(text, conqueror, planet, formatTimestamp(endsAt))}
+        {translate(text, conqueror, translate(planet), formatTimestamp(endsAt))}
       </Alert>
       {/* only the conqueror receives the reason */}
       {reason && <Typography variant="body2">{translate(`CONQUEST_FAILURE_${reason}`)}</Typography>}

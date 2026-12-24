@@ -3,6 +3,7 @@ import { Db } from 'mongodb'
 import connectToDatabase, { disconnectFromDatabase } from '../infrastructure/mongodb/Database'
 import researchRepository from '../infrastructure/mongodb/repositories/researchesRepository'
 import createInitialGarrisons from '../application/universe/createInitialGarrisons'
+import linkSpecialPlanetUnits from '../application/universe/linkSpecialPlanetUnits'
 import units from '../assets/units/units'
 import unitRepository from '../infrastructure/mongodb/repositories/unitRepository'
 
@@ -23,7 +24,8 @@ export async function up() {
 
   await unitRepository.insertUnits(unitsWithRequisites)
 
-  // the planets exist since the first migration, but their garrisons need the units
+  // the planets exist since the first migration, but these steps need the units
+  await linkSpecialPlanetUnits()
   await createInitialGarrisons()
 
   return await disconnectFromDatabase()
@@ -31,5 +33,6 @@ export async function up() {
 
 export async function down(db: Db) {
   await db.collection('playerunits').deleteMany({ player: null })
+  await db.collection('planets').updateMany({ isSpecial: true }, { $set: { units: [] } })
   return await db.collection('units').deleteMany({})
 }

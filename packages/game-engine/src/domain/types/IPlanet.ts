@@ -26,8 +26,19 @@ export interface IConquest {
   taskId: string
 }
 
+// Content of a special planet. Its name and description are translation keys.
+export interface ISpecialPlanet {
+  name: string
+  description: string
+  imgUrl: string
+  // built only there and only by its owner
+  units: IUnit[]
+}
+
 export interface IPlanet {
   name: string
+  // only the special planets
+  description?: string
 
   imgUrl: string
 

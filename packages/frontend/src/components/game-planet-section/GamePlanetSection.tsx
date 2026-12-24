@@ -8,6 +8,7 @@ import { green } from '@mui/material/colors'
 
 import AbandonPlanet from '../abandon-planet/AbandonPlanet'
 import Image from '../image/Image'
+import PlanetName from '../planet-name/PlanetName'
 import formatNumber from '../../utils/formatNumber'
 import { usePlayer } from '../../store/PlayerContext'
 import { useTranslations } from '../../store/TranslationContext'
@@ -59,21 +60,8 @@ function GamePlanetSection() {
             </Box>
           ) : (
             <Paper variant="outlined">
-              <Typography
-                variant="body1"
-                sx={{
-                  fontSize: 12,
-                  fontWeight: 500,
-                  padding: 0.4,
-                  paddingLeft: 0.8,
-                  paddingRight: 0.8,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis'
-                }}
-              >
-                {/* TODO: implement change planet name endpoint */}
-                {selectedPlanet.name}
-              </Typography>
+              {/* TODO: implement change planet name endpoint */}
+              <PlanetName planet={selectedPlanet} />
             </Paper>
           )}
         </Box>

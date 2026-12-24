@@ -18,6 +18,8 @@ export type ConquestType = {
 
 export type PlanetType = {
   name: string
+  // only the special planets
+  description?: string
 
   ownerId: string | null
   colonizedAt: number
@@ -57,6 +59,7 @@ export type PlanetType = {
 
   exploredBy: []
 
+  // units of a special planet, only for its owner
   units: UnitType[]
 }
 

@@ -164,7 +164,11 @@ the owner after `releasePlanet` releases the previous one.
 
 `releasePlanet` is shared by the conquest and by `ABANDON_PLANET_TASK`. It removes the owner and the
 colony, cancels the active builds with their finish tasks, returns their cost to the planet and
-moves the ships to orbit. `abandonPlanet` also destroys the defenses and updates the perks.
+moves the ships to orbit. On a special planet, `removePlanetHeroes` also removes its heroes from every
+surface and fleet of the player and updates the perks. It returns the planets that they left, and
+`cancelConquestsOnPlanets` reviews their conquests at the end, when the other planets of the second
+are saved. These heroes are troops, so the fleets need no other change. A hero ship would also need
+`fitFleet`, as described in the [roadmap](roadmap.md#specials). `abandonPlanet` also destroys the defenses and updates the perks.
 
 The API sets `executeTaskAt` of the abandon task to the current second. Without a date it would run
 at the last completed second, before a battle or a build that is already due.
@@ -315,6 +319,8 @@ the task) and must be checked against the database.
   exit if the database is not available.
 - Game content (races, researches, units, planets) is created by the migrations in
   `game-engine/src/migrations` (migrate-mongo, executed when the engine container starts).
+  `placeSpecialPlanets` turns random planets into the special ones when the planets are created, and
+  `linkSpecialPlanetUnits` sets their `Planet.units` once the units exist.
   The initial garrisons are created with the units. Their `PlayerUnits.player` is `null`.
 - The repositories populate the references (`.populate`) and return Mongoose documents. The API
   converts them with the `clean*Fields` utils before sending them.

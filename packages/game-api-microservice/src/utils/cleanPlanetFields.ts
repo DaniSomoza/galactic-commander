@@ -1,10 +1,12 @@
 import { IPlanetDocument } from 'game-engine/infrastructure/mongodb/models/PlanetModel'
 import { IPlayerDocument } from 'game-engine/infrastructure/mongodb/models/PlayerModel'
 import { PlanetType } from '../types/Planet'
+import cleanUnitFields from './cleanUnitFields'
 
 function cleanPlanetFields(planet: IPlanetDocument, player: IPlayerDocument): PlanetType {
   const {
     name,
+    description,
     imgUrl,
     ownerId,
     colonizedAt,
@@ -52,6 +54,7 @@ function cleanPlanetFields(planet: IPlanetDocument, player: IPlayerDocument): Pl
 
   return {
     name,
+    description,
     imgUrl,
     ownerId,
     colonizedAt,
@@ -65,7 +68,7 @@ function cleanPlanetFields(planet: IPlanetDocument, player: IPlayerDocument): Pl
     isExplored,
     specials,
     unitBuild: isPlayerPlanet ? unitBuild : EMPTY_BUILD_UNITS_QUEUE,
-    units,
+    units: isPlayerPlanet && planet.populated('units') ? units.map(cleanUnitFields) : [],
     exploredBy: []
   }
 }

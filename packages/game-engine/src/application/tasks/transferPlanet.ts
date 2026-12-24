@@ -11,14 +11,14 @@ type Transfer = {
   second: number
 }
 
-// The caller has already produced for the previous owner.
+// The caller has already produced for the previous owner. Returns the planets that its heroes left.
 export default async function transferPlanet({
   planet,
   previousOwner,
   newOwner,
   second
 }: Transfer) {
-  await releasePlanet(planet, previousOwner, second)
+  const heroPlanetIds = await releasePlanet(planet, previousOwner, second)
 
   const newOwnerId = String(newOwner._id)
   planet.ownerId = newOwnerId
@@ -30,4 +30,5 @@ export default async function transferPlanet({
   )
   await landOrbit(planet, newOwnerId, second)
   await planet.save()
+  return heroPlanetIds
 }
