@@ -60,7 +60,7 @@ directly with the engine pending a separate package (see [technical debt](tech-d
      `START_BUILD_UNITS_TASK_TYPE`
    - step 6: `ALLIANCE_TASK`
    - steps 7 and 8: `FINISH_FLEET_UNITS_TASK` together with `FINISH_CONQUEST_TASK`, then
-     `START_FLEET_UNITS_TASK`
+     `RECALL_FLEET_TASK` and `START_FLEET_UNITS_TASK`
 
    Finish tasks run before start tasks of the same kind, so a queue can continue in the same
    second (a finished research starts the next one of the queue). The batch closes before production. An external command arriving later
@@ -107,6 +107,11 @@ matches the pending task and its `arriveAt` matches `executeTaskAt`. A stale
 reference fails with `INVALID_FLEET` before it can trigger combat or transfer units.
 `GET /task` checks the referenced fleet's owner, even after
 landing. Battle and exploration reports keep their own snapshots.
+
+`POST /fleet/recall` takes the finish task of a flight. `recallFleet` cancels that task, finishes the
+outbound fleet and schedules the return in one transaction. The return is marked with `isRecalled`,
+because it comes from a planet that it never reached: `findFlightsOfOthers` hides it from the
+players who watch that planet.
 
 At each second, finishes precede starts. In one transaction, `processArrivals`
 loads the referenced fleets in bulk, validates pending tasks in ascending ID order
@@ -171,14 +176,15 @@ the owner, cancels the active builds with their finish tasks and returns their c
 | `START_FLEET_UNITS_TASK`      | `processStartFleetTask`       | `FLEET_ERROR_MESSAGE` to the player                  |
 | `FINISH_FLEET_UNITS_TASK`     | `processArrivals`             |                                                      |
 | `FINISH_CONQUEST_TASK`        | `processArrivals`             |                                                      |
+| `RECALL_FLEET_TASK`           | `recallFleet`                 |                                                      |
 
-The two cancel tasks contain the ID of the finish task that the player saw, so a late or repeated
-order is rejected instead of cancelling the next work of the queue. Cost and duration come from that
-finish task.
+The cancel and recall tasks contain the ID of the finish task that the player saw, so a late or
+repeated order is rejected instead of affecting the next work of the queue or another flight. The
+cost and duration of cancelled work come from that finish task.
 
-An immediate order can run at an earlier second than the one in which the API received it. The cancel
-handlers compare the `createdAt` of the order, set by the server, with the due time of the work: if
-the work was already due, the order is rejected and the finish task completes it.
+An immediate order can run at an earlier second than the one in which the API received it. These
+handlers compare the `createdAt` of the order, set by the server, with the due time of the work or
+the arrival: if it was already due, the order is rejected and the finish task completes it.
 
 Outside the arrival batch, each task sees the changes committed by earlier tasks.
 

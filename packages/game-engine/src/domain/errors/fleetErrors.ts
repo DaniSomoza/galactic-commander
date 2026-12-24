@@ -8,6 +8,7 @@ const FLEET_ERRORS = {
   PLANET_OCCUPIED: 'planet already colonized',
   NO_PLANET_SLOTS: 'no planet slots available',
   RETURN_STRANDED: 'return unavailable, survivors landed at destination',
+  FLEET_NOT_RECALLABLE: 'the fleet cannot be recalled',
   INVALID_FLEET_DURATION: 'invalid fleet duration',
   INVALID_FLEET_SPEED: 'invalid fleet speed',
   UNEXPLORED_DESTINATION: 'unexplored destination',

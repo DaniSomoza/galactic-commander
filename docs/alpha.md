@@ -16,7 +16,7 @@ How to read the feature documents:
 | #   | Feature                                                                     | Size   | Needs | Why here                                                                                               |
 | --- | --------------------------------------------------------------------------- | ------ | ----- | ------------------------------------------------------------------------------------------------------ |
 | 1   | ✅ [Cancel researches and builds](game.md#cancelling-researches-and-builds) | Small  | –     | Independent. It is the first order that cancels a pending task, and the next ones follow its pattern   |
-| 2   | [Recall fleets](alpha/02-recall-fleets.md)                                  | Medium | –     | Automatic exploration needs it                                                                         |
+| 2   | ✅ [Recall fleets](game.md#recalling-a-fleet)                               | Medium | –     | Automatic exploration needs it                                                                         |
 | 3   | [Abandon planets](alpha/03-abandon-planets.md)                              | Medium | –     | Completes the ways to lose a planet, which special planets must handle                                 |
 | 4   | [Initial garrisons](alpha/04-initial-garrisons.md)                          | Medium | –     | Changes the creation of the universe, as special planets do. It sets the difficulty of the early game  |
 | 5   | [Special planets](alpha/05-special-planets.md)                              | Large  | 3, 4  | Losing a planet must already work in every case                                                        |

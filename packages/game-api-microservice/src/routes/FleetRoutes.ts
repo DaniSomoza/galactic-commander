@@ -6,7 +6,8 @@ import {
   CONQUEST_FLEET_PATH,
   DEPLOY_FLEET_PATH,
   EXPLORE_PLANET_FLEET_PATH,
-  INCOMING_FLEETS_PATH
+  INCOMING_FLEETS_PATH,
+  RECALL_FLEET_PATH
 } from './constants'
 import fleetController from '../controllers/fleetController'
 
@@ -52,6 +53,12 @@ const conquestRoute: Route = {
   handler: fleetController.conquest
 }
 
+const recallRoute: Route = {
+  url: RECALL_FLEET_PATH,
+  method: 'POST',
+  handler: fleetController.recall
+}
+
 export default [
   incomingFleetsRoute,
   explorePlanetRoute,
@@ -59,5 +66,6 @@ export default [
   transportRoute,
   attackRoute,
   colonizeRoute,
-  conquestRoute
+  conquestRoute,
+  recallRoute
 ]

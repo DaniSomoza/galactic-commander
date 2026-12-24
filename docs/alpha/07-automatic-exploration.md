@@ -11,7 +11,7 @@ again for the next planet without the player doing anything.
 - **Next planet**: starting from the chosen one, in the order of the coordinates (`1:1:1:1`,
   `1:1:1:2`...), skipping those already explored by the player.
 - If the conditions are not met, the automatic exploration stops and the player gets a message with the reason.
-- It can be interrupted, so it needs [recall fleets](02-recall-fleets.md) first.
+- It can be interrupted, so it needs [recall fleets](../game.md#recalling-a-fleet) first.
 
 ## Today
 

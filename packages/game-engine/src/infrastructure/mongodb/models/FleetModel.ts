@@ -21,6 +21,7 @@ export const FleetSchema = new Schema({
   units: [FleetUnitsSchema],
 
   isReturning: { type: Boolean, required: true, default: false },
+  isRecalled: { type: Boolean, default: false },
   isFinished: { type: Boolean, required: true, default: false },
 
   fromPlanet: { type: Schema.Types.ObjectId, ref: 'Planet', required: true },

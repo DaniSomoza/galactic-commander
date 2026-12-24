@@ -378,6 +378,23 @@ the fleet closes. Mobile fighters can depart from the surface at their own speed
 using a free slot, even without an orbit. To pick up troops and zero-speed fighters,
 deploy ships there and include the passengers in the next order.
 
+## Recalling a fleet
+
+The player can interrupt an outbound flight. The fleet turns around and goes back to its origin. It is
+immediate and cannot be scheduled. Returns and local missions cannot be recalled.
+
+- The return lasts as long as the time already travelled, with a minimum of one second. A fleet that
+  leaves at 10:00 for a 60-minute trip and is recalled at 10:20 is home at 10:40.
+- The units and the cargo come back and the mission never happens. The fleet keeps its slot until it
+  arrives.
+- An order received when the fleet has already arrived is rejected, even if the engine is late. An
+  order received before is valid even if it runs later.
+- It arrives as any other return: it lands at a planet of the player and stays in orbit elsewhere.
+  An origin lost during the flight, or an orbit from which the fleet left, are examples.
+- The target stops seeing the fleet and nobody receives a message. Players who watch the origin see
+  the fleet coming back.
+- A conquest that was cancelled because the departure left it without units is not recovered.
+
 ## Exploration reports
 
 When an explore fleet arrives, the player receives an **exploration report** (a message) with a

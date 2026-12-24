@@ -75,7 +75,7 @@ of planets. Surface units and parked fleets use no slots.
 | Counterattack             | ⬜     | very short fleet (**1 minute**) against an attacker                           |
 | Pirate attack             | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)               |
 | Automatic exploration     | ⬜     | [alpha](alpha/07-automatic-exploration.md)                                    |
-| Recall an outbound fleet  | ⬜     | [alpha](alpha/02-recall-fleets.md)                                            |
+| Recall an outbound fleet  | ✅     | [game rules](game.md#recalling-a-fleet)                                       |
 | Invisible fleets          | ⬜     | optional activated special with a long cooldown, separate from unit detection |
 | Intergalactic travel      | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`          |
 

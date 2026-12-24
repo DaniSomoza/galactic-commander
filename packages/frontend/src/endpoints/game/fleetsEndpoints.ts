@@ -3,7 +3,9 @@ import { AxiosResponse } from 'axios'
 import {
   DeployFleetData,
   explorePlanetFleetResponseType,
-  getIncomingFleetsResponseType
+  getIncomingFleetsResponseType,
+  RecallFleetData,
+  recallFleetResponseType
 } from 'game-api-microservice/src/types/Fleets'
 import {
   TRANSPORT_FLEET_PATH,
@@ -12,7 +14,8 @@ import {
   CONQUEST_FLEET_PATH,
   DEPLOY_FLEET_PATH,
   EXPLORE_PLANET_FLEET_PATH,
-  INCOMING_FLEETS_PATH
+  INCOMING_FLEETS_PATH,
+  RECALL_FLEET_PATH
 } from 'game-api-microservice/src/routes/constants'
 import { PlanetCoordinatesType } from 'game-api-microservice/src/types/Planet'
 
@@ -69,6 +72,13 @@ export function conquestFleet(data: DeployFleetData) {
   return Api.post<explorePlanetFleetResponseType, DeployFleetData>(
     `${gameBaseEndpoint}${CONQUEST_FLEET_PATH}`,
     data
+  )
+}
+
+export function recallFleet(taskId: string) {
+  return Api.post<recallFleetResponseType, RecallFleetData>(
+    `${gameBaseEndpoint}${RECALL_FLEET_PATH}`,
+    { taskId }
   )
 }
 
