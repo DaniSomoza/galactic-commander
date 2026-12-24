@@ -1,8 +1,8 @@
 # Roadmap
 
-Where the project is going, so new features are designed with the final game in mind. The
-README keeps the high level checklist; this document adds the **real status** (checked against
-the code) and the **design direction** of every area.
+Where the project is going, so new features are designed with the final game in mind. This
+document has the **real status** (checked against the code on 2026-12-24) and the **design
+direction** of every area. The plan of the next version is in [alpha.md](alpha.md).
 
 > Priorities are decided by the project owner. Do not start a roadmap item that was not requested:
 > use this document to design the requested feature so it fits the next ones (e.g. a new fleet
@@ -30,25 +30,28 @@ scheduled tasks processed by the game engine, so players can plan their moves ah
 
 ### Players and game content
 
-| Item                                                               | Status |
-| ------------------------------------------------------------------ | ------ |
-| Select a race, player dashboard                                    | ✅     |
-| Races, researches and units as code (migrations)                   | ✅     |
-| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅     |
-| Content of the other 6 races (researches and units)                | ⬜     |
-| Special units and special heroes (`assets/units/specials` empty)   | ⬜     |
-| Special planets                                                    | ⬜     |
-| More galaxies depending on the number of players ❓                | ⬜     |
-| Moons, deep space ❓                                               | ⬜     |
+| Item                                                               | Status                                    |
+| ------------------------------------------------------------------ | ----------------------------------------- |
+| Select a race, player dashboard                                    | ✅                                        |
+| Races, researches and units as code (migrations)                   | ✅                                        |
+| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                        |
+| Content of the other 6 races (researches and units)                | ⬜ [alpha](alpha/08-races-content.md)     |
+| Special units and special heroes (`assets/units/specials` empty)   | ⬜ [alpha](alpha/05-special-planets.md)   |
+| Special planets                                                    | ⬜ [alpha](alpha/05-special-planets.md)   |
+| Initial neutral garrisons                                          | ⬜ [alpha](alpha/04-initial-garrisons.md) |
+| Abandon planets                                                    | ⬜ [alpha](alpha/03-abandon-planets.md)   |
+| More galaxies depending on the number of players ❓                | ⬜                                        |
+| Moons, deep space ❓                                               | ⬜                                        |
 
 ### Researches and units
 
-| Item                                                                       | Status               |
-| -------------------------------------------------------------------------- | -------------------- |
-| Researches with levels, queue and bonuses                                  | ✅                   |
-| Build troops, spaceships, defenses and heroes (queues, population, energy) | ✅                   |
-| Points for researches and units (`Point` model)                            | 🟡 stored, not shown |
-| Population of defenses ❓                                                  | ⬜                   |
+| Item                                                                       | Status                                             |
+| -------------------------------------------------------------------------- | -------------------------------------------------- |
+| Researches with levels, queue and bonuses                                  | ✅                                                 |
+| Build troops, spaceships, defenses and heroes (queues, population, energy) | ✅                                                 |
+| Points for researches, units and battles (`Point` model)                   | 🟡 only shown in the alliance roster               |
+| Cancel researches and builds                                               | ⬜ [alpha](alpha/01-cancel-research-and-builds.md) |
+| Population of defenses ❓                                                  | ⬜                                                 |
 
 ### Fleets
 
@@ -61,36 +64,36 @@ one-second local missions. Every departure needs a free slot, even a full orbit
 trying to escape. Players may maintain one merged orbit on each of any number
 of planets. Surface units and parked fleets use no slots.
 
-| Fleet type                      | Status | Design notes                                                                  |
-| ------------------------------- | ------ | ----------------------------------------------------------------------------- |
-| Explore planet                  | ✅     | one probe, no resources, exploration report, planet explored                  |
-| Deploy units                    | ✅     | land at home or station in orbit with cargo                                   |
-| Transport resources             | ✅     | deposit cargo and return                                                      |
-| Colonize / planetary base       | ✅     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`               |
-| Attack                          | ✅     | [Combat and proportional loot](game.md#attack)                                |
-| Conquer                         | ✅     | [24-hour countdown and final battle](game.md#conquest)                        |
-| Counterattack                   | ⬜     | very short fleet (**1 minute**) against an attacker                           |
-| Pirate attack                   | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)               |
-| Automated scout / expedition ❓ | ⬜     | not designed yet                                                              |
-| Invisible fleets                | ⬜     | optional activated special with a long cooldown, separate from unit detection |
-| Intergalactic travel            | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`          |
+| Fleet type                | Status | Design notes                                                                  |
+| ------------------------- | ------ | ----------------------------------------------------------------------------- |
+| Explore planet            | ✅     | one probe, no resources, exploration report, planet explored                  |
+| Deploy units              | ✅     | land at home or station in orbit with cargo                                   |
+| Transport resources       | ✅     | deposit cargo and return                                                      |
+| Colonize / planetary base | ✅     | limited by the race `maxPlanetsAllowed` + `EXTRA_PLANETS_BONUS`               |
+| Attack                    | ✅     | [Combat and proportional loot](game.md#attack)                                |
+| Conquer                   | ✅     | [24-hour countdown and final battle](game.md#conquest)                        |
+| Counterattack             | ⬜     | very short fleet (**1 minute**) against an attacker                           |
+| Pirate attack             | ⬜     | attacks of the pirates (NPC or race mechanic, to be defined ❓)               |
+| Automatic exploration     | ⬜     | [alpha](alpha/07-automatic-exploration.md)                                    |
+| Recall an outbound fleet  | ⬜     | [alpha](alpha/02-recall-fleets.md)                                            |
+| Invisible fleets          | ⬜     | optional activated special with a long cooldown, separate from unit detection |
+| Intergalactic travel      | ⬜     | `INTERGALACTIC_TRAVEL_BONUS` and race `intergalacticTravelThreshold`          |
 
 ### Conquest
 
-Implemented with the rules in [Conquest](game.md#conquest). Pending work:
-
-- **Abandon a planet**, so a player at the planet limit can free a slot before a conquest ends.
+Implemented with the rules in [Conquest](game.md#conquest). [Abandoning a planet](alpha/03-abandon-planets.md)
+will let a player at the planet limit free a slot before a conquest ends.
 
 ### Battles
 
-See the [planetary battle design](battles.md) for the proposed arrival phases, sides,
+See the [planetary battle design](battles.md) for the arrival phases, sides,
 mission outcomes and recovery rules.
 
-| Item                                                    | Status |
-| ------------------------------------------------------- | ------ |
-| Battle resolution                                       | ✅     |
-| Battle reports (new message type)                       | ✅     |
-| Capture units (`FLEET_CAPTURE_BONUS` and per ship type) | ⬜     |
+| Item                                                    | Status                         |
+| ------------------------------------------------------- | ------------------------------ |
+| Battle resolution                                       | ✅                             |
+| Battle reports (new message type)                       | ✅                             |
+| Capture units (`FLEET_CAPTURE_BONUS` and per ship type) | ⬜ the bonus has no effect yet |
 
 Each simulation second, `processArrivals` groups valid flights by destination.
 It resolves all encounters before applying losses, deposits, loot and mission
@@ -135,11 +138,14 @@ the player (new task types to activate and to restore them).
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Messages inbox, exploration reports, fleet error messages                                     | ✅                                                |
 | Schedule tasks                                                                                | 🟡 fleets only (researches and units: UI pending) |
-| Player tasks section (pending and scheduled tasks)                                            | ⬜                                                |
+| Player tasks section (see and cancel scheduled orders)                                        | ⬜ placeholder page                               |
+| Planets section                                                                               | ⬜ [alpha](alpha/06-planets-section.md)           |
+| Dashboard, resources, specials and settings pages                                             | ⬜ placeholder pages                              |
+| Login and register: errors and translations                                                   | ⬜                                                |
 | Snackbars / notifications                                                                     | 🟡 local snackbars in the galaxy page             |
 | [Incoming fleets](battles.md#incoming-fleets-and-visibility) for owners and stationed players | ✅                                                |
 | Battle reports                                                                                | ✅                                                |
-| Points / ranking section                                                                      | ⬜                                                |
+| Points / ranking section                                                                      | ⬜ placeholder page                               |
 | Favorite planets                                                                              | ⬜                                                |
 | In game chat between players ❓                                                               | ⬜                                                |
 | Game alerts (news, maintenance...)                                                            | ⬜                                                |
@@ -155,14 +161,14 @@ the player (new task types to activate and to restore them).
 
 ### Infrastructure
 
-| Item                                                  | Status                                         |
-| ----------------------------------------------------- | ---------------------------------------------- |
-| Unit tests (jest, vitest) and coverage (Coveralls)    | ✅                                             |
-| Linter and tests GitHub actions                       | ✅                                             |
-| Sonar                                                 | ⬜                                             |
-| Test environments per pull request (Coolify previews) | 🟡 in progress (branch `preview-environments`) |
-| First release: dev and prod environments              | ⬜                                             |
-| CDN for images and assets                             | ⬜                                             |
+| Item                                                  | Status                           |
+| ----------------------------------------------------- | -------------------------------- |
+| Unit tests (jest, vitest) and coverage (Coveralls)    | ✅                               |
+| Linter and tests GitHub actions                       | ✅                               |
+| Sonar                                                 | ⬜                               |
+| Test environments per pull request (Coolify previews) | ⬜ nothing in the repository yet |
+| First release: dev and prod environments              | ⬜                               |
+| CDN for images and assets                             | ⬜                               |
 
 ## Design guidelines for the next features
 

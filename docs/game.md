@@ -16,7 +16,8 @@ game engine when their time arrives, even if the player is offline.
   resource type for now, `metal`).
 - A planet can be **explored** by a player (`exploredBy`). Unexplored planets are shown hidden in
   the galaxy view (no name, no data).
-- Planets can be **special** (`isSpecial`, `specials`): not implemented yet. A special planet
+- Planets can be **special** (`isSpecial`, `specials`): not implemented yet, see the
+  [plan](alpha/05-special-planets.md). A special planet
   follows the same rules as any other planet (exploration, deployment, colonization, conquest).
   The only difference is that it grants special units, heroes or abilities to its owner.
 
