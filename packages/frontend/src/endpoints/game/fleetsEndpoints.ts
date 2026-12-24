@@ -9,6 +9,7 @@ import {
   TRANSPORT_FLEET_PATH,
   ATTACK_FLEET_PATH,
   COLONIZE_FLEET_PATH,
+  CONQUEST_FLEET_PATH,
   DEPLOY_FLEET_PATH,
   EXPLORE_PLANET_FLEET_PATH,
   INCOMING_FLEETS_PATH
@@ -61,6 +62,12 @@ export function attackFleet(data: DeployFleetData) {
 export function colonizeFleet(data: DeployFleetData) {
   return Api.post<explorePlanetFleetResponseType, DeployFleetData>(
     `${gameBaseEndpoint}${COLONIZE_FLEET_PATH}`,
+    data
+  )
+}
+export function conquestFleet(data: DeployFleetData) {
+  return Api.post<explorePlanetFleetResponseType, DeployFleetData>(
+    `${gameBaseEndpoint}${CONQUEST_FLEET_PATH}`,
     data
   )
 }

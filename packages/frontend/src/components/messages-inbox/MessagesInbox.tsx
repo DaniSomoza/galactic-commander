@@ -6,11 +6,13 @@ import ListItemText from '@mui/material/ListItemText'
 import Typography from '@mui/material/Typography'
 import Badge from '@mui/material/Badge'
 import TravelExploreIcon from '@mui/icons-material/TravelExplore'
+import FlagIcon from '@mui/icons-material/Flag'
 import EmailIcon from '@mui/icons-material/Email'
 import ReportProblemIcon from '@mui/icons-material/ReportProblem'
 
 import { MessageType } from 'game-api-microservice/src/types/Message'
 
+import { conquestMessageTitle } from '../conquest/ConquestMessage'
 import { useTranslations } from '../../store/TranslationContext'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import formatTimestamp from '../../utils/formatTimestamp'
@@ -91,6 +93,10 @@ function getMessageTitle(
     )
   }
 
+  if (message.type === 'CONQUEST_MESSAGE') {
+    return conquestMessageTitle(message.data, translate)
+  }
+
   if (message.type === 'FLEET_ERROR_MESSAGE') {
     return fleetErrorTitle(message.data, translate, true)
   }
@@ -105,6 +111,10 @@ function MessageIcon({ message }: { message: MessageType }) {
 
   if (message.type === 'FLEET_ERROR_MESSAGE') {
     return <ReportProblemIcon color="error" />
+  }
+
+  if (message.type === 'CONQUEST_MESSAGE') {
+    return <FlagIcon color="warning" />
   }
 
   return <EmailIcon />

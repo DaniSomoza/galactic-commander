@@ -56,7 +56,8 @@ const missionLabels = {
   deploy: { scheduled: 'DEPLOY_SCHEDULED', sent: 'DEPLOY_SENT', rule: 'DEPLOY_RULE' },
   transport: { scheduled: 'TRANSPORT_SCHEDULED', sent: 'TRANSPORT_SENT', rule: 'TRANSPORT_RULE' },
   attack: { scheduled: 'ATTACK_SCHEDULED', sent: 'ATTACK_SENT', rule: 'ATTACK_RULE' },
-  colonize: { scheduled: 'COLONIZE_SCHEDULED', sent: 'COLONIZE_SENT', rule: 'COLONIZE_RULE' }
+  colonize: { scheduled: 'COLONIZE_SCHEDULED', sent: 'COLONIZE_SENT', rule: 'COLONIZE_RULE' },
+  conquest: { scheduled: 'CONQUEST_SCHEDULED', sent: 'CONQUEST_SENT', rule: 'CONQUEST_RULE' }
 }
 type Mission = keyof typeof missionLabels
 
@@ -64,7 +65,7 @@ function isMission(value: string): value is Mission {
   return Object.keys(missionLabels).includes(value)
 }
 
-const plannedMissions = ['FLEET_CONQUER', 'FLEET_COUNTER', 'FLEET_PIRATE']
+const plannedMissions = ['FLEET_COUNTER', 'FLEET_PIRATE']
 type Props = {
   player: PlayerType
   target: PlanetType
@@ -83,6 +84,7 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
     transportFleet,
     attackFleet,
     colonizeFleet,
+    conquestFleet,
     currentPlayerFleets,
     maxPlayerFleets
   } = useFleet()
@@ -246,8 +248,16 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
         ? 'COLONIZE_TROOPS'
         : null
   const canColonize = canDeploy && !restriction
+  const conquestRestriction = planet?.isPrincipal
+    ? 'CONQUEST_PRINCIPAL'
+    : colonies.some((colony) => label(colony.coordinates) === destination)
+      ? 'CONQUEST_OWN'
+      : troops < 1
+        ? 'CONQUEST_TROOPS'
+        : null
+  const canConquer = canSend && !conquestRestriction
   function selectedMission() {
-    if (canSend && (preference === 'attack' || preference === 'transport')) {
+    if (canSend && ['attack', 'transport', 'conquest'].includes(preference)) {
       return preference
     }
     if (local) {
@@ -263,6 +273,7 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
   }
   const mission = selectedMission()
   const colonizing = mission === 'colonize'
+  const conquering = mission === 'conquest'
   const exploring = mission === 'explore'
   const duration =
     source && hasShip && valid
@@ -278,6 +289,7 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
     sending ||
     !mission ||
     (colonizing && !canColonize) ||
+    (conquering && !canConquer) ||
     (mission === 'transport' && (!deposit || !validFleetAmount(deposit, load, 0))) ||
     !ready ||
     !source ||
@@ -300,6 +312,7 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
         attack: attackFleet,
         deploy: deployFleet,
         colonize: colonizeFleet,
+        conquest: conquestFleet,
         transport: transportFleet
       }
       const task = exploring
@@ -584,6 +597,14 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
                             : t('COLONIZE_SLOTS', player.planets.colonies.length, limit)}
                         </Typography>
                       </MenuItem>
+                      <MenuItem disabled={!canConquer} value="conquest">
+                        {t('CONQUEST_FLEET_TYPE')}
+                        {conquestRestriction && (
+                          <Typography variant="caption" sx={{ ml: 1, color: 'text.secondary' }}>
+                            {t(conquestRestriction)}
+                          </Typography>
+                        )}
+                      </MenuItem>
                       {plannedMissions.map((key) => (
                         <MenuItem key={key} value={key} disabled>
                           {t(key)}
@@ -597,7 +618,9 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
                       <Typography variant="body2">
                         {t(
                           mission
-                            ? (colonizing && restriction) || missionLabels[mission].rule
+                            ? (colonizing && restriction) ||
+                                (conquering && conquestRestriction) ||
+                                missionLabels[mission].rule
                             : 'FLEET_UNEXPLORED'
                         )}
                       </Typography>

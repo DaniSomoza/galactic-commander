@@ -4,20 +4,16 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import AlarmIcon from '@mui/icons-material/Alarm'
 
-import { useTranslations } from '../../store/TranslationContext'
 import formatTimer from '../../utils/formatTimer'
-import formatTimestamp from '../../utils/formatTimestamp'
 
 type FleetCountdownProps = {
   countdown: number
-  arriveAt: number
+  tooltip: string
 }
 
-function FleetCountdown({ countdown, arriveAt }: FleetCountdownProps) {
-  const { translate } = useTranslations()
-
+function FleetCountdown({ countdown, tooltip }: FleetCountdownProps) {
   return (
-    <Tooltip title={translate('FLEET_ARRIVAL_TOOLTIP', formatTimestamp(arriveAt))} arrow>
+    <Tooltip title={tooltip} arrow>
       <Paper variant="outlined">
         <Stack
           direction={'row'}

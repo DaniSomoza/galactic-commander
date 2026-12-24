@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { vi } from 'vitest'
 import { TranslationsProvider } from '../store/TranslationContext'
+import { getGalaxy } from '../endpoints/game/galaxyEndpoints'
 import GameGalaxiesPage from '../pages/game/GameGalaxiesPage'
 
 const home = {
@@ -54,7 +55,7 @@ vi.mock('../components/planet-card/PlanetCard', () => ({
   )
 }))
 vi.mock('../endpoints/game/galaxyEndpoints', () => ({
-  getGalaxy: async () => ({ data: { planets: [target] } })
+  getGalaxy: vi.fn(async () => ({ data: { planets: [target] } }))
 }))
 
 it('keeps the selected planet as origin when sending a fleet from a planet card', async () => {
@@ -91,4 +92,31 @@ it('keeps the selected planet as origin when sending a fleet from a planet card'
     target: { value: '3' }
   })
   expect(dialog.getByText('Enviar flota al planeta 1:1:1:3')).toBeInTheDocument()
+})
+
+it('shows rival conquests with their countdown and reloads the planet after the end', async () => {
+  const response = (conquests: { conqueror: string; allianceName?: string; endsAt: number }[]) =>
+    ({ data: { planets: [{ ...target, conquests }] } }) as unknown as Awaited<
+      ReturnType<typeof getGalaxy>
+    >
+  vi.mocked(getGalaxy)
+    .mockClear()
+    .mockResolvedValueOnce(
+      response([
+        { conqueror: 'raider', allianceName: 'Pirates', endsAt: Date.now() + 1_000 },
+        { conqueror: 'lonely', endsAt: Date.now() + 3_600_000 }
+      ])
+    )
+    .mockResolvedValueOnce(response([]))
+  render(
+    <TranslationsProvider>
+      <GameGalaxiesPage />
+    </TranslationsProvider>
+  )
+  expect(await screen.findByText('Conquista de raider [Pirates]')).toBeInTheDocument()
+  expect(screen.getByText('Conquista de lonely')).toBeInTheDocument()
+  await waitFor(() => expect(screen.queryByTestId('conquest-countdown')).not.toBeInTheDocument(), {
+    timeout: 4_500
+  })
+  expect(getGalaxy).toHaveBeenCalledTimes(2)
 })

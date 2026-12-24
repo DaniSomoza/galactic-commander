@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Box from '@mui/material/Box'
@@ -26,6 +26,7 @@ import { usePlayer } from '../../store/PlayerContext'
 import { useTranslations } from '../../store/TranslationContext'
 import { useFleet } from '../../store/FleetContext'
 import { getGalaxy } from '../../endpoints/game/galaxyEndpoints'
+import ConquestCountdown from '../../components/conquest/ConquestCountdown'
 import PlanetCard from '../../components/planet-card/PlanetCard'
 import Loader from '../../components/loader/Loader'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
@@ -33,6 +34,8 @@ import SendFleetDialog from '../../components/dialogs/SendFleetDialog'
 import ExplorePlanetDialog from '../../components/dialogs/ExplorePlanetDialog'
 import useExplorePlanet, { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
 import getDeployments from '../../utils/getDeployments'
+
+const CONQUEST_REFRESH_DELAY = 2_000
 
 function GameGalaxiesPage() {
   const { translate } = useTranslations()
@@ -71,6 +74,14 @@ function GameGalaxiesPage() {
   useEffect(() => {
     refreshPlanets()
   }, [refreshPlanets, flightsKey])
+
+  // The engine settles a conquest after its last second: reload a moment later.
+  const conquestRefresh = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const refreshAfterConquest = useCallback(() => {
+    clearTimeout(conquestRefresh.current)
+    conquestRefresh.current = setTimeout(refreshPlanets, CONQUEST_REFRESH_DELAY)
+  }, [refreshPlanets])
+  useEffect(() => () => clearTimeout(conquestRefresh.current), [refreshPlanets])
 
   if (!player || isPlayerLoading || !selectedPlanet) {
     return <Loader isLoading />
@@ -387,6 +398,16 @@ function GameGalaxiesPage() {
                       </Paper>
                     </Box>
                   </PlanetCard>
+                  {/* as wide as the planet image: long names wrap */}
+                  <Box sx={{ width: 200 }}>
+                    {planet.conquests?.map((conquest) => (
+                      <ConquestCountdown
+                        key={conquest.conqueror}
+                        conquest={conquest}
+                        onEnd={refreshAfterConquest}
+                      />
+                    ))}
+                  </Box>
                   {!!stationed && (
                     <Typography variant="caption" color="primary">
                       {translate('DEPLOY_STATIONED', stationed)}

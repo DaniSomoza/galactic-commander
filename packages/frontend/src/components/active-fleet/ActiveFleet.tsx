@@ -74,7 +74,12 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
               isReturning={fleet.isReturning}
             />
           }
-          countdown={<FleetCountdown countdown={fleetCountdown} arriveAt={fleet.arriveAt} />}
+          countdown={
+            <FleetCountdown
+              countdown={fleetCountdown}
+              tooltip={translate('FLEET_ARRIVAL_TOOLTIP', formatTimestamp(fleet.arriveAt))}
+            />
+          }
         />
       </AccordionSummary>
 

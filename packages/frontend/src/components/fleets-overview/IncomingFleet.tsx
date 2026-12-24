@@ -69,7 +69,12 @@ function IncomingFleet({ fleet, onArrive }: IncomingFleetProps) {
             <AmountOfUnitsLabel fleetUnits={fleet.units} invisibleUnits={fleet.invisibleUnits} />
           }
           route={<FleetPlanetsLabel fromPlanet={fleet.fromPlanet} toPlanet={fleet.toPlanet} />}
-          countdown={<FleetCountdown countdown={countdown} arriveAt={fleet.arriveAt} />}
+          countdown={
+            <FleetCountdown
+              countdown={countdown}
+              tooltip={translate('FLEET_ARRIVAL_TOOLTIP', formatTimestamp(fleet.arriveAt))}
+            />
+          }
         />
       </AccordionSummary>
 
