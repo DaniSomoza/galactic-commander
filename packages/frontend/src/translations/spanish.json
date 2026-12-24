@@ -149,6 +149,15 @@
   "GAME_PLAYER_ACTIVE_RESEARCH_END_DATE": "La investigación se completará el {0}",
   "GAME_PLAYER_ACTIVE_RESEARCH_LEVEL": "Estás investigando del nivel {0} al nivel {1}",
 
+  "CANCEL_WORK_BUTTON": "Cancelar {0}",
+  "CANCEL_WORK_TITLE": "¿Cancelar {0}?",
+  "CANCEL_WORK_REFUND": "Recuperarás {0} de los {1} recursos que costó.",
+  "CANCEL_WORK_DESCRIPTION": "Pierdes el 10% del coste y parte del resto según el tiempo que ha pasado. Lo siguiente de la cola empieza enseguida.",
+  "CANCEL_WORK_KEEP": "Volver",
+  "CANCEL_WORK_CONFIRM": "Cancelar trabajo",
+  "CANCEL_WORK_LOAD_ERROR": "No se ha podido calcular lo que recuperas. Inténtalo de nuevo.",
+  "CANCEL_WORK_ERROR": "No se ha podido cancelar. Puede que ya haya terminado.",
+
   "NAV_BAR_DASHBOARD": "Dashboard",
   "NAV_BAR_RESEARCHES": "Investigaciones",
   "NAV_BAR_RESOURCES": "Recursos",

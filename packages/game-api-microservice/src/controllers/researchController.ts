@@ -7,7 +7,7 @@ import handleErrorResponse from 'auth-microservice/dist/errors/handleErrorRespon
 import { checkSessionToken, getJWTFromAuthHeader } from 'auth-microservice/dist/lib/jwt'
 
 import researchService from '../services/researchService'
-import { StartResearchData, updateResearchQueueData } from '../types/Research'
+import { CancelResearchData, StartResearchData, updateResearchQueueData } from '../types/Research'
 
 const researchValidationSchema = Joi.object<StartResearchData>({
   researchName: Joi.string().required(),
@@ -65,9 +65,34 @@ async function updateResearchQueue(request: FastifyRequest, response: FastifyRep
   }
 }
 
+const cancelResearchValidationSchema = Joi.object<CancelResearchData>({
+  taskId: Joi.string().hex().length(24).required()
+}).strict()
+
+async function cancelResearch(request: FastifyRequest, response: FastifyReply) {
+  try {
+    await validateInputData(request.body, cancelResearchValidationSchema)
+
+    const { taskId } = request.body as CancelResearchData
+
+    const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
+
+    const { username } = checkSessionToken(jwtToken)
+
+    const result = await researchService.cancelResearch({ username, taskId })
+
+    response.code(StatusCodes.CREATED).send(result)
+  } catch (error) {
+    const { code, body } = handleErrorResponse(error)
+
+    return response.code(code).send(body)
+  }
+}
+
 const researchController = {
   startResearch,
-  updateResearchQueue
+  updateResearchQueue,
+  cancelResearch
 }
 
 export default researchController

@@ -1,6 +1,11 @@
 import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
-import { UPDATE_BUILD_UNITS_QUEUE } from 'game-engine/dist/domain/types/ITask'
+import {
+  CANCEL_BUILD_UNITS_TASK_TYPE,
+  FINISH_BUILD_UNITS_TASK_TYPE,
+  UPDATE_BUILD_UNITS_QUEUE
+} from 'game-engine/dist/domain/types/ITask'
 import findPlayer from './findPlayer'
+import findPlayerTask from './findPlayerTask'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
 import createStartBuildUnitsTask from 'game-engine/dist/application/tasks/factories/createStartBuildUnitsTask'
@@ -11,6 +16,7 @@ import cleanTaskFields from '../utils/cleanTaskFields'
 import checkExecuteTaskAt from '../utils/checkExecuteTaskAt'
 import {
   UnitTypes,
+  cancelBuildUnitsResponseType,
   startBuildUnitsResponseType,
   updateBuildUnitsQueueResponseType
 } from '../types/Unit'
@@ -138,9 +144,29 @@ async function updateBuildUnitsQueue({
   return { task: cleanTaskFields(await taskRepository.saveTask(task)) }
 }
 
+type CancelBuildUnitsData = { username: string; taskId: string }
+
+// The game engine checks the owner of the planet and that the build is still active.
+async function cancelBuildUnits({
+  username,
+  taskId
+}: CancelBuildUnitsData): Promise<cancelBuildUnitsResponseType> {
+  const player = await findPlayer(username)
+  const playerId = player._id.toString()
+
+  const { data } = await findPlayerTask(playerId, taskId, FINISH_BUILD_UNITS_TASK_TYPE)
+
+  const task = createTask({
+    type: CANCEL_BUILD_UNITS_TASK_TYPE,
+    data: { playerId, planetId: data.planetId, finishTaskId: taskId }
+  })
+  return { task: cleanTaskFields(await taskRepository.saveTask(task)) }
+}
+
 const buildUnitsService = {
   startBuildUnits,
-  updateBuildUnitsQueue
+  updateBuildUnitsQueue,
+  cancelBuildUnits
 }
 
 export default buildUnitsService

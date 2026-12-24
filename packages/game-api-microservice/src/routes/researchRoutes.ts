@@ -1,6 +1,6 @@
 import { Route } from '../configuration/Server'
 import researchController from '../controllers/researchController'
-import { RESEARCH_PATH, RESEARCH_QUEUE_PATH } from './constants'
+import { RESEARCH_CANCEL_PATH, RESEARCH_PATH, RESEARCH_QUEUE_PATH } from './constants'
 
 const startResearchRoute: Route = {
   url: RESEARCH_PATH,
@@ -14,9 +14,14 @@ const updateResearchQueue: Route = {
   handler: researchController.updateResearchQueue
 }
 
-// TODO: implement cancel research task
+const cancelResearch: Route = {
+  url: RESEARCH_CANCEL_PATH,
+  method: 'POST',
+  handler: researchController.cancelResearch
+}
+
 // TODO: implement update/re-schedule research task
 
-const researchRoutes = [startResearchRoute, updateResearchQueue]
+const researchRoutes = [startResearchRoute, updateResearchQueue, cancelResearch]
 
 export default researchRoutes

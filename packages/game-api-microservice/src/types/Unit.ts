@@ -3,7 +3,7 @@ import { IBonus } from 'game-engine/dist/domain/types/IBonus'
 import { PlayerResearchType } from './Player'
 import { SpecialType } from './Special'
 import { PlanetCoordinatesType } from './Planet'
-import { StartBuildUnitsTaskType, TaskType } from './Task'
+import { CancelBuildUnitsTaskType, StartBuildUnitsTaskType, TaskType } from './Task'
 
 type UnitTroopType = 'TROOP'
 type UnitSpaceshipType = 'SPACESHIP'
@@ -112,5 +112,8 @@ export type updateBuildUnitsQueueData = {
   unitType: UnitTypes
 }
 
+export type CancelBuildUnitsData = { taskId: string }
+
 export type startBuildUnitsResponseType = { task: TaskType<StartBuildUnitsTaskType> }
 export type updateBuildUnitsQueueResponseType = { task: TaskType<'UPDATE_BUILD_UNITS_QUEUE'> }
+export type cancelBuildUnitsResponseType = { task: TaskType<CancelBuildUnitsTaskType> }

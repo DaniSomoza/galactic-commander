@@ -45,13 +45,13 @@ scheduled tasks processed by the game engine, so players can plan their moves ah
 
 ### Researches and units
 
-| Item                                                                       | Status                                             |
-| -------------------------------------------------------------------------- | -------------------------------------------------- |
-| Researches with levels, queue and bonuses                                  | ✅                                                 |
-| Build troops, spaceships, defenses and heroes (queues, population, energy) | ✅                                                 |
-| Points for researches, units and battles (`Point` model)                   | 🟡 only shown in the alliance roster               |
-| Cancel researches and builds                                               | ⬜ [alpha](alpha/01-cancel-research-and-builds.md) |
-| Population of defenses ❓                                                  | ⬜                                                 |
+| Item                                                                       | Status                               |
+| -------------------------------------------------------------------------- | ------------------------------------ |
+| Researches with levels, queue and bonuses                                  | ✅                                   |
+| Build troops, spaceships, defenses and heroes (queues, population, energy) | ✅                                   |
+| Points for researches, units and battles (`Point` model)                   | 🟡 only shown in the alliance roster |
+| Cancel researches and builds                                               | ✅                                   |
+| Population of defenses ❓                                                  | ⬜                                   |
 
 ### Fleets
 

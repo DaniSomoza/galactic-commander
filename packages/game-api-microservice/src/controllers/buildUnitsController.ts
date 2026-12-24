@@ -13,7 +13,7 @@ import {
 } from 'game-engine/dist/domain/types/IPlanet'
 
 import buildUnitsService from '../services/buildUnitsService'
-import { StartBuildUnitsData, updateBuildUnitsQueueData } from '../types/Unit'
+import { CancelBuildUnitsData, StartBuildUnitsData, updateBuildUnitsQueueData } from '../types/Unit'
 
 const buildUnitsValidationSchema = Joi.object<StartBuildUnitsData>({
   unitName: Joi.string().required(),
@@ -98,9 +98,34 @@ async function updateBuildUnitsQueue(request: FastifyRequest, response: FastifyR
   }
 }
 
+const cancelBuildUnitsValidationSchema = Joi.object<CancelBuildUnitsData>({
+  taskId: Joi.string().hex().length(24).required()
+}).strict()
+
+async function cancelBuildUnits(request: FastifyRequest, response: FastifyReply) {
+  try {
+    await validateInputData(request.body, cancelBuildUnitsValidationSchema)
+
+    const { taskId } = request.body as CancelBuildUnitsData
+
+    const jwtToken = getJWTFromAuthHeader(request.headers.authorization)
+
+    const { username } = checkSessionToken(jwtToken)
+
+    const result = await buildUnitsService.cancelBuildUnits({ username, taskId })
+
+    response.code(StatusCodes.CREATED).send(result)
+  } catch (error) {
+    const { code, body } = handleErrorResponse(error)
+
+    return response.code(code).send(body)
+  }
+}
+
 const buildUnitsController = {
   startBuildUnits,
-  updateBuildUnitsQueue
+  updateBuildUnitsQueue,
+  cancelBuildUnits
 }
 
 export default buildUnitsController

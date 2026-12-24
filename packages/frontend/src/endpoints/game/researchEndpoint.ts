@@ -1,7 +1,12 @@
 import { AxiosResponse } from 'axios'
 
-import { RESEARCH_PATH, RESEARCH_QUEUE_PATH } from 'game-api-microservice/src/routes/constants'
 import {
+  RESEARCH_CANCEL_PATH,
+  RESEARCH_PATH,
+  RESEARCH_QUEUE_PATH
+} from 'game-api-microservice/src/routes/constants'
+import {
+  cancelResearchResponseType,
   startResearchResponseType,
   updateResearchQueueResponseType
 } from 'game-api-microservice/src/types/Research'
@@ -31,4 +36,14 @@ export async function updateResearchQueue(
     updateResearchQueueEndpoint,
     payload
   )
+}
+
+export async function cancelResearch(
+  taskId: string
+): Promise<AxiosResponse<cancelResearchResponseType>> {
+  const cancelResearchEndpoint = `${gameBaseEndpoint}${RESEARCH_CANCEL_PATH}`
+
+  const payload = { taskId }
+
+  return Api.post<cancelResearchResponseType, typeof payload>(cancelResearchEndpoint, payload)
 }

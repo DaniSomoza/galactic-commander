@@ -7,6 +7,7 @@ import getSecond from 'game-engine/src/domain/shared/getSecond'
 
 import { usePlayer } from './PlayerContext'
 import {
+  cancelBuildUnits as cancelBuildUnitsEndpoint,
   startBuildUnits as startBuildUnitsEndpoint,
   updateBuildUnitsQueue as updateBuildUnitsQueueEndpoint
 } from '../endpoints/game/buildUnitsEndpoint'
@@ -27,7 +28,8 @@ const initialContext = {
   isBuildUnitsLoading: true,
   starBuildUnits: () => Promise.resolve(),
   updateBuildUnitsQueue: () => Promise.resolve(),
-  removeBuildUnitsFromQueue: () => Promise.resolve()
+  removeBuildUnitsFromQueue: () => Promise.resolve(),
+  cancelBuildUnits: () => Promise.resolve()
 }
 
 type buildUnitsContextValue = {
@@ -48,6 +50,8 @@ type buildUnitsContextValue = {
   starBuildUnits: (unitName: string, amount: number) => Promise<void>
   updateBuildUnitsQueue: (unitName: string, amount: number, unitType: UnitTypes) => Promise<void>
   removeBuildUnitsFromQueue: (index: number, unitType: UnitTypes) => Promise<void>
+  // the finish task of the active work
+  cancelBuildUnits: (taskId: string) => Promise<void>
 }
 
 const buildUnitsContext = createContext<buildUnitsContextValue>(initialContext)
@@ -208,8 +212,21 @@ function BuildUnitsProvider({ children }: BuildUnitsProviderProps) {
     [buildTroopsQueue, buildDefensesQueue, buildSpaceshipsQueue, selectedPlanet, loadPlayer]
   )
 
+  const cancelBuildUnits = useCallback(
+    async (taskId: string) => {
+      const {
+        data: { task }
+      } = await cancelBuildUnitsEndpoint(taskId)
+      const { status } = await waitTaskToFinish(task.taskId)
+      await loadPlayer()
+      if (status === 'ERROR') {
+        throw new Error('cancellation rejected')
+      }
+    },
+    [loadPlayer]
+  )
+
   // TODO: create scheduleBuildUnits
-  // TODO: create cancelBuildUnits
 
   // TODO: create reorderBuildUnits Queue
 
@@ -226,7 +243,8 @@ function BuildUnitsProvider({ children }: BuildUnitsProviderProps) {
     isBuildUnitsLoading,
     starBuildUnits,
     updateBuildUnitsQueue,
-    removeBuildUnitsFromQueue
+    removeBuildUnitsFromQueue,
+    cancelBuildUnits
   }
 
   return <buildUnitsContext.Provider value={value}>{children}</buildUnitsContext.Provider>

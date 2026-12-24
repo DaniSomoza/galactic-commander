@@ -1,5 +1,6 @@
 import processAlliance from './processAlliance'
 import { updateResearchQueue, updateBuildUnitsQueue } from './updateQueues'
+import { cancelResearch, cancelBuildUnits } from './cancelWork'
 import GameEngineError from '../../domain/errors/GameEngineError'
 
 import { ITaskTypeDocument, ITaskDocument } from '../../infrastructure/mongodb/models/TaskModel'
@@ -15,6 +16,8 @@ import {
   FINISH_RESEARCH_TASK_TYPE,
   START_BUILD_UNITS_TASK_TYPE,
   FINISH_BUILD_UNITS_TASK_TYPE,
+  CANCEL_RESEARCH_TASK_TYPE,
+  CANCEL_BUILD_UNITS_TASK_TYPE,
   START_FLEET_TASK_TYPE,
   FINISH_FLEET_TASK_TYPE,
   FINISH_CONQUEST_TASK_TYPE,
@@ -59,6 +62,9 @@ export const TASK_HANDLER: TaskHandlerType = {
   // Apply edits before a finish can consume the waiting list in this second.
   [UPDATE_RESEARCH_QUEUE]: { handler: updateResearchQueue, usesCatalog: true, priority: 15 },
   [UPDATE_BUILD_UNITS_QUEUE]: { handler: updateBuildUnitsQueue, usesCatalog: true, priority: 35 },
+  // Work that finishes in this second cannot be cancelled. The next of the queue can start in it.
+  [CANCEL_RESEARCH_TASK_TYPE]: { handler: cancelResearch, usesCatalog: true, priority: 25 },
+  [CANCEL_BUILD_UNITS_TASK_TYPE]: { handler: cancelBuildUnits, usesCatalog: true, priority: 45 },
   [NEW_PLAYER_TASK_TYPE]: {
     handler: processCreateNewPlayerTask,
     priority: 10
