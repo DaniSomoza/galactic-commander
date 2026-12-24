@@ -80,8 +80,6 @@ of planets. Surface units and parked fleets use no slots.
 Implemented with the rules in [Conquest](game.md#conquest). Pending work:
 
 - **Abandon a planet**, so a player at the planet limit can free a slot before a conquest ends.
-- **Cancel builds**. A transfer must then cancel the previous owner's builds and return their
-  cost to the planet. Today they are dropped without a refund (`TODO` in `transferPlanet.ts`).
 
 ### Battles
 

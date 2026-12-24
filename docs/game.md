@@ -141,7 +141,7 @@ Fleet types (`domain/types/IFleet.ts`):
 | Colonize                     | implemented | a deployment fleet with at least one troop can settle an explored, unowned planet if a slot is available at arrival                      |
 | [Attack](#attack)            | implemented | fight at an explored planet and return with eligible loot                                                                                |
 | Transport resources          | implemented | deposit a specified amount and return with the remainder                                                                                 |
-| [Conquer](#conquest)         | implemented | deploy at an explored planet with at least one troop and take it after 24 hours                                                          |
+| [Conquer](#conquest)         | implemented | deploy at an explored planet and take it after 24 hours, with troops at the end                                                          |
 | Pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
 
 ## Attack
@@ -206,58 +206,99 @@ Choose **Conquer** in **Send fleet** to take an explored planet from its owner. 
 an alliance or a player without one. The fleet deploys as usual and starts a **24-hour**
 countdown. Its arrival does not cause a battle.
 
+**A conquest can be started and kept with ships alone. Ground troops are only needed to occupy
+the planet after the final battle.**
+
+| Moment    | What the side needs                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------- |
+| Departure | Any valid fleet, even without troops                                                                    |
+| Start     | At least one unit of the conquest fleet itself, if it arrives in the middle of a battle                 |
+| Countdown | Any unit on the planet, in orbit or on the surface. One ship of an ally is enough                       |
+| End       | A surviving troop, no surviving troops or defenses of any other side, and a free slot for the conqueror |
+
 ```mermaid
 flowchart TD
-    A[Conquest fleet arrives and deploys] --> B{Can the conquest start?}
-    B -->|No| C[Stay deployed and notify the player]
-    B -->|Yes| D[24-hour countdown]
-    D --> E{Does the side keep units on the planet?}
-    E -->|No| F[Cancel at once]
-    E -->|Yes, at expiry| G[Final battle]
-    G --> H{A troop of the side survives and no troops or defenses of other sides do?}
-    H -->|No| I[The conquest fails and survivors stay]
-    H -->|Yes| J{Free planet slot?}
-    J -->|No| I
-    J -->|Yes| K[The planet changes owner]
+    A[Send any fleet, with or without troops] --> B[Arrive]
+    B --> C{Is there another cause for a battle?}
+    C -->|Yes| D[Battle]
+    D --> E{Did a unit of this fleet survive?}
+    E -->|No| F[No conquest]
+    C -->|No| G{Can the conquest start?}
+    E -->|Yes| G
+    G -->|No| H[Stay deployed and notify the player]
+    G -->|Yes| I[24-hour countdown]
+    I --> J{Does the side keep a unit on the planet, owned by another side?}
+    J -->|No| K[Cancel at once and lose the progress]
+    J -->|Yes, until the end| L[Final battle]
+    L --> M{Did a troop of the side survive?}
+    M -->|No| N[The conquest fails and survivors stay]
+    M -->|Yes| O{Do troops or defenses of other sides remain?}
+    O -->|Yes| N
+    O -->|No| P{Free planet slot?}
+    P -->|No| N
+    P -->|Yes| Q[The planet changes owner]
 ```
 
 **Start**
 
-- The fleet needs at least one troop at departure and one surviving troop at arrival.
 - Principal planets cannot be conquered. The planet cannot belong to your side at arrival.
   Neutral planets are allowed.
 - You can start with every planet slot in use. The slot is checked only at the end.
 - Each side can have one active conquest per planet. When several fleets of a side arrive
-  together, the player of the first task is the beneficiary. The others deploy.
+  together, the first task whose fleet keeps any unit decides the beneficiary. The others deploy.
+  For example, Ana and Bruno are allies and Ana's task is first. If she only keeps a ship and Bruno
+  keeps ships and troops, Ana is the beneficiary. If her fleet is destroyed, it is Bruno.
+- A destroyed fleet cannot start a conquest, even if allies have units on the planet.
 - Rival sides can conquer the same planet at the same time, each with its own countdown.
 - Units already deployed on the planet can start a conquest from it with a local mission.
-  This always gives a new 24-hour countdown.
+- Every start gives a new 24-hour countdown.
 
 **During the countdown**
 
-- Any unit of the side keeps the conquest alive, including allied units and ships
-  without troops. Troops can arrive at any time before the end. The beneficiary does not need units there.
+- Any unit of the side keeps the conquest alive. The beneficiary does not need units there.
+  Troops can arrive at any time, even in the last second.
 - The conquest is cancelled when no unit of the side remains, whether it left or was
   destroyed, or when the planet starts to belong to the side.
-- Everyone who explored the planet sees the beneficiary, their alliance and the time left,
-  but never the units. The owner, their allies and players with units there also see it in
-  Fleets. An ally who has not explored the planet sees only its coordinates.
+- Alliance changes count at once. The conquest is cancelled if the units that kept it are no longer
+  of the same side, or if the beneficiary and the owner become allies. Leaving the alliance
+  later does not recover it. If other units of the side remain, it continues.
+
+**Who sees it**
+
+- The conquest is less secret than the planet. The beneficiary, their alliance and the time left are
+  shown on the planet to everyone who explored it, and in Fleets to its owner, to
+  the owner's allies and to players with units there.
+- An ally of the owner who has not explored the planet sees the conquest in Fleets with only the
+  coordinates of the planet. Stock, units, defenses and queues are never shown.
 
 **End**
 
 - The expiry causes a battle with every unit on the planet and every arrival of that second.
-  Orders to leave in the last second depart after the battle, so retreating then does not avoid it.
+  It happens even if the side has no troops, and then the conquest fails although every enemy falls.
+- Orders to leave in the last second depart after the battle, so retreating then does not avoid it.
 - Only the survivors at the end of that battle count. What they do next does not matter. For example,
   the troops of an allied attack count even though they return home afterwards.
-- The side needs a surviving troop. Troops and defenses of every
-  other side must be destroyed, including those of third parties that are not conquering it.
-  Enemy ships in orbit do not prevent the conquest. A draw follows the same rule.
-- The beneficiary needs a free planet slot at that moment.
+- Troops and defenses of every other side must be destroyed, including those of third parties that are
+  not conquering it. Enemy ships do not prevent the conquest. A draw follows the same rule.
+- When conquests of several planets end in the same second, they are decided in the order of the planet
+  IDs. A player with one free slot gets the first planet, and a colony lost on a later planet
+  does not free a slot in time. Colonizations of that second take their slots before.
 - On success the planet and its stock change owner. The beneficiary's orbit lands and the
-  previous owner's surviving ships move to orbit. The active builds are lost
-  without a refund, and the queues are emptied, until builds can be cancelled.
+  previous owner's surviving ships move to orbit.
+- The previous owner's builds are cancelled. The cost of the active ones returns to the stock of the
+  planet, so the new owner gets it. Queued builds were not paid yet. A build that finishes in that same
+  second is delivered before the battle.
 - The conqueror and the owner receive messages at the start and at the end. Only the
   conqueror learns why a conquest failed. There is no protection period afterwards.
+
+**Starting again**
+
+| Conquest                                                 | In the second of an expiry                   |
+| -------------------------------------------------------- | -------------------------------------------- |
+| New one of the side whose conquest ends then             | Rejected. The fleet stays deployed           |
+| Active one of a rival                                    | Continues if its side keeps units            |
+| New one of a rival that arrives then                     | Starts against the resulting owner           |
+| Local order given then by the side whose conquest failed | Arrives one second later and starts normally |
 
 For example, Ana and Bruno are rivals and conquer Carla's planet. Ana arrives at 10:00 and
 Bruno at 12:00. At 10:00 the next day everyone fights. If Ana's side keeps a troop and all the troops and
@@ -351,6 +392,8 @@ Each is valid for 24 simulated hours from delivery. Leave the current alliance f
 accept. Deleting the message discards the invitation. Expired and accepted
 messages cannot be reused. Only one active invitation per alliance and player
 is allowed.
+
+A change of members can cancel active conquests at once. See [Conquest](#conquest).
 
 Allies share a side when combat starts. They keep separate inventories, bonuses,
 scores and report access. Surviving allied troops can secure the surface for a

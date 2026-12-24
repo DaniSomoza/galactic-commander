@@ -137,9 +137,21 @@ settles expiries with the survivors of the battle (`battleSurvivors`). The units
 decide which other conquests are interrupted or start. The number of reads does not
 depend on the number of planets. Batches without conquests skip them.
 
-A departure can also leave a side without units, so `processStartFleetTask` checks the origin when
-it has active conquests. The rules are pure functions in `domain/conquest`. They receive the units
-that count and return the reason to deny, interrupt or fail a conquest. `transferPlanet` changes the owner.
+Every active conquest is valid when the arrival phase starts, so an expiry always causes its battle.
+Two other changes can invalidate a conquest, and both cancel it in their own transaction:
+
+- A departure can leave a side without units. `processStartFleetTask` checks the origin when
+  it has active conquests.
+- A new member, a leave or a kick changes the sides. `processAlliance` checks the conquests of the previous and
+  resulting members with the new composition (`cancelConquestsAfterAllianceChange`). It runs
+  before the arrivals of its second. Creating or dissolving an alliance involves
+  a single player, so no side changes.
+
+Several expiries of a second settle by planet ID, and by task ID within a planet. Each one sees the
+planet slots left by the previous ones.
+The rules are pure functions in `domain/conquest`. They receive the units
+that count and return the reason to deny, interrupt or fail a conquest. `transferPlanet` changes
+the owner, cancels the active builds with their finish tasks and returns their cost to the planet.
 
 ### Handlers
 
