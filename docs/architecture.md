@@ -147,8 +147,8 @@ Two other changes can invalidate a conquest, and both cancel it in their own tra
   before the arrivals of its second. Creating or dissolving an alliance involves
   a single player, so no side changes.
 
-Several expiries of a second settle by planet ID, and by task ID within a planet. Each one sees the
-planet slots left by the previous ones.
+Several expiries of a second settle in the order in which their fleets were sent (`parentTaskId`, the
+arrival task), whatever their planet. Each one sees the planet slots left by the previous ones.
 The rules are pure functions in `domain/conquest`. They receive the units
 that count and return the reason to deny, interrupt or fail a conquest. `transferPlanet` changes
 the owner, cancels the active builds with their finish tasks and returns their cost to the planet.

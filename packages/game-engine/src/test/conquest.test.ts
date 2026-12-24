@@ -159,10 +159,13 @@ const ally = (...players: IPlayerDocument[]) =>
     members: players.map(({ _id }) => String(_id))
   })
 
+const FIRST_ID = '0'.repeat(24)
+const LAST_ID = 'f'.repeat(24)
+
 // Another planet where the conqueror has a conquest that ends together with the one of the target.
 async function addConquest(
   { conqueror, target }: Context,
-  { _id = new Types.ObjectId(), ownerId = null as string | null } = {}
+  { _id = FIRST_ID, ownerId = null as string | null, parentTaskId = FIRST_ID } = {}
 ) {
   const [conquest] = (await Planet.findById(target._id).orFail()).conquests
   const planet = await Planet.create({
@@ -177,6 +180,7 @@ async function addConquest(
     executeTaskAt: conquest.endsAt,
     status: 'PENDING',
     isCancellable: false,
+    parentTaskId,
     history: []
   })
   const { playerId, startedAt, endsAt } = conquest
@@ -811,57 +815,68 @@ describe('the end of the countdown', () => {
     expect((await Task.findById(second._id))?.status).toBe(allied ? 'CANCELLED' : 'PENDING')
   })
 
-  it('gives the last slot to one of two conquests that expire together', async () => {
-    const ctx = await setup()
-    const { conqueror, target } = ctx
-    await conquer(ctx)
-    const other = await addConquest(ctx)
-    const { planets } = await Player.findById(conqueror._id).orFail()
-    await Race.updateMany({}, { maxPlanetsAllowed: planets.colonies.length + 1 })
-    await expire(ctx)
-    expect(
-      await Planet.countDocuments({
+  it.each([
+    ['first', FIRST_ID, LAST_ID],
+    ['later', LAST_ID, FIRST_ID]
+  ])(
+    'gives the last slot to the fleet sent first: the other one %s',
+    async (sent, parentTaskId, _id) => {
+      const ctx = await setup()
+      const { conqueror, target } = ctx
+      await conquer(ctx)
+      const other = await addConquest(ctx, { _id, parentTaskId })
+      const { planets } = await Player.findById(conqueror._id).orFail()
+      await Race.updateMany({}, { maxPlanetsAllowed: planets.colonies.length + 1 })
+      await expire(ctx)
+      const won = await Planet.find({
         _id: { $in: [target._id, other._id] },
         ownerId: String(conqueror._id)
       })
-    ).toBe(1)
-    expect((await news(conqueror._id)).sort()).toEqual([
-      'FAILED NO_PLANET_SLOTS',
-      'STARTED',
-      'SUCCEEDED'
-    ])
-  })
+      expect(won.map(({ _id }) => String(_id))).toEqual([
+        String(sent === 'first' ? other._id : target._id)
+      ])
+      expect((await news(conqueror._id)).sort()).toEqual([
+        'FAILED NO_PLANET_SLOTS',
+        'STARTED',
+        'SUCCEEDED'
+      ])
+    }
+  )
 
-  // Planets settle in the order of their IDs.
+  // The order of the expiries depends on their fleets, not on the planets.
   it.each([
-    ['first', '0'.repeat(24), 'conqueror'],
-    ['later', 'f'.repeat(24), 'raider']
-  ])('at the planet limit, losing a colony %s decides a conquest', async (_name, id, winner) => {
-    const ctx = await setup()
-    const { conqueror } = ctx
-    const raider = await createPlayer(ctx, 'raider')
-    await conquer(ctx)
-    // The conqueror loses this colony in the second when it wins the target.
-    const colony = await addConquest(ctx, {
-      _id: new Types.ObjectId(id),
-      ownerId: String(conqueror._id)
-    })
-    await Surface.deleteMany({ planet: colony._id })
-    await Planet.updateOne({ _id: colony._id }, { 'conquests.0.playerId': String(raider._id) })
-    await addUnitsToPlanet(raider, colony, [troops(3)])
-    await Player.updateOne({ _id: conqueror._id }, { $push: { 'planets.colonies': colony._id } })
-    const { planets } = await Player.findById(conqueror._id).orFail()
-    const limit = planets.colonies.length
-    await Race.updateMany({}, { maxPlanetsAllowed: limit })
-    await expire(ctx)
+    ['first', FIRST_ID, LAST_ID, 'conqueror'],
+    ['later', LAST_ID, FIRST_ID, 'owner']
+  ])(
+    'at the planet limit, losing a colony %s decides a conquest',
+    async (_name, parentTaskId, _id, winner) => {
+      const ctx = await setup()
+      const { conqueror } = ctx
+      const raider = await createPlayer(ctx, 'raider')
+      await conquer(ctx)
+      // The conqueror loses this colony in the second when it wins the target.
+      const colony = await addConquest(ctx, {
+        _id,
+        parentTaskId,
+        ownerId: String(conqueror._id)
+      })
+      await Surface.deleteMany({ planet: colony._id })
+      await Planet.updateOne({ _id: colony._id }, { 'conquests.0.playerId': String(raider._id) })
+      await addUnitsToPlanet(raider, colony, [troops(3)])
+      await Player.updateOne({ _id: conqueror._id }, { $push: { 'planets.colonies': colony._id } })
+      const { planets } = await Player.findById(conqueror._id).orFail()
+      const limit = planets.colonies.length
+      await Race.updateMany({}, { maxPlanetsAllowed: limit })
+      await expire(ctx)
 
-    expect((await Planet.findById(colony._id))?.ownerId).toBe(String(raider._id))
-    const expected = winner === 'conqueror' ? conqueror : ctx.owner
-    expect((await readTarget(ctx)).ownerId).toBe(String(expected._id))
-    const after = await Player.findById(conqueror._id).orFail()
-    expect(after.planets.colonies.length).toBeLessThanOrEqual(limit)
-    expect(after.planets.colonies.map(String)).not.toContain(String(colony._id))
-  })
+      expect((await Planet.findById(colony._id))?.ownerId).toBe(String(raider._id))
+      const expected = winner === 'conqueror' ? conqueror : ctx.owner
+      expect((await readTarget(ctx)).ownerId).toBe(String(expected._id))
+      const after = await Player.findById(conqueror._id).orFail()
+      expect(after.planets.colonies.length).toBeLessThanOrEqual(limit)
+      expect(after.planets.colonies.map(String)).not.toContain(String(colony._id))
+    }
+  )
 
   it('leaves the last slot to a colonization of the same second', async () => {
     const ctx = await setup()
@@ -870,7 +885,7 @@ describe('the end of the countdown', () => {
     const { endsAt } = (await readTarget(ctx)).conquests[0]
     const free = await Planet.create({
       ...target.toObject(),
-      _id: new Types.ObjectId('f'.repeat(24)),
+      _id: new Types.ObjectId(LAST_ID),
       ownerId: null,
       exploredBy: [String(conqueror._id)],
       coordinates: { galaxy: 1, sector: 1, system: 1, planet: 12 }

@@ -260,7 +260,7 @@ whereas a colony claim depends on surviving forces after battle.
 - **Attack.** Apply [proportional loot](#attack-and-loot) after battle. No surface troops are required.
 - **Conquest.** An expiry always triggers the battle, even if its side has no troops. Decide the
   [conquest](game.md#conquest) only from the survivors of that battle, before anyone leaves.
-  Settle expiries first in task order, planet by planet, then cancel interrupted conquests and finally start new ones.
+  Settle expiries first in the order in which their fleets were sent, then cancel interrupted conquests and finally start new ones.
 - **Future missions.** Attack and theft must share a finite remaining balance.
 
 ## Departures after combat

@@ -282,9 +282,9 @@ flowchart TD
   the troops of an allied attack count even though they return home afterwards.
 - Troops and defenses of every other side must be destroyed, including those of third parties that are
   not conquering it. Enemy ships do not prevent the conquest. A draw follows the same rule.
-- When conquests of several planets end in the same second, they are decided in the order of the planet
-  IDs. A player with one free slot gets the first planet, and a colony lost on a later planet
-  does not free a slot in time. Colonizations of that second take their slots before.
+- When conquests of several planets end in the same second, they also started in the same second, so
+  the fleet that was sent first is decided first. A player with one free slot gets that planet, and
+  a colony lost in a later one does not free a slot in time. Colonizations of that second take their slots before.
 - On success the planet and its stock change owner. The beneficiary's orbit lands and the
   previous owner's surviving ships move to orbit.
 - The previous owner's builds are cancelled. The cost of the active ones returns to the stock of the

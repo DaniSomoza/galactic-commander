@@ -15,7 +15,7 @@ import { Arrival, loadArrival } from '../tasks/fleetArrival'
 import type { ArrivalPhaseTaskType } from '../tasks/taskRegistry'
 
 type FleetTask = ITaskTypeDocument<FinishFleetTaskType>
-type ConquestTask = ITaskTypeDocument<FinishConquestTaskType>
+export type ConquestTask = ITaskTypeDocument<FinishConquestTaskType>
 export type ArrivalPhaseTask = ITaskTypeDocument<ArrivalPhaseTaskType>
 export type Completion = { task: ArrivalPhaseTask; error?: GameEngineError }
 
