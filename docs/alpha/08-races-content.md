@@ -90,6 +90,7 @@ limited by the metal. Estimated times of the troops (weapons / shields / health 
 | Imperial Recruit        | 1 / 1 / 2 / 3 / 2      | 1.3 hours   | 2.6 hours      | 5.3 hours                |
 | Captain Aurelio Kane    | 5 / 4 / 5 / 6 / 6      | 15 hours    | 32 hours       | 2 days                   |
 | Imperial Infantry       | 10 / 10 / 11 / 10 / 10 | 7 days      | 13 days        | 25 days                  |
+| Captain Marcus Varn     | 12 / 11 / 12 / 11 / 11 | 14 days     | 29 days        | 58 days                  |
 | Imperial Heavy Infantry | 14 / 14 / 14 / 14 / 13 | 44 days     | 83 days        | 161 days                 |
 | Pirate Cadet            | 4 / 2 / 3 / 1 / 1      | 2.5 hours   | 5.8 hours      | 13 hours                 |
 | Pirate Officer          | 12 / 11 / 11 / 10 / 8  | 11 days     | 26 days        | 44 days                  |
@@ -184,12 +185,13 @@ The humans are an **empire**. Each unit is reviewed with the owner and then adde
 
 The 19 human researches are ready. They are like the pirate ones, with small changes of time and cost.
 
-| Hero                    | Phase | Unit            | Metal   | Energy | Attack | Shield | Health  | Bonus                                          |
-| ----------------------- | ----- | --------------- | ------- | ------ | ------ | ------ | ------- | ---------------------------------------------- |
-| Captain Aurelio Kane ✅ | Early | Troop           | 1,000   | 0      | 110    | 50     | 240     | +20% troop training, +10% troop health         |
-| Explorer flagship       | Mid   | Frigate         | 20,000  | 3,500  | 5,000  | 5,500  | 13,000  | +10% ship shields, +10% ship speed             |
-| Orbital guardian        | Late  | Orbital defense | 50,000  | 0      | 12,000 | 12,000 | 26,000  | +20% defense shields, +10% defense attack      |
-| Capital of Earth        | Late  | Battle station  | 120,000 | 15,000 | 40,000 | 48,000 | 112,000 | +10% ship shields, +10% ship health, +1 planet |
+| Hero                    | Phase | Unit            | Metal   | Energy | Attack | Shield | Health  | Bonus                                                 |
+| ----------------------- | ----- | --------------- | ------- | ------ | ------ | ------ | ------- | ----------------------------------------------------- |
+| Captain Aurelio Kane ✅ | Early | Troop           | 1,000   | 0      | 110    | 50     | 240     | +20% troop training, +10% troop health                |
+| Captain Marcus Varn ✅  | Mid   | Troop           | 3,000   | 0      | 220    | 80     | 650     | +20% troop attack, +10% troop health. Pierces shields |
+| Explorer flagship       | Mid   | Frigate         | 20,000  | 3,500  | 5,000  | 5,500  | 13,000  | +10% ship shields, +10% ship speed                    |
+| Orbital guardian        | Late  | Orbital defense | 50,000  | 0      | 12,000 | 12,000 | 26,000  | +20% defense shields, +10% defense attack             |
+| Capital of Earth        | Late  | Battle station  | 120,000 | 15,000 | 40,000 | 48,000 | 112,000 | +10% ship shields, +10% ship health, +1 planet        |
 
 The flagship carries 20 fighters and 60 troops at speed 800. The station carries 150 fighters and 300 troops at speed 240.
 

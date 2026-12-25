@@ -200,11 +200,63 @@ const aurelioKaneHero: IUnit = {
   }
 }
 
+// Captain Marcus Varn (Troop Hero)
+const marcusVarnHero: IUnit = {
+  name: 'TROOP_HUMAN_MARCUS_VARN_HERO_NAME',
+  description: 'TROOP_HUMAN_MARCUS_VARN_HERO_DESCRIPTION',
+
+  raceName: 'HUMANS_RACE_NAME',
+
+  type: 'TROOP',
+  subtype: 'INFANTRY',
+
+  resourceCost: 3000,
+  energyCost: 0,
+  buildBaseTime: 900_000,
+
+  stats: {
+    attack: 220,
+    shield: 80,
+    health: 650,
+    speed: 0,
+    cargo: 0,
+    starFighterCapacity: 0,
+    troopsCapacity: 0
+  },
+
+  isHero: true,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: false,
+  isKamikaze: false,
+  isAirborne: false,
+  isSpecial: false,
+  hasShieldPiercing: true,
+
+  requirements: {
+    researches: [
+      { level: 12, research: HUMAN_TROOPS_ATTACK_RESEARCH },
+      { level: 11, research: HUMAN_TROOPS_SHIELD_RESEARCH },
+      { level: 12, research: HUMAN_TROOPS_HEALTH_RESEARCH },
+      { level: 11, research: HUMAN_TROOPS_POPULATION_RESEARCH },
+      { level: 11, research: HUMAN_TROOPS_TRAINING_RESEARCH }
+    ]
+  },
+
+  specials: [],
+
+  bonus: {
+    TROOPS_ATTACK_BONUS: 20,
+    TROOPS_HEALTH_BONUS: 10
+  }
+}
+
 const humanUnits: IUnit[] = [
   imperialRecruit,
   imperialInfantry,
   imperialHeavyInfantry,
-  aurelioKaneHero
+  aurelioKaneHero,
+  marcusVarnHero
 ]
 
 export default humanUnits
