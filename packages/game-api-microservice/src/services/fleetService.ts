@@ -4,7 +4,8 @@ import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
 import {
   FINISH_FLEET_TASK_TYPE,
   FinishFleetTaskType,
-  RECALL_FLEET_TASK_TYPE
+  RECALL_FLEET_TASK_TYPE,
+  STOP_EXPLORATION_TASK_TYPE
 } from 'game-engine/dist/domain/types/ITask'
 import fleetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/fleetRepository'
 import getTransportError from 'game-engine/dist/domain/fleets/getTransportError'
@@ -19,11 +20,15 @@ import isValidExploreFleet from 'game-engine/dist/domain/fleets/isValidExploreFl
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
 
-import { DeployFleetData, RecallFleetData } from '../types/Fleets'
+import { DeployFleetData, RecallFleetData, StopExplorationData } from '../types/Fleets'
 import cleanTaskFields from '../utils/cleanTaskFields'
 import checkExecuteTaskAt from '../utils/checkExecuteTaskAt'
 
-type FleetOrder = DeployFleetData & { username: string; fleetType: FleetTypes }
+type FleetOrder = DeployFleetData & {
+  username: string
+  fleetType: FleetTypes
+  isAutomatic?: boolean
+}
 
 async function submitFleet({
   fleetType,
@@ -33,7 +38,8 @@ async function submitFleet({
   fleetUnits,
   fromPlanetCoordinates,
   toPlanetCoordinates,
-  executeTaskAt
+  executeTaskAt,
+  isAutomatic
 }: FleetOrder) {
   const player = await findPlayer(username)
 
@@ -102,7 +108,8 @@ async function submitFleet({
     units: fleetUnitsWithIds,
     resources,
     deposit,
-    fleetType
+    fleetType,
+    isAutomatic
   }
 
   const startFleetTask = createStartFleetTask(fleetData, executeTaskAt)
@@ -112,8 +119,8 @@ async function submitFleet({
   return { task: cleanTaskFields(newTask) }
 }
 
-// The finish task of the flight identifies it. The engine checks if it can still be recalled.
-async function recallFleet({ username, taskId }: RecallFleetData & { username: string }) {
+// The finish task of the flight identifies it.
+async function findOwnFlight(username: string, taskId: string) {
   const player = await findPlayer(username)
   const playerId = player._id.toString()
 
@@ -128,15 +135,21 @@ async function recallFleet({ username, taskId }: RecallFleetData & { username: s
     throw new NotFoundError('invalid task', { taskId })
   }
 
-  const task = createTask({
-    type: RECALL_FLEET_TASK_TYPE,
-    data: {
-      playerId,
-      fleetId: finishTask.data.fleetId,
-      finishTaskId: finishTask._id.toString()
-    }
-  })
+  return { playerId, fleetId: finishTask.data.fleetId, finishTaskId: finishTask._id.toString() }
+}
+
+// The engine checks if it can still be recalled.
+async function recallFleet({ username, taskId }: RecallFleetData & { username: string }) {
+  const data = await findOwnFlight(username, taskId)
+  const task = createTask({ type: RECALL_FLEET_TASK_TYPE, data })
   return { task: cleanTaskFields(await taskRepository.saveTask(task)) }
 }
 
-export default { submitFleet, recallFleet }
+// The engine checks if the exploration is still automatic.
+async function stopExploration({ username, taskId }: StopExplorationData & { username: string }) {
+  const data = await findOwnFlight(username, taskId)
+  const task = createTask({ type: STOP_EXPLORATION_TASK_TYPE, data })
+  return { task: cleanTaskFields(await taskRepository.saveTask(task)) }
+}
+
+export default { submitFleet, recallFleet, stopExploration }

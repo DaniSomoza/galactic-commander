@@ -14,7 +14,13 @@ import {
 
 import fleetService from '../services/fleetService'
 import incomingFleetsService from '../services/incomingFleetsService'
-import { ExplorePlanetData, DeployFleetData, FleetTypes, RecallFleetData } from '../types/Fleets'
+import {
+  ExplorePlanetData,
+  DeployFleetData,
+  FleetTypes,
+  RecallFleetData,
+  StopExplorationData
+} from '../types/Fleets'
 
 const fleetFields = {
   toPlanetCoordinates: Joi.object({
@@ -42,7 +48,10 @@ const fleetFields = {
   executeTaskAt: Joi.number().integer().optional()
 }
 
-const exploreSchema = Joi.object<ExplorePlanetData>(fleetFields)
+const exploreSchema = Joi.object<ExplorePlanetData>({
+  ...fleetFields,
+  isAutomatic: Joi.boolean().optional()
+})
 const deploySchema = Joi.object<DeployFleetData>({
   ...fleetFields,
   resources: Joi.number().integer().min(0).required()
@@ -77,7 +86,7 @@ function submitFleet(fleetType: FleetTypes) {
   }
 }
 
-const recallFleetSchema = Joi.object<RecallFleetData>({
+const flightSchema = Joi.object<RecallFleetData>({
   taskId: Joi.string().hex().length(24).required()
 })
   .strict()
@@ -86,8 +95,20 @@ const recallFleetSchema = Joi.object<RecallFleetData>({
 async function recall(request: FastifyRequest, response: FastifyReply) {
   try {
     const { username } = checkSessionToken(getJWTFromAuthHeader(request.headers.authorization))
-    const { taskId } = await validateInputData(request.body as RecallFleetData, recallFleetSchema)
+    const { taskId } = await validateInputData(request.body as RecallFleetData, flightSchema)
     const result = await fleetService.recallFleet({ username, taskId })
+    return response.code(StatusCodes.CREATED).send(result)
+  } catch (error) {
+    const { code, body } = handleErrorResponse(error)
+    return response.code(code).send(body)
+  }
+}
+
+async function stopExploration(request: FastifyRequest, response: FastifyReply) {
+  try {
+    const { username } = checkSessionToken(getJWTFromAuthHeader(request.headers.authorization))
+    const { taskId } = await validateInputData(request.body as StopExplorationData, flightSchema)
+    const result = await fleetService.stopExploration({ username, taskId })
     return response.code(StatusCodes.CREATED).send(result)
   } catch (error) {
     const { code, body } = handleErrorResponse(error)
@@ -112,6 +133,7 @@ async function getIncomingFleets(request: FastifyRequest, response: FastifyReply
 export default {
   getIncomingFleets,
   recall,
+  stopExploration,
   explorePlanet: submitFleet('EXPLORE_FLEET_TYPE'),
   transport: submitFleet('TRANSPORT_FLEET_TYPE'),
   attack: submitFleet('ATTACK_FLEET_TYPE'),

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
 import Paper from '@mui/material/Paper'
-import Snackbar from '@mui/material/Snackbar'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
@@ -11,10 +10,12 @@ import { useFleet } from '../../store/FleetContext'
 import { useTranslations } from '../../store/TranslationContext'
 import useIncomingFleets from '../../hooks/useIncomingFleets'
 import usePolling from '../../hooks/usePolling'
+import { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
 import getDeployments, { Deployment } from '../../utils/getDeployments'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import ActiveFleet from '../active-fleet/ActiveFleet'
 import SendFleetDialog from '../dialogs/SendFleetDialog'
+import ResultSnackbar from '../result-snackbar/ResultSnackbar'
 import DeployedUnits from './DeployedUnits'
 import IncomingFleet from './IncomingFleet'
 import ForeignUnits from './ForeignUnits'
@@ -32,7 +33,7 @@ function FleetsOverview() {
   const { fleets } = useFleet()
   const { incomingFleets, foreignUnits, conquests, loadIncomingFleets } = useIncomingFleets()
   const [movingFrom, setMovingFrom] = useState<Deployment>()
-  const [sentMessage, setSentMessage] = useState('')
+  const [result, setResult] = useState<ExplorePlanetResult>()
 
   const [isOutdated, setIsOutdated] = useState(false)
 
@@ -90,7 +91,12 @@ function FleetsOverview() {
       {fleets.length > 0 && (
         <FleetsSection title={translate('FLEETS_OVERVIEW_IN_FLIGHT', fleets.length)}>
           {fleets.map((fleet) => (
-            <ActiveFleet key={fleet.taskId} fleet={fleet} onFinishFleet={refreshFleets} />
+            <ActiveFleet
+              key={fleet.taskId}
+              fleet={fleet}
+              onFinishFleet={refreshFleets}
+              onError={(message) => setResult({ severity: 'error', message })}
+            />
           ))}
         </FleetsSection>
       )}
@@ -139,21 +145,12 @@ function FleetsOverview() {
           onClose={() => setMovingFrom(undefined)}
           onSent={(message) => {
             setMovingFrom(undefined)
-            setSentMessage(message)
+            setResult({ severity: 'success', message })
           }}
         />
       )}
 
-      <Snackbar
-        open={!!sentMessage}
-        autoHideDuration={6_000}
-        onClose={() => setSentMessage('')}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={() => setSentMessage('')} severity="success" variant="filled">
-          {sentMessage}
-        </Alert>
-      </Snackbar>
+      <ResultSnackbar result={result} onClose={() => setResult(undefined)} />
     </>
   )
 }

@@ -6,6 +6,7 @@ type Translate = (tag: string, ...args: (string | number)[]) => string
 
 const FLEET_ERROR_TRANSLATIONS: Record<string, string> = {
   [FLEET_ERRORS.RETURN_STRANDED]: 'FLEET_ERROR_RETURN_STRANDED',
+  [FLEET_ERRORS.NO_PLANETS_TO_EXPLORE]: 'FLEET_ERROR_NO_PLANETS_TO_EXPLORE',
   [FLEET_ERRORS.INVALID_FLEET_SPEED]: 'FLEET_ERROR_INVALID_FLEET_SPEED',
   [FLEET_ERRORS.INVALID_FLEET_DURATION]: 'FLEET_ERROR_INVALID_FLEET_DURATION',
   [FLEET_ERRORS.UNEXPLORED_DESTINATION]: 'DEPLOY_EXPLORE_FIRST',
@@ -40,13 +41,19 @@ function translateFleetError(errorDetails: string, translate: Translate): string
 export default translateFleetError
 
 export function fleetErrorTitle(
-  { fleetType, errorDetails, toPlanetCoordinates }: FleetErrorMessageDataType,
+  { fleetType, errorDetails, toPlanetCoordinates, isAutomatic }: FleetErrorMessageDataType,
   translate: Translate,
   inbox = false
 ) {
   const destination = toPlanetCoordinates ? formatCoordinatesLabel(toPlanetCoordinates) : '?'
   if (errorDetails === FLEET_ERRORS.RETURN_STRANDED) {
     return translate('FLEET_RETURN_STRANDED_TITLE', destination)
+  }
+  if (errorDetails === FLEET_ERRORS.NO_PLANETS_TO_EXPLORE) {
+    return translate('AUTOMATIC_EXPLORATION_FINISHED', destination)
+  }
+  if (isAutomatic) {
+    return translate('AUTOMATIC_EXPLORATION_STOPPED', destination)
   }
   if (fleetType === 'COLONIZE_FLEET_TYPE') {
     return translate('COLONIZE_FAILED', destination)

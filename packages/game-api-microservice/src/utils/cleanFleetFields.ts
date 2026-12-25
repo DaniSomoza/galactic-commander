@@ -10,6 +10,7 @@ function cleanFleetFields(fleet: IFleetDocument, player: IPlayerDocument): Fleet
     units,
     isReturning,
     isFinished,
+    isAutomatic,
     fromPlanet,
     toPlanet,
     arriveAt,
@@ -33,6 +34,7 @@ function cleanFleetFields(fleet: IFleetDocument, player: IPlayerDocument): Fleet
 
     isReturning,
     isFinished,
+    isAutomatic,
 
     fromPlanet: cleanPlanetFields(fromPlanet, player),
     toPlanet: cleanPlanetFields(toPlanet, player),

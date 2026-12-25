@@ -9,6 +9,8 @@ const FLEET_ERRORS = {
   NO_PLANET_SLOTS: 'no planet slots available',
   RETURN_STRANDED: 'return unavailable, survivors landed at destination',
   FLEET_NOT_RECALLABLE: 'the fleet cannot be recalled',
+  EXPLORATION_NOT_AUTOMATIC: 'the exploration is not automatic',
+  NO_PLANETS_TO_EXPLORE: 'no unexplored planets left on the way',
   INVALID_FLEET_DURATION: 'invalid fleet duration',
   INVALID_FLEET_SPEED: 'invalid fleet speed',
   UNEXPLORED_DESTINATION: 'unexplored destination',

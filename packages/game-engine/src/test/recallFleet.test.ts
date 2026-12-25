@@ -249,6 +249,17 @@ it('stays in orbit when the origin was lost during the flight', async () => {
   expect(String(orbit.toPlanet)).toBe(String(fromPlanet._id))
 })
 
+it('keeps a probe in orbit when the origin was lost, without exploring it or leaving again', async () => {
+  const { startedAt, fleet, fromPlanet } = await launch('EXPLORE_FLEET_TYPE')
+  await Planet.updateOne({ _id: fromPlanet._id }, { ownerId: null })
+  await recall(fleet, startedAt + 10_000)
+  await processSecond(startedAt + 20_000)
+  const active = await Fleet.find({ isFinished: false })
+  expect(active).toHaveLength(1)
+  expect(active[0]).toMatchObject({ isStationed: true, toPlanet: fromPlanet._id })
+  expect(await Message.countDocuments()).toBe(0)
+})
+
 it('goes back to the orbit from which it left, and that fleet can be recalled again', async () => {
   const { startedAt, fleet, player, fromPlanet, toPlanet, state } = await launch()
   await processSecond(startedAt + DURATION)

@@ -3,6 +3,13 @@ import { Types } from 'mongoose'
 import PlanetModel from '../models/PlanetModel'
 import { IPlanet, IPlanetCoordinates } from '../../../domain/types/IPlanet'
 
+const BY_COORDINATES = {
+  'coordinates.galaxy': 1,
+  'coordinates.sector': 1,
+  'coordinates.system': 1,
+  'coordinates.planet': 1
+} as const
+
 async function findPlanetById(planetId: string) {
   return PlanetModel.findById(planetId).exec()
 }
@@ -66,6 +73,35 @@ async function findPlanetsBySystem(galaxy: number, sector: number, system: numbe
     .exec()
 }
 
+// The first planet after the given coordinates that the player has not explored.
+async function findNextUnexploredPlanet(
+  playerId: string,
+  { galaxy, sector, system, planet }: IPlanetCoordinates,
+  excludedIds: string[]
+) {
+  return PlanetModel.findOne({
+    exploredBy: { $ne: playerId },
+    _id: { $nin: excludedIds },
+    $or: [
+      { 'coordinates.galaxy': { $gt: galaxy } },
+      { 'coordinates.galaxy': galaxy, 'coordinates.sector': { $gt: sector } },
+      {
+        'coordinates.galaxy': galaxy,
+        'coordinates.sector': sector,
+        'coordinates.system': { $gt: system }
+      },
+      {
+        'coordinates.galaxy': galaxy,
+        'coordinates.sector': sector,
+        'coordinates.system': system,
+        'coordinates.planet': { $gt: planet }
+      }
+    ]
+  })
+    .sort(BY_COORDINATES)
+    .exec()
+}
+
 type ExploredPlanetsFilter = {
   isSpecial?: boolean
   ownerId?: string | null | { $in: string[] } | { $nin: (string | null)[] }
@@ -79,12 +115,7 @@ async function findExploredPlanets(
 ) {
   const explored = { ...filter, exploredBy: playerId }
   const planets = await PlanetModel.find(explored)
-    .sort({
-      'coordinates.galaxy': 1,
-      'coordinates.sector': 1,
-      'coordinates.system': 1,
-      'coordinates.planet': 1
-    })
+    .sort(BY_COORDINATES)
     .skip(skip)
     .limit(limit)
     .exec()
@@ -115,6 +146,7 @@ const planetRepository = {
   findAvailablePrincipalPlanetIds,
   findPlanetsBySystem,
   findExploredPlanets,
+  findNextUnexploredPlanet,
   findPlanetsByQuality,
   insertPlanets,
   setSpecialPlanetUnits

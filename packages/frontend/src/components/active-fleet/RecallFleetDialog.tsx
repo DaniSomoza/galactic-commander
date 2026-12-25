@@ -63,6 +63,11 @@ function RecallFleetDialog({ fleet, onClose }: RecallFleetDialogProps) {
           <Typography variant="body2" color="textSecondary">
             {translate('RECALL_FLEET_DESCRIPTION')}
           </Typography>
+          {fleet.isAutomatic && (
+            <Typography variant="body2" color="textSecondary">
+              {translate('RECALL_FLEET_AUTOMATIC')}
+            </Typography>
+          )}
           {hasError && <Alert severity="error">{translate('RECALL_FLEET_ERROR')}</Alert>}
         </Stack>
       </DialogContent>

@@ -6,8 +6,13 @@ import { FleetType } from 'game-api-microservice/src/types/Fleets'
 import ActiveFleet from '../components/active-fleet/ActiveFleet'
 import { TranslationsProvider } from '../store/TranslationContext'
 
-const recallFleet = vi.hoisted(() => vi.fn())
-vi.mock('../store/FleetContext', () => ({ useFleet: () => ({ recallFleet }) }))
+const { recallFleet, stopExploration } = vi.hoisted(() => ({
+  recallFleet: vi.fn(),
+  stopExploration: vi.fn()
+}))
+vi.mock('../store/FleetContext', () => ({
+  useFleet: () => ({ recallFleet, stopExploration })
+}))
 vi.mock('../utils/waitTaskToFinish', () => ({ default: () => new Promise(() => undefined) }))
 
 const NOW = 1_700_000_000_000
@@ -19,7 +24,7 @@ const planet = (position: number) => ({
 })
 
 // left 20 minutes ago for a trip of one hour
-function renderFleet(changes: object = {}) {
+function renderFleet(changes: object = {}, onError = vi.fn()) {
   const fleet = {
     taskId: 'finish',
     fleetType: 'ATTACK_FLEET_TYPE',
@@ -34,7 +39,7 @@ function renderFleet(changes: object = {}) {
   } as unknown as FleetType
   render(
     <TranslationsProvider>
-      <ActiveFleet fleet={fleet} onFinishFleet={vi.fn()} />
+      <ActiveFleet fleet={fleet} onFinishFleet={vi.fn()} onError={onError} />
     </TranslationsProvider>
   )
 }
@@ -45,6 +50,7 @@ const confirmButton = () => screen.getByRole('button', { name: 'Interrumpir flot
 beforeEach(() => {
   vi.spyOn(Date, 'now').mockReturnValue(NOW)
   recallFleet.mockReset()
+  stopExploration.mockReset()
 })
 afterEach(() => {
   vi.restoreAllMocks()
@@ -87,4 +93,46 @@ it.each([
 ])('does not offer to recall %s', (_, changes) => {
   renderFleet(changes)
   expect(recallButton()).not.toBeInTheDocument()
+})
+
+describe('automatic exploration', () => {
+  const automatic = { fleetType: 'EXPLORE_FLEET_TYPE', isAutomatic: true }
+  const stopButton = () =>
+    screen.queryByRole('button', { name: /^Apagar la exploración automática/ })
+
+  it.each([false, true])(
+    'can be turned off during the trip (returning: %s)',
+    async (isReturning) => {
+      stopExploration.mockResolvedValue(undefined)
+      renderFleet({ ...automatic, isReturning })
+      expect(screen.getByTitle('Exploración automática')).toBeInTheDocument()
+      fireEvent.click(stopButton()!)
+      expect(stopExploration).toHaveBeenCalledWith('finish')
+      await waitFor(() => expect(stopButton()).toBeEnabled())
+    }
+  )
+
+  it('reports a rejected order', async () => {
+    const onError = vi.fn()
+    stopExploration.mockRejectedValue(new Error())
+    renderFleet(automatic, onError)
+    fireEvent.click(stopButton()!)
+    await waitFor(() =>
+      expect(onError).toHaveBeenCalledWith(expect.stringMatching(/^No se ha podido apagar/))
+    )
+  })
+
+  it('says that a recall turns it off too', () => {
+    renderFleet(automatic)
+    fireEvent.click(recallButton()!)
+    expect(screen.getByText('También se apaga la exploración automática.')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['a normal exploration', { ...automatic, isAutomatic: false }],
+    ['a probe that has arrived', { ...automatic, arriveAt: NOW }]
+  ])('does not offer it for %s', (_, changes) => {
+    renderFleet(changes)
+    expect(stopButton()).not.toBeInTheDocument()
+  })
 })

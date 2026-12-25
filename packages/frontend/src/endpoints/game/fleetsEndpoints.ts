@@ -5,7 +5,9 @@ import {
   explorePlanetFleetResponseType,
   getIncomingFleetsResponseType,
   RecallFleetData,
-  recallFleetResponseType
+  recallFleetResponseType,
+  StopExplorationData,
+  stopExplorationResponseType
 } from 'game-api-microservice/src/types/Fleets'
 import {
   TRANSPORT_FLEET_PATH,
@@ -15,7 +17,8 @@ import {
   DEPLOY_FLEET_PATH,
   EXPLORE_PLANET_FLEET_PATH,
   INCOMING_FLEETS_PATH,
-  RECALL_FLEET_PATH
+  RECALL_FLEET_PATH,
+  STOP_EXPLORATION_PATH
 } from 'game-api-microservice/src/routes/constants'
 import { PlanetCoordinatesType } from 'game-api-microservice/src/types/Planet'
 
@@ -27,7 +30,8 @@ export async function explorePlanetFleet(
   fleetUnits: { unitName: string; amount: number }[],
   fromPlanetCoordinates: PlanetCoordinatesType,
   toPlanetCoordinates: PlanetCoordinatesType,
-  executeTaskAt?: number
+  executeTaskAt?: number,
+  isAutomatic?: boolean
 ): Promise<AxiosResponse<explorePlanetFleetResponseType>> {
   const explorePlanetFleetEndpoint = `${gameBaseEndpoint}${EXPLORE_PLANET_FLEET_PATH}`
 
@@ -35,7 +39,8 @@ export async function explorePlanetFleet(
     fromPlanetCoordinates,
     toPlanetCoordinates,
     fleetUnits,
-    executeTaskAt
+    executeTaskAt,
+    isAutomatic
   }
 
   return await Api.post<explorePlanetFleetResponseType, typeof payload>(
@@ -78,6 +83,13 @@ export function conquestFleet(data: DeployFleetData) {
 export function recallFleet(taskId: string) {
   return Api.post<recallFleetResponseType, RecallFleetData>(
     `${gameBaseEndpoint}${RECALL_FLEET_PATH}`,
+    { taskId }
+  )
+}
+
+export function stopExploration(taskId: string) {
+  return Api.post<stopExplorationResponseType, StopExplorationData>(
+    `${gameBaseEndpoint}${STOP_EXPLORATION_PATH}`,
     { taskId }
   )
 }

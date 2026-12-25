@@ -73,6 +73,7 @@ export type StartFleetTaskData = {
   resources: number
   fleetType: FleetTypes
   deposit?: number
+  isAutomatic?: boolean
 }
 
 export const FINISH_FLEET_TASK_TYPE = 'FINISH_FLEET_UNITS_TASK'
@@ -85,8 +86,11 @@ export type FinishConquestTaskType = typeof FINISH_CONQUEST_TASK_TYPE
 export type CancelResearchTaskType = 'CANCEL_RESEARCH_TASK'
 export type CancelBuildUnitsTaskType = 'CANCEL_BUILD_UNITS_TASK'
 export type RecallFleetTaskType = 'RECALL_FLEET_TASK'
-type CancelTask = CancelResearchTaskType | CancelBuildUnitsTaskType | RecallFleetTaskType
+export type StopExplorationTaskType = 'STOP_EXPLORATION_TASK'
+type CancelTask =
+  CancelResearchTaskType | CancelBuildUnitsTaskType | RecallFleetTaskType | StopExplorationTaskType
 export type AbandonPlanetTaskType = 'ABANDON_PLANET_TASK'
+export type ContinueExplorationTaskType = 'CONTINUE_EXPLORATION_TASK'
 type QueueTask = 'UPDATE_RESEARCH_QUEUE' | 'UPDATE_BUILD_UNITS_QUEUE'
 export type TaskTypesTypes =
   | 'ALLIANCE_TASK'
@@ -101,10 +105,11 @@ export type TaskTypesTypes =
   | StartFleetTaskType
   | FinishFleetTaskType
   | FinishConquestTaskType
+  | ContinueExplorationTaskType
 
 export type TaskData<T extends TaskTypesTypes> = T extends 'ALLIANCE_TASK'
   ? { action: string }
-  : T extends QueueTask | CancelTask | AbandonPlanetTaskType
+  : T extends QueueTask | CancelTask | AbandonPlanetTaskType | ContinueExplorationTaskType
     ? TaskPayloads[T]
     : T extends NewPlayerTaskType
       ? NewPlayerTaskData

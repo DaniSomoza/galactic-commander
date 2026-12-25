@@ -217,6 +217,34 @@ describe('fleet error message', () => {
     ).toBeInTheDocument()
   })
 
+  it.each([
+    [
+      FLEET_ERRORS.INVALID_FROM_PLANET,
+      'La exploración automática se ha parado antes de ir a 1:2:3:4',
+      'Motivo: el planeta de origen ya no es tuyo o no existe'
+    ],
+    [
+      FLEET_ERRORS.NO_PLANETS_TO_EXPLORE,
+      'La exploración automática ha terminado en 1:2:3:4',
+      'Motivo: no quedan planetas sin explorar hasta el final del mapa'
+    ]
+  ])('explains the end of an automatic exploration: %s', (errorDetails, title, reason) => {
+    const message = {
+      ...fleetErrorMessage,
+      data: { ...fleetErrorMessage.data, errorDetails, isAutomatic: true }
+    }
+    render(
+      <TranslationsProvider>
+        <>
+          <MessagesInbox messages={[message]} onSelectMessage={vi.fn()} />
+          <FleetErrorMessage fleetError={message.data} />
+        </>
+      </TranslationsProvider>
+    )
+    expect(screen.getAllByText(title)).toHaveLength(2)
+    expect(screen.getByText(reason)).toBeInTheDocument()
+  })
+
   it('shows the fleet error title in the inbox', () => {
     render(
       <TranslationsProvider>

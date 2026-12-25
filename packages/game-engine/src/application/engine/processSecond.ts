@@ -30,7 +30,7 @@ export default async function processSecond(
       continue
     }
     if (type === FINISH_FLEET_TASK_TYPE) {
-      await processArrivals(batch.filter(isArrivalPhaseTask), second, transact)
+      batch.push(...(await processArrivals(batch.filter(isArrivalPhaseTask), second, transact)))
       continue
     }
     const phase = batch.filter((task) => task.type === type)
