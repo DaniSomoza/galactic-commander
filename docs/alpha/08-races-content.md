@@ -149,7 +149,7 @@ The humans are an **empire**. Each unit is reviewed with the owner and then adde
 | Troop or defense     | Phase | Metal | Seconds | Attack | Shield | Health |
 | -------------------- | ----- | ----- | ------- | ------ | ------ | ------ |
 | Imperial Recruit ✅  | Early | 20    | 70      | 8      | 2      | 10     |
-| Marine               | Mid   | 75    | 150     | 14     | 7      | 17     |
+| Imperial Infantry ✅ | Mid   | 85    | 160     | 15     | 5      | 18     |
 | Exosuit              | Late  | 200   | 300     | 26     | 14     | 28     |
 | Machine gun (ground) | Early | 200   | 100     | 45     | 45     | 100    |
 | Bunker (ground)      | Mid   | 800   | 400     | 100    | 120    | 280    |
@@ -161,6 +161,10 @@ The humans are an **empire**. Each unit is reviewed with the owner and then adde
 **Imperial Recruit:** imperial weapons 1, personal shields 1, combat armor 2, conscription 3 and military academy 2.
 Researching them without pauses takes 5.4 minutes and 3,320 of metal. The 19 human researches are ready. They are like the
 pirate ones, with small changes of time and cost.
+
+**Imperial Infantry:** imperial weapons 5, personal shields 4, combat armor 6, conscription 6 and military academy 5.
+With one planet and nothing else to pay it takes about 6 hours, almost all of it waiting for the 32,000 of metal. The
+pirates need about 26 hours for a similar troop: humans get it much earlier, but it costs more.
 
 | Hero              | Phase | Unit            | Metal   | Energy | Attack | Shield | Health  | Bonus                                          |
 | ----------------- | ----- | --------------- | ------- | ------ | ------ | ------ | ------- | ---------------------------------------------- |

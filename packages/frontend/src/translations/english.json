@@ -431,6 +431,8 @@
   "DEFENSE_SANDWORM_DESCRIPTION": "A colossal creature that feels every step on the dunes. Few landing troops survive its arrival. It only lives on Arrakis.",
   "TROOP_HUMAN_IMPERIAL_RECRUIT_NAME": "Imperial Recruit",
   "TROOP_HUMAN_IMPERIAL_RECRUIT_DESCRIPTION": "Citizens called to arms by the Empire. They have little experience, but their discipline, their numbers and a basic personal shield make them the first line of every imperial planet.",
+  "TROOP_HUMAN_IMPERIAL_INFANTRY_NAME": "Imperial Infantry",
+  "TROOP_HUMAN_IMPERIAL_INFANTRY_DESCRIPTION": "Professional soldiers with heavy armor who hold the line where the recruits fall. The Empire trains them long before its enemies have troops of the same level.",
   "TROOP_PIRATE_CADET_NAME": "Pirate Cadet",
   "TROOP_PIRATE_CADET_DESCRIPTION": "Armed with blasters and equipped with basic space suits, these young grunts form the core of the raiding fleets. Despite their youth and inexperience, Pirate Cadets are quick and cunning, easily adapting to intergalactic combat and looting tactics. Their agility makes them effective in ambushes and rapid assaults, essential for pirate operations in hostile territories.",
   "TROOP_PIRATE_OFFICER_NAME": "Pirate Officer",
