@@ -426,7 +426,7 @@ const pirateScrapFighter: IUnit = {
   type: 'SPACESHIP',
   subtype: 'STAR_FIGHTER',
 
-  energyCost: 85,
+  energyCost: 75,
   resourceCost: 120,
   buildBaseTime: 80_000,
 
@@ -434,7 +434,7 @@ const pirateScrapFighter: IUnit = {
     attack: 80,
     shield: 10,
     health: 200,
-    speed: 50,
+    speed: 90,
     cargo: 40,
     starFighterCapacity: 0,
     troopsCapacity: 0

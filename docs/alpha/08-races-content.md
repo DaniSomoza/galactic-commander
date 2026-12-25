@@ -85,17 +85,18 @@ The levels are only a guide: what matters is **when** a player unlocks the unit.
 All the researches take 10 times longer than before to get these times. The first day changes little, because it was
 limited by the metal. Estimated times of the troops (weapons / shields / health / population / training):
 
-| Troop                               | Levels                 | Only troops | Average player | All the researches equal |
-| ----------------------------------- | ---------------------- | ----------- | -------------- | ------------------------ |
-| Imperial Recruit                    | 1 / 1 / 2 / 3 / 2      | 1.3 hours   | 2.6 hours      | 5.3 hours                |
-| Imperial Probe (its own researches) | –                      | 42 minutes  | 1.1 hours      | 3.1 hours                |
-| Captain Aurelio Kane                | 5 / 4 / 5 / 6 / 6      | 15 hours    | 32 hours       | 2 days                   |
-| Imperial Infantry                   | 10 / 10 / 11 / 10 / 10 | 7 days      | 13 days        | 25 days                  |
-| Captain Marcus Varn                 | 12 / 11 / 12 / 11 / 11 | 14 days     | 29 days        | 58 days                  |
-| Imperial Heavy Infantry             | 14 / 14 / 14 / 14 / 13 | 44 days     | 83 days        | 161 days                 |
-| Pirate Cadet                        | 4 / 2 / 3 / 1 / 1      | 2.5 hours   | 5.8 hours      | 13 hours                 |
-| Pirate Officer                      | 12 / 11 / 11 / 10 / 8  | 11 days     | 26 days        | 44 days                  |
-| Pirate Corsair                      | 15 / 14 / 12 / 11 / 8  | 42 days     | 89 days        | 215 days                 |
+| Troop                                 | Levels                 | Only troops | Average player | All the researches equal |
+| ------------------------------------- | ---------------------- | ----------- | -------------- | ------------------------ |
+| Imperial Recruit                      | 1 / 1 / 2 / 3 / 2      | 1.3 hours   | 2.6 hours      | 5.3 hours                |
+| Imperial Probe (its own researches)   | –                      | 42 minutes  | 1.1 hours      | 3.1 hours                |
+| Imperial Fighter (its own researches) | –                      | 1.5 hours   | 2.7 hours      | 6.2 hours                |
+| Captain Aurelio Kane                  | 5 / 4 / 5 / 6 / 6      | 15 hours    | 32 hours       | 2 days                   |
+| Imperial Infantry                     | 10 / 10 / 11 / 10 / 10 | 7 days      | 13 days        | 25 days                  |
+| Captain Marcus Varn                   | 12 / 11 / 12 / 11 / 11 | 14 days     | 29 days        | 58 days                  |
+| Imperial Heavy Infantry               | 14 / 14 / 14 / 14 / 13 | 44 days     | 83 days        | 161 days                 |
+| Pirate Cadet                          | 4 / 2 / 3 / 1 / 1      | 2.5 hours   | 5.8 hours      | 13 hours                 |
+| Pirate Officer                        | 12 / 11 / 11 / 10 / 8  | 11 days     | 26 days        | 44 days                  |
+| Pirate Corsair                        | 15 / 14 / 12 / 11 / 8  | 42 days     | 89 days        | 215 days                 |
 
 They assume 4 planets after 25 days, half of the metal for research, and a research running 80–95% of the time.
 
@@ -132,6 +133,10 @@ The first troops are always better for the same metal and the same training time
 **9. Heroes** have more than twice the points of their energy when they are large, and 1–3 bonuses: about 10% in total
 in the early game, 20% in the mid game and 30% in the late game.
 
+The owner can move a unit away from its budget. The Imperial Fighter is as strong as the Pirate Scrap Fighter and costs less,
+so it has 2.6 points per energy instead of 1.6. The tables below use the first draft and must be measured again when
+all the human units are ready.
+
 ### Check of the five races
 
 Mixed fleets without heroes or researches. The number is the difference of fleet left, in favor of the race of the row.
@@ -155,22 +160,22 @@ invisible, so review them when stealth fleets exist. The fotox are measured with
 The first race, because it is the closest to the neutral values. Names are provisional.
 The humans are an **empire**. Each unit is reviewed with the owner and then added to the game (✅).
 
-| Ship               | Phase | Metal  | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
-| ------------------ | ----- | ------ | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
-| Imperial Probe ✅  | Early | 100    | 25     | 1      | 0      | 10     | 8,000 | 0      | 0        | 0      |
-| Sentinel fighter   | Early | 75     | 50     | 50     | 40     | 90     | 80    | 50     | 0        | 0      |
-| Falcon fighter     | Mid   | 300    | 120    | 170    | 130    | 300    | 80    | 150    | 0        | 0      |
-| Valkyrie fighter   | Late  | 1,000  | 250    | 410    | 300    | 720    | 80    | 400    | 0        | 0      |
-| Vanguard cruiser   | Mid   | 1,000  | 400    | 400    | 360    | 850    | 1,100 | 1,000  | 0        | 15     |
-| Aegis cruiser      | Late  | 3,600  | 900    | 1,050  | 920    | 2,150  | 1,100 | 2,500  | 0        | 40     |
-| Pioneer frigate    | Early | 450    | 300    | 160    | 180    | 430    | 800   | 700    | 4        | 12     |
-| Horizon frigate    | Mid   | 2,250  | 900    | 620    | 740    | 1,700  | 800   | 2,500  | 15       | 45     |
-| Endeavour frigate  | Late  | 10,000 | 2,500  | 2,050  | 2,450  | 5,700  | 800   | 9,000  | 50       | 150    |
-| Hammer destroyer   | Mid   | 4,500  | 1,800  | 2,350  | 2,100  | 4,900  | 480   | 2,000  | 0        | 0      |
-| Colossus destroyer | Late  | 18,000 | 4,500  | 7,000  | 6,300  | 14,500 | 480   | 7,000  | 0        | 0      |
-| Atlas carrier      | Mid   | 3,750  | 1,500  | 150    | 500    | 1,200  | 640   | 6,000  | 85       | 170    |
-| Olympus carrier    | Late  | 16,000 | 4,000  | 450    | 1,650  | 3,800  | 640   | 18,000 | 270      | 530    |
-| Bastion station    | Late  | 48,000 | 12,000 | 17,000 | 21,000 | 49,000 | 240   | 8,000  | 115      | 230    |
+| Ship                | Phase | Metal  | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
+| ------------------- | ----- | ------ | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
+| Imperial Probe ✅   | Early | 100    | 25     | 1      | 0      | 10     | 8,000 | 0      | 0        | 0      |
+| Imperial Fighter ✅ | Early | 75     | 50     | 70     | 30     | 210    | 80    | 50     | 0        | 0      |
+| Falcon fighter      | Mid   | 300    | 120    | 170    | 130    | 300    | 80    | 150    | 0        | 0      |
+| Valkyrie fighter    | Late  | 1,000  | 250    | 410    | 300    | 720    | 80    | 400    | 0        | 0      |
+| Vanguard cruiser    | Mid   | 1,000  | 400    | 400    | 360    | 850    | 1,100 | 1,000  | 0        | 15     |
+| Aegis cruiser       | Late  | 3,600  | 900    | 1,050  | 920    | 2,150  | 1,100 | 2,500  | 0        | 40     |
+| Pioneer frigate     | Early | 450    | 300    | 160    | 180    | 430    | 800   | 700    | 4        | 12     |
+| Horizon frigate     | Mid   | 2,250  | 900    | 620    | 740    | 1,700  | 800   | 2,500  | 15       | 45     |
+| Endeavour frigate   | Late  | 10,000 | 2,500  | 2,050  | 2,450  | 5,700  | 800   | 9,000  | 50       | 150    |
+| Hammer destroyer    | Mid   | 4,500  | 1,800  | 2,350  | 2,100  | 4,900  | 480   | 2,000  | 0        | 0      |
+| Colossus destroyer  | Late  | 18,000 | 4,500  | 7,000  | 6,300  | 14,500 | 480   | 7,000  | 0        | 0      |
+| Atlas carrier       | Mid   | 3,750  | 1,500  | 150    | 500    | 1,200  | 640   | 6,000  | 85       | 170    |
+| Olympus carrier     | Late  | 16,000 | 4,000  | 450    | 1,650  | 3,800  | 640   | 18,000 | 270      | 530    |
+| Bastion station     | Late  | 48,000 | 12,000 | 17,000 | 21,000 | 49,000 | 240   | 8,000  | 115      | 230    |
 
 | Troop or defense           | Phase | Metal | Seconds | Attack | Shield | Health |
 | -------------------------- | ----- | ----- | ------- | ------ | ------ | ------ |
