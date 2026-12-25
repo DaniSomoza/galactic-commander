@@ -31,10 +31,11 @@ type FleetProps = {
   fleet: FleetType
   // reloads the player once the arrival has been settled
   onFinishFleet: () => void
+  onError: (message: string) => void
 }
 
 // A flight of the player: route, countdown and, when expanded, its units and cargo.
-function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
+function ActiveFleet({ fleet, onFinishFleet, onError }: FleetProps) {
   const { translate } = useTranslations()
   const { taskId } = fleet
 
@@ -113,7 +114,9 @@ function ActiveFleet({ fleet, onFinishFleet }: FleetProps) {
       {/* Outside the summary, which is a button. Every flight keeps the space to align the list. */}
       <Box sx={{ width: 30, flexShrink: 0, paddingTop: fleet.isAutomatic ? 0.5 : 2 }}>
         {canBeRecalled && <RecallFleet fleet={fleet} />}
-        {fleet.isAutomatic && fleetCountdown > 0 && <StopExploration fleet={fleet} />}
+        {fleet.isAutomatic && fleetCountdown > 0 && (
+          <StopExploration fleet={fleet} onError={onError} />
+        )}
       </Box>
     </Stack>
   )

@@ -5,28 +5,27 @@ import SyncDisabledRoundedIcon from '@mui/icons-material/SyncDisabledRounded'
 
 import { FleetType } from 'game-api-microservice/src/types/Fleets'
 
-import { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
 import { useFleet } from '../../store/FleetContext'
 import { useTranslations } from '../../store/TranslationContext'
-import ResultSnackbar from '../result-snackbar/ResultSnackbar'
 
 type StopExplorationProps = {
   fleet: FleetType
+  // This button disappears when the probe arrives, so the list of fleets shows the error.
+  onError: (message: string) => void
 }
 
 // Turns off the automatic exploration. The flight continues, so it needs no confirmation.
-function StopExploration({ fleet }: StopExplorationProps) {
+function StopExploration({ fleet, onError }: StopExplorationProps) {
   const { translate } = useTranslations()
   const { stopExploration } = useFleet()
   const [isStopping, setIsStopping] = useState(false)
-  const [error, setError] = useState<ExplorePlanetResult>()
 
   async function stop() {
     setIsStopping(true)
     try {
       await stopExploration(fleet.taskId!)
     } catch {
-      setError({ severity: 'error', message: translate('STOP_EXPLORATION_ERROR') })
+      onError(translate('STOP_EXPLORATION_ERROR'))
     }
     setIsStopping(false)
   }
@@ -34,16 +33,13 @@ function StopExploration({ fleet }: StopExplorationProps) {
   const label = translate('STOP_EXPLORATION_BUTTON')
 
   return (
-    <>
-      <Tooltip title={label} arrow>
-        <span>
-          <IconButton size="small" onClick={stop} disabled={isStopping} aria-label={label}>
-            <SyncDisabledRoundedIcon fontSize="small" />
-          </IconButton>
-        </span>
-      </Tooltip>
-      <ResultSnackbar result={error} onClose={() => setError(undefined)} />
-    </>
+    <Tooltip title={label} arrow>
+      <span>
+        <IconButton size="small" onClick={stop} disabled={isStopping} aria-label={label}>
+          <SyncDisabledRoundedIcon fontSize="small" />
+        </IconButton>
+      </span>
+    </Tooltip>
   )
 }
 

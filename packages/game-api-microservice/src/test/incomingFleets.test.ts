@@ -150,6 +150,21 @@ describe('incoming fleets', () => {
     expect(JSON.stringify(fleet)).not.toContain(testInvisibleUnit.name)
   })
 
+  it('does not reveal that the exploration of another player is automatic', async () => {
+    const enemy = await createOtherPlayer('enemy')
+    const { _id } = await createFlight({
+      playerId: enemy._id.toString(),
+      fleetType: 'EXPLORE_FLEET_TYPE',
+      units: [{ unitName: testRaceProbeUnit.name, amount: 1 }]
+    })
+    await FleetModel.updateOne({ _id }, { isAutomatic: true })
+
+    const [fleet] = await readIncomingFleets()
+
+    expect(fleet.fleetType).toBe('EXPLORE_FLEET_TYPE')
+    expect(fleet).not.toHaveProperty('isAutomatic')
+  })
+
   it('reveals invisible enemy units with the detection bonus', async () => {
     const { player } = await getTestPlayer()
     player.perks.push({

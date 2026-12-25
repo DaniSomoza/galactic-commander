@@ -139,8 +139,13 @@ vi.mock('../store/PlayerContext', () => ({
     }
   })
 }))
+const stopExploration = vi.fn()
+let fleets: object[] = [flight]
+beforeEach(() => {
+  fleets = [flight]
+})
 vi.mock('../store/FleetContext', () => ({
-  useFleet: () => ({ fleets: [flight], currentPlayerFleets: 1, maxPlayerFleets: 2 })
+  useFleet: () => ({ fleets, stopExploration, currentPlayerFleets: 1, maxPlayerFleets: 2 })
 }))
 vi.mock('../store/PlayerResourcesContext', () => ({
   usePlayerResources: () => ({ resources: {} })
@@ -333,4 +338,28 @@ it('shows who is conquering a planet in sight, even if it is not explored', asyn
   expect(conquest.getByText('1:1:1:3')).toBeInTheDocument()
   expect(conquest.getByText('Conquista de raider [Pirates]')).toBeInTheDocument()
   expect(conquest.getByText(/^(01:00:00|00:59:\d\d)$/)).toBeInTheDocument()
+})
+
+it('keeps the error when the probe arrives before its automatic exploration is turned off', async () => {
+  const outbound = { ...flight, fleetType: 'EXPLORE_FLEET_TYPE', isAutomatic: true }
+  fleets = [outbound]
+  const { rerender } = render(
+    <TranslationsProvider>
+      <FleetsOverview />
+    </TranslationsProvider>
+  )
+  let reject: (error: Error) => void = () => undefined
+  stopExploration.mockReturnValue(new Promise((_, onReject) => (reject = onReject)))
+  fireEvent.click(screen.getByRole('button', { name: /^Apagar la exploración automática/ }))
+
+  // the return replaces the flight in the list
+  fleets = [{ ...outbound, taskId: 'return-task', isReturning: true }]
+  rerender(
+    <TranslationsProvider>
+      <FleetsOverview />
+    </TranslationsProvider>
+  )
+  reject(new Error())
+  expect(await screen.findByText(/^No se ha podido apagar/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^Apagar la exploración automática/ })).toBeEnabled()
 })

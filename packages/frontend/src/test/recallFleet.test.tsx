@@ -24,7 +24,7 @@ const planet = (position: number) => ({
 })
 
 // left 20 minutes ago for a trip of one hour
-function renderFleet(changes: object = {}) {
+function renderFleet(changes: object = {}, onError = vi.fn()) {
   const fleet = {
     taskId: 'finish',
     fleetType: 'ATTACK_FLEET_TYPE',
@@ -39,7 +39,7 @@ function renderFleet(changes: object = {}) {
   } as unknown as FleetType
   render(
     <TranslationsProvider>
-      <ActiveFleet fleet={fleet} onFinishFleet={vi.fn()} />
+      <ActiveFleet fleet={fleet} onFinishFleet={vi.fn()} onError={onError} />
     </TranslationsProvider>
   )
 }
@@ -112,11 +112,14 @@ describe('automatic exploration', () => {
     }
   )
 
-  it('explains a rejected order', async () => {
+  it('reports a rejected order', async () => {
+    const onError = vi.fn()
     stopExploration.mockRejectedValue(new Error())
-    renderFleet(automatic)
+    renderFleet(automatic, onError)
     fireEvent.click(stopButton()!)
-    expect(await screen.findByText(/No se ha podido apagar/)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(onError).toHaveBeenCalledWith(expect.stringMatching(/^No se ha podido apagar/))
+    )
   })
 
   it('says that a recall turns it off too', () => {
