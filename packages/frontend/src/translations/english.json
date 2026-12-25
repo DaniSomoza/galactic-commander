@@ -226,6 +226,12 @@
   "GAME_RESEARCH_PAGE_RESEARCH_QUEUE_BUTTON": "Queue level {0}",
 
   "PIRATES_RACE_NAME": "pirates",
+  "CYBORGS_RACE_NAME": "cyborgs",
+  "ELDERS_RACE_NAME": "elders",
+  "FOTOX_RACE_NAME": "fotox",
+  "GHOSTS_RACE_NAME": "ghosts",
+  "HUMANS_RACE_NAME": "humans",
+  "SAURIANS_RACE_NAME": "saurians",
   "PIRATES_RACE_DESCRIPTION": "pirates description",
 
   "PIRATE_COMPUTING_RESEARCH_NAME": "Pirate Computing",

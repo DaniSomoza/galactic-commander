@@ -18,6 +18,7 @@ const RaceSchema: Schema = new Schema(
     name: { type: String, required: true, unique: true },
     description: { type: String, required: true },
     tags: [{ type: String, required: true }],
+    isAvailable: { type: Boolean, required: true, default: true },
     maxPlanetsAllowed: { type: Number, required: true, default: DEFAULT_ALLOWED_PLANETS },
     baseFleetEnergy: { type: Number, required: true, default: DEFAULT_FLEET_ENERGY },
     baseTroopsPopulation: { type: Number, required: true, default: DEFAULT_TROOPS_POPULATION },

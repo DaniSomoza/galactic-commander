@@ -226,6 +226,12 @@
   "GAME_RESEARCH_PAGE_RESEARCH_QUEUE_BUTTON": "Encolar nivel {0}",
 
   "PIRATES_RACE_NAME": "piratas",
+  "CYBORGS_RACE_NAME": "cyborgs",
+  "ELDERS_RACE_NAME": "ancianos",
+  "FOTOX_RACE_NAME": "fotox",
+  "GHOSTS_RACE_NAME": "fantasmas",
+  "HUMANS_RACE_NAME": "humanos",
+  "SAURIANS_RACE_NAME": "saurios",
   "PIRATES_RACE_DESCRIPTION": "descripción de los piratas",
 
   "PIRATE_COMPUTING_RESEARCH_NAME": "Computación pirata",
