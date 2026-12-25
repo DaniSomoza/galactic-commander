@@ -449,6 +449,8 @@
   "SPACESHIP_HUMAN_IMPERIAL_PROBE_DESCRIPTION": "A small unmanned ship that opens the way for the Empire. It explores unknown planets and sends its report before anyone sets foot on them.",
   "SPACESHIP_HUMAN_IMPERIAL_FIGHTER_NAME": "Imperial Fighter",
   "SPACESHIP_HUMAN_IMPERIAL_FIGHTER_DESCRIPTION": "The light fighter of the imperial squadrons. It is well protected and quick to build, and it always flies in formation.",
+  "SPACESHIP_HUMAN_IMPERIAL_FRIGATE_NAME": "Imperial Frigate",
+  "SPACESHIP_HUMAN_IMPERIAL_FRIGATE_DESCRIPTION": "The most versatile ship of the imperial fleet. It carries troops and fighters to other planets, and it can defend itself on the way.",
   "SPACESHIP_PIRATE_RECON_DRONE_NAME": "Spy Probe",
   "SPACESHIP_PIRATE_RECON_DRONE_DESCRIPTION": "The Pirate Spy Probe is an essential yet unobtrusive unit, designed for stealthy information gathering. Equipped with advanced cloaking technology, this probe can infiltrate enemy territories undetected, providing crucial data on opponents' positions and movements, setting the stage for future raids and looting.",
   "SPACESHIP_PIRATE_SCRAP_FIGHTER_NAME": "Pirate scrap fighter",

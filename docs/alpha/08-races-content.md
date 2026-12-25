@@ -90,6 +90,7 @@ limited by the metal. Estimated times of the troops (weapons / shields / health 
 | Imperial Recruit                      | 1 / 1 / 2 / 3 / 2      | 1.3 hours   | 2.6 hours      | 5.3 hours                |
 | Imperial Probe (its own researches)   | –                      | 42 minutes  | 1.1 hours      | 3.1 hours                |
 | Imperial Fighter (its own researches) | –                      | 1.5 hours   | 2.7 hours      | 6.2 hours                |
+| Imperial Frigate (its own researches) | –                      | 3.6 hours   | 6.9 hours      | 13.8 hours               |
 | Captain Aurelio Kane                  | 5 / 4 / 5 / 6 / 6      | 15 hours    | 32 hours       | 2 days                   |
 | Imperial Infantry                     | 10 / 10 / 11 / 10 / 10 | 7 days      | 13 days        | 25 days                  |
 | Captain Marcus Varn                   | 12 / 11 / 12 / 11 / 11 | 14 days     | 29 days        | 58 days                  |
@@ -133,6 +134,9 @@ The first troops are always better for the same metal and the same training time
 **9. Heroes** have more than twice the points of their energy when they are large, and 1–3 bonuses: about 10% in total
 in the early game, 20% in the mid game and 30% in the late game.
 
+Pirates live from capturing units, so a pirate ship must not be better than the same kind of ship of other races with
+the same energy. If it is, capturing makes no sense.
+
 The owner can move a unit away from its budget. The Imperial Fighter is as strong as the Pirate Scrap Fighter and costs less,
 so it has 2.6 points per energy instead of 1.6. The tables below use the first draft and must be measured again when
 all the human units are ready.
@@ -168,7 +172,7 @@ The humans are an **empire**. Each unit is reviewed with the owner and then adde
 | Valkyrie fighter    | Late  | 1,000  | 250    | 410    | 300    | 720    | 80    | 400    | 0        | 0      |
 | Vanguard cruiser    | Mid   | 1,000  | 400    | 400    | 360    | 850    | 1,100 | 1,000  | 0        | 15     |
 | Aegis cruiser       | Late  | 3,600  | 900    | 1,050  | 920    | 2,150  | 1,100 | 2,500  | 0        | 40     |
-| Pioneer frigate     | Early | 450    | 300    | 160    | 180    | 430    | 800   | 700    | 4        | 12     |
+| Imperial Frigate ✅ | Early | 1,000  | 375    | 350    | 300    | 1,000  | 800   | 500    | 10       | 25     |
 | Horizon frigate     | Mid   | 2,250  | 900    | 620    | 740    | 1,700  | 800   | 2,500  | 15       | 45     |
 | Endeavour frigate   | Late  | 10,000 | 2,500  | 2,050  | 2,450  | 5,700  | 800   | 9,000  | 50       | 150    |
 | Hammer destroyer    | Mid   | 4,500  | 1,800  | 2,350  | 2,100  | 4,900  | 480   | 2,000  | 0        | 0      |

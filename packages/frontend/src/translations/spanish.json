@@ -449,6 +449,8 @@
   "SPACESHIP_HUMAN_IMPERIAL_PROBE_DESCRIPTION": "Una pequeña nave sin tripulación que abre camino al Imperio. Explora planetas desconocidos y envía su informe antes de que nadie ponga un pie en ellos.",
   "SPACESHIP_HUMAN_IMPERIAL_FIGHTER_NAME": "Caza Imperial",
   "SPACESHIP_HUMAN_IMPERIAL_FIGHTER_DESCRIPTION": "El caza ligero de los escuadrones imperiales. Está bien protegido, se construye rápido y siempre vuela en formación.",
+  "SPACESHIP_HUMAN_IMPERIAL_FRIGATE_NAME": "Fragata Imperial",
+  "SPACESHIP_HUMAN_IMPERIAL_FRIGATE_DESCRIPTION": "La nave más versátil de la flota imperial. Lleva tropas y cazas a otros planetas y sabe defenderse por el camino.",
   "SPACESHIP_PIRATE_RECON_DRONE_NAME": "Sonda de espionaje",
   "SPACESHIP_PIRATE_RECON_DRONE_DESCRIPTION": "La sonda de espionaje pirata es una unidad esencial pero discreta, diseñada para la recolección sigilosa de información. Dotada de tecnología de ocultamiento avanzada, esta sonda puede infiltrarse en territorios enemigos sin ser detectada, proporcionando datos cruciales sobre las posiciones y movimientos de adversarios, preparando el terreno para futuros asaltos y saqueos",
   "SPACESHIP_PIRATE_SCRAP_FIGHTER_NAME": "Caza chatarra Pirata",

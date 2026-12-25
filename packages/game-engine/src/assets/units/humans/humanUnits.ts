@@ -2,6 +2,7 @@ import { IUnit } from '../../../domain/types/IUnit'
 import HUMAN_COMPUTING_RESEARCH from '../../researches/humans/human-computing-research'
 import HUMAN_FLEET_ATTACK_RESEARCH from '../../researches/humans/human-fleet-attack-research'
 import HUMAN_FLEET_BUILDING_RESEARCH from '../../researches/humans/human-fleet-building-research'
+import HUMAN_FLEET_CARGO_RESEARCH from '../../researches/humans/human-fleet-cargo-research'
 import HUMAN_FLEET_ENERGY_RESEARCH from '../../researches/humans/human-fleet-energy-research'
 import HUMAN_FLEET_HULL_RESEARCH from '../../researches/humans/human-fleet-hull-research'
 import HUMAN_FLEET_SHIELD_RESEARCH from '../../researches/humans/human-fleet-shield-research'
@@ -353,6 +354,56 @@ const imperialFighter: IUnit = {
   bonus: {}
 }
 
+// Imperial Frigate (Spaceship)
+const imperialFrigate: IUnit = {
+  name: 'SPACESHIP_HUMAN_IMPERIAL_FRIGATE_NAME',
+  description: 'SPACESHIP_HUMAN_IMPERIAL_FRIGATE_DESCRIPTION',
+
+  raceName: 'HUMANS_RACE_NAME',
+
+  type: 'SPACESHIP',
+  subtype: 'FRIGATE',
+
+  resourceCost: 1000,
+  energyCost: 375,
+  buildBaseTime: 1_000_000,
+
+  stats: {
+    attack: 350,
+    shield: 300,
+    health: 1000,
+    speed: 800,
+    cargo: 500,
+    starFighterCapacity: 10,
+    troopsCapacity: 25
+  },
+
+  isHero: false,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: true,
+  isKamikaze: false,
+  isAirborne: false,
+  isSpecial: false,
+  hasShieldPiercing: false,
+
+  requirements: {
+    researches: [
+      { level: 2, research: HUMAN_FLEET_ATTACK_RESEARCH },
+      { level: 3, research: HUMAN_FLEET_SHIELD_RESEARCH },
+      { level: 3, research: HUMAN_FLEET_HULL_RESEARCH },
+      { level: 4, research: HUMAN_FLEET_ENERGY_RESEARCH },
+      { level: 3, research: HUMAN_FLEET_SPEED_RESEARCH },
+      { level: 3, research: HUMAN_FLEET_CARGO_RESEARCH },
+      { level: 3, research: HUMAN_FLEET_BUILDING_RESEARCH }
+    ]
+  },
+
+  specials: [],
+
+  bonus: {}
+}
+
 const humanTroops: IUnit[] = [
   imperialRecruit,
   imperialInfantry,
@@ -361,7 +412,7 @@ const humanTroops: IUnit[] = [
   marcusVarnHero
 ]
 
-const humanSpaceships: IUnit[] = [imperialProbe, imperialFighter]
+const humanSpaceships: IUnit[] = [imperialProbe, imperialFighter, imperialFrigate]
 
 const humanUnits = [...humanTroops, ...humanSpaceships]
 
