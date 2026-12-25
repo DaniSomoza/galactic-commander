@@ -60,7 +60,16 @@ const researchImages: Record<string, string> = {
   PIRATE_TROOPS_POPULATION_RESEARCH_NAME:
     '/researches/pirates/pirate_troops_population_research.jpg',
   PIRATE_TROOPS_SHIELD_RESEARCH_NAME: '/researches/pirates/pirate_troops_shield_research.jpg',
-  PIRATE_TROOPS_TRAINING_RESEARCH_NAME: '/researches/pirates/pirate_troops_training_research.jpg'
+  PIRATE_TROOPS_TRAINING_RESEARCH_NAME: '/researches/pirates/pirate_troops_training_research.jpg',
+  // the rest of the human images are pending
+  HUMAN_DEFENSE_ATTACK_RESEARCH_NAME: '/researches/humans/humans_defense_attack_research.jpg',
+  HUMAN_FLEET_ATTACK_RESEARCH_NAME: '/researches/humans/humans_fleet_attack_research.jpg',
+  HUMAN_FLEET_CARGO_RESEARCH_NAME: '/researches/humans/humans_fleet_cargo_research.jpg',
+  HUMAN_FLEET_HULL_RESEARCH_NAME: '/researches/humans/humans_fleet_hull_research.jpg',
+  HUMAN_FLEET_SHIELD_RESEARCH_NAME: '/researches/humans/humans_fleet_shield_research.jpg',
+  HUMAN_FLEET_SPEED_RESEARCH_NAME: '/researches/humans/humans_fleet_speed_research.jpg',
+  HUMAN_MINING_RESEARCH_NAME: '/researches/humans/humans_mining_research.jpg',
+  HUMAN_RESEARCH_RESEARCH_NAME: '/researches/humans/humans_research_research.jpg'
 }
 
 const bonusImages: Record<string, string> = {

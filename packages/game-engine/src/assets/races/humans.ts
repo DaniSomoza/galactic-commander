@@ -4,6 +4,8 @@ import {
   DEFAULT_RESOURCE_NAME,
   IRace
 } from '../../domain/types/IRace'
+import { humanResearches } from '../researches/researches'
+import humanUnits from '../units/humans/humanUnits'
 
 const HUMANS_ALLOWED_PLANETS = 5
 const HUMANS_TROOPS_POPULATION = 15
@@ -20,9 +22,9 @@ const humans: IRace = {
   resourceName: DEFAULT_RESOURCE_NAME,
   intergalacticTravelThreshold: HUMANS_INTERGALACTIC_TRAVEL_THRESHOLD,
 
-  researches: [],
+  researches: humanResearches,
 
-  units: [],
+  units: humanUnits,
 
   specials: [],
 

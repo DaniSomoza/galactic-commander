@@ -1,3 +1,22 @@
+import HUMAN_COMPUTING_RESEARCH from './humans/human-computing-research'
+import HUMAN_DEFENSE_ATTACK_RESEARCH from './humans/human-defense-attack-research'
+import HUMAN_DEFENSE_BUILDING_RESEARCH from './humans/human-defense-building-research'
+import HUMAN_DEFENSE_HULL_RESEARCH from './humans/human-defense-hull-research'
+import HUMAN_DEFENSE_SHIELD_RESEARCH from './humans/human-defense-shield-research'
+import HUMAN_FLEET_ATTACK_RESEARCH from './humans/human-fleet-attack-research'
+import HUMAN_FLEET_BUILDING_RESEARCH from './humans/human-fleet-building-research'
+import HUMAN_FLEET_CARGO_RESEARCH from './humans/human-fleet-cargo-research'
+import HUMAN_FLEET_ENERGY_RESEARCH from './humans/human-fleet-energy-research'
+import HUMAN_FLEET_HULL_RESEARCH from './humans/human-fleet-hull-research'
+import HUMAN_FLEET_SHIELD_RESEARCH from './humans/human-fleet-shield-research'
+import HUMAN_FLEET_SPEED_RESEARCH from './humans/human-fleet-speed-research'
+import HUMAN_MINING_RESEARCH from './humans/human-mining-research'
+import HUMAN_RESEARCH_RESEARCH from './humans/human-research-research'
+import HUMAN_TROOPS_ATTACK_RESEARCH from './humans/human-troops-attack-research'
+import HUMAN_TROOPS_HEALTH_RESEARCH from './humans/human-troops-health-research'
+import HUMAN_TROOPS_POPULATION_RESEARCH from './humans/human-troops-population-research'
+import HUMAN_TROOPS_SHIELD_RESEARCH from './humans/human-troops-shield-research'
+import HUMAN_TROOPS_TRAINING_RESEARCH from './humans/human-troops-training-research'
 import PIRATE_COMPUTING_RESEARCH from './pirates/pirate-computing-research'
 import PIRATE_DEFENSE_ATTACK_RESEARCH from './pirates/pirate-defense-attack-research'
 import PIRATE_DEFENSE_BUILDING_RESEARCH from './pirates/pirate-defense-building-research'
@@ -40,8 +59,30 @@ export const pirateResearches = [
   PIRATE_DEFENSE_BUILDING_RESEARCH
 ]
 
+export const humanResearches = [
+  HUMAN_COMPUTING_RESEARCH,
+  HUMAN_MINING_RESEARCH,
+  HUMAN_RESEARCH_RESEARCH,
+  HUMAN_FLEET_ATTACK_RESEARCH,
+  HUMAN_FLEET_SHIELD_RESEARCH,
+  HUMAN_FLEET_HULL_RESEARCH,
+  HUMAN_FLEET_ENERGY_RESEARCH,
+  HUMAN_FLEET_SPEED_RESEARCH,
+  HUMAN_FLEET_BUILDING_RESEARCH,
+  HUMAN_FLEET_CARGO_RESEARCH,
+  HUMAN_TROOPS_ATTACK_RESEARCH,
+  HUMAN_TROOPS_SHIELD_RESEARCH,
+  HUMAN_TROOPS_HEALTH_RESEARCH,
+  HUMAN_TROOPS_POPULATION_RESEARCH,
+  HUMAN_TROOPS_TRAINING_RESEARCH,
+  HUMAN_DEFENSE_ATTACK_RESEARCH,
+  HUMAN_DEFENSE_SHIELD_RESEARCH,
+  HUMAN_DEFENSE_HULL_RESEARCH,
+  HUMAN_DEFENSE_BUILDING_RESEARCH
+]
+
 // TODO: ADD ALL RESEARCHES !!!
 
-const researches = [...pirateResearches]
+const researches = [...pirateResearches, ...humanResearches]
 
 export default researches

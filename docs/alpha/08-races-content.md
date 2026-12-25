@@ -127,6 +127,7 @@ invisible, so review them when stealth fleets exist. The fotox are measured with
 ## Humans (draft)
 
 The first race, because it is the closest to the neutral values. Names are provisional.
+The humans are an **empire**. Each unit is reviewed with the owner and then added to the game (✅).
 
 | Ship               | Phase | Metal  | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
 | ------------------ | ----- | ------ | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
@@ -147,7 +148,7 @@ The first race, because it is the closest to the neutral values. Names are provi
 
 | Troop or defense     | Phase | Metal | Seconds | Attack | Shield | Health |
 | -------------------- | ----- | ----- | ------- | ------ | ------ | ------ |
-| Recruit              | Early | 25    | 75      | 8      | 3      | 11     |
+| Imperial Recruit ✅  | Early | 20    | 70      | 8      | 2      | 10     |
 | Marine               | Mid   | 75    | 150     | 14     | 7      | 17     |
 | Exosuit              | Late  | 200   | 300     | 26     | 14     | 28     |
 | Machine gun (ground) | Early | 200   | 100     | 45     | 45     | 100    |
@@ -156,6 +157,10 @@ The first race, because it is the closest to the neutral values. Names are provi
 | Missiles (orbital)   | Early | 300   | 150     | 100    | 90     | 210    |
 | Railgun (orbital)    | Mid   | 1,500 | 750     | 420    | 360    | 840    |
 | Ion cannon (orbital) | Late  | 8,000 | 4,000   | 2,000  | 1,900  | 4,400  |
+
+**Imperial Recruit:** imperial weapons 1, personal shields 1, combat armor 2, conscription 3 and military academy 2.
+Researching them without pauses takes 5.4 minutes and 3,320 of metal. The 19 human researches are ready. They are like the
+pirate ones, with small changes of time and cost.
 
 | Hero              | Phase | Unit            | Metal   | Energy | Attack | Shield | Health  | Bonus                                          |
 | ----------------- | ----- | --------------- | ------- | ------ | ------ | ------ | ------- | ---------------------------------------------- |
