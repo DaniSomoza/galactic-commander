@@ -445,6 +445,8 @@
   "TROOP_PIRATE_OFFICER_DESCRIPTION": "Pirate Officers, seasoned grunts through countless raids and lootings, have stood out among their peers. Armed with high-caliber blasters, these veterans are experts in the art of boarding and sabotage, instilling fear in the most experienced fleets of the remotest starry frontiers.",
   "TROOP_PIRATE_CORSAIR_NAME": "Corsairs",
   "TROOP_PIRATE_CORSAIR_DESCRIPTION": "Pirate Corsairs are the elite of the pirate fleet, promoted for their cruelty and cunning in battle. Equipped with advanced weaponry and spatial camouflage devices, these commanders are formidable in direct combat and covert operations. Their presence on the battlefield ensures chaos among enemy ranks, dismantling defenses and capturing ships with brutal efficiency.",
+  "SPACESHIP_HUMAN_IMPERIAL_PROBE_NAME": "Imperial Probe",
+  "SPACESHIP_HUMAN_IMPERIAL_PROBE_DESCRIPTION": "A small unmanned ship that opens the way for the Empire. It explores unknown planets and sends its report before anyone sets foot on them.",
   "SPACESHIP_PIRATE_RECON_DRONE_NAME": "Spy Probe",
   "SPACESHIP_PIRATE_RECON_DRONE_DESCRIPTION": "The Pirate Spy Probe is an essential yet unobtrusive unit, designed for stealthy information gathering. Equipped with advanced cloaking technology, this probe can infiltrate enemy territories undetected, providing crucial data on opponents' positions and movements, setting the stage for future raids and looting.",
   "SPACESHIP_PIRATE_SCRAP_FIGHTER_NAME": "Pirate scrap fighter",

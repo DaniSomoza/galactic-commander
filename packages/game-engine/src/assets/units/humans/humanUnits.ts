@@ -1,4 +1,8 @@
 import { IUnit } from '../../../domain/types/IUnit'
+import HUMAN_COMPUTING_RESEARCH from '../../researches/humans/human-computing-research'
+import HUMAN_FLEET_BUILDING_RESEARCH from '../../researches/humans/human-fleet-building-research'
+import HUMAN_FLEET_ENERGY_RESEARCH from '../../researches/humans/human-fleet-energy-research'
+import HUMAN_FLEET_SPEED_RESEARCH from '../../researches/humans/human-fleet-speed-research'
 import HUMAN_TROOPS_ATTACK_RESEARCH from '../../researches/humans/human-troops-attack-research'
 import HUMAN_TROOPS_HEALTH_RESEARCH from '../../researches/humans/human-troops-health-research'
 import HUMAN_TROOPS_POPULATION_RESEARCH from '../../researches/humans/human-troops-population-research'
@@ -251,12 +255,63 @@ const marcusVarnHero: IUnit = {
   }
 }
 
-const humanUnits: IUnit[] = [
+// Imperial Probe (Spaceship)
+const imperialProbe: IUnit = {
+  name: 'SPACESHIP_HUMAN_IMPERIAL_PROBE_NAME',
+  description: 'SPACESHIP_HUMAN_IMPERIAL_PROBE_DESCRIPTION',
+
+  raceName: 'HUMANS_RACE_NAME',
+
+  type: 'SPACESHIP',
+  subtype: 'PROBE',
+
+  resourceCost: 100,
+  energyCost: 25,
+  buildBaseTime: 90_000,
+
+  stats: {
+    attack: 1,
+    shield: 0,
+    health: 10,
+    speed: 8000,
+    cargo: 0,
+    starFighterCapacity: 0,
+    troopsCapacity: 0
+  },
+
+  isHero: false,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: true,
+  isKamikaze: false,
+  isAirborne: false,
+  isSpecial: false,
+  hasShieldPiercing: false,
+
+  requirements: {
+    researches: [
+      { level: 1, research: HUMAN_COMPUTING_RESEARCH },
+      { level: 2, research: HUMAN_FLEET_ENERGY_RESEARCH },
+      { level: 2, research: HUMAN_FLEET_SPEED_RESEARCH },
+      { level: 1, research: HUMAN_FLEET_BUILDING_RESEARCH }
+    ]
+  },
+
+  specials: [],
+
+  bonus: {}
+}
+
+const humanTroops: IUnit[] = [
   imperialRecruit,
   imperialInfantry,
   imperialHeavyInfantry,
   aurelioKaneHero,
   marcusVarnHero
 ]
+
+const humanSpaceships: IUnit[] = [imperialProbe]
+
+const humanUnits = [...humanTroops, ...humanSpaceships]
 
 export default humanUnits

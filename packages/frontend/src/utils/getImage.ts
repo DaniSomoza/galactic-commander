@@ -25,6 +25,7 @@ const unitImages: Record<string, string> = {
   TROOP_PIRATE_LUNA_BANE_HERO_NAME: '/units/pirates/troops/pirate_luna_bane_unit.jpeg',
   TROOP_PIRATE_HENRY_EVERY_HERO_NAME: '/units/pirates/troops/pirate_henry_every_unit.jpeg',
   // spaceships
+  SPACESHIP_HUMAN_IMPERIAL_PROBE_NAME: '/units/humans/spaceships/human_imperial_probe_unit.jpeg',
   SPACESHIP_PIRATE_RECON_DRONE_NAME: '/units/pirates/spaceships/pirate_recon_drone_unit.jpeg',
   SPACESHIP_PIRATE_STAR_FIGHTER_NAME: '/units/pirates/spaceships/pirate_star_fighter_unit.jpeg',
   SPACESHIP_PIRATE_SCRAP_FIGHTER_NAME: '/units/pirates/spaceships/pirate_scrap_fighter_unit.jpeg',

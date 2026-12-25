@@ -85,16 +85,17 @@ The levels are only a guide: what matters is **when** a player unlocks the unit.
 All the researches take 10 times longer than before to get these times. The first day changes little, because it was
 limited by the metal. Estimated times of the troops (weapons / shields / health / population / training):
 
-| Troop                   | Levels                 | Only troops | Average player | All the researches equal |
-| ----------------------- | ---------------------- | ----------- | -------------- | ------------------------ |
-| Imperial Recruit        | 1 / 1 / 2 / 3 / 2      | 1.3 hours   | 2.6 hours      | 5.3 hours                |
-| Captain Aurelio Kane    | 5 / 4 / 5 / 6 / 6      | 15 hours    | 32 hours       | 2 days                   |
-| Imperial Infantry       | 10 / 10 / 11 / 10 / 10 | 7 days      | 13 days        | 25 days                  |
-| Captain Marcus Varn     | 12 / 11 / 12 / 11 / 11 | 14 days     | 29 days        | 58 days                  |
-| Imperial Heavy Infantry | 14 / 14 / 14 / 14 / 13 | 44 days     | 83 days        | 161 days                 |
-| Pirate Cadet            | 4 / 2 / 3 / 1 / 1      | 2.5 hours   | 5.8 hours      | 13 hours                 |
-| Pirate Officer          | 12 / 11 / 11 / 10 / 8  | 11 days     | 26 days        | 44 days                  |
-| Pirate Corsair          | 15 / 14 / 12 / 11 / 8  | 42 days     | 89 days        | 215 days                 |
+| Troop                               | Levels                 | Only troops | Average player | All the researches equal |
+| ----------------------------------- | ---------------------- | ----------- | -------------- | ------------------------ |
+| Imperial Recruit                    | 1 / 1 / 2 / 3 / 2      | 1.3 hours   | 2.6 hours      | 5.3 hours                |
+| Imperial Probe (its own researches) | –                      | 42 minutes  | 1.1 hours      | 3.1 hours                |
+| Captain Aurelio Kane                | 5 / 4 / 5 / 6 / 6      | 15 hours    | 32 hours       | 2 days                   |
+| Imperial Infantry                   | 10 / 10 / 11 / 10 / 10 | 7 days      | 13 days        | 25 days                  |
+| Captain Marcus Varn                 | 12 / 11 / 12 / 11 / 11 | 14 days     | 29 days        | 58 days                  |
+| Imperial Heavy Infantry             | 14 / 14 / 14 / 14 / 13 | 44 days     | 83 days        | 161 days                 |
+| Pirate Cadet                        | 4 / 2 / 3 / 1 / 1      | 2.5 hours   | 5.8 hours      | 13 hours                 |
+| Pirate Officer                      | 12 / 11 / 11 / 10 / 8  | 11 days     | 26 days        | 44 days                  |
+| Pirate Corsair                      | 15 / 14 / 12 / 11 / 8  | 42 days     | 89 days        | 215 days                 |
 
 They assume 4 planets after 25 days, half of the metal for research, and a research running 80–95% of the time.
 
@@ -156,7 +157,7 @@ The humans are an **empire**. Each unit is reviewed with the owner and then adde
 
 | Ship               | Phase | Metal  | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
 | ------------------ | ----- | ------ | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
-| Scout probe        | Early | 100    | 25     | 1      | 0      | 10     | 10000 | 0      | 0        | 0      |
+| Imperial Probe ✅  | Early | 100    | 25     | 1      | 0      | 10     | 8,000 | 0      | 0        | 0      |
 | Sentinel fighter   | Early | 75     | 50     | 50     | 40     | 90     | 80    | 50     | 0        | 0      |
 | Falcon fighter     | Mid   | 300    | 120    | 170    | 130    | 300    | 80    | 150    | 0        | 0      |
 | Valkyrie fighter   | Late  | 1,000  | 250    | 410    | 300    | 720    | 80    | 400    | 0        | 0      |
