@@ -5,8 +5,16 @@ The alpha has five races: **pirates** (done), **humans**, **cyborgs**, **fotox**
 ## Decided
 
 - Saurians and elders are not in the alpha. The race selector shows them disabled and the API rejects them.
-- First agree the criteria for the stats and abilities. Then decide which units are stronger than others.
-- Capturing units is not part of the alpha. It is in the [roadmap](../roadmap.md#capture-units).
+- Humans, cyborgs, fotox and ghosts can be chosen even while they have no content.
+- All the units are designed again from zero, also the pirate ones. The old values were only examples.
+- A unit is balanced with everything: attack, life, speed, capacities, abilities, metal, build time and, above all, energy.
+- Each race unlocks units and heroes in the early, mid and late game. Some races are better in one phase, but all stay competitive.
+- **Only heroes give bonuses.** Each race has its own heroes, and some are better than others.
+- The ghosts start with 110 of energy and 15 of population.
+- The humans get +2 fleets, +10% ship shields and more population.
+- The regeneration of the fotox recovers each round a part of the hull lost by the whole group, so ships can come
+  back. It is a separate task, and its numbers are not decided.
+- Stealth fleets and [capturing units](../roadmap.md#capture-units) have their own pull requests. The bonuses of the ghosts and pirates stay.
 
 ## Abilities that work today
 
@@ -33,105 +41,168 @@ Bonuses of a race, research or hero: all of them work except `FLEET_CAPTURE_BONU
 and `INTERGALACTIC_TRAVEL_BONUS`. `FLEET_ENERGY_BONUS` and `TROOPS_POPULATION_BONUS` have their
 formula, but **the database drops them** because they are missing in `BonusModel`.
 
-## Problems found with the battle resolver
+## How the battle affects the design
 
-100 battles of the Pirate Brigantine against a copy with one difference. _Left_ is the share of the
-winning fleet that survives.
+Measured with the battle resolver.
 
-| Difference                                      | 1 ship vs 1 | 100 vs 100          | 1,000 vs 1,000      |
-| ----------------------------------------------- | ----------- | ------------------- | ------------------- |
-| +10% attack                                     | wins        | wins, 22% left      | wins, 21% left      |
-| Shield piercing (the shield is 7% of its life)  | wins        | wins, 18% left      | wins, 18% left      |
-| Shield piercing when the shield is 30%          | wins        | wins, 43% left      | wins, 43% left      |
-| Organic with the +20% regeneration of the fotox | wins        | **loses**, 18% left | **loses**, 18% left |
-| Organic with +100% regeneration                 | wins        | **loses**, 17% left | **loses**, 18% left |
+- Attack and life are worth the same. A group with twice the attack is as strong as one with twice the life.
+- **Shield and health are the same**, except against shield piercing. "Little health and many shields" is only a
+  weakness against piercing, unless a bonus regenerates the shields.
+- Piercing wins with 45% of the fleet left against ships with 30% of shield, and with 56% against 45% of shield.
+- The enemy shoots more at the groups with more metal (amount × cost). An expensive unit protects the others.
+- Large ships have a small advantage: a damaged ship still shoots with all its attack.
+- Troops only hit troops, fighters, cruisers and defenses. Frigates and larger ships are safe from them.
+- Ground defenses only hit troops. Orbital defenses only hit ships, and shoot once before the battle.
+- Today an organic ship loses its shield and only one ship per group regenerates. In large fleets it is a penalty.
+- Troops use one place of the population, and one seat, whether they are weak or strong.
 
-1. **Being organic is a penalty in large fleets.** A group has one damaged unit at most, so only one
-   ship regenerates per round, but every ship loses its shield. The bonus of the fotox works against them.
-2. **Piercing is worth as much as the shields of the enemy.** The shields of the pirate ships are 5–9% of their
-   life, so it is close to +8% attack.
-3. **The base values of the ghosts are very strong.** They multiply every level: 150 of energy is always
-   +50% of ships, and 50 of population is five times the troops of the pirates. Twice the ships is about four times the strength.
+## Criteria for the units
 
-## Proposed criteria
+**1. Every unit has a budget of points, and its energy decides how many.**
 
-**Not decided.** The pirates are the reference, so their values do not change.
+`points = (√(attack × (shield + health)) + 20 × fighter seats + 5 × troop seats + cargo / 20) × speed factor`
 
-**1. One number to compare units:** `power = √(attack × (health + shield))`. In the tests, with the same
-budget, the unit with more power per cost always won when the difference was clear.
+The speed factor is `(speed / 1000)^0.2`: a ship that is twice as fast has 13% less for the rest. Fighters use 0.9,
+because they need a carrier to travel.
 
-**2. Each type of unit is compared by what limits it.** Ships by **energy**, troops by **population**
-(each one uses one place) and defenses by **metal**. Metal and time decide how fast they are replaced.
+**2. The phase decides the price.** Late units are better for the same energy, and early units for the same metal.
+So early units are still useful to replace losses.
 
-| Role             | Pirate reference | Power per energy | Metal per energy |
-| ---------------- | ---------------- | ---------------- | ---------------- |
-| Basic fighter    | Scrap Fighter    | 1.5              | 1.4              |
-| Advanced fighter | Star Fighter     | 2.0              | 2.9              |
-| Cruiser          | Cruiser          | 1.8              | 2.6              |
-| Frigate          | Brigantine       | 1.6              | 3.7              |
-| Capital ship     | Imperial Corsair | 1.7              | 3.7              |
-| Hero ship        | the three heroes | 5.8              | 3.8 – 5.0        |
+| Phase | Research level | Points per energy | Metal per energy |
+| ----- | -------------- | ----------------- | ---------------- |
+| Early | 1 – 6          | 1.6               | 1.5              |
+| Mid   | 8 – 11         | 2.0               | 2.5              |
+| Late  | 12 – 15        | 2.4               | 4.0              |
 
-| Role                         | Pirate reference        | Power per unit | Metal per unit |
-| ---------------------------- | ----------------------- | -------------- | -------------- |
-| Basic / medium / elite troop | Cadet, Officer, Corsair | 10 / 17 / 30   | 25 / 75 / 125  |
-| Orbital defense              | Laser Cannon            | 92             | 300            |
+**3. Build time:** one second per metal, the same speed at which a planet produces it. Orbital and ground defenses
+take half.
 
-**3. Same roles in every race:** a probe, two fighters, a cruiser, a frigate, a capital ship, three troops, an orbital
-defense and the heroes. A race can change one role for its own unit (for example a ground defense).
+**4. The role decides where the points go.**
 
-**4. Every advantage is paid.** The power of a role stays within ±10% of the reference. Inside it, a race moves
-points between attack, health, shield, speed, cargo, cost and time.
+| Role           | Points in combat | Attack : life | Speed | The rest goes to                    |
+| -------------- | ---------------- | ------------- | ----- | ----------------------------------- |
+| Fighter        | 97%              | 1 : 2.5       | 100   | A little cargo                      |
+| Cruiser        | 85%              | 1 : 3         | 1,400 | Troops and cargo. Can attack troops |
+| Frigate        | 65%              | 1 : 4         | 1,000 | A bit of everything                 |
+| Destroyer      | 97%              | 1 : 3         | 600   | A little cargo                      |
+| Carrier        | 15%              | 1 : 12        | 800   | Fighters, then troops               |
+| Battle station | 90%              | 1 : 4         | 300   | Fighters and troops                 |
 
-| Ability         | Price                                                                                |
-| --------------- | ------------------------------------------------------------------------------------ |
-| Shield piercing | 10% less power                                                                       |
-| Invisible       | 10% less power                                                                       |
-| Organic         | Depends on the solution for the regeneration                                         |
-| Base race value | The power of each unit is divided by it: with +50% energy, 1/1.5 of power per energy |
+**5. Abilities are paid with combat points:** piercing 10%, invisible 5%. Airborne has no price until it works.
 
-**5. Bonuses only on heroes.** A normal unit with a bonus would add it once per unit, without limit.
+**6. Each race changes the budget.** The points of a phase move at most 10%.
 
-**6. No unit uses an ability without effect** until it is implemented.
+| Race    | Early | Mid | Late | Shield | Speed | Metal | Time | Other                                                       |
+| ------- | ----- | --- | ---- | ------ | ----- | ----- | ---- | ----------------------------------------------------------- |
+| Pirates | +6%   | +4% | +2%  | 7%     | ×1.2  | ×1    | ×1.4 | Cargo ×1.5. One weak ground defense, no orbital defense     |
+| Humans  | –3%   | 0   | 0    | 30%    | ×0.8  | ×1    | ×1   | The best defenses                                           |
+| Cyborgs | 0     | +3% | +8%  | 10%    | ×1    | ×0.85 | ×0.6 | Half size units. Cruisers and destroyers pierce. Replicants |
+| Fotox   | +2%   | –2% | –3%  | 0      | ×1    | ×1    | ×0.9 | Cargo ×0.5. Organic                                         |
+| Ghosts  | –3%   | 0   | +3%  | 45%    | ×1.3  | ×1    | ×1   | Invisible. Capacities ×0.6                                  |
 
-**7. Check with the simulator:** the full fleet of a race against each other race, with the same energy and
-researches. No race wins against all the others.
+**7. Troops** are compared per place of population: 10, 18 and 33 of power, for 25, 75 and 200 of metal.
+**8. Defenses** use only metal and time. With the same metal as the attacker they lose, but do a lot of damage.
 
-### Proposed identities
+**9. Heroes** have more than twice the points of their energy when they are large, and 1–3 bonuses: about 10% in total
+in the early game, 20% in the mid game and 30% in the late game.
 
-| Race    | Strong in                                   | Weak in                 |
-| ------- | ------------------------------------------- | ----------------------- |
-| Pirates | Attack of troops, cargo to loot             | Defenses, shields       |
-| Humans  | Shields (25–30% of their life) and defenses | Speed, against piercing |
-| Cyborgs | Shield piercing, many fleets, more planets  | Cost, against the fotox |
-| Fotox   | Health and attack. No shields to pierce     | Cargo, build time       |
-| Ghosts  | Invisible and fast units                    | Health                  |
+### Check of the five races
 
-Cyborgs are good against humans, and fotox are good against cyborgs.
+Mixed fleets without heroes or researches. The number is the difference of fleet left, in favor of the race of the row.
+
+Same energy, in the early / mid / late game:
+
+|             | Pirates         | Humans          | Cyborgs         | Fotox           | Ghosts          |
+| ----------- | --------------- | --------------- | --------------- | --------------- | --------------- |
+| **Pirates** | –               | +19 / –16 / –26 | +22 / +17 / –22 | –1 / –10 / –27  | +25 / +11 / –21 |
+| **Humans**  | –19 / +16 / +26 | –               | +12 / +15 / –7  | –20 / +13 / –4  | +15 / +20 / +16 |
+| **Cyborgs** | –23 / –17 / +22 | –12 / –13 / +6  | –               | –25 / –22 / –18 | +8 / +25 / +25  |
+| **Fotox**   | 0 / +9 / +26    | +20 / –15 / +9  | +24 / +22 / +18 | –               | +26 / +17 / +18 |
+| **Ghosts**  | –25 / –11 / +20 | –15 / –21 / –16 | –7 / –25 / –24  | –26 / –16 / –20 | –               |
+
+With the same **metal**, cyborgs win against everyone, by 31 to 56. That is how a race of cheap units must work: they lose
+more ships but replace them sooner. Ghosts are the weakest in a direct battle. They pay for being fast and
+invisible, so review them when stealth fleets exist. The fotox are measured with the regeneration of today.
+
+## Humans (draft)
+
+The first race, because it is the closest to the neutral values. Names are provisional.
+
+| Ship               | Phase | Metal  | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
+| ------------------ | ----- | ------ | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
+| Scout probe        | Early | 100    | 25     | 1      | 0      | 10     | 10000 | 0      | 0        | 0      |
+| Sentinel fighter   | Early | 75     | 50     | 50     | 40     | 90     | 80    | 50     | 0        | 0      |
+| Falcon fighter     | Mid   | 300    | 120    | 170    | 130    | 300    | 80    | 150    | 0        | 0      |
+| Valkyrie fighter   | Late  | 1,000  | 250    | 410    | 300    | 720    | 80    | 400    | 0        | 0      |
+| Vanguard cruiser   | Mid   | 1,000  | 400    | 400    | 360    | 850    | 1,100 | 1,000  | 0        | 15     |
+| Aegis cruiser      | Late  | 3,600  | 900    | 1,050  | 920    | 2,150  | 1,100 | 2,500  | 0        | 40     |
+| Pioneer frigate    | Early | 450    | 300    | 160    | 180    | 430    | 800   | 700    | 4        | 12     |
+| Horizon frigate    | Mid   | 2,250  | 900    | 620    | 740    | 1,700  | 800   | 2,500  | 15       | 45     |
+| Endeavour frigate  | Late  | 10,000 | 2,500  | 2,050  | 2,450  | 5,700  | 800   | 9,000  | 50       | 150    |
+| Hammer destroyer   | Mid   | 4,500  | 1,800  | 2,350  | 2,100  | 4,900  | 480   | 2,000  | 0        | 0      |
+| Colossus destroyer | Late  | 18,000 | 4,500  | 7,000  | 6,300  | 14,500 | 480   | 7,000  | 0        | 0      |
+| Atlas carrier      | Mid   | 3,750  | 1,500  | 150    | 500    | 1,200  | 640   | 6,000  | 85       | 170    |
+| Olympus carrier    | Late  | 16,000 | 4,000  | 450    | 1,650  | 3,800  | 640   | 18,000 | 270      | 530    |
+| Bastion station    | Late  | 48,000 | 12,000 | 17,000 | 21,000 | 49,000 | 240   | 8,000  | 115      | 230    |
+
+| Troop or defense     | Phase | Metal | Seconds | Attack | Shield | Health |
+| -------------------- | ----- | ----- | ------- | ------ | ------ | ------ |
+| Recruit              | Early | 25    | 75      | 8      | 3      | 11     |
+| Marine               | Mid   | 75    | 150     | 14     | 7      | 17     |
+| Exosuit              | Late  | 200   | 300     | 26     | 14     | 28     |
+| Machine gun (ground) | Early | 200   | 100     | 45     | 45     | 100    |
+| Bunker (ground)      | Mid   | 800   | 400     | 100    | 120    | 280    |
+| Fortress (ground)    | Late  | 4,000 | 2,000   | 350    | 450    | 1,050  |
+| Missiles (orbital)   | Early | 300   | 150     | 100    | 90     | 210    |
+| Railgun (orbital)    | Mid   | 1,500 | 750     | 420    | 360    | 840    |
+| Ion cannon (orbital) | Late  | 8,000 | 4,000   | 2,000  | 1,900  | 4,400  |
+
+| Hero              | Phase | Unit            | Metal   | Energy | Attack | Shield | Health  | Bonus                                          |
+| ----------------- | ----- | --------------- | ------- | ------ | ------ | ------ | ------- | ---------------------------------------------- |
+| Veteran captain   | Early | Troop           | 1,000   | 0      | 130    | 50     | 250     | +10% troop health                              |
+| Explorer flagship | Mid   | Frigate         | 20,000  | 3,500  | 5,000  | 5,500  | 13,000  | +10% ship shields, +10% ship speed             |
+| Orbital guardian  | Late  | Orbital defense | 50,000  | 0      | 12,000 | 12,000 | 26,000  | +20% defense shields, +10% defense attack      |
+| Capital of Earth  | Late  | Battle station  | 120,000 | 15,000 | 40,000 | 48,000 | 112,000 | +10% ship shields, +10% ship health, +1 planet |
+
+The flagship carries 20 fighters and 60 troops at speed 800. The station carries 150 fighters and 300 troops at speed 240.
+
+An early human fleet (half of the energy in fighters and half in frigates full of recruits) against the
+[initial garrisons](../game.md#initial-garrisons), 30 battles each:
+
+| Garrison                   | Energy research 3 | Energy research 4 | Energy research 5 |
+| -------------------------- | ----------------- | ----------------- | ----------------- |
+| 30 troops and 30 fighters  | Wins, 17% left    | Wins, 72% left    | Wins, 86% left    |
+| 115 troops and 40 fighters | Loses             | Wins, 37% left    | Wins, 70% left    |
+| 200 troops and 50 fighters | Loses             | Loses             | Wins, 49% left    |
+
+## Needed in the engine first
+
+1. Add `TROOPS_POPULATION_BONUS` and `FLEET_ENERGY_BONUS` to `BonusModel`. Today the database drops them.
+2. The energy of defenses and troop heroes is taken from the fleet, but it is not checked when they are built. The new
+   ones cost 0. The units that keep an energy cost, like the Sandworm, still have the problem.
+3. Group regeneration of the organic ships, before the fotox.
+4. Airborne troops, if a race uses them.
 
 ## Work per race
 
-1. The owner approves its identity, units, heroes and values.
+1. The owner approves the units, heroes and values, one race at a time.
 2. Names and descriptions in English and Spanish.
 3. Images of the race, researches and units. The humans have 8 research images. The others have none.
-4. The content in `assets/`. A new mechanic goes in another pull request first.
-5. The balance check, also against the [initial garrisons](../game.md#initial-garrisons), and the time until
-   the first colony (about 8 hours for the pirates).
+4. The content in `assets/`: researches, units and requirements.
+5. The balance check against the other races and the initial garrisons.
 
-The names of units and researches cannot be repeated between races. The battle tests only use pirate content today.
+The names of units and researches cannot be repeated between races. The battle tests use the current pirate
+units, so they must be updated with them.
 
 ## Open decisions
 
-1. Are these criteria and identities approved?
-2. How does the hull of organic ships regenerate in large fleets? _Recommendation: each round recover a
-   share of the hull lost by the group in the battle, which can bring ships back, and measure it in the simulator._
-3. Do the ghosts keep 150 of energy and 50 of population? _Recommendation: 110 and 15._
-4. What is the bonus of the humans? _Recommendation: +10% ship shields._
-5. What do the ghosts get instead of `STEALTH_FLEETS_BONUS`, and the pirates instead of `FLEET_CAPTURE_BONUS`,
-   while they have no effect?
-6. Which race goes first? _Recommendation: humans._
-7. Until its content is ready, are humans, cyborgs, fotox and ghosts also disabled? Today they can be
-   chosen, but that player cannot build or research anything. _Recommendation: yes._
+1. Is the human draft approved?
+2. The humans already start with 15 of population (+50%). Is that the extra population, or also add a bonus?
+   _Recommendation: only the 15._
+3. Do the cyborgs start with 20 of population instead of 10? A weak droid uses the same place as a strong
+   troop, so without it a race of many weak troops always loses. _Recommendation: yes._
+4. What do airborne troops do? _Recommendation: they shoot from round 1 when they land._
+5. Which race has a battle station before the late game, with a hero? _Recommendation: pirates, with a mid game hero._
 
 ## Tests
 
