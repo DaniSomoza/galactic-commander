@@ -93,6 +93,9 @@ PlanetSchema.index({
   'coordinates.planet': 1
 })
 
+// Planets explored by a player (planetRepository.findExploredPlanets).
+PlanetSchema.index({ exploredBy: 1 })
+
 // Only planets under conquest are indexed (planetRepository.findConquestsInSight).
 PlanetSchema.index({ 'conquests.endsAt': 1 }, { sparse: true })
 

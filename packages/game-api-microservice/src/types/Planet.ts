@@ -16,6 +16,11 @@ export type ConquestType = {
   endsAt: number
 }
 
+export type PlanetOwnerType = {
+  username: string
+  allianceName?: string
+}
+
 export type PlanetType = {
   name: string
   // only the special planets
@@ -39,6 +44,9 @@ export type PlanetType = {
 
   // only in the galaxy page, for explored planets
   conquests?: ConquestType[]
+
+  // only in the planets section, for planets with an owner
+  owner?: PlanetOwnerType
 
   specials: SpecialType[]
 
@@ -68,3 +76,15 @@ export type AbandonPlanetData = { planetCoordinates: PlanetCoordinatesType }
 export type abandonPlanetResponseType = { task: TaskType<AbandonPlanetTaskType> }
 
 export type getGalaxyResponseType = { planets: PlanetType[] }
+
+export const planetTabs = ['OWN', 'ALLY', 'ENEMY', 'NEUTRAL', 'SPECIAL'] as const
+export type PlanetTab = (typeof planetTabs)[number]
+
+export type ExploredPlanetsQuery = { tab: PlanetTab; page: number }
+
+// total counts the planets of the tab that the player has explored
+export type getExploredPlanetsResponseType = {
+  planets: PlanetType[]
+  total: number
+  pages: number
+}

@@ -14,6 +14,7 @@ import {
   GAME_DEFENSES_PATH,
   GAME_ALLIANCE_PATH,
   GAME_GALAXIES_PATH,
+  GAME_PLANETS_PATH,
   GAME_MESSAGES_PATH,
   GAME_RANKING_PATH,
   GAME_SETTINGS_PATH,
@@ -38,6 +39,7 @@ import GameSpaceshipsPage from './pages/game/GameSpaceshipsPage'
 import GameDefensesPage from './pages/game/GameDefensesPage'
 import GameAlliancePage from './pages/game/GameAlliancePage'
 import GameGalaxiesPage from './pages/game/GameGalaxiesPage'
+import GamePlanetsPage from './pages/game/GamePlanetsPage'
 import GameMessagesPage from './pages/game/GameMessagesPage'
 import GameRankingPage from './pages/game/GameRankingPage'
 import GameSettingsPage from './pages/settings/GameSettingsPage'
@@ -104,6 +106,10 @@ const AppRoutes = createBrowserRouter([
       {
         path: GAME_GALAXIES_PATH,
         element: <GameGalaxiesPage />
+      },
+      {
+        path: GAME_PLANETS_PATH,
+        element: <GamePlanetsPage />
       },
       {
         path: GAME_MESSAGES_PATH,
