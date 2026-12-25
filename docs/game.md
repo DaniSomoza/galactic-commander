@@ -103,7 +103,7 @@ Special planets show the star of the heroes, their own image and a description.
 - The player gets the race bonus as a **perk**. Perks are the bonuses of the player, from races,
   researches, units, planets and specials (`player.perks`).
 - There are 7 races (`assets/races`). The **pirates** have all their content. The **humans** have
-  their researches and their three troops. The other races only have their base values and bonus. **Saurians** and **elders** are not in the alpha:
+  their researches, three troops and one hero. The other races only have their base values and bonus. **Saurians** and **elders** are not in the alpha:
   the race selector shows them disabled and the API rejects them (`isAvailable: false`):
 
 | Race     | Tags                            | Fleet energy | Troops population | Planets allowed | Bonus / particularities                |

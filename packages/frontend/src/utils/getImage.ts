@@ -15,6 +15,7 @@ const unitImages: Record<string, string> = {
   TROOP_HUMAN_IMPERIAL_INFANTRY_NAME: '/units/humans/troops/human_imperial_infantry_unit.jpeg',
   TROOP_HUMAN_IMPERIAL_HEAVY_INFANTRY_NAME:
     '/units/humans/troops/human_imperial_heavy_infantry_unit.jpeg',
+  TROOP_HUMAN_AURELIO_KANE_HERO_NAME: '/units/humans/troops/human_aurelio_kane_unit.jpeg',
   TROOP_PIRATE_CADET_NAME: '/units/pirates/troops/pirate_cadet_unit.jpeg',
   TROOP_PIRATE_OFFICER_NAME: '/units/pirates/troops/pirate_officer_unit.jpeg',
   TROOP_PIRATE_CORSAIR_NAME: '/units/pirates/troops/pirate_corsair_unit.jpeg',

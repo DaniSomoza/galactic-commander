@@ -149,6 +149,62 @@ const imperialHeavyInfantry: IUnit = {
   bonus: {}
 }
 
-const humanUnits: IUnit[] = [imperialRecruit, imperialInfantry, imperialHeavyInfantry]
+// Captain Aurelio Kane (Troop Hero)
+const aurelioKaneHero: IUnit = {
+  name: 'TROOP_HUMAN_AURELIO_KANE_HERO_NAME',
+  description: 'TROOP_HUMAN_AURELIO_KANE_HERO_DESCRIPTION',
+
+  raceName: 'HUMANS_RACE_NAME',
+
+  type: 'TROOP',
+  subtype: 'INFANTRY',
+
+  resourceCost: 1000,
+  energyCost: 0,
+  buildBaseTime: 480_000,
+
+  stats: {
+    attack: 110,
+    shield: 50,
+    health: 240,
+    speed: 0,
+    cargo: 0,
+    starFighterCapacity: 0,
+    troopsCapacity: 0
+  },
+
+  isHero: true,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: false,
+  isKamikaze: false,
+  isAirborne: false,
+  isSpecial: false,
+  hasShieldPiercing: false,
+
+  requirements: {
+    researches: [
+      { level: 5, research: HUMAN_TROOPS_ATTACK_RESEARCH },
+      { level: 4, research: HUMAN_TROOPS_SHIELD_RESEARCH },
+      { level: 5, research: HUMAN_TROOPS_HEALTH_RESEARCH },
+      { level: 6, research: HUMAN_TROOPS_POPULATION_RESEARCH },
+      { level: 6, research: HUMAN_TROOPS_TRAINING_RESEARCH }
+    ]
+  },
+
+  specials: [],
+
+  bonus: {
+    TROOPS_TRAINING_BONUS: 20,
+    TROOPS_HEALTH_BONUS: 10
+  }
+}
+
+const humanUnits: IUnit[] = [
+  imperialRecruit,
+  imperialInfantry,
+  imperialHeavyInfantry,
+  aurelioKaneHero
+]
 
 export default humanUnits
