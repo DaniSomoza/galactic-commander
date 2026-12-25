@@ -5,7 +5,7 @@ const HUMAN_DEFENSE_ATTACK_RESEARCH: IResearch = {
   description: 'HUMAN_DEFENSE_ATTACK_RESEARCH_DESCRIPTION',
   raceName: 'HUMANS_RACE_NAME',
   resourceCost: 100,
-  initialTime: 19_000,
+  initialTime: 190_000,
   bonus: {
     DEFENSES_ATTACK_BONUS: 10
   },

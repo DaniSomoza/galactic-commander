@@ -8,7 +8,7 @@ const HUMAN_COMPUTING_RESEARCH: IResearch = {
     MAX_FLEETS_ALLOWED_BONUS: 1
   },
   resourceCost: 100,
-  initialTime: 20_000,
+  initialTime: 200_000,
   isTroopsPopulationResearch: false,
   isFleetEnergyResearch: false
 }

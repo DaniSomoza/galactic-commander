@@ -99,11 +99,11 @@ const pirateOfficer: IUnit = {
 
   requirements: {
     researches: [
-      { level: 8, research: PIRATE_TROOPS_ATTACK_RESEARCH },
-      { level: 9, research: PIRATE_TROOPS_SHIELD_RESEARCH },
-      { level: 10, research: PIRATE_TROOPS_HEALTH_RESEARCH },
-      { level: 7, research: PIRATE_TROOPS_POPULATION_RESEARCH },
-      { level: 4, research: PIRATE_TROOPS_TRAINING_RESEARCH }
+      { level: 12, research: PIRATE_TROOPS_ATTACK_RESEARCH },
+      { level: 11, research: PIRATE_TROOPS_SHIELD_RESEARCH },
+      { level: 11, research: PIRATE_TROOPS_HEALTH_RESEARCH },
+      { level: 10, research: PIRATE_TROOPS_POPULATION_RESEARCH },
+      { level: 8, research: PIRATE_TROOPS_TRAINING_RESEARCH }
     ]
   },
 

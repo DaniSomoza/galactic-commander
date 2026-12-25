@@ -4,7 +4,7 @@ const HUMAN_DEFENSE_HULL_RESEARCH: IResearch = {
   name: 'HUMAN_DEFENSE_HULL_RESEARCH_NAME',
   description: 'HUMAN_DEFENSE_HULL_RESEARCH_DESCRIPTION',
   raceName: 'HUMANS_RACE_NAME',
-  initialTime: 14_000,
+  initialTime: 140_000,
   resourceCost: 100,
   bonus: {
     DEFENSES_HULL_BONUS: 10

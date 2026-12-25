@@ -5,7 +5,7 @@ const HUMAN_FLEET_BUILDING_RESEARCH: IResearch = {
   description: 'HUMAN_FLEET_BUILDING_RESEARCH_DESCRIPTION',
   raceName: 'HUMANS_RACE_NAME',
   resourceCost: 250,
-  initialTime: 24_000,
+  initialTime: 240_000,
   bonus: {
     FLEET_BUILDING_BONUS: 10
   },

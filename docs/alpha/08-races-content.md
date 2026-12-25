@@ -70,9 +70,31 @@ So early units are still useful to replace losses.
 
 | Phase | Research level | Points per energy | Metal per energy |
 | ----- | -------------- | ----------------- | ---------------- |
-| Early | 1 – 6          | 1.6               | 1.5              |
-| Mid   | 8 – 11         | 2.0               | 2.5              |
-| Late  | 12 – 15        | 2.4               | 4.0              |
+| Early | 1 – 3          | 1.6               | 1.5              |
+| Mid   | 10 – 12        | 2.0               | 2.5              |
+| Late  | 13 – 15        | 2.4               | 4.0              |
+
+The levels are only a guide: what matters is **when** a player unlocks the unit.
+
+| Phase | Decided by the owner                       |
+| ----- | ------------------------------------------ |
+| Early | The first day, after a few hours           |
+| Mid   | About two weeks, always in the first month |
+| Late  | About three months                         |
+
+All the researches take 10 times longer than before to get these times. The first day changes little, because it was
+limited by the metal. Estimated times of the troops (weapons / shields / health / population / training):
+
+| Troop                   | Levels                 | Only troops | Average player | All the researches equal |
+| ----------------------- | ---------------------- | ----------- | -------------- | ------------------------ |
+| Imperial Recruit        | 1 / 1 / 2 / 3 / 2      | 1.3 hours   | 2.6 hours      | 5.3 hours                |
+| Imperial Infantry       | 10 / 10 / 11 / 10 / 10 | 7 days      | 13 days        | 25 days                  |
+| Imperial Heavy Infantry | 14 / 14 / 14 / 14 / 13 | 44 days     | 83 days        | 161 days                 |
+| Pirate Cadet            | 4 / 2 / 3 / 1 / 1      | 2.5 hours   | 5.8 hours      | 13 hours                 |
+| Pirate Officer          | 12 / 11 / 11 / 10 / 8  | 11 days     | 26 days        | 44 days                  |
+| Pirate Corsair          | 15 / 14 / 12 / 11 / 8  | 42 days     | 89 days        | 215 days                 |
+
+They assume 4 planets after 25 days, half of the metal for research, and a research running 80–95% of the time.
 
 **3. Build time:** one second per metal, the same speed at which a planet produces it. Orbital and ground defenses
 take half.
@@ -100,7 +122,8 @@ take half.
 | Fotox   | +2%   | –2% | –3%  | 0      | ×1    | ×1    | ×0.9 | Cargo ×0.5. Organic                                         |
 | Ghosts  | –3%   | 0   | +3%  | 45%    | ×1.3  | ×1    | ×1   | Invisible. Capacities ×0.6                                  |
 
-**7. Troops** are compared per place of population: 10, 18 and 33 of power, for 25, 75 and 200 of metal.
+**7. Troops** are compared per place of population: about 10, 21 and 40 of power, for 20, 100 and 250 of metal.
+The first troops are always better for the same metal and the same training time.
 **8. Defenses** use only metal and time. With the same metal as the attacker they lose, but do a lot of damage.
 
 **9. Heroes** have more than twice the points of their energy when they are large, and 1–3 bonuses: about 10% in total
@@ -146,25 +169,19 @@ The humans are an **empire**. Each unit is reviewed with the owner and then adde
 | Olympus carrier    | Late  | 16,000 | 4,000  | 450    | 1,650  | 3,800  | 640   | 18,000 | 270      | 530    |
 | Bastion station    | Late  | 48,000 | 12,000 | 17,000 | 21,000 | 49,000 | 240   | 8,000  | 115      | 230    |
 
-| Troop or defense     | Phase | Metal | Seconds | Attack | Shield | Health |
-| -------------------- | ----- | ----- | ------- | ------ | ------ | ------ |
-| Imperial Recruit ✅  | Early | 20    | 70      | 8      | 2      | 10     |
-| Imperial Infantry ✅ | Mid   | 85    | 160     | 15     | 5      | 18     |
-| Exosuit              | Late  | 200   | 300     | 26     | 14     | 28     |
-| Machine gun (ground) | Early | 200   | 100     | 45     | 45     | 100    |
-| Bunker (ground)      | Mid   | 800   | 400     | 100    | 120    | 280    |
-| Fortress (ground)    | Late  | 4,000 | 2,000   | 350    | 450    | 1,050  |
-| Missiles (orbital)   | Early | 300   | 150     | 100    | 90     | 210    |
-| Railgun (orbital)    | Mid   | 1,500 | 750     | 420    | 360    | 840    |
-| Ion cannon (orbital) | Late  | 8,000 | 4,000   | 2,000  | 1,900  | 4,400  |
+| Troop or defense           | Phase | Metal | Seconds | Attack | Shield | Health |
+| -------------------------- | ----- | ----- | ------- | ------ | ------ | ------ |
+| Imperial Recruit ✅        | Early | 20    | 70      | 8      | 2      | 10     |
+| Imperial Infantry ✅       | Mid   | 100   | 180     | 17     | 6      | 20     |
+| Imperial Heavy Infantry ✅ | Late  | 250   | 400     | 34     | 9      | 37     |
+| Machine gun (ground)       | Early | 200   | 100     | 45     | 45     | 100    |
+| Bunker (ground)            | Mid   | 800   | 400     | 100    | 120    | 280    |
+| Fortress (ground)          | Late  | 4,000 | 2,000   | 350    | 450    | 1,050  |
+| Missiles (orbital)         | Early | 300   | 150     | 100    | 90     | 210    |
+| Railgun (orbital)          | Mid   | 1,500 | 750     | 420    | 360    | 840    |
+| Ion cannon (orbital)       | Late  | 8,000 | 4,000   | 2,000  | 1,900  | 4,400  |
 
-**Imperial Recruit:** imperial weapons 1, personal shields 1, combat armor 2, conscription 3 and military academy 2.
-Researching them without pauses takes 5.4 minutes and 3,320 of metal. The 19 human researches are ready. They are like the
-pirate ones, with small changes of time and cost.
-
-**Imperial Infantry:** imperial weapons 5, personal shields 4, combat armor 6, conscription 6 and military academy 5.
-With one planet and nothing else to pay it takes about 6 hours, almost all of it waiting for the 32,000 of metal. The
-pirates need about 26 hours for a similar troop: humans get it much earlier, but it costs more.
+The 19 human researches are ready. They are like the pirate ones, with small changes of time and cost.
 
 | Hero              | Phase | Unit            | Metal   | Energy | Attack | Shield | Health  | Bonus                                          |
 | ----------------- | ----- | --------------- | ------- | ------ | ------ | ------ | ------- | ---------------------------------------------- |

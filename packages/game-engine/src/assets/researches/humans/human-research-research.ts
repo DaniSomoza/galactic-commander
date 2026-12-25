@@ -4,7 +4,7 @@ const HUMAN_RESEARCH_RESEARCH: IResearch = {
   name: 'HUMAN_RESEARCH_RESEARCH_NAME',
   description: 'HUMAN_RESEARCH_RESEARCH_DESCRIPTION',
   raceName: 'HUMANS_RACE_NAME',
-  initialTime: 22_000,
+  initialTime: 220_000,
   resourceCost: 200,
   bonus: {
     RESEARCH_BONUS: 10

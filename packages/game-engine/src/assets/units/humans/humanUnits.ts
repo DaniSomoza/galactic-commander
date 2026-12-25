@@ -63,14 +63,14 @@ const imperialInfantry: IUnit = {
   type: 'TROOP',
   subtype: 'INFANTRY',
 
-  resourceCost: 85,
+  resourceCost: 100,
   energyCost: 0,
-  buildBaseTime: 160_000,
+  buildBaseTime: 180_000,
 
   stats: {
-    attack: 15,
-    shield: 5,
-    health: 18,
+    attack: 17,
+    shield: 6,
+    health: 20,
     speed: 0,
     cargo: 0,
     starFighterCapacity: 0,
@@ -88,11 +88,11 @@ const imperialInfantry: IUnit = {
 
   requirements: {
     researches: [
-      { level: 5, research: HUMAN_TROOPS_ATTACK_RESEARCH },
-      { level: 4, research: HUMAN_TROOPS_SHIELD_RESEARCH },
-      { level: 6, research: HUMAN_TROOPS_HEALTH_RESEARCH },
-      { level: 6, research: HUMAN_TROOPS_POPULATION_RESEARCH },
-      { level: 5, research: HUMAN_TROOPS_TRAINING_RESEARCH }
+      { level: 10, research: HUMAN_TROOPS_ATTACK_RESEARCH },
+      { level: 10, research: HUMAN_TROOPS_SHIELD_RESEARCH },
+      { level: 11, research: HUMAN_TROOPS_HEALTH_RESEARCH },
+      { level: 10, research: HUMAN_TROOPS_POPULATION_RESEARCH },
+      { level: 10, research: HUMAN_TROOPS_TRAINING_RESEARCH }
     ]
   },
 
@@ -101,6 +101,54 @@ const imperialInfantry: IUnit = {
   bonus: {}
 }
 
-const humanUnits: IUnit[] = [imperialRecruit, imperialInfantry]
+// Imperial Heavy Infantry (Troop)
+const imperialHeavyInfantry: IUnit = {
+  name: 'TROOP_HUMAN_IMPERIAL_HEAVY_INFANTRY_NAME',
+  description: 'TROOP_HUMAN_IMPERIAL_HEAVY_INFANTRY_DESCRIPTION',
+
+  raceName: 'HUMANS_RACE_NAME',
+
+  type: 'TROOP',
+  subtype: 'INFANTRY',
+
+  resourceCost: 250,
+  energyCost: 0,
+  buildBaseTime: 400_000,
+
+  stats: {
+    attack: 34,
+    shield: 9,
+    health: 37,
+    speed: 0,
+    cargo: 0,
+    starFighterCapacity: 0,
+    troopsCapacity: 0
+  },
+
+  isHero: false,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: true,
+  isKamikaze: false,
+  isAirborne: false,
+  isSpecial: false,
+  hasShieldPiercing: false,
+
+  requirements: {
+    researches: [
+      { level: 14, research: HUMAN_TROOPS_ATTACK_RESEARCH },
+      { level: 14, research: HUMAN_TROOPS_SHIELD_RESEARCH },
+      { level: 14, research: HUMAN_TROOPS_HEALTH_RESEARCH },
+      { level: 14, research: HUMAN_TROOPS_POPULATION_RESEARCH },
+      { level: 13, research: HUMAN_TROOPS_TRAINING_RESEARCH }
+    ]
+  },
+
+  specials: [],
+
+  bonus: {}
+}
+
+const humanUnits: IUnit[] = [imperialRecruit, imperialInfantry, imperialHeavyInfantry]
 
 export default humanUnits

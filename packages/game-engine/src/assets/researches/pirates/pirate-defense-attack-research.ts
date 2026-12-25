@@ -5,7 +5,7 @@ const PIRATE_DEFENSE_ATTACK_RESEARCH: IResearch = {
   description: 'PIRATE_DEFENSE_ATTACK_RESEARCH_DESCRIPTION',
   raceName: 'PIRATES_RACE_NAME',
   resourceCost: 100,
-  initialTime: 20_000,
+  initialTime: 200_000,
   bonus: {
     DEFENSES_ATTACK_BONUS: 10
   },
