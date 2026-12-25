@@ -3,7 +3,7 @@ import { logger, taskContext } from '../../infrastructure/logging/engineLogger'
 import { recordTask } from '../../infrastructure/metrics/engineMetrics'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
 import { ConquestLanding } from '../tasks/conquest'
-import { continueExploration, findAutomaticReturns } from '../tasks/continueExploration'
+import createContinueExplorationTask from '../tasks/factories/createContinueExplorationTask'
 import { Arrival, settleArrival } from '../tasks/fleetArrival'
 import { recordTaskFailure, Transaction } from '../tasks/taskExecutor'
 import {
@@ -22,7 +22,7 @@ import updatePerks from './updatePerks'
 
 // Read and settle the entire arrival phase in one transaction. A retry rebuilds
 // the batch from pending tasks and current fleets before applying any effects.
-// Returns the next departures of the automatic explorations, due in the same second.
+// Returns the continuations of the automatic explorations, due in the same second.
 export default async function processArrivals(
   tasks: ArrivalPhaseTask[],
   second: number,
@@ -36,7 +36,7 @@ export default async function processArrivals(
   let pending = tasks
 
   // A failure affects the whole batch. Log only after transaction retries are exhausted.
-  const { completions, battles, departures } = await transact(async () => {
+  const { completions, battles, continuations } = await transact(async () => {
     attempts++
     pending = (await taskRepository.findPendingByIds(tasks.map((t) => t._id))) as ArrivalPhaseTask[]
     const settled = await settleArrivals(pending, second)
@@ -65,14 +65,19 @@ export default async function processArrivals(
       durationMs
     })
   }
-  return departures
+  return continuations
 }
 
 async function settleArrivals(tasks: ArrivalPhaseTask[], second: number) {
   const { arrivals, visits, rejected } = await loadPlanetVisits(tasks)
   // Landing changes the fleets, so select them by their state before it.
   const probes = arrivals.filter(observing)
-  const automaticReturns = findAutomaticReturns(arrivals)
+  const automaticReturns = arrivals.filter(({ fleet }) => fleet.isReturning && fleet.isAutomatic)
+  const continuations: ITaskDocument[] = []
+  for (const { task, fleet } of automaticReturns) {
+    const continuation = createContinueExplorationTask(task, fleet, second)
+    continuations.push(await taskRepository.saveTask(continuation))
+  }
   const disputed = visits.filter(findBattleTrigger)
 
   // These tasks have no playerId in the earlier production phase. Include the
@@ -112,22 +117,15 @@ async function settleArrivals(tasks: ArrivalPhaseTask[], second: number) {
     await settleArrival(arrival, second)
   }
 
-  const departures: ITaskDocument[] = []
-  const reservedByPlayerId = new Map<string, string[]>()
-  for (const automaticReturn of automaticReturns) {
-    const reserved = reservedByPlayerId.get(automaticReturn.playerId) ?? []
-    reservedByPlayerId.set(automaticReturn.playerId, reserved)
-    const departure = await continueExploration(automaticReturn, second, reserved)
-    if (departure) {
-      departures.push(departure)
-    }
-  }
-
   const processed: Completion[] = [
     ...arrivals.map(({ task }) => ({ task })),
     ...visits.flatMap(({ expiring }) => expiring.map((task) => ({ task })))
   ]
-  return { completions: [...rejected, ...processed], battles: [...battles.values()], departures }
+  return {
+    completions: [...rejected, ...processed],
+    battles: [...battles.values()],
+    continuations
+  }
 }
 
 function findHostileArrival({ planet, arrivals }: PlanetVisit) {

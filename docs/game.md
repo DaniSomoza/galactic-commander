@@ -500,12 +500,16 @@ next planet, without the player doing anything. Each trip is a normal exploratio
 
 - **First planet:** the one chosen by the player.
 - **Next planets:** in the order of the coordinates (`1:1:1:1`, `1:1:1:2`...). Planets already explored
-  by the player are skipped, and those to which one of their probes is already on its way.
+  by the player are skipped, and those to which one of their probes is already on its way. The planet
+  is chosen when the probe leaves.
 - **End:** at the last planet of the map. It does not start again from `1:1:1:1`. The player receives
   a message.
 - **It stops** when the probe cannot leave again, for example without a free fleet slot, without a
   probe of the same type or when the origin is no longer owned. The player receives a message with
-  the reason. The other orders that the player gave for that second go first.
+  the reason.
+- **The orders of the player go first.** In the second of the return, every departure ordered by the
+  player leaves before, and can take the last slot or probe. The first trip of an automatic exploration
+  is also an order of the player.
 - **Turning it off:** the player can do it at any moment of the trip. The probe completes it and lands.
   [Recalling the fleet](#recalling-a-fleet) also turns it off.
 - Several can run at once, each one with its own probe and slot.

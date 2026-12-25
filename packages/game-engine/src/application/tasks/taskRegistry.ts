@@ -3,6 +3,7 @@ import { updateResearchQueue, updateBuildUnitsQueue } from './updateQueues'
 import abandonPlanet from './abandonPlanet'
 import recallFleet from './recallFleet'
 import stopExploration from './stopExploration'
+import { continueExploration, continueExplorationError } from './continueExploration'
 import { cancelResearch, cancelBuildUnits } from './cancelWork'
 import GameEngineError from '../../domain/errors/GameEngineError'
 
@@ -25,6 +26,7 @@ import {
   FINISH_FLEET_TASK_TYPE,
   RECALL_FLEET_TASK_TYPE,
   STOP_EXPLORATION_TASK_TYPE,
+  CONTINUE_EXPLORATION_TASK_TYPE,
   ABANDON_PLANET_TASK_TYPE,
   FINISH_CONQUEST_TASK_TYPE,
   FinishConquestTaskType,
@@ -113,6 +115,12 @@ export const TASK_HANDLER: TaskHandlerType = {
     handler: processStartFleetTask,
     onError: processStartFleetTaskError,
     priority: 70
+  },
+  // The departures ordered by the player go first and can take the last slot or probe.
+  [CONTINUE_EXPLORATION_TASK_TYPE]: {
+    handler: continueExploration,
+    onError: continueExplorationError,
+    priority: 75
   },
   // After the battles of the second, and after the fleets that leave the planet with its stock.
   [ABANDON_PLANET_TASK_TYPE]: { handler: abandonPlanet, priority: 80 }

@@ -100,6 +100,17 @@ export const STOP_EXPLORATION_TASK_TYPE = 'STOP_EXPLORATION_TASK'
 export type StopExplorationTaskType = typeof STOP_EXPLORATION_TASK_TYPE
 export type StopExplorationTaskData = RecallFleetTaskData
 
+// Only created by the engine, when the probe of an automatic exploration returns
+export const CONTINUE_EXPLORATION_TASK_TYPE = 'CONTINUE_EXPLORATION_TASK'
+export type ContinueExplorationTaskType = typeof CONTINUE_EXPLORATION_TASK_TYPE
+export type ContinueExplorationTaskData = {
+  playerId: string
+  fromPlanetId: string
+  // the next planet is searched after this one
+  exploredPlanetId: string
+  units: IFleetUnits[]
+}
+
 export const CANCEL_RESEARCH_TASK_TYPE = 'CANCEL_RESEARCH_TASK'
 export type CancelResearchTaskType = typeof CANCEL_RESEARCH_TASK_TYPE
 export type CancelResearchTaskData = { playerId: string; finishTaskId: string }
@@ -128,6 +139,7 @@ export interface TaskPayloads {
   [FINISH_FLEET_TASK_TYPE]: FinishFleetTaskData
   [RECALL_FLEET_TASK_TYPE]: RecallFleetTaskData
   [STOP_EXPLORATION_TASK_TYPE]: StopExplorationTaskData
+  [CONTINUE_EXPLORATION_TASK_TYPE]: ContinueExplorationTaskData
   [ABANDON_PLANET_TASK_TYPE]: AbandonPlanetTaskData
   [FINISH_CONQUEST_TASK_TYPE]: FinishConquestTaskData
 }

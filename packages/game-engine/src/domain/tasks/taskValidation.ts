@@ -17,6 +17,7 @@ import {
   FINISH_FLEET_TASK_TYPE,
   RECALL_FLEET_TASK_TYPE,
   STOP_EXPLORATION_TASK_TYPE,
+  CONTINUE_EXPLORATION_TASK_TYPE,
   ABANDON_PLANET_TASK_TYPE,
   FINISH_CONQUEST_TASK_TYPE
 } from '../types/ITask'
@@ -27,20 +28,21 @@ const value = Joi.number().min(0).max(Number.MAX_SAFE_INTEGER).required()
 const amount = value.integer().positive()
 const research = { playerId: id, researchId: id }
 const build = { unitId: id, amount }
+const units = Joi.array()
+  .items(
+    Joi.object({
+      unit: Joi.object({ name: Joi.string().required() }).unknown().required(),
+      amount
+    })
+  )
+  .min(1)
+  .unique('unit.name')
+  .required()
 const flight = {
   playerId: id,
   fromPlanetId: id,
   toPlanetId: id,
-  units: Joi.array()
-    .items(
-      Joi.object({
-        unit: Joi.object({ name: Joi.string().required() }).unknown().required(),
-        amount
-      })
-    )
-    .min(1)
-    .unique('unit.name')
-    .required(),
+  units,
   resources: value.integer(),
   deposit: value.integer().optional(),
   fleetType: Joi.string()
@@ -140,6 +142,12 @@ export const schemas = {
   [FINISH_FLEET_TASK_TYPE]: Joi.object({ fleetId: id }),
   [RECALL_FLEET_TASK_TYPE]: Joi.object({ playerId: id, fleetId: id, finishTaskId: id }),
   [STOP_EXPLORATION_TASK_TYPE]: Joi.object({ playerId: id, fleetId: id, finishTaskId: id }),
+  [CONTINUE_EXPLORATION_TASK_TYPE]: Joi.object({
+    playerId: id,
+    fromPlanetId: id,
+    exploredPlanetId: id,
+    units
+  }),
   [ABANDON_PLANET_TASK_TYPE]: Joi.object({ playerId: id, planetId: id }),
   [FINISH_CONQUEST_TASK_TYPE]: Joi.object({ planetId: id })
 } satisfies Record<TaskType, Joi.ObjectSchema>

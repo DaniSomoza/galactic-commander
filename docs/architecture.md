@@ -60,7 +60,7 @@ directly with the engine pending a separate package (see [technical debt](tech-d
      `START_BUILD_UNITS_TASK_TYPE`
    - step 6: `ALLIANCE_TASK`, then `STOP_EXPLORATION_TASK`
    - steps 7 and 8: `FINISH_FLEET_UNITS_TASK` together with `FINISH_CONQUEST_TASK`, then
-     `RECALL_FLEET_TASK` and `START_FLEET_UNITS_TASK`
+     `RECALL_FLEET_TASK` and `START_FLEET_UNITS_TASK`, and last `CONTINUE_EXPLORATION_TASK`
    - step 9: `ABANDON_PLANET_TASK`
 
    Finish tasks run before start tasks of the same kind, so a queue can continue in the same
@@ -114,11 +114,18 @@ outbound fleet and schedules the return in one transaction. The return is marked
 because it comes from a planet that it never reached: `findFlightsOfOthers` hides it from the
 players who watch that planet.
 
-An automatic exploration has `isAutomatic` in its departure task and in its fleets. After every
-battle and landing of the second is settled, `processArrivals` calls `continueExploration` for each
-automatic return. It creates the next `START_FLEET_UNITS_TASK`, due in the same second, inside the arrival
-transaction, so a failure cannot lose or repeat a trip. The departure runs later in that second with
-its normal validation, and its `onError` tells the player why the exploration stopped.
+An automatic exploration has `isAutomatic` in its departure task and in its fleets. In the arrival
+transaction, `processArrivals` saves a `CONTINUE_EXPLORATION_TASK` for each automatic return, due in
+the same second. Only the engine creates it. It contains the origin, the probe and the planet of the
+last trip, but not the next one.
+
+`continueExploration` runs after every departure ordered by the player, whatever their IDs. That
+includes the first trip of an automatic exploration, which is a normal `START_FLEET_UNITS_TASK`. It
+chooses the next planet at that moment, so it knows the probes that have really left, and calls
+`startFleet`, which has the validations of every departure. If it is rejected, `onError` tells the
+player why the exploration stopped. Each continuation has its own transaction: a failure does not undo
+the arrivals, and the pending task runs in the next cycle.
+
 `POST /fleet/explorePlanet/stop` takes the finish task of the flight and only clears `isAutomatic`.
 
 At each second, finishes precede starts. In one transaction, `processArrivals`
@@ -154,7 +161,7 @@ depend on the number of planets. Batches without conquests skip them.
 Every active conquest is valid when the arrival phase starts, so an expiry always causes its battle.
 Two other changes can invalidate a conquest, and both cancel it in their own transaction:
 
-- A departure can leave a side without units. `processStartFleetTask` checks the origin when
+- A departure can leave a side without units. `startFleet` checks the origin when
   it has active conquests.
 - A new member, a leave or a kick changes the sides. `processAlliance` checks the conquests of the previous and
   resulting members with the new composition (`cancelConquestsAfterAllianceChange`). It runs
@@ -199,6 +206,7 @@ at the last completed second, before a battle or a build that is already due.
 | `FINISH_CONQUEST_TASK`        | `processArrivals`             |                                                      |
 | `RECALL_FLEET_TASK`           | `recallFleet`                 |                                                      |
 | `STOP_EXPLORATION_TASK`       | `stopExploration`             |                                                      |
+| `CONTINUE_EXPLORATION_TASK`   | `continueExploration`         | `continueExplorationError`                           |
 | `ABANDON_PLANET_TASK`         | `abandonPlanet`               |                                                      |
 
 The cancel, recall and stop tasks contain the ID of the finish task that the player saw, so a late or

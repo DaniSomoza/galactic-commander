@@ -1,16 +1,24 @@
+import { Types } from 'mongoose'
+
 import gameEngine from '../application/engine/game-engine'
 import processTasks from '../application/engine/processTasks'
 import { createTask } from '../application/tasks/taskFactory'
 import FLEET_ERRORS from '../domain/errors/fleetErrors'
 import { validateTask } from '../domain/tasks/taskValidation'
 import { IPlanetCoordinates } from '../domain/types/IPlanet'
-import { RECALL_FLEET_TASK_TYPE, STOP_EXPLORATION_TASK_TYPE } from '../domain/types/ITask'
+import {
+  CONTINUE_EXPLORATION_TASK_TYPE,
+  RECALL_FLEET_TASK_TYPE,
+  STOP_EXPLORATION_TASK_TYPE
+} from '../domain/types/ITask'
+import { FleetTypes } from '../domain/types/IFleet'
 import EngineState from '../infrastructure/mongodb/models/EngineState'
 import Fleet, { IFleetDocument } from '../infrastructure/mongodb/models/FleetModel'
 import Message from '../infrastructure/mongodb/models/MessageModel'
 import Planet, { IPlanetDocument } from '../infrastructure/mongodb/models/PlanetModel'
 import Player from '../infrastructure/mongodb/models/PlayerModel'
 import Surface from '../infrastructure/mongodb/models/PlayerUnitsModel'
+import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
 import getTaskModel, { ITaskDocument } from '../infrastructure/mongodb/models/TaskModel'
 import {
   addUnitsToPlanet,
@@ -94,6 +102,18 @@ async function land(extra: ITaskDocument[] = []) {
   return next.arriveAt
 }
 
+// Processes the arrivals of every automatic exploration in the same second.
+async function landTogether(second: number) {
+  const due = await Fleet.find({ isFinished: false, isAutomatic: true })
+  expect(due).toHaveLength(2)
+  await Fleet.updateMany({ _id: { $in: due.map(({ _id }) => _id) } }, { arriveAt: second })
+  await tasks.updateMany(
+    { 'data.fleetId': { $in: due.map(({ _id }) => String(_id)) } },
+    { executeTaskAt: second }
+  )
+  await run(await tasks.find({ status: 'PENDING', executeTaskAt: second }), second)
+}
+
 async function order(
   type: typeof STOP_EXPLORATION_TASK_TYPE | typeof RECALL_FLEET_TASK_TYPE,
   fleet: IFleetDocument,
@@ -174,18 +194,9 @@ it('sends probes that return in the same second to different planets', async () 
   await send(1)
   // a normal exploration is already on its way to the next planet
   await send(2, false)
-  const arriveAt = 50_000_000
-  for (const isReturning of [false, true]) {
-    const due = await Fleet.find({ isFinished: false, isReturning, isAutomatic: true })
-    expect(due).toHaveLength(2)
-    const second = arriveAt + (isReturning ? 1_000 : 0)
-    await Fleet.updateMany({ _id: { $in: due.map(({ _id }) => _id) } }, { arriveAt: second })
-    await tasks.updateMany(
-      { 'data.fleetId': { $in: due.map(({ _id }) => String(_id)) } },
-      { executeTaskAt: second }
-    )
-    await run(await tasks.find({ status: 'PENDING', executeTaskAt: second }), second)
-  }
+  // the third probe is not automatic and stays in flight
+  await landTogether(50_000_000)
+  await landTogether(50_001_000)
   const targets = await Fleet.distinct('toPlanet', { playerId, isFinished: false })
   expect(targets.map(String).sort()).toEqual(
     [planets[2], planets[3], planets[4]].map(({ _id }) => String(_id)).sort()
@@ -223,35 +234,6 @@ describe('when the probe cannot leave again', () => {
     })
   })
 
-  it('stops with a message if another order of that second uses the last slot', async () => {
-    const context = await returning({ probes: 2, slots: 0 })
-    const [{ arriveAt }] = await flights()
-    const manual = await createStartFleetTestTask(
-      { ...context, toPlanet: context.planets[2] },
-      [probe],
-      'EXPLORE_FLEET_TYPE',
-      0,
-      arriveAt
-    )
-    await land()
-    expect((await tasks.findById(manual._id))!.status).toBe('PROCESSED')
-    await expectStopped(FLEET_ERRORS.NO_FLEET_SLOTS_AVAILABLE)
-  })
-
-  it('stops with a message if another order of that second takes the probe', async () => {
-    const context = await returning()
-    const [{ arriveAt }] = await flights()
-    await createStartFleetTestTask(
-      { ...context, toPlanet: context.planets[2] },
-      [probe],
-      'EXPLORE_FLEET_TYPE',
-      0,
-      arriveAt
-    )
-    await land()
-    await expectStopped(FLEET_ERRORS.INVALID_UNITS_IN_THE_PLANET)
-  })
-
   it('stops with a message if the first trip is rejected', async () => {
     const context = await setup([{ planet: 2 }, { planet: 3 }], { probes: 1, slots: 0 })
     await context.send(0)
@@ -259,6 +241,176 @@ describe('when the probe cannot leave again', () => {
     expect((await errors())[0].data).toMatchObject({ isAutomatic: true })
     // the one that was flying continues
     expect(await flights()).toHaveLength(1)
+  })
+})
+
+describe('when the player orders a departure for the second of the return', () => {
+  type Order = { fleetType?: FleetTypes; isAutomatic?: boolean; fromPlanet?: IPlanetDocument }
+
+  afterEach(() => jest.restoreAllMocks())
+
+  // The probe comes back from planet 2. Planets 3 and 4 are unexplored.
+  async function returnWithOrder(
+    options: Parameters<typeof setup>[1],
+    toPlanetIndex: number,
+    { fleetType = 'EXPLORE_FLEET_TYPE', isAutomatic, fromPlanet }: Order = {}
+  ) {
+    const context = await setup([{ planet: 2 }, { planet: 3 }, { planet: 4 }], options)
+    await context.send(0)
+    await land()
+
+    // Every ID of this second comes from the same clock, and the one of the player sorts last.
+    // The API and the engine are different processes, so this can happen in production.
+    const now = Date.now()
+    jest.spyOn(Date, 'now').mockReturnValue(now)
+    const timestamp = Math.floor(now / 1000).toString(16)
+    const _id = new Types.ObjectId(timestamp + 'f'.repeat(16))
+
+    const { arriveAt } = await flight()
+    const toPlanet = context.planets[toPlanetIndex]
+    const template = await createStartFleetTestTask(
+      { ...context, toPlanet, fromPlanet: fromPlanet ?? context.fromPlanet },
+      [probe],
+      fleetType,
+      0,
+      arriveAt
+    )
+    await tasks.deleteOne({ _id: template._id })
+    const { data, ...task } = template.toObject()
+    await tasks.create({ ...task, _id, data: isAutomatic ? { ...data, isAutomatic } : data })
+
+    await land()
+    return { ...context, playerOrder: (await tasks.findById(_id))! }
+  }
+
+  async function targetsInFlight() {
+    const targets = await Fleet.find({ isFinished: false, isStationed: false }).lean()
+    return targets.map(({ toPlanet }) => String(toPlanet)).sort()
+  }
+
+  it('sends the automatic probe to a different planet', async () => {
+    const { planets, playerOrder } = await returnWithOrder({ probes: 2 }, 1)
+    expect(playerOrder.status).toBe('PROCESSED')
+    expect(await targetsInFlight()).toEqual([String(planets[1]._id), String(planets[2]._id)].sort())
+    expect(await Fleet.findOne({ toPlanet: planets[2]._id })).toMatchObject({ isAutomatic: true })
+    expect(await errors()).toEqual([])
+  })
+
+  it('does not skip the planet of an order that was rejected', async () => {
+    const notOwned = (await getFleetTestContext()).toPlanet
+    const { planets, playerOrder } = await returnWithOrder({ probes: 2 }, 1, {
+      fromPlanet: notOwned
+    })
+    expect(playerOrder.errorCode).toBe('INVALID_FROM_PLANET')
+    expect(await targetsInFlight()).toEqual([String(planets[1]._id)])
+  })
+
+  describe.each([
+    ['slot', { probes: 2, slots: 0 }, FLEET_ERRORS.NO_FLEET_SLOTS_AVAILABLE],
+    ['probe', { probes: 1 }, FLEET_ERRORS.INVALID_UNITS_IN_THE_PLANET]
+  ])('and only one %s is left', (_, options, errorDetails) => {
+    it.each<[string, number, Order]>([
+      ['a normal exploration', 1, {}],
+      ['the first trip of another automatic exploration', 1, { isAutomatic: true }],
+      ['another mission', 0, { fleetType: 'DEPLOY_FLEET_TYPE' }]
+    ])('%s goes first', async (_name, toPlanetIndex, playerOrderOptions) => {
+      const { planets, playerOrder } = await returnWithOrder(
+        options,
+        toPlanetIndex,
+        playerOrderOptions
+      )
+      expect(playerOrder.status).toBe('PROCESSED')
+      expect(await targetsInFlight()).toEqual([String(planets[toPlanetIndex]._id)])
+      const messages = await errors()
+      expect(messages).toHaveLength(1)
+      expect(messages[0].data).toMatchObject({ errorDetails, isAutomatic: true })
+    })
+  })
+})
+
+describe('when two probes return in the same second and one planet is left', () => {
+  async function returningTogether() {
+    const context = await setup(
+      [{ planet: 2 }, { planet: 3 }, { planet: 4 }, { planet: 5, isExplored: true }],
+      { probes: 2 }
+    )
+    await context.send(0)
+    await context.send(1)
+    await landTogether(50_000_000)
+    return context
+  }
+
+  it('one leaves and the other ends', async () => {
+    const { planets } = await returningTogether()
+    await landTogether(50_001_000)
+    expect(await flights()).toHaveLength(1)
+    expect(await target()).toBe(String(planets[2]._id))
+    const messages = await errors()
+    expect(messages).toHaveLength(1)
+    expect(messages[0].data).toMatchObject({ errorDetails: FLEET_ERRORS.NO_PLANETS_TO_EXPLORE })
+  })
+
+  it('a probe that cannot leave does not take the planet from the other', async () => {
+    const { planets } = await returningTogether()
+    // the first one to be processed returns to a colony that the player has lost
+    const [first] = await Fleet.find({ isFinished: false }).sort({ taskId: 1 })
+    const lostColony = planets[3]
+    await Fleet.updateOne({ _id: first._id }, { toPlanet: lostColony._id })
+
+    await landTogether(50_001_000)
+
+    expect(await flights()).toHaveLength(1)
+    expect(await target()).toBe(String(planets[2]._id))
+    expect(await Fleet.findOne({ isStationed: true, isFinished: false })).toMatchObject({
+      toPlanet: lostColony._id
+    })
+    const messages = await errors()
+    expect(messages).toHaveLength(1)
+    expect(messages[0].data).toMatchObject({ errorDetails: FLEET_ERRORS.INVALID_FROM_PLANET })
+  })
+})
+
+describe('recovery', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  const pendingContinuations = () =>
+    tasks.find({ type: CONTINUE_EXPLORATION_TASK_TYPE, status: 'PENDING' })
+
+  it('continues exactly once after a failure between the return and the next departure', async () => {
+    const { playerId, planets, send } = await setup([{ planet: 2 }, { planet: 3 }])
+    const probesAtHome = async () =>
+      (await Surface.findOne({ player: playerId }))!.units[0]?.amount ?? 0
+    await send(0)
+    await land()
+    const { arriveAt } = await flight()
+
+    // the engine stops when the continuation starts: the return is already committed
+    const failure = new Error('interrupted')
+    jest.spyOn(planetRepository, 'findNextUnexploredPlanet').mockRejectedValueOnce(failure)
+    await expect(land()).rejects.toThrow(failure)
+    expect(await flights()).toHaveLength(0)
+    expect(await probesAtHome()).toBe(1)
+    const [continuation, ...others] = await pendingContinuations()
+    expect(others).toEqual([])
+    expect(continuation.executeTaskAt).toBe(arriveAt)
+
+    // it stops again with the departure half written, and everything is rolled back
+    jest.spyOn(Fleet.prototype, 'save').mockRejectedValueOnce(failure)
+    await expect(run([continuation], arriveAt)).rejects.toThrow(failure)
+    expect(await flights()).toHaveLength(0)
+    expect(await probesAtHome()).toBe(1)
+    expect(await tasks.countDocuments({ status: 'PENDING' })).toBe(1)
+
+    // the second run of the same task does nothing
+    await run([continuation], arriveAt)
+    await run([continuation], arriveAt)
+    expect(await flights()).toHaveLength(1)
+    expect(await target()).toBe(String(planets[1]._id))
+    expect((await flight()).arriveAt).toBeGreaterThan(arriveAt)
+    expect(await probesAtHome()).toBe(0)
+    expect(await pendingContinuations()).toEqual([])
+    expect(await errors()).toEqual([])
+    expect(await Message.countDocuments({ type: 'EXPLORATION_REPORT_MESSAGE' })).toBe(1)
   })
 })
 

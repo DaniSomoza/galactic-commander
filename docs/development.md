@@ -95,7 +95,7 @@ Local timings vary and do not predict sustained throughput or large battles.
 
 1. Add the mission to `fleetTypes` in `domain/types/IFleet.ts`. The API reuses `FleetTypes`.
 2. Put pure rules in `domain/fleets`. Check the order in `planFleet` and the departure
-   in `processStartFleetTask`. Use the existing fleet error codes.
+   in `startFleet`. Use the existing fleet error codes.
 3. Use `scheduleFlight` for both legs. Store the journey on the fleet and only
    `{ fleetId }` in the arrival task data.
 4. Define combat participation in `application/engine/processArrivals.ts` and
