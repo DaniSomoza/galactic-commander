@@ -33,7 +33,7 @@ Checked in the code on 2026-12-25.
 | Frigate, destroyer, carrier, station | 🟡     | The same class in battle. Only their stats are different                                                       |
 | Capturable                           | ❌     | Shown in the interface, no effect                                                                              |
 | Kamikaze                             | ❌     | No effect                                                                                                      |
-| Airborne                             | ❌     | Shown in the interface, no effect: airborne troops also wait until round 2                                     |
+| Airborne                             | ✅     | They fire from round 1 when they land. The other troops wait until round 2                                     |
 | Medic                                | ❌     | A name only                                                                                                    |
 | Activatable specials                 | ❌     | Not started                                                                                                    |
 
@@ -117,7 +117,7 @@ They assume 4 planets after 25 days, half of the metal for research, and a resea
 | Battle station | 90%              | 1 : 4         | 300   | Fighters and troops                 |
 
 **5. Abilities are paid with combat points:** piercing 10%, invisible 5%, regeneration of the fotox 8–20%.
-Airborne has no price until it works.
+The price of airborne is not decided.
 
 **6. Each race changes the budget.** The multipliers of the early, mid and late game include its weak and strong points.
 
@@ -387,7 +387,7 @@ shield piercing.
 2. The energy of defenses and troop heroes is taken from the fleet, but it is not checked when they are built. The new
    ones cost 0. The units that keep an energy cost, like the Sandworm, still have the problem.
 3. ✅ Group regeneration of the organic ships.
-4. Airborne troops, if a race uses them.
+4. ✅ Airborne troops: they fire from round 1 when they land.
 
 ## Pending
 
@@ -400,7 +400,8 @@ The names of units and researches cannot be repeated between races.
 ## Open decisions
 
 1. The humans start with 15 of population (+50%). Is that the extra population, or also add a bonus? _Today: only the 15._
-2. What do airborne troops do? No unit uses it yet. _Recommendation: they shoot from round 1 when they land._
+2. Which troops are airborne, and how much do they pay for it? _Today: none. The first round is worth a lot: with
+   the same troops on both sides, the ones that land lose with 77–100% of the enemy alive, and the airborne ones draw._
 3. Pirates have a battle station in the mid game with a hero, Libertalia. _Added as a proposal, to be confirmed._
 
 ## Tests

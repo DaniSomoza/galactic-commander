@@ -33,11 +33,11 @@ have ground and orbital defenses.
 Check for an uncontested result first. Every phase uses the same encounter and points
 ledger. The report shows the opening volley separately from the 100 regular rounds.
 
-| Phase        | Who fires                                                                 | Who can be hit                                                                 |
-| ------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Turn 0       | Only orbital defenses, one salvo per battery group                        | All enemy ships are eligible, including stationed ships, fighters and cruisers |
-| Round 1      | All surviving ships, both defense classes, troops on the controlling side | All legal targets, including landing troops                                    |
-| Rounds 2–100 | All surviving combatants                                                  | All legal targets                                                              |
+| Phase        | Who fires                                                                                  | Who can be hit                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Turn 0       | Only orbital defenses, one salvo per battery group                                         | All enemy ships are eligible, including stationed ships, fighters and cruisers |
+| Round 1      | All surviving ships, both defense classes, troops on the controlling side, airborne troops | All legal targets, including landing troops                                    |
+| Rounds 2–100 | All surviving combatants                                                                   | All legal targets                                                              |
 
 Turn 0 happens once per battle regardless of fleet count. Each battery group divides
 its fire between legal targets using the normal allocation rules. Settle kills
@@ -45,7 +45,8 @@ before committing round 1 fire. Ships destroyed in turn 0 never shoot. Surviving
 defenses can shoot again in round 1. Skip the volley if no eligible ships exist.
 
 **Landing rule.** Only troops on the [controlling side](battles.md#surface-control-and-settlement)
-can fire in round 1. All other troops wait until round 2, including airborne troops.
+and **airborne** troops can fire in round 1. All other troops wait until round 2.
+Airborne troops do not fire in turn 0, and the ability has no effect when they defend.
 They survive or die independently of their carrier.
 
 ## One round
@@ -60,7 +61,7 @@ If no legal target remains when a committed salvo resolves, it deals zero damage
    of sources for settlement and the round 1 landing restriction.
 2. **Commit and shuffle.** Freeze eligible counts and shuffle groups with the battle
    seed. A destroyed group still fires at its committed strength. A mixed infantry
-   group only counts its eligible troops in round 1. Orbital fire cannot hurt these
+   group only counts its eligible troops in round 1. Airborne troops always form their own group. Orbital fire cannot hurt these
    troops before the first round.
 3. **Allocate fire.** Split each salvo into at most 100 equally sized packets of whole
    weapons, giving the first packets one extra weapon for any remainder. Draw a legal

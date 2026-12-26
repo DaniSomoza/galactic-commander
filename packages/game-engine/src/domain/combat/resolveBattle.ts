@@ -166,8 +166,9 @@ function firingStrength(stack: Stack, turn: number) {
   if (turn === 0 && stack.unit.role !== 'orbital') {
     return 0
   }
-  if (turn === 1 && stack.unit.role === 'troop') {
-    // Orbital fire cannot hit troops. Only the surface controller fires before landing ends.
+  if (turn === 1 && stack.unit.role === 'troop' && !stack.unit.airborne) {
+    // Orbital fire cannot hit troops. Before landing ends, only the surface controller and the
+    // airborne troops fire.
     let ready = 0
     for (const origin of stack.origins) {
       if (!origin.landing) {

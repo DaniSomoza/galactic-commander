@@ -37,15 +37,54 @@ test('mutual kills score even for destroyed attackers and replay exactly', () =>
   expect(battle.stacks.map((s) => s.points)).toEqual([50, 50])
   expect(resolveBattle(inputs, 42)).toEqual(battle)
 })
-test('orbital kill prevents round one and ordinary landing cannot fire until round two', () => {
+test('orbital kill prevents round one and troops landing cannot fire until round two', () => {
   const battle = resolveBattle([army('a', 'orbital'), army('b', 'ship')], 1)
   expect(battle.winner).toBe('a')
   expect(battle.rounds.map((r) => r.turn)).toEqual([0])
   const attack = { ...army('a', 'troop'), landing: true }
   expect(resolveBattle([attack, army('b', 'ground')], 1).winner).toBe('b')
   expect(resolveBattle([attack, army('b', 'orbital')], 1).rounds.map((r) => r.turn)).toEqual([1, 2])
-  attack.units[0].unit.airborne = true
-  expect(resolveBattle([attack, army('b', 'ground')], 1).winner).toBe('b')
+})
+test('airborne troops fire in round one when they land, but not in the opening volley', () => {
+  const landing = (values: Partial<CombatUnit> = {}, amount = 1) => ({
+    ...army('a', 'troop', { airborne: true, ...values }, amount),
+    landing: true
+  })
+  expect(resolveBattle([landing(), army('b', 'ground')], 1).reason).toBe('mutual')
+  expect(
+    resolveBattle([landing(), army('b', 'orbital')], 1).rounds.map(({ turn }) => turn)
+  ).toEqual([1])
+
+  // in the same fleet, the other troops still wait for round 2
+  const mixed = landing({ health: 1000 }, 3)
+  mixed.units.push({ ...landing({ health: 1000, airborne: false }, 5).units[0] })
+  const enemy = army('b', 'troop', { health: 1000 }, 10)
+  const battle = resolveBattle([mixed, enemy], 1)
+  const firing = (round: number) =>
+    battle.rounds[round].volleys
+      .filter(({ attacker }) => battle.stacks[attacker].player === 'a')
+      .map(({ firing }) => firing)
+      .sort()
+  expect(battle.rounds[0].turn).toBe(1)
+  expect(firing(0)).toEqual([3])
+  expect(firing(1)).toEqual([3, 5])
+
+  // they lose their carrier in the opening volley, and still jump
+  const carrier = { ...army('a', 'ship'), source: 'carrier' }
+  const lost = resolveBattle([carrier, landing(), army('b', 'orbital')], 1)
+  expect(lost.rounds.map(({ turn }) => turn)).toEqual([0, 1])
+  expect(lost.winner).toBe('a')
+})
+test('the airborne flag of the unit reaches the battle', () => {
+  const cadet = pirateUnits.find(({ name }) => name === 'TROOP_PIRATE_CADET_NAME')!
+  expect(combatUnit(cadet).airborne).toBe(false)
+  expect(combatUnit({ ...cadet, isAirborne: true }).airborne).toBe(true)
+})
+test('airborne gives nothing to the troops that already control the surface', () => {
+  const enemy = { ...army('b', 'troop', { attack: 5 }, 20), landing: true }
+  const survivors = (airborne: boolean) =>
+    resolveBattle([army('a', 'troop', { airborne }, 20), enemy], 4).stacks.map(({ alive }) => alive)
+  expect(survivors(true)).toEqual(survivors(false))
 })
 test('multiple kills in the same group do not incur a transfer penalty', () => {
   const battle = resolveBattle(
