@@ -66,6 +66,11 @@ They must be defeated to colonize, conquer or loot the planet, and they control 
 fire from the first round. They never leave or start a battle. Exploration reports show them as
 `NPC #1`. The garrison of the planet given to a new player is removed.
 
+### Planet names
+
+Each normal planet has a random name, made of a start and an ending (`Hydropolisia`, `Novalis`...). Two
+planets never share a name, and it is the same in every language. The coordinates identify a planet.
+
 ### Special planets
 
 A special planet follows the rules of any other planet (exploration, colonization, conquest,

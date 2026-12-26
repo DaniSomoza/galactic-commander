@@ -278,7 +278,30 @@ it('only sends one probe to an unexplored destination', async () => {
       [{ unitName: 'Probe', amount: 1 }],
       origin.coordinates,
       target.coordinates,
-      undefined
+      undefined,
+      false
+    )
+  )
+})
+
+it('sends an automatic exploration and explains how it works', async () => {
+  explorePlanetFleet.mockResolvedValue({ status: 'PROCESSED' })
+  const { ship, submit } = openProbeFleet()
+  expect(screen.queryByText(/siguiente planeta sin explorar/)).not.toBeInTheDocument()
+  fireEvent.click(screen.getByLabelText('Exploración automática'))
+  expect(screen.getByText(/siguiente planeta sin explorar/)).toBeInTheDocument()
+  // only the explorations can be automatic
+  fireEvent.click(ship)
+  expect(screen.queryByLabelText('Exploración automática')).not.toBeInTheDocument()
+  fireEvent.click(ship)
+  fireEvent.click(submit)
+  await waitFor(() =>
+    expect(explorePlanetFleet).toHaveBeenLastCalledWith(
+      [{ unitName: 'Probe', amount: 1 }],
+      origin.coordinates,
+      target.coordinates,
+      undefined,
+      true
     )
   )
 })
