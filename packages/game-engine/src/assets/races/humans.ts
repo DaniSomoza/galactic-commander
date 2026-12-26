@@ -9,6 +9,8 @@ import humanUnits from '../units/humans/humanUnits'
 
 const HUMANS_ALLOWED_PLANETS = 5
 const HUMANS_TROOPS_POPULATION = 15
+const HUMANS_MAX_FLEETS_ALLOWED_BONUS = 2
+const HUMANS_FLEET_SHIELD_BONUS = 10 // 10%
 const HUMANS_INTERGALACTIC_TRAVEL_THRESHOLD = 10
 
 const humans: IRace = {
@@ -29,7 +31,8 @@ const humans: IRace = {
   specials: [],
 
   bonus: {
-    // TODO: add bonus ??
+    MAX_FLEETS_ALLOWED_BONUS: HUMANS_MAX_FLEETS_ALLOWED_BONUS,
+    FLEET_SHIELD_BONUS: HUMANS_FLEET_SHIELD_BONUS
   }
 }
 

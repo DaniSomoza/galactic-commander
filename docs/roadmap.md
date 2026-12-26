@@ -30,18 +30,18 @@ scheduled tasks processed by the game engine, so players can plan their moves ah
 
 ### Players and game content
 
-| Item                                                               | Status                                       |
-| ------------------------------------------------------------------ | -------------------------------------------- |
-| Select a race, player dashboard                                    | ✅                                           |
-| Races, researches and units as code (migrations)                   | ✅                                           |
-| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                           |
-| Content of humans, cyborgs, fotox and ghosts                       | ⬜ [alpha](alpha/08-races-content.md)        |
-| Content of saurians and elders (after the alpha, disabled today)   | ⬜                                           |
-| Special planets with their units and heroes (one: Arrakis)         | ✅ [game rules](game.md#special-planets)     |
-| Initial neutral garrisons                                          | ✅ [game rules](game.md#initial-garrisons)   |
-| Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet) |
-| More galaxies depending on the number of players ❓                | ⬜                                           |
-| Moons, deep space ❓                                               | ⬜                                           |
+| Item                                                               | Status                                                |
+| ------------------------------------------------------------------ | ----------------------------------------------------- |
+| Select a race, player dashboard                                    | ✅                                                    |
+| Races, researches and units as code (migrations)                   | ✅                                                    |
+| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                                    |
+| Content of humans, cyborgs, fotox and ghosts                       | 🟡 images pending: [alpha](alpha/08-races-content.md) |
+| Content of saurians and elders (after the alpha, disabled today)   | ⬜                                                    |
+| Special planets with their units and heroes (one: Arrakis)         | ✅ [game rules](game.md#special-planets)              |
+| Initial neutral garrisons                                          | ✅ [game rules](game.md#initial-garrisons)            |
+| Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet)          |
+| More galaxies depending on the number of players ❓                | ⬜                                                    |
+| Moons, deep space ❓                                               | ⬜                                                    |
 
 ### Researches and units
 

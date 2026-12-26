@@ -7,8 +7,8 @@ import raceRepository from '../infrastructure/mongodb/repositories/raceRepositor
 import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
 import engineRepository from '../infrastructure/mongodb/repositories/engineRepository'
 import { AVAILABLE_PLANET_TEST_1 } from './mocks/planetMocks'
-import humans from '../assets/races/humans'
 import pirates from '../assets/races/pirates'
+import races from '../assets/races/races'
 import { produceForPlayers } from '../application/engine/processResourceProduction'
 import processTasks from '../application/engine/processTasks'
 import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
@@ -27,6 +27,10 @@ import calculateCurrentPlayerEnergy from '../domain/units/calculateCurrentPlayer
 import calculateMaxPopulation from '../domain/units/calculateMaxPopulation'
 import calculateMaxEnergy from '../domain/units/calculateMaxEnergy'
 
+const playableRaces = races
+  .filter(({ isAvailable }) => isAvailable !== false)
+  .map(({ name }) => name)
+
 describe('process new player creation Task', () => {
   afterEach(() => {
     jest.restoreAllMocks()
@@ -44,7 +48,7 @@ describe('process new player creation Task', () => {
   })
 
   // a perk without its bonus stopped the engine for all the players
-  it.each([humans.name, pirates.name])('produces resources for a new player: %s', async (name) => {
+  it.each(playableRaces)('produces resources for a new player: %s', async (name) => {
     const state = await engineRepository.getState()
     const race = await raceRepository.findRaceByName(name)
     const username = 'new_race_player'

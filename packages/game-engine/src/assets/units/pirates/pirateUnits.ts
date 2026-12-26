@@ -6,6 +6,7 @@ import PIRATE_DEFENSE_HULL_RESEARCH from '../../researches/pirates/pirate-defens
 import PIRATE_DEFENSE_SHIELD_RESEARCH from '../../researches/pirates/pirate-defense-shield-research'
 import PIRATE_FLEET_ATTACK_RESEARCH from '../../researches/pirates/pirate-fleet-attack-research'
 import PIRATE_FLEET_BUILDING_RESEARCH from '../../researches/pirates/pirate-fleet-building-research'
+import PIRATE_FLEET_CARGO_RESEARCH from '../../researches/pirates/pirate-fleet-cargo-research'
 import PIRATE_FLEET_ENERGY_RESEARCH from '../../researches/pirates/pirate-fleet-energy-research'
 import PIRATE_FLEET_HULL_RESEARCH from '../../researches/pirates/pirate-fleet-hull-research'
 import PIRATE_FLEET_SHIELD_RESEARCH from '../../researches/pirates/pirate-fleet-shield-research'
@@ -170,8 +171,8 @@ const pirateJackSpacerowHero: IUnit = {
   type: 'TROOP',
   subtype: 'INFANTRY',
 
-  resourceCost: 1125,
-  energyCost: 100,
+  resourceCost: 1_125,
+  energyCost: 0,
   buildBaseTime: 500_000,
 
   stats: {
@@ -223,7 +224,7 @@ const pirateBlackbeardHero: IUnit = {
   subtype: 'INFANTRY',
 
   resourceCost: 2_800,
-  energyCost: 500,
+  energyCost: 0,
   buildBaseTime: 800_000,
 
   stats: {
@@ -275,7 +276,7 @@ const pirateLunaBaneHero: IUnit = {
   subtype: 'INFANTRY',
 
   resourceCost: 2_800,
-  energyCost: 500,
+  energyCost: 0,
   buildBaseTime: 800_000,
 
   stats: {
@@ -326,8 +327,8 @@ const pirateHenryEveryHero: IUnit = {
   type: 'TROOP',
   subtype: 'INFANTRY',
 
-  resourceCost: 1125,
-  energyCost: 100,
+  resourceCost: 1_125,
+  energyCost: 0,
   buildBaseTime: 500_000,
 
   stats: {
@@ -473,16 +474,16 @@ const pirateStarFighter: IUnit = {
   type: 'SPACESHIP',
   subtype: 'STAR_FIGHTER',
 
-  energyCost: 105,
-  resourceCost: 300,
-  buildBaseTime: 300_000,
+  energyCost: 115,
+  resourceCost: 240,
+  buildBaseTime: 335_000,
 
   stats: {
-    attack: 165,
-    shield: 15,
-    health: 260,
-    speed: 45,
-    cargo: 50,
+    attack: 170,
+    shield: 35,
+    health: 470,
+    speed: 120,
+    cargo: 270,
     starFighterCapacity: 0,
     troopsCapacity: 0
   },
@@ -498,12 +499,11 @@ const pirateStarFighter: IUnit = {
 
   requirements: {
     researches: [
-      { level: 3, research: PIRATE_FLEET_ATTACK_RESEARCH },
-      { level: 1, research: PIRATE_FLEET_SHIELD_RESEARCH },
-      { level: 3, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 3, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 4, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 3, research: PIRATE_FLEET_SPEED_RESEARCH }
+      { level: 12, research: PIRATE_FLEET_ATTACK_RESEARCH },
+      { level: 9, research: PIRATE_FLEET_SHIELD_RESEARCH },
+      { level: 12, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 11, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 11, research: PIRATE_FLEET_BUILDING_RESEARCH }
     ]
   },
 
@@ -522,18 +522,18 @@ const pirateCruiser: IUnit = {
   type: 'SPACESHIP',
   subtype: 'CRUISER',
 
-  energyCost: 350,
-  resourceCost: 900,
-  buildBaseTime: 1_000_000,
+  energyCost: 400,
+  resourceCost: 1_200,
+  buildBaseTime: 1_700_000,
 
   stats: {
-    attack: 350,
-    shield: 85,
-    health: 1_000,
-    speed: 300,
-    cargo: 400,
+    attack: 455,
+    shield: 95,
+    health: 1_250,
+    speed: 1_680,
+    cargo: 1_650,
     starFighterCapacity: 0,
-    troopsCapacity: 7
+    troopsCapacity: 17
   },
 
   isHero: false,
@@ -547,12 +547,12 @@ const pirateCruiser: IUnit = {
 
   requirements: {
     researches: [
-      { level: 3, research: PIRATE_FLEET_ATTACK_RESEARCH },
-      { level: 2, research: PIRATE_FLEET_SHIELD_RESEARCH },
-      { level: 3, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 4, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 5, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 7, research: PIRATE_FLEET_SPEED_RESEARCH }
+      { level: 10, research: PIRATE_FLEET_ATTACK_RESEARCH },
+      { level: 6, research: PIRATE_FLEET_SHIELD_RESEARCH },
+      { level: 10, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 10, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 10, research: PIRATE_FLEET_BUILDING_RESEARCH },
+      { level: 9, research: PIRATE_FLEET_SPEED_RESEARCH }
     ]
   },
 
@@ -570,18 +570,18 @@ const pirateBrigantine: IUnit = {
   type: 'SPACESHIP',
   subtype: 'FRIGATE',
 
-  energyCost: 750,
-  resourceCost: 2_800,
-  buildBaseTime: 2_500_000,
+  energyCost: 375,
+  resourceCost: 1_000,
+  buildBaseTime: 1_400_000,
 
   stats: {
-    attack: 700,
-    shield: 140,
-    health: 2_000,
-    speed: 1_000,
-    cargo: 1_000,
-    starFighterCapacity: 10,
-    troopsCapacity: 20
+    attack: 300,
+    shield: 78,
+    health: 1_050,
+    speed: 1_200,
+    cargo: 815,
+    starFighterCapacity: 7,
+    troopsCapacity: 19
   },
 
   isHero: false,
@@ -595,12 +595,13 @@ const pirateBrigantine: IUnit = {
 
   requirements: {
     researches: [
-      { level: 4, research: PIRATE_FLEET_ATTACK_RESEARCH },
+      { level: 2, research: PIRATE_FLEET_ATTACK_RESEARCH },
       { level: 2, research: PIRATE_FLEET_SHIELD_RESEARCH },
-      { level: 4, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 5, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 5, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 6, research: PIRATE_FLEET_SPEED_RESEARCH }
+      { level: 3, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 4, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 3, research: PIRATE_FLEET_BUILDING_RESEARCH },
+      { level: 3, research: PIRATE_FLEET_SPEED_RESEARCH },
+      { level: 3, research: PIRATE_FLEET_CARGO_RESEARCH }
     ]
   },
 
@@ -619,18 +620,18 @@ const pirateImperialCorsairFrigate: IUnit = {
   type: 'SPACESHIP',
   subtype: 'FRIGATE',
 
-  energyCost: 2_700,
-  resourceCost: 10_000,
-  buildBaseTime: 6_000_000,
+  energyCost: 900,
+  resourceCost: 2_700,
+  buildBaseTime: 3_800_000,
 
   stats: {
-    attack: 2_600,
-    shield: 780,
-    health: 7_500,
-    speed: 1_500,
-    cargo: 7_000,
-    starFighterCapacity: 35,
-    troopsCapacity: 70
+    attack: 785,
+    shield: 205,
+    health: 2_700,
+    speed: 1_200,
+    cargo: 2_150,
+    starFighterCapacity: 20,
+    troopsCapacity: 50
   },
 
   isHero: false,
@@ -644,12 +645,13 @@ const pirateImperialCorsairFrigate: IUnit = {
 
   requirements: {
     researches: [
-      { level: 7, research: PIRATE_FLEET_ATTACK_RESEARCH },
-      { level: 3, research: PIRATE_FLEET_SHIELD_RESEARCH },
-      { level: 6, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 8, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 6, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 9, research: PIRATE_FLEET_SPEED_RESEARCH }
+      { level: 10, research: PIRATE_FLEET_ATTACK_RESEARCH },
+      { level: 7, research: PIRATE_FLEET_SHIELD_RESEARCH },
+      { level: 10, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 11, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 10, research: PIRATE_FLEET_BUILDING_RESEARCH },
+      { level: 9, research: PIRATE_FLEET_SPEED_RESEARCH },
+      { level: 9, research: PIRATE_FLEET_CARGO_RESEARCH }
     ]
   },
 
@@ -670,14 +672,14 @@ const pirateQueenAnneRevengeHero: IUnit = {
 
   energyCost: 5_000,
   resourceCost: 20_000,
-  buildBaseTime: 20_000_000,
+  buildBaseTime: 22_500_000,
 
   stats: {
-    attack: 16_000,
-    shield: 3_500,
-    health: 50_000,
-    speed: 2_000,
-    cargo: 30_000,
+    attack: 6_600,
+    shield: 1_700,
+    health: 22_500,
+    speed: 1_600,
+    cargo: 18_500,
     starFighterCapacity: 120,
     troopsCapacity: 150
   },
@@ -694,18 +696,19 @@ const pirateQueenAnneRevengeHero: IUnit = {
   requirements: {
     researches: [
       { level: 11, research: PIRATE_FLEET_ATTACK_RESEARCH },
-      { level: 7, research: PIRATE_FLEET_SHIELD_RESEARCH },
-      { level: 10, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 9, research: PIRATE_FLEET_SHIELD_RESEARCH },
+      { level: 11, research: PIRATE_FLEET_HULL_RESEARCH },
       { level: 12, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 6, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 12, research: PIRATE_FLEET_SPEED_RESEARCH }
+      { level: 11, research: PIRATE_FLEET_BUILDING_RESEARCH },
+      { level: 11, research: PIRATE_FLEET_SPEED_RESEARCH },
+      { level: 10, research: PIRATE_FLEET_CARGO_RESEARCH }
     ]
   },
 
   specials: [],
 
   bonus: {
-    FLEET_ATTACK_BONUS: 35,
+    FLEET_ATTACK_BONUS: 15,
     FLEET_SHIELD_BONUS: 10,
     FLEET_CARGO_BONUS: 20,
     FLEET_SPEED_BONUS: 25
@@ -724,13 +727,13 @@ const pirateRoyalFortuneHero: IUnit = {
 
   energyCost: 8_000,
   resourceCost: 30_000,
-  buildBaseTime: 30_000_000,
+  buildBaseTime: 33_500_000,
 
   stats: {
-    attack: 25_000,
-    shield: 6_000,
-    health: 80_000,
-    speed: 2_100,
+    attack: 18_000,
+    shield: 4_650,
+    health: 61_500,
+    speed: 1_700,
     cargo: 50_000,
     starFighterCapacity: 150,
     troopsCapacity: 200
@@ -747,19 +750,18 @@ const pirateRoyalFortuneHero: IUnit = {
 
   requirements: {
     researches: [
-      { level: 16, research: PIRATE_FLEET_ATTACK_RESEARCH },
-      { level: 14, research: PIRATE_FLEET_SHIELD_RESEARCH },
-      { level: 15, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 17, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 11, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 16, research: PIRATE_FLEET_SPEED_RESEARCH }
+      { level: 14, research: PIRATE_FLEET_ATTACK_RESEARCH },
+      { level: 11, research: PIRATE_FLEET_SHIELD_RESEARCH },
+      { level: 14, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 14, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 13, research: PIRATE_FLEET_BUILDING_RESEARCH }
     ]
   },
 
   specials: [],
 
   bonus: {
-    FLEET_ATTACK_BONUS: 20,
+    FLEET_ATTACK_BONUS: 30,
     FLEET_SHIELD_BONUS: 10,
     FLEET_CARGO_BONUS: 10,
     FLEET_SPEED_BONUS: 35
@@ -778,14 +780,14 @@ const pirateStellarSpectreHero: IUnit = {
 
   energyCost: 10_000,
   resourceCost: 50_000,
-  buildBaseTime: 50_000_000,
+  buildBaseTime: 56_000_000,
 
   stats: {
-    attack: 32_000,
-    shield: 8_000,
-    health: 100_000,
-    speed: 2_200,
-    cargo: 80_000,
+    attack: 23_000,
+    shield: 5_900,
+    health: 78_000,
+    speed: 1_800,
+    cargo: 68_500,
     starFighterCapacity: 180,
     troopsCapacity: 250
   },
@@ -801,12 +803,11 @@ const pirateStellarSpectreHero: IUnit = {
 
   requirements: {
     researches: [
-      { level: 19, research: PIRATE_FLEET_ATTACK_RESEARCH },
-      { level: 17, research: PIRATE_FLEET_SHIELD_RESEARCH },
-      { level: 19, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 22, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 16, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 20, research: PIRATE_FLEET_SPEED_RESEARCH }
+      { level: 15, research: PIRATE_FLEET_ATTACK_RESEARCH },
+      { level: 12, research: PIRATE_FLEET_SHIELD_RESEARCH },
+      { level: 15, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 15, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 14, research: PIRATE_FLEET_BUILDING_RESEARCH }
     ]
   },
 
@@ -815,9 +816,215 @@ const pirateStellarSpectreHero: IUnit = {
   ],
 
   bonus: {
-    FLEET_ATTACK_BONUS: 15,
+    FLEET_ATTACK_BONUS: 30,
     FLEET_SHIELD_BONUS: 10,
     FLEET_SPEED_BONUS: 35
+  }
+}
+
+// Pirate Galleon (Frigate)
+const pirateGalleon: IUnit = {
+  name: 'SPACESHIP_PIRATE_GALLEON_NAME',
+  description: 'SPACESHIP_PIRATE_GALLEON_DESCRIPTION',
+
+  raceName: 'PIRATES_RACE_NAME',
+
+  type: 'SPACESHIP',
+  subtype: 'FRIGATE',
+
+  resourceCost: 10_000,
+  energyCost: 2_500,
+  buildBaseTime: 14_000_000,
+
+  stats: {
+    attack: 2_500,
+    shield: 650,
+    health: 8_650,
+    speed: 1_200,
+    cargo: 6_800,
+    starFighterCapacity: 62,
+    troopsCapacity: 160
+  },
+
+  isHero: false,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: true,
+  isKamikaze: false,
+  isAirborne: false,
+  isSpecial: false,
+  hasShieldPiercing: false,
+
+  requirements: {
+    researches: [
+      { level: 13, research: PIRATE_FLEET_ATTACK_RESEARCH },
+      { level: 10, research: PIRATE_FLEET_SHIELD_RESEARCH },
+      { level: 14, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 14, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 13, research: PIRATE_FLEET_BUILDING_RESEARCH },
+      { level: 12, research: PIRATE_FLEET_SPEED_RESEARCH },
+      { level: 12, research: PIRATE_FLEET_CARGO_RESEARCH }
+    ]
+  },
+
+  specials: [],
+
+  bonus: {}
+}
+
+// Wandering Hideout (Carrier)
+const pirateWanderingHideout: IUnit = {
+  name: 'SPACESHIP_PIRATE_WANDERING_HIDEOUT_NAME',
+  description: 'SPACESHIP_PIRATE_WANDERING_HIDEOUT_DESCRIPTION',
+
+  raceName: 'PIRATES_RACE_NAME',
+
+  type: 'SPACESHIP',
+  subtype: 'CARRIER',
+
+  resourceCost: 4_500,
+  energyCost: 1_500,
+  buildBaseTime: 6_300_000,
+
+  stats: {
+    attack: 170,
+    shield: 140,
+    health: 1_850,
+    speed: 960,
+    cargo: 9_900,
+    starFighterCapacity: 105,
+    troopsCapacity: 165
+  },
+
+  isHero: false,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: true,
+  isKamikaze: false,
+  isAirborne: false,
+  isSpecial: false,
+  hasShieldPiercing: false,
+
+  requirements: {
+    researches: [
+      { level: 7, research: PIRATE_FLEET_ATTACK_RESEARCH },
+      { level: 6, research: PIRATE_FLEET_SHIELD_RESEARCH },
+      { level: 10, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 11, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 11, research: PIRATE_FLEET_BUILDING_RESEARCH },
+      { level: 8, research: PIRATE_FLEET_SPEED_RESEARCH },
+      { level: 10, research: PIRATE_FLEET_CARGO_RESEARCH }
+    ]
+  },
+
+  specials: [],
+
+  bonus: {}
+}
+
+// The Fancy (Star Fighter Hero)
+const pirateFancyHero: IUnit = {
+  name: 'SPACESHIP_PIRATE_FANCY_HERO_NAME',
+  description: 'SPACESHIP_PIRATE_FANCY_HERO_DESCRIPTION',
+
+  raceName: 'PIRATES_RACE_NAME',
+
+  type: 'SPACESHIP',
+  subtype: 'STAR_FIGHTER',
+
+  resourceCost: 1_200,
+  energyCost: 300,
+  buildBaseTime: 1_350_000,
+
+  stats: {
+    attack: 890,
+    shield: 185,
+    health: 2_500,
+    speed: 120,
+    cargo: 1_450,
+    starFighterCapacity: 0,
+    troopsCapacity: 0
+  },
+
+  isHero: true,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: false,
+  isKamikaze: false,
+  isAirborne: false,
+  isSpecial: false,
+  hasShieldPiercing: false,
+
+  requirements: {
+    researches: [
+      { level: 4, research: PIRATE_FLEET_ATTACK_RESEARCH },
+      { level: 3, research: PIRATE_FLEET_SHIELD_RESEARCH },
+      { level: 4, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 5, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 5, research: PIRATE_FLEET_BUILDING_RESEARCH },
+      { level: 5, research: PIRATE_FLEET_SPEED_RESEARCH }
+    ]
+  },
+
+  specials: [],
+
+  bonus: {
+    FLEET_ATTACK_BONUS: 10,
+    FLEET_SPEED_BONUS: 10
+  }
+}
+
+// Libertalia (Battle Station Hero)
+const pirateLibertaliaHero: IUnit = {
+  name: 'SPACESHIP_PIRATE_LIBERTALIA_HERO_NAME',
+  description: 'SPACESHIP_PIRATE_LIBERTALIA_HERO_DESCRIPTION',
+
+  raceName: 'PIRATES_RACE_NAME',
+
+  type: 'SPACESHIP',
+  subtype: 'BATTLE_STATION',
+
+  resourceCost: 40_000,
+  energyCost: 6_000,
+  buildBaseTime: 45_000_000,
+
+  stats: {
+    attack: 11_000,
+    shield: 3_100,
+    health: 41_000,
+    speed: 360,
+    cargo: 7_350,
+    starFighterCapacity: 74,
+    troopsCapacity: 145
+  },
+
+  isHero: true,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: false,
+  isKamikaze: false,
+  isAirborne: false,
+  isSpecial: false,
+  hasShieldPiercing: false,
+
+  requirements: {
+    researches: [
+      { level: 11, research: PIRATE_FLEET_ATTACK_RESEARCH },
+      { level: 9, research: PIRATE_FLEET_SHIELD_RESEARCH },
+      { level: 11, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 12, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 11, research: PIRATE_FLEET_BUILDING_RESEARCH },
+      { level: 11, research: PIRATE_FLEET_SPEED_RESEARCH },
+      { level: 10, research: PIRATE_FLEET_CARGO_RESEARCH }
+    ]
+  },
+
+  specials: [],
+
+  bonus: {
+    MAX_FLEETS_ALLOWED_BONUS: 1,
+    RESOURCE_PRODUCTION_BONUS: 10,
+    STEALTH_FLEETS_DETECTION_BONUS: true
   }
 }
 
@@ -829,16 +1036,16 @@ const pirateLaserCannon: IUnit = {
   raceName: 'PIRATES_RACE_NAME',
 
   type: 'DEFENSE',
-  subtype: 'ORBITAL_DEFENSE',
+  subtype: 'GROUND_DEFENSE',
 
-  resourceCost: 300,
-  energyCost: 50,
-  buildBaseTime: 70_000,
+  resourceCost: 200,
+  energyCost: 0,
+  buildBaseTime: 140_000,
 
   stats: {
-    attack: 100,
-    shield: 15,
-    health: 70,
+    attack: 42,
+    shield: 6,
+    health: 75,
     speed: 0,
     cargo: 0,
     starFighterCapacity: 0,
@@ -885,6 +1092,10 @@ const pirateSpaceships: IUnit[] = [
   pirateCruiser,
   pirateBrigantine,
   pirateImperialCorsairFrigate,
+  pirateGalleon,
+  pirateWanderingHideout,
+  pirateFancyHero,
+  pirateLibertaliaHero,
   pirateQueenAnneRevengeHero,
   pirateRoyalFortuneHero,
   pirateStellarSpectreHero

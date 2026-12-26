@@ -88,8 +88,9 @@ describe('the content of the special planets', () => {
       const rivals = others.filter(({ isHero }) => isHero === unit.isHero)
       for (const { stats } of rivals) {
         expect(unit.stats.attack).toBeGreaterThan(stats.attack)
-        expect(unit.stats.shield).toBeGreaterThan(stats.shield)
         expect(unit.stats.health).toBeGreaterThan(stats.health)
+        // some races have more shield than health, and both absorb the same damage
+        expect(unit.stats.health + unit.stats.shield).toBeGreaterThan(stats.health + stats.shield)
       }
     }
   })

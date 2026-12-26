@@ -1,8 +1,37 @@
+import pirates from '../assets/races/pirates'
 import races from '../assets/races/races'
 import researches from '../assets/researches/researches'
 import units from '../assets/units/units'
+import { BonusSchema } from '../infrastructure/mongodb/models/BonusModel'
 
 const racesWithContent = races.filter((race) => race.units.length)
+
+type Race = (typeof races)[number]
+
+function bestUnit(race: Race, subtype: string, maxEnergy: number) {
+  return race.units
+    .filter((unit) => unit.subtype === subtype && !unit.isHero && unit.energyCost <= maxEnergy)
+    .sort((a, b) => b.energyCost - a.energyCost)[0]
+}
+
+function power({ stats, energyCost }: Race['units'][number]) {
+  return Math.sqrt(stats.attack * (stats.shield + stats.health)) / energyCost
+}
+
+// the best ship of each kind for an early, mid and late energy limit
+const pirateComparisons = racesWithContent
+  .filter((race) => race !== pirates)
+  .flatMap((race) =>
+    ['STAR_FIGHTER', 'CRUISER', 'FRIGATE', 'CARRIER'].flatMap((subtype) =>
+      [500, 2_000, 5_000].map((energy) => ({
+        race,
+        subtype,
+        pirate: bestUnit(pirates, subtype, energy),
+        other: bestUnit(race, subtype, energy)
+      }))
+    )
+  )
+  .filter(({ pirate, other }) => pirate && other)
 
 describe('content of the races', () => {
   it('never repeats the name of a unit or research', () => {
@@ -29,5 +58,48 @@ describe('content of the races', () => {
         expect(level).toBeGreaterThan(0)
       }
     }
+  })
+
+  it('has content for all the races that can be chosen', () => {
+    const available = races.filter(({ isAvailable }) => isAvailable !== false)
+
+    expect(racesWithContent).toEqual(available)
+  })
+
+  it.each(racesWithContent)('$name can explore, colonize and defend from the start', (race) => {
+    const early = race.units.filter(({ requirements }) =>
+      requirements.researches.every(({ level }) => level <= 4)
+    )
+
+    expect(early.some(({ subtype }) => subtype === 'PROBE')).toBe(true)
+    expect(early.some(({ subtype }) => subtype === 'STAR_FIGHTER')).toBe(true)
+    expect(early.some(({ type }) => type === 'TROOP')).toBe(true)
+    expect(early.some(({ type }) => type === 'DEFENSE')).toBe(true)
+    expect(early.some(({ stats }) => stats.troopsCapacity > 0)).toBe(true)
+  })
+
+  it.each(racesWithContent)('$name only gets bonuses from heroes', ({ units }) => {
+    for (const { isHero, isCapturable, bonus } of units) {
+      expect(Object.keys(bonus).length > 0).toBe(isHero)
+      expect(isCapturable).toBe(!isHero)
+    }
+  })
+
+  // their energy is taken from the fleet, but it is not checked when they are built
+  it.each(racesWithContent)('$name only uses energy for its ships', ({ units }) => {
+    for (const { type, energyCost } of units) {
+      expect(energyCost > 0).toBe(type === 'SPACESHIP')
+    }
+  })
+
+  it('saves all the bonuses of the content in the database', () => {
+    const bonuses = [...races, ...units, ...researches].flatMap(({ bonus }) => Object.keys(bonus))
+
+    expect(bonuses.filter((bonus) => !(bonus in BonusSchema))).toEqual([])
+  })
+
+  // pirates live from capturing units, so the ships of the others must be better
+  it.each(pirateComparisons)('pirates have no better $subtype than $race.name', (scenario) => {
+    expect(power(scenario.pirate)).toBeLessThan(power(scenario.other))
   })
 })

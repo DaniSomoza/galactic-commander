@@ -102,19 +102,19 @@ Special planets show the star of the heroes, their own image and a description.
   quality and the race base resources, `10.000` by default).
 - The player gets the race bonus as a **perk**. Perks are the bonuses of the player, from races,
   researches, units, planets and specials (`player.perks`).
-- There are 7 races (`assets/races`). The **pirates** have all their content. The **humans** have
-  their researches, three troops, two heroes, a probe, a fighter and a frigate. The other races only have their base values and bonus. **Saurians** and **elders** are not in the alpha:
-  the race selector shows them disabled and the API rejects them (`isAvailable: false`):
+- There are 7 races (`assets/races`). **Pirates**, **humans**, **cyborgs**, **fotox** and **ghosts** have their own researches,
+  units and heroes ([list and values](alpha/08-races-content.md#content-of-each-race)). **Saurians** and **elders** are not in the
+  alpha: the race selector shows them disabled and the API rejects them (`isAvailable: false`):
 
-| Race     | Tags                            | Fleet energy | Troops population | Planets allowed | Bonus / particularities                |
-| -------- | ------------------------------- | ------------ | ----------------- | --------------- | -------------------------------------- |
-| Pirates  | Aggressive, Raiders             | 100          | 10                | 4               | +20% fleet capture, +10% troops attack |
-| Cyborgs  | Aggressive, Colonizer, Explorer | 100          | 10                | 6               | +3 simultaneous fleets                 |
-| Elders   | Aggressive, Scientist           | 150          | 50                | 4               | +20% research speed                    |
-| Fotox    | Aggressive, Colonizer           | 100          | 10                | 5               | +20% hull regeneration (organic ships) |
-| Ghosts   | Aggressive, Stealth             | 150          | 50                | 4               | `STEALTH_FLEETS_BONUS` configured      |
-| Humans   | Colonizer                       | 100          | 15                | 5               | none yet                               |
-| Saurians | Aggressive, Stealth             | 100          | 15                | 4               | none yet                               |
+| Race     | Tags                            | Fleet energy | Troops population | Planets allowed | Bonus / particularities                   |
+| -------- | ------------------------------- | ------------ | ----------------- | --------------- | ----------------------------------------- |
+| Pirates  | Aggressive, Raiders             | 100          | 10                | 4               | +20% fleet capture, +10% troops attack    |
+| Cyborgs  | Aggressive, Colonizer, Explorer | 100          | 20                | 6               | +3 simultaneous fleets                    |
+| Elders   | Aggressive, Scientist           | 150          | 50                | 4               | +20% research speed                       |
+| Fotox    | Aggressive, Colonizer           | 100          | 10                | 5               | +20% hull regeneration (organic ships)    |
+| Ghosts   | Aggressive, Stealth             | 110          | 15                | 4               | `STEALTH_FLEETS_BONUS` configured         |
+| Humans   | Colonizer                       | 100          | 15                | 5               | +2 simultaneous fleets, +10% ship shields |
+| Saurians | Aggressive, Stealth             | 100          | 15                | 4               | none yet                                  |
 
 - **Fleet energy** and **troops population** are the base values (level 0 of the energy and
   population researches). They limit the spaceships and troops the player can have and grow
