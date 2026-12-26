@@ -234,10 +234,11 @@ export default function BattleSummary({
                 {r.regeneration.length > 0 && (
                   <details>
                     <summary>{t('SIM_RECOVER')}</summary>
-                    {r.regeneration.map(({ group, shield, health }) => (
+                    {r.regeneration.map(({ group, shield, health, revived }) => (
                       <Typography key={group} variant="body2">
                         {stacks[group].player} · {t(stacks[group].unit.name)} · {t('SIM_SHIELD')} +
                         {shield} · {t('SIM_HEALTH')} +{health}
+                        {!!revived && ' · ' + t('SIM_REVIVED', revived.toLocaleString())}
                       </Typography>
                     ))}
                   </details>

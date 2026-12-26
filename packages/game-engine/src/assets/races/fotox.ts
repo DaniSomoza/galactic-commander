@@ -8,7 +8,7 @@ import {
 import { fotoxResearches } from '../researches/researches'
 import fotoxUnits from '../units/fotox/fotoxUnits'
 
-const FOTOX_HULL_REGENERATION_BONUS = 20 // 20%
+const FOTOX_HULL_REGENERATION_BONUS = 10 // 10%, added to the regeneration of any organic ship
 const FOTOX_INTERGALACTIC_TRAVEL_THRESHOLD = 12
 const FOTOX_ALLOWED_PLANETS = 5
 

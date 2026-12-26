@@ -24,6 +24,9 @@ export type Force = {
   bonuses: IBonus[]
   units: { unit: CombatUnit; amount: number }[]
 }
+// Every organic ship recovers this percentage of the hull lost by its group between rounds.
+export const ORGANIC_REGENERATION_RATE = 10
+
 function combatRole(unit: Pick<IUnit, 'type' | 'subtype'>): Role {
   if (unit.type === 'DEFENSE') {
     return unit.subtype === 'GROUND_DEFENSE' ? 'ground' : 'orbital'
@@ -82,12 +85,10 @@ export function effective(unit: CombatUnit, bonuses: IBonus[]) {
   const healthBonus =
     group === 'TROOPS' ? bonus('TROOPS_HEALTH_BONUS') : bonus(`${group}_HULL_BONUS`)
   const health = Math.max(1, scale(unit.health, 100 + healthBonus))
-  let recoveryRate = 0
-  if (organic) {
-    recoveryRate = bonus('FLEET_HULL_REGENERATION_BONUS')
-  } else if (group === 'TROOPS') {
-    recoveryRate = bonus('TROOPS_HEALTH_REGENERATION_BONUS')
-  }
+  const recoveryRate = group === 'TROOPS' ? bonus('TROOPS_HEALTH_REGENERATION_BONUS') : 0
+  const regeneration = organic
+    ? ORGANIC_REGENERATION_RATE + bonus('FLEET_HULL_REGENERATION_BONUS')
+    : 0
   const shield = organic ? 0 : scale(unit.shield, 100 + bonus(`${group}_SHIELD_BONUS`))
   return {
     ...unit,
@@ -96,7 +97,8 @@ export function effective(unit: CombatUnit, bonuses: IBonus[]) {
     attack: scale(unit.attack, 100 + bonus(`${group}_ATTACK_BONUS`)),
     piercing: unit.piercing || bonus(`${group}_SHIELD_PIERCING_BONUS`) > 0,
     shieldRecovery: scale(shield, bonus(`${group}_SHIELD_REGENERATION_BONUS`)),
-    recovery: scale(health, recoveryRate)
+    recovery: scale(health, recoveryRate),
+    regeneration: Math.min(100, Math.max(0, regeneration))
   }
 }
 

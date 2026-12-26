@@ -1,6 +1,6 @@
 # Catalog of the special planets
 
-The rules are in [the game](game.md#special-planets). There are 30 planets with 58 units, 24 of them heroes. All the values are
+The rules are in [the game](game.md#special-planets). There are 31 planets with 59 units, 24 of them heroes. All the values are
 provisional until the alpha is played. Only the owner builds these units, only on that planet and without researches, so they
 are useful from the first day. Their limits are the metal, the energy, the population and a single production line.
 
@@ -29,6 +29,7 @@ Criteria:
 | Planet Vegeta   | Dragon Ball            | Saiyan Warrior, Prince Vegeta ⭐                |
 | Taranis         | Stargate               | Aurora Battleship                               |
 | Othala          | Stargate               | O'Neill Battleship, Thor, Supreme Commander ⭐  |
+| Athos           | Stargate               | Wraith Hive Ship                                |
 | Junction        | Dune                   | Guild Heighliner, Guild Navigator ⭐            |
 | Caprica         | Battlestar Galactica   | Cylon Centurion, Cylon Raider, Number Six ⭐    |
 | Tannhäuser Gate | Blade Runner           | Nexus-6 Replicant, Roy Batty ⭐                 |
@@ -85,6 +86,7 @@ Criteria:
 | Protoss Carrier      | Aiur        | Carrier   | 18,000 | 18,000  | 4,000  | 3,500  | 4,000  | 4,500  | 900   | 8,000     | 380      | 100    | –               |
 | Aurora Battleship    | Taranis     | Destroyer | 24,000 | 26,000  | 4,500  | 11,000 | 9,000  | 22,000 | 1,200 | 8,000     | 0        | 100    | pierces shields |
 | O'Neill Battleship   | Othala      | Destroyer | 30,000 | 30,000  | 6,000  | 13,000 | 22,000 | 18,000 | 2,200 | 5,000     | 0        | 100    | –               |
+| Wraith Hive Ship     | Athos       | Destroyer | 34,000 | 36,000  | 7,000  | 13,000 | 0      | 42,000 | 900   | 8,000     | 200      | 300    | organic         |
 | Star Destroyer       | Kuat        | Destroyer | 40,000 | 44,000  | 9,000  | 20,000 | 18,000 | 48,000 | 700   | 15,000    | 150      | 500    | –               |
 | Babylon 5 ⭐         | Epsilon III | Station   | 45,000 | 36,000  | 8,000  | 14,500 | 17,000 | 49,000 | 200   | 20,000    | 300      | 600    | –               |
 | Guild Heighliner     | Junction    | Carrier   | 80,000 | 259,200 | 4,000  | 50     | 2,000  | 30,000 | 6,000 | 1,000,000 | 3,000    | 6,000  | –               |
