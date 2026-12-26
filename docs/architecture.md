@@ -180,7 +180,8 @@ the owner after `releasePlanet` releases the previous one.
 colony, cancels the active builds with their finish tasks, returns their cost to the planet and
 moves the ships to orbit. On a special planet, `removePlanetHeroes` also removes its heroes from every
 surface and fleet of the player and updates the perks. If a hero ship was in a flight, `refitFlights` adjusts
-that fleet at once, or ends it and cancels its arrival. It returns the planets that the heroes left, and
+that fleet at once, or ends it and cancels its arrival. It also updates the perks of the units that the flight
+loses. `removePlanetHeroes` returns the planets that the heroes left, and
 `settleHeroDepartures` runs at the end, when the other planets of the second are saved: it lands what no longer
 fits in an orbit and reviews the conquests. `abandonPlanet` also destroys the defenses and updates the perks.
 

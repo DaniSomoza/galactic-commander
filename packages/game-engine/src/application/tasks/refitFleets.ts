@@ -1,17 +1,25 @@
 import fitFleet from '../../domain/fleets/fitFleet'
+import hasBonus from '../../domain/shared/hasBonus'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
+import updatePerks from '../engine/updatePerks'
 import { applyFleetFit } from './fleetStation'
 
 // A hero ship has disappeared in the middle of these flights. The fighters continue alone, and the
-// troops and resources that no longer fit are lost. The others arrive when they were expected.
+// troops and resources that no longer fit are lost, with the bonuses of those troops. The others
+// arrive when they were expected.
 export async function refitFlights(fleetIds: string[], second: number) {
   for (const fleetId of fleetIds) {
     const fleet = (await fleetRepository.findFleetById(fleetId))!
     const player = await playerRepository.findForFlight(fleet.playerId)
-    const { units, resources } = fitFleet(fleet, fleet.units, fleet.resources, player?.perks ?? [])
+    const { units, resources, excess } = fitFleet(
+      fleet,
+      fleet.units,
+      fleet.resources,
+      player?.perks ?? []
+    )
     fleet.units = units
     fleet.resources = resources
     if (fleet.deposit !== undefined) {
@@ -22,6 +30,11 @@ export async function refitFlights(fleetIds: string[], second: number) {
       await taskRepository.cancelPendingTask(fleet.taskId!, second)
     }
     await fleet.save()
+
+    const lostBonusUnits = excess.map(({ unit }) => unit).filter(({ bonus }) => hasBonus(bonus))
+    if (lostBonusUnits.length) {
+      await updatePerks(fleet.playerId, new Set(lostBonusUnits), second)
+    }
   }
 }
 

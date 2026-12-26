@@ -6,10 +6,14 @@ import linkSpecialPlanetUnits from '../application/universe/linkSpecialPlanetUni
 import specialPlanets from '../assets/planets/specialPlanets'
 import races from '../assets/races/races'
 import arrakisUnits from '../assets/units/specials/arrakisUnits'
+import corelliaUnits from '../assets/units/specials/corelliaUnits'
 import epsilonIiiUnits from '../assets/units/specials/epsilonIiiUnits'
 import independentUnits from '../assets/units/independent/independentUnits'
+import computedBonus from '../domain/bonus/computedBonus'
+import upgradeBonus from '../domain/bonus/upgradeBonus'
 import generatePlanets from '../domain/planets/generatePlanets'
 import placeSpecialPlanets from '../domain/planets/placeSpecialPlanets'
+import calculateResourceProduction from '../domain/resources/calculateResourceProduction'
 import { FleetTypes } from '../domain/types/IFleet'
 import { ABANDON_PLANET_TASK_TYPE } from '../domain/types/ITask'
 import { BonusSchema } from '../infrastructure/mongodb/models/BonusModel'
@@ -22,8 +26,12 @@ import Race from '../infrastructure/mongodb/models/RaceModel'
 import getTaskModel, { ITaskDocument } from '../infrastructure/mongodb/models/TaskModel'
 import Unit from '../infrastructure/mongodb/models/UnitModel'
 import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
-import { addUnitsToPlanet, getFleetTestContext } from './helpers/fleetTestHelpers'
-import { testRaceSpaceshipUnit, testRaceTroopUnit } from './mocks/unitMocks'
+import {
+  addUnitsToPlanet,
+  createStartFleetTestTask,
+  getFleetTestContext
+} from './helpers/fleetTestHelpers'
+import { testRaceDefenseUnit, testRaceSpaceshipUnit, testRaceTroopUnit } from './mocks/unitMocks'
 
 const [fremen, hero, sandworm] = arrakisUnits
 const tasks = getTaskModel()
@@ -226,6 +234,21 @@ async function addFleet(
     ...fleet
   })
 }
+// The arrival of the fleet, to check that it happens or that it is cancelled.
+async function flight(context: Context, units: Units, fleet: object = {}) {
+  const created = await addFleet(context, units, context.other, fleet)
+  const arrival = await tasks.create({
+    type: 'FINISH_FLEET_UNITS_TASK',
+    data: { fleetId: String(created._id) },
+    executeTaskAt: created.arriveAt,
+    status: 'PENDING',
+    isCancellable: true,
+    history: []
+  })
+  await Fleet.updateOne({ _id: created._id }, { taskId: String(arrival._id) })
+  return { fleet: created, arrival }
+}
+const read = (fleet: { _id: unknown }) => Fleet.findById(fleet._id).orFail()
 const inOrbit = { isStationed: true, stationedAt: 1 }
 
 async function addExpiry(planet: Context['arrakis'], conquerorId: string, endsAt: number) {
@@ -473,22 +496,6 @@ describe('when a special planet with a hero ship is lost', () => {
     return context
   }
 
-  // The arrival of the fleet, to check that it happens or that it is cancelled.
-  async function flight(context: Context, units: Units, fleet: object = {}) {
-    const created = await addFleet(context, units, context.other, fleet)
-    const arrival = await tasks.create({
-      type: 'FINISH_FLEET_UNITS_TASK',
-      data: { fleetId: String(created._id) },
-      executeTaskAt: created.arriveAt,
-      status: 'PENDING',
-      isCancellable: true,
-      history: []
-    })
-    await Fleet.updateOne({ _id: created._id }, { taskId: String(arrival._id) })
-    return { fleet: created, arrival }
-  }
-  const read = (fleet: { _id: unknown }) => Fleet.findById(fleet._id).orFail()
-
   it.each([
     ['outbound', {}],
     ['returning', { isReturning: true }]
@@ -583,5 +590,181 @@ describe('when a special planet with a hero ship is lost', () => {
     await abandon(context)
     expect(await surfaceOf(playerId, arrakis)).toEqual({ [testRaceTroopUnit.name]: 3 })
     expect(await Fleet.countDocuments({ playerId, isStationed: true })).toBe(0)
+  })
+
+  // The Lisan al Gaib is from another planet, so it only disappears if it has no seat.
+  async function addPassenger(context: Context) {
+    await Unit.create(hero)
+    await giveHeroPerk(context)
+  }
+  const legs: [string, object][] = [
+    ['outbound', {}],
+    ['returning', { isReturning: true }]
+  ]
+
+  it.each(legs)('removes the bonus of a hero lost with an %s flight', async (_flight, leg) => {
+    const context = await setupStation()
+    const { playerId, home, second } = context
+    await addPassenger(context)
+    const startedAt = second - 100_000
+    await Planet.updateOne(
+      { _id: home._id },
+      { resources: 0, resourceQuality: 100, lastResourceProductionTime: startedAt }
+    )
+    const { perks } = await Player.findById(playerId).orFail()
+    const bonus = computedBonus(perks, 'RESOURCE_PRODUCTION_BONUS')
+    // Babylon 5 gives 10% and the Lisan al Gaib 25%
+    expect(bonus).toBe(135)
+    const { fleet } = await flight(context, [some(station), some(hero)], leg)
+
+    await abandon(context)
+
+    expect(await read(fleet)).toMatchObject({ units: [], isFinished: true })
+    expect(await heroPerk(playerId)).toBeUndefined()
+    // the bonus counts until the second of the loss
+    const { resources, lastResourceProductionTime } = await Planet.findById(home._id).orFail()
+    expect(lastResourceProductionTime).toBe(second)
+    expect(resources).toBe(calculateResourceProduction(second, 0, startedAt, 100, bonus))
+  })
+
+  it.each(legs)('keeps the bonus of a hero with a seat in an %s flight', async (_flight, leg) => {
+    const context = await setupStation()
+    await addPassenger(context)
+    const units = [some(station), some(testRaceSpaceshipUnit), some(hero)]
+    const { fleet } = await flight(context, units, leg)
+    await abandon(context)
+    expect(await fleetUnits(fleet)).toEqual({ [testRaceSpaceshipUnit.name]: 1, [hero.name]: 1 })
+    expect((await heroPerk(context.playerId))?.bonus).toMatchObject(hero.bonus)
+  })
+
+  it('keeps the bonus of a hero that an orbit lands on the surface', async () => {
+    const context = await setupStation()
+    const { playerId, other } = context
+    await addPassenger(context)
+    await addFleet(context, [some(station), some(hero)], other, inOrbit)
+    await abandon(context)
+    expect(await surfaceOf(playerId, other)).toEqual({ [hero.name]: 1 })
+    expect((await heroPerk(playerId))?.bonus).toMatchObject(hero.bonus)
+  })
+
+  it.each(legs)('updates the bonus of the troops lost in an %s flight', async (_flight, leg) => {
+    const context = await setupStation()
+    const { player, playerId, home } = context
+    const { troopsCapacity } = testRaceSpaceshipUnit.stats
+    const bonus = { TROOPS_ATTACK_BONUS: 2 }
+    await Unit.updateOne({ name: testRaceTroopUnit.name }, { bonus })
+    await giveHeroPerk(context, testRaceTroopUnit)
+    await addUnitsToPlanet(player, home, [some(testRaceTroopUnit, 3)])
+    const troops = some(testRaceTroopUnit, troopsCapacity + 7)
+    await flight(context, [some(station), some(testRaceSpaceshipUnit), troops], leg)
+    await abandon(context)
+    const { perks } = await Player.findById(playerId).orFail()
+    const perk = perks.find(({ sourceName }) => sourceName === testRaceTroopUnit.name)
+    // the garrison and the troops that still have a seat
+    expect(perk?.bonus).toMatchObject(upgradeBonus(bonus, troopsCapacity + 3))
+  })
+})
+
+// The Millennium Falcon gives cargo to all the fleets of the player. The cargo that they could
+// carry at departure stays aboard: the limit is only checked again when a fleet is adjusted.
+describe('when the bonus of cargo is lost', () => {
+  const falcon = corelliaUnits.find(({ bonus }) => bonus.FLEET_CARGO_BONUS)!
+  const corellia = specialPlanets.find(({ units }) => units === corelliaUnits)!
+  const ships = some(testRaceSpaceshipUnit, 10)
+  const base = testRaceSpaceshipUnit.stats.cargo * ships.amount
+  const cargo = Math.floor(base * 1.15)
+
+  async function setupFalcon() {
+    const context = await setup(corellia)
+    await giveHeroPerk(context, falcon)
+    return context
+  }
+
+  async function arrive({ fleet, arrival }: Awaited<ReturnType<typeof flight>>) {
+    await run([await tasks.findById(arrival._id).orFail()], fleet.arriveAt)
+    const { status } = await tasks.findById(arrival._id).orFail()
+    expect(status).toBe('PROCESSED')
+  }
+
+  it.each([
+    ['outbound', { fleetType: 'DEPLOY_FLEET_TYPE' }],
+    ['returning', { isReturning: true }]
+  ])('an %s flight brings all its cargo home', async (_flight, leg) => {
+    const context = await setupFalcon()
+    const { player, home } = context
+    await addUnitsToPlanet(player, home, [some(falcon)])
+    const created = await flight(context, [ships], {
+      ...leg,
+      fromPlanet: context.other,
+      toPlanet: home,
+      resources: cargo
+    })
+    await abandon(context)
+    expect(await read(created.fleet)).toMatchObject({ resources: cargo, isFinished: false })
+    const before = (await Planet.findById(home._id).orFail()).resources
+    await arrive(created)
+    expect((await Planet.findById(home._id).orFail()).resources).toBe(before + cargo)
+  })
+
+  it('a transport delivers a deposit above the new limit', async () => {
+    const context = await setupFalcon()
+    const { other } = context
+    const created = await flight(context, [ships], {
+      fleetType: 'TRANSPORT_FLEET_TYPE',
+      resources: cargo,
+      deposit: cargo
+    })
+    await abandon(context)
+    expect(await read(created.fleet)).toMatchObject({ resources: cargo, deposit: cargo })
+    const before = (await Planet.findById(other._id).orFail()).resources
+    await arrive(created)
+    expect((await Planet.findById(other._id).orFail()).resources).toBe(before + cargo)
+  })
+
+  it('a flight that arrives in orbit leaves the excess on that planet', async () => {
+    const context = await setupFalcon()
+    const { playerId, other } = context
+    const created = await flight(context, [ships], { resources: cargo })
+    await abandon(context)
+    const before = (await Planet.findById(other._id).orFail()).resources
+    await arrive(created)
+    const orbit = await Fleet.findOne({ playerId, isStationed: true }).orFail()
+    expect(orbit.resources).toBe(base)
+    expect((await Planet.findById(other._id).orFail()).resources).toBe(before + cargo - base)
+  })
+
+  it('an orbit keeps its cargo, but it cannot leave with all of it', async () => {
+    const context = await setupFalcon()
+    const { other, home, second } = context
+    const orbit = await addFleet(context, [ships], other, { ...inOrbit, resources: cargo })
+    await abandon(context)
+    expect((await read(orbit)).resources).toBe(cargo)
+
+    const route = { ...context, fromPlanet: other, toPlanet: home }
+    const order = await createStartFleetTestTask(route, [ships], 'DEPLOY_FLEET_TYPE', cargo)
+    await run([order], second)
+    expect((await tasks.findById(order._id).orFail()).errorCode).toBe(
+      'INVALID_FLEET_RESOURCES_CAPACITY'
+    )
+    expect(await read(orbit)).toMatchObject({ resources: cargo, isStationed: true })
+  })
+
+  it('the bonus of a hero destroyed in a battle counts until the battle ends', async () => {
+    const context = await setupFalcon()
+    const { player, playerId, rival, other } = context
+    await Planet.updateOne({ _id: other._id }, { resources: 0 })
+    await Unit.updateOne({ name: falcon.name }, { 'stats.health': 1, 'stats.shield': 0 })
+    await Unit.updateOne({ name: testRaceSpaceshipUnit.name }, { 'stats.health': 100_000 })
+    await addUnitsToPlanet(rival, other, [some(testRaceDefenseUnit, 50)])
+    const created = await flight(context, [some(falcon), ships], {
+      fleetType: 'ATTACK_FLEET_TYPE',
+      resources: cargo
+    })
+    await arrive(created)
+    const back = await Fleet.findOne({ playerId, isReturning: true }).orFail()
+    expect(await fleetUnits(back)).toEqual({ [ships.unitName]: ships.amount })
+    expect(back.resources).toBe(cargo)
+    const { perks } = await Player.findById(player._id).orFail()
+    expect(perks.map(({ sourceName }) => sourceName)).not.toContain(falcon.name)
   })
 })
