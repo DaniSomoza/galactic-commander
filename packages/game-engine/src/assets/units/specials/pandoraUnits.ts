@@ -103,7 +103,7 @@ const torukMaktoHero: IUnit = {
   isOrganic: true,
   isCapturable: false,
   isKamikaze: false,
-  isAirborne: false,
+  isAirborne: true,
   isSpecial: true,
   hasShieldPiercing: false,
 

@@ -65,7 +65,7 @@ const bobaFettHero: IUnit = {
   isOrganic: false,
   isCapturable: false,
   isKamikaze: false,
-  isAirborne: false,
+  isAirborne: true,
   isSpecial: true,
   hasShieldPiercing: true,
 

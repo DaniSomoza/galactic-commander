@@ -2,6 +2,8 @@ import pirates from '../assets/races/pirates'
 import races from '../assets/races/races'
 import researches from '../assets/researches/researches'
 import units from '../assets/units/units'
+import { combatUnit } from '../domain/combat/combat'
+import resolveBattle from '../domain/combat/resolveBattle'
 import { BonusSchema } from '../infrastructure/mongodb/models/BonusModel'
 
 const racesWithContent = races.filter((race) => race.units.length)
@@ -14,8 +16,22 @@ function bestUnit(race: Race, subtype: string, maxEnergy: number) {
     .sort((a, b) => b.energyCost - a.energyCost)[0]
 }
 
-function power({ stats, energyCost }: Race['units'][number]) {
-  return Math.sqrt(stats.attack * (stats.shield + stats.health)) / energyCost
+// a real battle with the same energy, because the regeneration is not in the stats
+function fight(pirate: Race['units'][number], other: Race['units'][number], race: Race) {
+  const energy = 30 * Math.max(pirate.energyCost, other.energyCost)
+  const forces = [
+    { player: 'pirate', unit: pirate, bonuses: [pirates.bonus] },
+    { player: 'other', unit: other, bonuses: [race.bonus] }
+  ].map(({ player, unit, bonuses }) => ({
+    player,
+    side: player,
+    source: player,
+    landing: false,
+    bonuses,
+    units: [{ unit: combatUnit(unit), amount: Math.round(energy / unit.energyCost) }]
+  }))
+
+  return resolveBattle(forces, 7).winner
 }
 
 // the best ship of each kind for an early, mid and late energy limit
@@ -98,8 +114,15 @@ describe('content of the races', () => {
     expect(bonuses.filter((bonus) => !(bonus in BonusSchema))).toEqual([])
   })
 
+  it('only has airborne troops, because the ability has no effect on others', () => {
+    const airborne = units.filter(({ isAirborne }) => isAirborne)
+
+    expect(airborne.length).toBeGreaterThan(0)
+    expect(airborne.every(({ type }) => type === 'TROOP')).toBe(true)
+  })
+
   // pirates live from capturing units, so the ships of the others must be better
   it.each(pirateComparisons)('pirates have no better $subtype than $race.name', (scenario) => {
-    expect(power(scenario.pirate)).toBeLessThan(power(scenario.other))
+    expect(fight(scenario.pirate, scenario.other, scenario.race)).toBe('other')
   })
 })

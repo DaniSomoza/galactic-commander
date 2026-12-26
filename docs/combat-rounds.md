@@ -33,11 +33,11 @@ have ground and orbital defenses.
 Check for an uncontested result first. Every phase uses the same encounter and points
 ledger. The report shows the opening volley separately from the 100 regular rounds.
 
-| Phase        | Who fires                                                                 | Who can be hit                                                                 |
-| ------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Turn 0       | Only orbital defenses, one salvo per battery group                        | All enemy ships are eligible, including stationed ships, fighters and cruisers |
-| Round 1      | All surviving ships, both defense classes, troops on the controlling side | All legal targets, including landing troops                                    |
-| Rounds 2–100 | All surviving combatants                                                  | All legal targets                                                              |
+| Phase        | Who fires                                                                                  | Who can be hit                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Turn 0       | Only orbital defenses, one salvo per battery group                                         | All enemy ships are eligible, including stationed ships, fighters and cruisers |
+| Round 1      | All surviving ships, both defense classes, troops on the controlling side, airborne troops | All legal targets, including landing troops                                    |
+| Rounds 2–100 | All surviving combatants                                                                   | All legal targets                                                              |
 
 Turn 0 happens once per battle regardless of fleet count. Each battery group divides
 its fire between legal targets using the normal allocation rules. Settle kills
@@ -45,7 +45,8 @@ before committing round 1 fire. Ships destroyed in turn 0 never shoot. Surviving
 defenses can shoot again in round 1. Skip the volley if no eligible ships exist.
 
 **Landing rule.** Only troops on the [controlling side](battles.md#surface-control-and-settlement)
-can fire in round 1. All other troops wait until round 2, including airborne troops.
+and **airborne** troops can fire in round 1. All other troops wait until round 2.
+Airborne troops do not fire in turn 0, and the ability has no effect when they defend.
 They survive or die independently of their carrier.
 
 ## One round
@@ -60,7 +61,7 @@ If no legal target remains when a committed salvo resolves, it deals zero damage
    of sources for settlement and the round 1 landing restriction.
 2. **Commit and shuffle.** Freeze eligible counts and shuffle groups with the battle
    seed. A destroyed group still fires at its committed strength. A mixed infantry
-   group only counts its eligible troops in round 1. Orbital fire cannot hurt these
+   group only counts its eligible troops in round 1. Airborne troops always form their own group. Orbital fire cannot hurt these
    troops before the first round.
 3. **Allocate fire.** Split each salvo into at most 100 equally sized packets of whole
    weapons, giving the first packets one extra weapon for any remainder. Draw a legal
@@ -84,20 +85,47 @@ If no legal target remains when a committed salvo resolves, it deals zero damage
 ## Recovery between rounds
 
 Recovery runs once between consecutive regular rounds, after casualties and
-termination checks. No recovery between turn 0 and round 1, after the final round or
-for destroyed units. Recover each eligible pool separately up to its effective maximum.
+termination checks. There is no recovery between turn 0 and round 1, or after the final round.
+Two different rules exist:
 
-- Ships, troops and defenses use their respective shield regeneration bonus.
-- Troops can also restore health using their health regeneration bonus.
-- Organic ships have zero shield even with shield bonuses. Their hull regenerates
-  through `FLEET_HULL_REGENERATION_BONUS`. Piercing still damages this hull normally.
-  Ordinary ship hulls and defense health receive no such recovery.
+|                           | Normal recovery                               | Organic ships                                     |
+| ------------------------- | --------------------------------------------- | ------------------------------------------------- |
+| What recovers             | Shields of any unit, and health of the troops | Hull of the group                                 |
+| Percentage of             | The **maximum** shield or health of one unit  | The hull **lost** by the whole group              |
+| Without bonuses           | Nothing                                       | 10%                                               |
+| Who recovers              | Only the wounded unit of each group           | The wounded ship, and then the destroyed ones     |
+| Destroyed units come back | Never                                         | Yes, while one ship of their group is still alive |
 
-The engine's percentage bonuses start at 100. Use a rate of
-`max(0, computedPercentage - 100)` percent of the effective maximum, rounded down.
-With no bonus recovery is zero. With Fotox's +20%, a surviving organic ship at 350
-of 1000 hull enters the next round at 550. At 950 it recovers only 50. At zero it dies.
-Keep the round cap even when regeneration offsets every hit.
+Hulls of the other ships and health of the defenses never recover. The round cap stays even when
+the recovery offsets every hit.
+
+### Normal recovery
+
+Each class uses its own bonuses: shield regeneration for ships, troops and defenses, and health
+regeneration for troops. The engine's percentage bonuses start at 100, so the rate is
+`max(0, computedPercentage - 100)` percent of the effective maximum, rounded down. Each pool
+recovers separately and never exceeds its maximum.
+
+### Organic ships
+
+Organic ships have zero shield, even with shield bonuses. Piercing damages their hull like any
+other weapon, so it gives no advantage against them.
+
+- **Rate:** 10% for every organic ship of any player (`ORGANIC_REGENERATION_RATE`), plus
+  `FLEET_HULL_REGENERATION_BONUS`, up to 100%. The fotox have +10%, so they start with 20%.
+- **What it recovers:** that percentage of all the hull lost by the group since the start of the
+  battle, rounded down. The wounded ship heals first. The rest brings back destroyed ships.
+- **Example:** 10 ships of 1000 hull, with 6 left and one of them at 400. The group lost 4600 and
+  recovers 920 with 20%. The wounded ship is complete again, and another one returns with 320.
+- **Ships that come back** fire in the next round.
+- **Limits:** a group never has more ships than at the start, and a group without ships left does
+  not recover. After the last round nothing recovers, so the losses at that moment are final.
+- **Points:** a ship that comes back gives no points. The last ships to fall return first, and
+  whoever destroyed them loses those points. The points of a battle match the final losses, so
+  nobody earns more by destroying the same ship twice.
+- **Report:** each turn shows the ships destroyed in it and the ones that came back after it. The
+  totals of the battle only count the final losses. For example, 10 ships that lose 5, recover 2 and
+  lose 3 more end with 4: the turns show 8 destroyed and 2 recovered, and the totals show 6 losses.
 
 ## Random draws at scale
 

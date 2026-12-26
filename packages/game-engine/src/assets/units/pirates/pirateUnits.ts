@@ -128,9 +128,9 @@ const pirateCorsair: IUnit = {
   buildBaseTime: 300_000,
 
   stats: {
-    attack: 30,
-    shield: 5,
-    health: 25,
+    attack: 25,
+    shield: 4,
+    health: 21,
     speed: 0,
     cargo: 0,
     starFighterCapacity: 0,
@@ -142,7 +142,7 @@ const pirateCorsair: IUnit = {
   isOrganic: false,
   isCapturable: true,
   isKamikaze: false,
-  isAirborne: false,
+  isAirborne: true,
   isSpecial: false,
   hasShieldPiercing: false,
 

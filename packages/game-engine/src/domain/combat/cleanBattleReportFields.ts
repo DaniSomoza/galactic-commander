@@ -54,7 +54,8 @@ export default function cleanBattleReportFields({
             piercing,
             invisible,
             shieldRecovery,
-            recovery
+            recovery,
+            regeneration
           } = unit
           return {
             player,
@@ -77,7 +78,8 @@ export default function cleanBattleReportFields({
               piercing,
               invisible,
               shieldRecovery,
-              recovery
+              recovery,
+              regeneration
             }
           }
         }
@@ -86,10 +88,11 @@ export default function cleanBattleReportFields({
         ({ turn, impacts, damage, absorbed, recovered, lost, casualties, regeneration }) => ({
           turn,
           volleys: [],
-          regeneration: regeneration.map(({ group, shield, health }) => ({
+          regeneration: regeneration.map(({ group, shield, health, revived }) => ({
             group,
             shield,
-            health
+            health,
+            revived
           })),
           impacts,
           damage,
