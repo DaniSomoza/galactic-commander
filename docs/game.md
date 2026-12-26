@@ -113,7 +113,7 @@ ordinary planet for now.
 | Pirates  | Aggressive, Raiders             | 100          | 10                | 4               | +20% fleet capture, +10% troops attack    |
 | Cyborgs  | Aggressive, Colonizer, Explorer | 100          | 20                | 6               | +3 simultaneous fleets                    |
 | Elders   | Aggressive, Scientist           | 150          | 50                | 4               | +20% research speed                       |
-| Fotox    | Aggressive, Colonizer           | 100          | 10                | 5               | +20% hull regeneration (organic ships)    |
+| Fotox    | Aggressive, Colonizer           | 100          | 10                | 5               | +10% hull regeneration (organic ships)    |
 | Ghosts   | Aggressive, Stealth             | 110          | 15                | 4               | `STEALTH_FLEETS_BONUS` configured         |
 | Humans   | Colonizer                       | 100          | 15                | 5               | +2 simultaneous fleets, +10% ship shields |
 | Saurians | Aggressive, Stealth             | 100          | 15                | 4               | none yet                                  |

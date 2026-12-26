@@ -27,6 +27,7 @@ import { UnitType } from 'game-api-microservice/src/types/Unit'
 import { PlayerType } from 'game-api-microservice/src/types/Player'
 import computedBonus from 'game-engine/src/domain/bonus/computedBonus'
 
+import { ORGANIC_REGENERATION_RATE } from 'game-engine/src/domain/combat/combat'
 import { useTranslations } from '../../store/TranslationContext'
 import { useTheme } from '../../store/ThemeContext'
 import formatNumber from '../../utils/formatNumber'
@@ -297,7 +298,14 @@ function UnitStats({ unit, player }: UnitStatsProps) {
           </ListItem>
 
           <ListItem disablePadding>
-            <Tooltip title={translate('ORGANIC_UNIT_TOOLTIP')} arrow>
+            <Tooltip
+              title={
+                unit.isOrganic && unit.type === 'SPACESHIP'
+                  ? translate('ORGANIC_SHIP_TOOLTIP', ORGANIC_REGENERATION_RATE)
+                  : translate('ORGANIC_UNIT_TOOLTIP')
+              }
+              arrow
+            >
               <BugReportIcon fontSize="small" color={unit.isOrganic ? 'info' : 'disabled'} />
             </Tooltip>
           </ListItem>

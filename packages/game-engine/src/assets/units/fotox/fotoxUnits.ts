@@ -316,9 +316,9 @@ const stinger: IUnit = {
   buildBaseTime: 75_000,
 
   stats: {
-    attack: 83,
+    attack: 68,
     shield: 0,
-    health: 250,
+    health: 205,
     speed: 100,
     cargo: 44,
     starFighterCapacity: 0,
@@ -363,9 +363,9 @@ const starMantis: IUnit = {
   buildBaseTime: 240_000,
 
   stats: {
-    attack: 205,
+    attack: 165,
     shield: 0,
-    health: 605,
+    health: 485,
     speed: 100,
     cargo: 110,
     starFighterCapacity: 0,
@@ -410,9 +410,9 @@ const solarHornet: IUnit = {
   buildBaseTime: 765_000,
 
   stats: {
-    attack: 480,
+    attack: 440,
     shield: 0,
-    health: 1_450,
+    health: 1_350,
     speed: 100,
     cargo: 255,
     starFighterCapacity: 0,
@@ -457,9 +457,9 @@ const predator: IUnit = {
   buildBaseTime: 1_150_000,
 
   stats: {
-    attack: 535,
+    attack: 430,
     shield: 0,
-    health: 1_600,
+    health: 1_300,
     speed: 1_400,
     cargo: 640,
     starFighterCapacity: 0,
@@ -505,9 +505,9 @@ const alphaPredator: IUnit = {
   buildBaseTime: 3_550_000,
 
   stats: {
-    attack: 1_350,
+    attack: 1_250,
     shield: 0,
-    health: 3_950,
+    health: 3_650,
     speed: 1_400,
     cargo: 1_600,
     starFighterCapacity: 0,
@@ -553,9 +553,9 @@ const starJellyfish: IUnit = {
   buildBaseTime: 990_000,
 
   stats: {
-    attack: 355,
+    attack: 290,
     shield: 0,
-    health: 1_350,
+    health: 1_100,
     speed: 1_000,
     cargo: 320,
     starFighterCapacity: 9,
@@ -602,9 +602,9 @@ const nautilus: IUnit = {
   buildBaseTime: 2_650_000,
 
   stats: {
-    attack: 920,
+    attack: 735,
     shield: 0,
-    health: 3_400,
+    health: 2_700,
     speed: 1_000,
     cargo: 820,
     starFighterCapacity: 23,
@@ -651,9 +651,9 @@ const starKraken: IUnit = {
   buildBaseTime: 9_900_000,
 
   stats: {
-    attack: 2_850,
+    attack: 2_600,
     shield: 0,
-    health: 10_500,
+    health: 9_650,
     speed: 1_000,
     cargo: 2_550,
     starFighterCapacity: 70,
@@ -700,9 +700,9 @@ const behemoth: IUnit = {
   buildBaseTime: 5_400_000,
 
   stats: {
-    attack: 3_250,
+    attack: 2_600,
     shield: 0,
-    health: 9_700,
+    health: 7_750,
     speed: 600,
     cargo: 1_700,
     starFighterCapacity: 0,
@@ -747,9 +747,9 @@ const sunEater: IUnit = {
   buildBaseTime: 18_000_000,
 
   stats: {
-    attack: 8_900,
+    attack: 8_200,
     shield: 0,
-    health: 27_000,
+    health: 25_000,
     speed: 600,
     cargo: 4_750,
     starFighterCapacity: 0,
@@ -794,9 +794,9 @@ const wanderingNest: IUnit = {
   buildBaseTime: 4_450_000,
 
   stats: {
-    attack: 200,
+    attack: 160,
     shield: 0,
-    health: 2_450,
+    health: 1_950,
     speed: 800,
     cargo: 3_800,
     starFighterCapacity: 125,
@@ -843,9 +843,9 @@ const greatNest: IUnit = {
   buildBaseTime: 16_000_000,
 
   stats: {
-    attack: 600,
+    attack: 550,
     shield: 0,
-    health: 7_150,
+    health: 6_600,
     speed: 800,
     cargo: 11_500,
     starFighterCapacity: 365,
@@ -892,9 +892,9 @@ const livingWorld: IUnit = {
   buildBaseTime: 47_000_000,
 
   stats: {
-    attack: 21_500,
+    attack: 18_500,
     shield: 0,
-    health: 86_000,
+    health: 75_000,
     speed: 300,
     cargo: 4_750,
     starFighterCapacity: 145,
@@ -1022,6 +1022,7 @@ const livingAuroraHero: IUnit = {
 
   bonus: {
     FLEET_ATTACK_BONUS: 5,
+    FLEET_HULL_REGENERATION_BONUS: 10,
     STEALTH_FLEETS_DETECTION_BONUS: true
   }
 }

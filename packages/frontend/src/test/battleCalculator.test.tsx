@@ -254,3 +254,30 @@ test('loads the entire inbox report once and browses turns locally', async () =>
   )
   get.mockRestore()
 })
+
+test('shows the organic ships that come back in each turn', () => {
+  const force = (player: string, organic: boolean): Force => ({
+    player,
+    side: player,
+    source: player,
+    landing: false,
+    bonuses: [],
+    units: [
+      {
+        unit: { ...customUnit().unit, name: player, attack: 20, health: 100, organic },
+        amount: 100
+      }
+    ]
+  })
+  const result = resolveBattle([force('Hive', true), force('Fleet', false)], 3)
+  render(
+    <TranslationsProvider>
+      <BattleSummary report={{ planet: '', observers: [], claims: [], result }} />
+    </TranslationsProvider>
+  )
+  const [{ revived }] = result.rounds[0].regeneration
+  expect(revived).toBeGreaterThan(0)
+  expect(
+    screen.getAllByText(new RegExp(`Hive.*${revived} de vuelta al combate`)).length
+  ).toBeGreaterThan(0)
+})

@@ -10,6 +10,7 @@ import terminusUnits from '../units/specials/terminusUnits'
 import vegetaUnits from '../units/specials/vegetaUnits'
 import taranisUnits from '../units/specials/taranisUnits'
 import othalaUnits from '../units/specials/othalaUnits'
+import athosUnits from '../units/specials/athosUnits'
 import junctionUnits from '../units/specials/junctionUnits'
 import capricaUnits from '../units/specials/capricaUnits'
 import tannhauserGateUnits from '../units/specials/tannhauserGateUnits'
@@ -98,6 +99,12 @@ const specialPlanets: ISpecialPlanet[] = [
     description: 'PLANET_OTHALA_DESCRIPTION',
     imgUrl: '/planets/planet_100_10.jpg',
     units: othalaUnits
+  },
+  {
+    name: 'PLANET_ATHOS_NAME',
+    description: 'PLANET_ATHOS_DESCRIPTION',
+    imgUrl: '/planets/planet_100_8.jpg',
+    units: athosUnits
   },
   {
     name: 'PLANET_JUNCTION_NAME',

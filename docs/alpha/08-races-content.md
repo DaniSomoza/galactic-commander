@@ -13,29 +13,29 @@ units and heroes. Most images are pending: they come in another pull request.
 - The ghosts start with 110 of energy and 15 of population.
 - The humans get +2 fleets, +10% ship shields and more population.
 - The regeneration of the fotox recovers each round a part of the hull lost by the whole group, so ships can come
-  back. It is a separate task, and its numbers are not decided.
+  back. Any organic ship recovers 10%, and the fotox add another 10%.
 - Stealth fleets and [capturing units](../roadmap.md#capture-units) have their own pull requests. The bonuses of the ghosts and pirates stay.
 
 ## Abilities that work today
 
 Checked in the code on 2026-12-25.
 
-| Ability of a unit                    | Status | What it does                                                                                              |
-| ------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------- |
-| Hero (`isHero`)                      | ✅     | One per player. Its bonus applies to the whole player                                                     |
-| Bonus of the unit (`bonus`)          | ✅     | Given to the player, **multiplied by the amount** of units                                                |
-| Shield piercing                      | ✅     | The damage ignores the shield                                                                             |
-| Invisible                            | 🟡     | Hidden in reports and incoming fleets, but not in battle. A hero of each of the other races can detect it |
-| Organic (ships)                      | 🟡     | No shield, and its hull regenerates between rounds. See the problem below                                 |
-| Ground / orbital defense             | ✅     | Each one has its own [targets](../combat-rounds.md#who-can-attack-whom)                                   |
-| Star fighter / cruiser               | ✅     | Can attack troops and be attacked by them. Fighters travel in carriers                                    |
-| Probe                                | ✅     | Explores                                                                                                  |
-| Frigate, destroyer, carrier, station | 🟡     | The same class in battle. Only their stats are different                                                  |
-| Capturable                           | ❌     | Shown in the interface, no effect                                                                         |
-| Kamikaze                             | ❌     | No effect                                                                                                 |
-| Airborne                             | ❌     | Shown in the interface, no effect: airborne troops also wait until round 2                                |
-| Medic                                | ❌     | A name only                                                                                               |
-| Activatable specials                 | ❌     | Not started                                                                                               |
+| Ability of a unit                    | Status | What it does                                                                                                   |
+| ------------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------- |
+| Hero (`isHero`)                      | ✅     | One per player. Its bonus applies to the whole player                                                          |
+| Bonus of the unit (`bonus`)          | ✅     | Given to the player, **multiplied by the amount** of units                                                     |
+| Shield piercing                      | ✅     | The damage ignores the shield                                                                                  |
+| Invisible                            | 🟡     | Hidden in reports and incoming fleets, but not in battle. A hero of each of the other races can detect it      |
+| Organic (ships)                      | ✅     | No shield. Its group recovers part of the lost hull between rounds: [rules](../combat-rounds.md#organic-ships) |
+| Ground / orbital defense             | ✅     | Each one has its own [targets](../combat-rounds.md#who-can-attack-whom)                                        |
+| Star fighter / cruiser               | ✅     | Can attack troops and be attacked by them. Fighters travel in carriers                                         |
+| Probe                                | ✅     | Explores                                                                                                       |
+| Frigate, destroyer, carrier, station | 🟡     | The same class in battle. Only their stats are different                                                       |
+| Capturable                           | ❌     | Shown in the interface, no effect                                                                              |
+| Kamikaze                             | ❌     | No effect                                                                                                      |
+| Airborne                             | ❌     | Shown in the interface, no effect: airborne troops also wait until round 2                                     |
+| Medic                                | ❌     | A name only                                                                                                    |
+| Activatable specials                 | ❌     | Not started                                                                                                    |
 
 Bonuses of a race, research or hero: all of them work except `FLEET_CAPTURE_BONUS`, `STEALTH_FLEETS_BONUS`
 and `INTERGALACTIC_TRAVEL_BONUS`.
@@ -52,7 +52,9 @@ Measured with the battle resolver.
 - Large ships have a small advantage: a damaged ship still shoots with all its attack.
 - Troops only hit troops, fighters, cruisers and defenses. Frigates and larger ships are safe from them.
 - Ground defenses only hit troops. Orbital defenses only hit ships, and shoot once before the battle.
-- Today an organic ship loses its shield and only one ship per group regenerates. In large fleets it is a penalty.
+- Organic ships are the **counter of shield piercing**: they have no shield to pierce, and the piercing ships paid for an
+  ability without use. In even battles, between a third and half of the fotox ships destroyed come back.
+- Their weak points are the small groups and a large attack at once, because a group that is destroyed does not come back.
 - Troops use one place of the population, and one seat, whether they are weak or strong.
 
 ## Criteria for the units
@@ -114,7 +116,8 @@ They assume 4 planets after 25 days, half of the metal for research, and a resea
 | Carrier        | 15%              | 1 : 12        | 800   | Fighters, then troops               |
 | Battle station | 90%              | 1 : 4         | 300   | Fighters and troops                 |
 
-**5. Abilities are paid with combat points:** piercing 10%, invisible 5%. Airborne has no price until it works.
+**5. Abilities are paid with combat points:** piercing 10%, invisible 5%, regeneration of the fotox 8–20%.
+Airborne has no price until it works.
 
 **6. Each race changes the budget.** The multipliers of the early, mid and late game include its weak and strong points.
 
@@ -123,7 +126,7 @@ They assume 4 planets after 25 days, half of the metal for research, and a resea
 | Pirates | 0.98 / 0.95 / 0.92 | 7%     | ×1.2  | ×1    | ×1.4 | Cargo ×1.5. One weak ground defense, no orbital defense      |
 | Humans  | 1.02 / 1.01 / 1.03 | 25%    | ×0.8  | ×1    | ×1   | The best defenses                                            |
 | Cyborgs | 1.02 / 1.06 / 1.04 | 10%    | ×1    | ×0.8  | ×0.6 | Smaller units (×0.6). Cruisers and destroyers pierce shields |
-| Fotox   | 1 / 0.96 / 0.9     | 0      | ×1    | ×1    | ×0.9 | Cargo ×0.5. Organic                                          |
+| Fotox   | 0.82 / 0.77 / 0.83 | 0      | ×1    | ×1    | ×0.9 | Cargo ×0.5. Organic                                          |
 | Ghosts  | 0.97 / 1.01 / 1.05 | 55%    | ×1.3  | ×1    | ×1   | Invisible. Capacities ×0.6                                   |
 
 **7. Troops** are compared per place of population: about 10, 21 and 40 of power, for 20, 100 and 250 of metal. A race with
@@ -149,28 +152,29 @@ early / mid / late game with the same energy.
 
 |             | Pirates         | Humans          | Cyborgs         | Fotox           | Ghosts          |
 | ----------- | --------------- | --------------- | --------------- | --------------- | --------------- |
-| **Pirates** | –               | –52 / –55 / –82 | –35 / –47 / –76 | –47 / –57 / –80 | –42 / –58 / –80 |
-| **Humans**  | +50 / +55 / +81 | –               | +27 / +16 / +25 | +21 / +1 / –10  | +22 / –18 / +23 |
-| **Cyborgs** | +34 / +48 / +76 | –28 / –14 / –24 | –               | –25 / –25 / –37 | –12 / +20 / +22 |
-| **Fotox**   | +49 / +58 / +82 | –22 / +1 / –2   | +23 / +26 / +36 | –               | +10 / –20 / +25 |
-| **Ghosts**  | +43 / +59 / +79 | –21 / +17 / –21 | +11 / –19 / –23 | –8 / +20 / –27  | –               |
+| **Pirates** | –               | –52 / –55 / –82 | –35 / –47 / –76 | –49 / –56 / –77 | –42 / –58 / –80 |
+| **Humans**  | +50 / +55 / +81 | –               | +27 / +16 / +25 | +19 / +1 / +20  | +22 / –18 / +23 |
+| **Cyborgs** | +34 / +48 / +76 | –28 / –14 / –24 | –               | –46 / –41 / –47 | –12 / +20 / +22 |
+| **Fotox**   | +51 / +58 / +76 | –5 / +9 / –24   | +45 / +39 / +42 | –               | +22 / –27 / +28 |
+| **Ghosts**  | +43 / +59 / +79 | –21 / +17 / –21 | +11 / –19 / –23 | –22 / +29 / –19 | –               |
 
 **With all the ship heroes of the race up to that phase:**
 
 |             | Pirates         | Humans          | Cyborgs         | Fotox           | Ghosts          |
 | ----------- | --------------- | --------------- | --------------- | --------------- | --------------- |
-| **Pirates** | –               | –15 / –12 / –65 | +30 / +50 / –14 | +13 / –23 / –36 | –15 / –39 / –60 |
-| **Humans**  | +16 / +12 / +65 | –               | +27 / +39 / +8  | +21 / –29 / +37 | –3 / –36 / –25  |
-| **Cyborgs** | –28 / –48 / +14 | –28 / –42 / –3  | –               | –25 / –55 / –54 | –24 / –19 / +63 |
-| **Fotox**   | –10 / +23 / +36 | –22 / +29 / –27 | +23 / +55 / +56 | –               | –21 / –37 / –43 |
-| **Ghosts**  | +16 / +37 / +60 | 0 / +38 / +28   | +25 / +20 / –63 | +19 / +32 / +38 | –               |
+| **Pirates** | –               | –15 / –12 / –65 | +30 / +50 / –14 | +25 / –8 / –29  | –15 / –39 / –60 |
+| **Humans**  | +16 / +12 / +65 | –               | +27 / +39 / +8  | +19 / –43 / +56 | –3 / –36 / –25  |
+| **Cyborgs** | –28 / –48 / +14 | –28 / –42 / –3  | –               | –46 / –64 / –57 | –24 / –19 / +63 |
+| **Fotox**   | –23 / 0 / +23   | –5 / +39 / –42  | +45 / +63 / +66 | –               | –32 / +8 / –54  |
+| **Ghosts**  | +16 / +37 / +60 | 0 / +38 / +28   | +25 / +20 / –63 | +35 / +14 / +33 | –               |
 
 - **Pirates** lose without heroes on purpose, because they cannot capture yet. Their heroes make them strong in the early and
   mid game. They need the capture for the late game.
 - **Cyborgs** lose with the same energy and win against everyone with the same **metal**, by 38 to 85. They lose more ships but
   replace them sooner. Doomsday pierces the shields of the ghosts.
 - With heroes, no race wins or loses against all the others in the late game, except the pirates.
-- The fotox are measured with the regeneration of today, which only heals one ship per group.
+- **Fotox** win clearly against the cyborgs, whose cruisers and destroyers pay for piercing shields that do not exist. Against
+  humans and ghosts it is close, but they lose in the late game with all the heroes.
 
 An early fleet of any race, with level 4 of energy research and half of the energy in frigates full of troops, always wins
 against the weakest [garrison](../game.md#initial-garrisons). With level 5 it also wins against the strongest one.
@@ -301,25 +305,25 @@ strong troops, in the late game.
 
 ### Fotox
 
-**Living creatures** with a lot of attack and health and no shields, so they do not have the three shield researches. Little cargo. Their other
-researches take longer.
+**Living creatures** that close their wounds in battle and bring back destroyed ships. They have no shields, so they
+do not have the three shield researches. Little cargo. Their other researches take longer.
 
 | Ship           | Kind      | Unlocked | Metal  | Seconds | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
 | -------------- | --------- | -------- | ------ | ------- | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
 | Wandering Eye  | Probe     | 1.1 h    | 100    | 90      | 25     | 1      | 0      | 10     | 9,000 | 0      | 0        | 0      |
-| Stinger        | Fighter   | 2.7 h    | 83     | 75      | 55     | 83     | 0      | 250    | 100   | 44     | 0        | 0      |
-| Star Mantis    | Fighter   | 29 days  | 265    | 240     | 125    | 205    | 0      | 605    | 100   | 110    | 0        | 0      |
-| Solar Hornet   | Fighter   | 80 days  | 850    | 765     | 265    | 480    | 0      | 1,450  | 100   | 255    | 0        | 0      |
-| Star Predator  | Cruiser   | 12 days  | 1,300  | 1,150   | 440    | 535    | 0      | 1,600  | 1,400 | 640    | 0        | 19     |
-| Alpha Predator | Cruiser   | 57 days  | 3,950  | 3,550   | 990    | 1,350  | 0      | 3,950  | 1,400 | 1,600  | 0        | 48     |
-| Star Jellyfish | Frigate   | 6.0 h    | 1,100  | 990     | 415    | 355    | 0      | 1,350  | 1,000 | 320    | 9        | 22     |
-| Star Nautilus  | Frigate   | 16 days  | 2,950  | 2,650   | 990    | 920    | 0      | 3,400  | 1,000 | 820    | 23       | 57     |
-| Star Kraken    | Frigate   | 79 days  | 11,000 | 9,900   | 2,750  | 2,850  | 0      | 10,500 | 1,000 | 2,550  | 70       | 175    |
-| Behemoth       | Destroyer | 19 days  | 6,000  | 5,400   | 2,000  | 3,250  | 0      | 9,700  | 600   | 1,700  | 0        | 0      |
-| Sun Eater      | Destroyer | 87 days  | 20,000 | 18,000  | 4,950  | 8,900  | 0      | 27,000 | 600   | 4,750  | 0        | 0      |
-| Wandering Nest | Carrier   | 16 days  | 4,950  | 4,450   | 1,650  | 200    | 0      | 2,450  | 800   | 3,800  | 125      | 190    |
-| Great Nest     | Carrier   | 73 days  | 17,500 | 16,000  | 4,400  | 600    | 0      | 7,150  | 800   | 11,500 | 365      | 565    |
-| Living World   | Station   | 134 days | 52,000 | 47,000  | 13,000 | 21,500 | 0      | 86,000 | 300   | 4,750  | 145      | 285    |
+| Stinger        | Fighter   | 2.7 h    | 83     | 75      | 55     | 68     | 0      | 205    | 100   | 44     | 0        | 0      |
+| Star Mantis    | Fighter   | 29 days  | 265    | 240     | 125    | 165    | 0      | 485    | 100   | 110    | 0        | 0      |
+| Solar Hornet   | Fighter   | 80 days  | 850    | 765     | 265    | 440    | 0      | 1,350  | 100   | 255    | 0        | 0      |
+| Star Predator  | Cruiser   | 12 days  | 1,300  | 1,150   | 440    | 430    | 0      | 1,300  | 1,400 | 640    | 0        | 19     |
+| Alpha Predator | Cruiser   | 57 days  | 3,950  | 3,550   | 990    | 1,250  | 0      | 3,650  | 1,400 | 1,600  | 0        | 48     |
+| Star Jellyfish | Frigate   | 6.0 h    | 1,100  | 990     | 415    | 290    | 0      | 1,100  | 1,000 | 320    | 9        | 22     |
+| Star Nautilus  | Frigate   | 16 days  | 2,950  | 2,650   | 990    | 735    | 0      | 2,700  | 1,000 | 820    | 23       | 57     |
+| Star Kraken    | Frigate   | 79 days  | 11,000 | 9,900   | 2,750  | 2,600  | 0      | 9,650  | 1,000 | 2,550  | 70       | 175    |
+| Behemoth       | Destroyer | 19 days  | 6,000  | 5,400   | 2,000  | 2,600  | 0      | 7,750  | 600   | 1,700  | 0        | 0      |
+| Sun Eater      | Destroyer | 87 days  | 20,000 | 18,000  | 4,950  | 8,200  | 0      | 25,000 | 600   | 4,750  | 0        | 0      |
+| Wandering Nest | Carrier   | 16 days  | 4,950  | 4,450   | 1,650  | 160    | 0      | 1,950  | 800   | 3,800  | 125      | 190    |
+| Great Nest     | Carrier   | 73 days  | 17,500 | 16,000  | 4,400  | 550    | 0      | 6,600  | 800   | 11,500 | 365      | 565    |
+| Living World   | Station   | 134 days | 52,000 | 47,000  | 13,000 | 18,500 | 0      | 75,000 | 300   | 4,750  | 145      | 285    |
 
 | Troop or defense | Kind            | Unlocked | Metal | Seconds | Attack | Shield | Health | Ability |
 | ---------------- | --------------- | -------- | ----- | ------- | ------ | ------ | ------ | ------- |
@@ -331,12 +335,12 @@ researches take longer.
 | Explosive Spores | Orbital defense | 1.5 h    | 270   | 120     | 160    | 0      | 440    | –       |
 | Solar Flower     | Orbital defense | 16 days  | 1,350 | 600     | 700    | 0      | 2,000  | –       |
 
-| Hero               | Kind    | Unlocked | Metal  | Energy | Attack | Shield | Health  | Bonus                                       |
-| ------------------ | ------- | -------- | ------ | ------ | ------ | ------ | ------- | ------------------------------------------- |
-| Xal, the Firstborn | Troop   | 29.7 h   | 1,100  | 0      | 130    | 0      | 310     | +20% troop health                           |
-| Matriarch Nhea     | Troop   | 34 days  | 3,000  | 0      | 210    | 0      | 760     | +20% population, +10% troop health recovery |
-| Leviathan          | Frigate | 27 days  | 20,000 | 3,500  | 5,550  | 0      | 20,500  | +10% ship health, +10% hull recovery        |
-| Living Aurora      | Station | 134 days | 90,000 | 14,000 | 30,000 | 0      | 120,000 | +5% ship attack, sees invisible units       |
+| Hero               | Kind    | Unlocked | Metal  | Energy | Attack | Shield | Health  | Bonus                                                     |
+| ------------------ | ------- | -------- | ------ | ------ | ------ | ------ | ------- | --------------------------------------------------------- |
+| Xal, the Firstborn | Troop   | 29.7 h   | 1,100  | 0      | 130    | 0      | 310     | +20% troop health                                         |
+| Matriarch Nhea     | Troop   | 34 days  | 3,000  | 0      | 210    | 0      | 760     | +20% population, +10% troop health recovery               |
+| Leviathan          | Frigate | 27 days  | 20,000 | 3,500  | 5,550  | 0      | 20,500  | +10% ship health, +10% hull recovery                      |
+| Living Aurora      | Station | 134 days | 90,000 | 14,000 | 30,000 | 0      | 120,000 | +5% ship attack, +10% hull recovery, sees invisible units |
 
 ### Ghosts
 
@@ -382,7 +386,7 @@ shield piercing.
 1. ✅ Add `TROOPS_POPULATION_BONUS` and `FLEET_ENERGY_BONUS` to `BonusModel`. The database dropped them.
 2. The energy of defenses and troop heroes is taken from the fleet, but it is not checked when they are built. The new
    ones cost 0. The units that keep an energy cost, like the Sandworm, still have the problem.
-3. Group regeneration of the organic ships. The fotox must be measured again after it.
+3. ✅ Group regeneration of the organic ships.
 4. Airborne troops, if a race uses them.
 
 ## Pending

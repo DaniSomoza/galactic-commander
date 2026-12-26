@@ -89,15 +89,31 @@ for destroyed units. Recover each eligible pool separately up to its effective m
 
 - Ships, troops and defenses use their respective shield regeneration bonus.
 - Troops can also restore health using their health regeneration bonus.
-- Organic ships have zero shield even with shield bonuses. Their hull regenerates
-  through `FLEET_HULL_REGENERATION_BONUS`. Piercing still damages this hull normally.
-  Ordinary ship hulls and defense health receive no such recovery.
+- Organic ships recover hull as a group: see [organic ships](#organic-ships). Ordinary ship
+  hulls and defense health receive no recovery.
 
 The engine's percentage bonuses start at 100. Use a rate of
 `max(0, computedPercentage - 100)` percent of the effective maximum, rounded down.
-With no bonus recovery is zero. With Fotox's +20%, a surviving organic ship at 350
-of 1000 hull enters the next round at 550. At 950 it recovers only 50. At zero it dies.
+With no bonus recovery is zero.
 Keep the round cap even when regeneration offsets every hit.
+
+### Organic ships
+
+Organic ships have zero shield, even with shield bonuses. Piercing damages their hull like any
+other weapon, so it gives no advantage against them.
+
+- **Rate:** 10% for every organic ship of any player (`ORGANIC_REGENERATION_RATE`), plus
+  `FLEET_HULL_REGENERATION_BONUS`, up to 100%. The fotox have +10%, so they start with 20%.
+- **What it recovers:** that percentage of all the hull lost by the group since the start of the
+  battle, rounded down. The wounded ship heals first. The rest brings back destroyed ships.
+- **Example:** 10 ships of 1000 hull, with 6 left and one of them at 400. The group lost 4600 and
+  recovers 920 with 20%. The wounded ship is complete again, and another one returns with 320.
+- **Ships that come back** fire in the next round.
+- **Limits:** a group never has more ships than at the start, and a group without ships left does
+  not recover. After the last round nothing recovers, so the losses at that moment are final.
+- **Points:** a ship that comes back gives no points. The last ships to fall return first, and
+  whoever destroyed them loses those points. The points of a battle match the final losses, so
+  nobody earns more by destroying the same ship twice.
 
 ## Random draws at scale
 

@@ -1,5 +1,6 @@
 import { effective, targets, type Force } from './combat'
 import { applyVolley } from './groupDamage'
+import regenerateGroup from './regenerateGroup'
 import type { IPlanetCoordinates } from '../types/IPlanet'
 
 type Origin = { source: string; initial: number; alive: number; landing: boolean }
@@ -17,7 +18,8 @@ type PublicStack = {
 type Stack = PublicStack & { origins: Origin[] }
 export type Round = {
   volleys: Volley[]
-  regeneration: { group: number; shield: number; health: number }[]
+  // revived: destroyed organic ships that came back
+  regeneration: { group: number; shield: number; health: number; revived?: number }[]
   turn: number
   impacts: number
   damage: number
@@ -222,6 +224,8 @@ function run(stacks: Stack[], seed: number, record?: RecordVolleys) {
   const fronts = stacks.map(({ unit }) => ({ health: unit.health, shield: unit.shield }))
   const rounds: Round[] = []
   const awards = new Map<string, BattleResult['awards'][number]>()
+  // Who destroyed the ships of each organic group, in order.
+  const fallen = new Map<number, { attacker: Stack; kills: number }[]>()
   function credit(attacker: Stack, target: Stack, kills: number) {
     const key = JSON.stringify([attacker.player, target.unit.name])
     const award = awards.get(key) ?? {
@@ -236,6 +240,23 @@ function run(stacks: Stack[], seed: number, record?: RecordVolleys) {
     awards.set(key, award)
     attacker.points += value
     attacker.kills += kills
+  }
+
+  // The last ships to fall come back first. They give no points, unless they fall again.
+  function revive(targetIndex: number, amount: number) {
+    const target = stacks[targetIndex]
+    const kills = fallen.get(targetIndex) ?? []
+    target.alive += amount
+    while (amount > 0) {
+      const last = kills[kills.length - 1]
+      const undone = Math.min(amount, last.kills)
+      credit(last.attacker, target, -undone)
+      last.kills -= undone
+      amount -= undone
+      if (!last.kills) {
+        kills.pop()
+      }
+    }
   }
 
   function fire(attackerIndex: number, firing: number, shot: number, round: Round) {
@@ -288,6 +309,11 @@ function run(stacks: Stack[], seed: number, record?: RecordVolleys) {
         target.alive -= kills
         round.casualties[targetIndex] = (round.casualties[targetIndex] ?? 0) + kills
         credit(attacker, target, kills)
+        if (target.unit.regeneration) {
+          const previous = fallen.get(targetIndex) ?? []
+          previous.push({ attacker, kills })
+          fallen.set(targetIndex, previous)
+        }
       }
       round.impacts++
       round.volleys.push({
@@ -328,7 +354,12 @@ function run(stacks: Stack[], seed: number, record?: RecordVolleys) {
   }
 
   function result(winner: string | null, reason: BattleResult['reason']) {
-    return { winner, reason, rounds, awards: [...awards.values()] }
+    return {
+      winner,
+      reason,
+      rounds,
+      awards: [...awards.values()].filter(({ quantity }) => quantity > 0)
+    }
   }
   for (let turn = 0; ; turn++) {
     const sides = new Set(stacks.filter((s) => s.alive).map((s) => s.side))
@@ -349,21 +380,30 @@ function run(stacks: Stack[], seed: number, record?: RecordVolleys) {
       continue
     }
     if (turn > 1) {
-      stacks.forEach(({ unit, alive }, i) => {
+      stacks.forEach(({ unit, alive, initial }, i) => {
         if (!alive) {
           return
         }
         const front = fronts[i]
         const shield = Math.min(unit.shield - front.shield, unit.shieldRecovery)
-        const health = Math.min(unit.health - front.health, unit.recovery)
+        const wounds = Math.min(unit.health - front.health, unit.recovery)
         front.shield += shield
-        front.health += health
+        front.health += wounds
+        const body = regenerateGroup(unit, front, alive, initial)
+        const health = wounds + body.health
+        if (body.revived) {
+          revive(i, body.revived)
+        }
         if (shield || health) {
           const previous = rounds[rounds.length - 1]
           previous.recovered += shield + health
-          previous.regeneration.push({ group: i, shield, health })
+          previous.regeneration.push({ group: i, shield, health, revived: body.revived })
         }
       })
+      // The ships that came back fire too.
+      for (const entry of roster) {
+        entry.amount = firingStrength(stacks[entry.stackIndex], turn)
+      }
     }
     const round: Round = {
       turn,
