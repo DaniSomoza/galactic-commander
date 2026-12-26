@@ -11,7 +11,8 @@ Criteria:
 - **Ships** have a little more power per energy than the late ones of the races.
 - **Defenses** resist more than those of the races for the same metal.
 - Two units of Arrakis keep their energy cost: 500 the Lisan al Gaib and 100 each Sandworm.
-- Only heroes give bonuses, between 5% and 30% each. The Lisan al Gaib has the strongest ones.
+- Only heroes give bonuses. Most are between 5% and 30%. The strongest one is the 40% of troop attack of the Lisan al Gaib.
+  A few are not a percentage, like extra planets, extra fleets or seeing invisible units.
 - The images of all except Arrakis are provisional.
 
 ## Planets

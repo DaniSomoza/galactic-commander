@@ -90,6 +90,9 @@ fiction universes. The [catalog](special-planets.md) has all their units and val
 - **Hero ships** (Babylon 5 and the Millennium Falcon) also carry others. If one is lost in the middle of a flight, the
   fighters continue alone, and the troops and resources that no longer fit are lost. Without any ship left, the
   whole fleet is lost. The time of arrival does not change. In orbit, what no longer fits goes down to that planet.
+  The bonus of a unit lost this way disappears too, and the bonus of a unit that goes down to a planet stays.
+- **Bonus of cargo** (`FLEET_CARGO_BONUS`): if the player loses it, no fleet drops anything at that moment. See
+  [cargo above the limit](#cargo-above-the-limit).
 - A hero that defends the planet in the final battle fights first and then disappears.
 - If the hero was the only unit of a conquest on another planet, that conquest fails.
 - Nothing is removed if the player is left above a limit. To get the hero back, the player must recover the
@@ -479,6 +482,19 @@ the fleet closes. Mobile fighters can depart from the surface at their own speed
 using a free slot, even without an orbit. To pick up troops and zero-speed fighters,
 deploy ships there and include the passengers in the next order.
 
+### Cargo above the limit
+
+The cargo limit is checked at departure. The cargo that was allowed then stays aboard even if the player loses a
+`FLEET_CARGO_BONUS` later (for example, the Millennium Falcon):
+
+- **Flights and returns** arrive with all of it. A **transport** unloads its whole deposit.
+- **Orbits** keep it, but a new order with the whole orbit is rejected while the cargo exceeds the limit.
+- **The limit is checked again** when a fleet is adjusted: after a battle, when it stays in the orbit of a planet, when
+  part of an orbit leaves, or when its own flight loses a hero ship. The excess stays on that planet, and in the
+  middle of a flight it is lost.
+- **In a battle** the bonuses are those of its start. A hero that dies still counts for the cargo and the loot of that
+  battle.
+
 ## Recalling a fleet
 
 The player can interrupt an outbound flight. The fleet turns around and goes back to its origin. It is
@@ -580,6 +596,9 @@ custom ones. Choose a race and select troop or ship cards, then set quantities.
 Each player can include one copy of each hero. Total bonuses combine race, selected
 units and optional manual bonuses. Changing race clears catalog selections and keeps
 custom units and manual bonuses. A new simulation uses a fresh seed.
+The units of the [special planets](#special-planets) are not in the list on purpose: which units each planet gives is
+a secret, and the server never sends them in the catalog of a race. They can be simulated as custom units, with their
+bonuses as manual ones.
 Choose a local history entry to restore its inputs and exact outcome. The browser
 retains the ten most recent simulations per username. Clearing history
 does not delete real battle messages. See the [implementation notes](combat-implementation.md).
