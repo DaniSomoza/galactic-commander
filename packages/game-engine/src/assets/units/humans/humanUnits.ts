@@ -113,6 +113,54 @@ const imperialInfantry: IUnit = {
   bonus: {}
 }
 
+// Imperial Paratroopers (Troop)
+const imperialParatroopers: IUnit = {
+  name: 'TROOP_HUMAN_IMPERIAL_PARATROOPERS_NAME',
+  description: 'TROOP_HUMAN_IMPERIAL_PARATROOPERS_DESCRIPTION',
+
+  raceName: 'HUMANS_RACE_NAME',
+
+  type: 'TROOP',
+  subtype: 'INFANTRY',
+
+  resourceCost: 150,
+  energyCost: 0,
+  buildBaseTime: 250_000,
+
+  stats: {
+    attack: 20,
+    shield: 5,
+    health: 19,
+    speed: 0,
+    cargo: 0,
+    starFighterCapacity: 0,
+    troopsCapacity: 0
+  },
+
+  isHero: false,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: true,
+  isKamikaze: false,
+  isAirborne: true,
+  isSpecial: false,
+  hasShieldPiercing: false,
+
+  requirements: {
+    researches: [
+      { level: 12, research: HUMAN_TROOPS_ATTACK_RESEARCH },
+      { level: 11, research: HUMAN_TROOPS_SHIELD_RESEARCH },
+      { level: 12, research: HUMAN_TROOPS_HEALTH_RESEARCH },
+      { level: 12, research: HUMAN_TROOPS_POPULATION_RESEARCH },
+      { level: 13, research: HUMAN_TROOPS_TRAINING_RESEARCH }
+    ]
+  },
+
+  specials: [],
+
+  bonus: {}
+}
+
 // Imperial Heavy Infantry (Troop)
 const imperialHeavyInfantry: IUnit = {
   name: 'TROOP_HUMAN_IMPERIAL_HEAVY_INFANTRY_NAME',
@@ -241,7 +289,7 @@ const marcusVarnHero: IUnit = {
   isOrganic: false,
   isCapturable: false,
   isKamikaze: false,
-  isAirborne: false,
+  isAirborne: true,
   isSpecial: false,
   hasShieldPiercing: true,
 
@@ -1387,6 +1435,7 @@ const aegisHero: IUnit = {
 const humanTroops: IUnit[] = [
   imperialRecruit,
   imperialInfantry,
+  imperialParatroopers,
   imperialHeavyInfantry,
   aurelioKaneHero,
   marcusVarnHero

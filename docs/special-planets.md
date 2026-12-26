@@ -108,7 +108,7 @@ Criteria:
 | Hero                    | Planet          | Kind    | Metal  | Attack | Shield | Health | Bonus                                                 | Ability                    |
 | ----------------------- | --------------- | ------- | ------ | ------ | ------ | ------ | ----------------------------------------------------- | -------------------------- |
 | Lisan al Gaib           | Arrakis         | Troop   | 3,000  | 280    | 90     | 900    | +40% troop attack, +30% troop health, +25% production | –                          |
-| Boba Fett               | Kamino          | Troop   | 2,000  | 200    | 60     | 380    | +10% troop attack, +20% troop training                | pierces shields            |
+| Boba Fett               | Kamino          | Troop   | 2,000  | 200    | 60     | 380    | +10% troop attack, +20% troop training                | pierces shields, airborne  |
 | Master Yoda             | Coruscant       | Troop   | 3,000  | 230    | 250    | 250    | +15% research speed, +15% troop shields               | pierces shields            |
 | Spock                   | Vulcan          | Troop   | 2,000  | 120    | 60     | 300    | +20% research speed, +10% ship shields                | –                          |
 | Lady Jessica            | Caladan         | Troop   | 2,000  | 160    | 90     | 280    | +15% troop health, +15% population                    | –                          |
@@ -124,7 +124,7 @@ Criteria:
 | Millennium Falcon       | Corellia        | Cruiser | 6,000  | 2,000  | 1,500  | 3,000  | +15% ship speed, +15% cargo                           | –                          |
 | Worf                    | Qo'noS          | Troop   | 2,200  | 250    | 20     | 500    | +10% troop attack, +10% ship attack                   | –                          |
 | Optimus Prime           | Cybertron       | Troop   | 3,500  | 260    | 200    | 680    | +15% troop health, +10% defense health                | –                          |
-| Toruk Makto             | Pandora         | Troop   | 2,000  | 200    | 0      | 450    | +10% troop health, +10% ship health                   | organic                    |
+| Toruk Makto             | Pandora         | Troop   | 2,000  | 200    | 0      | 450    | +10% troop health, +10% ship health                   | organic, airborne          |
 | Xenomorph Queen         | LV-426          | Troop   | 2,500  | 250    | 0      | 650    | +30% troop training                                   | organic                    |
 | The Doctor              | Gallifrey       | Troop   | 2,500  | 1      | 100    | 800    | +15% research speed, +15% troop health recovery       | –                          |
 | Master Chief            | Reach           | Troop   | 3,000  | 275    | 180    | 480    | +15% troop attack, +15% troop shields                 | –                          |

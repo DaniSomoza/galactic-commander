@@ -117,7 +117,7 @@ They assume 4 planets after 25 days, half of the metal for research, and a resea
 | Battle station | 90%              | 1 : 4         | 300   | Fighters and troops                 |
 
 **5. Abilities are paid with combat points:** piercing 10%, invisible 5%, regeneration of the fotox 8–20%.
-The price of airborne is not decided.
+Airborne troops pay 15–20%, because they fire one round before when they land. Heroes pay nothing for it.
 
 **6. Each race changes the budget.** The multipliers of the early, mid and late game include its weak and strong points.
 
@@ -188,7 +188,8 @@ With the same metal, a defense loses against the troops or fighters of its phase
 ### Humans
 
 An **empire**: strong shields, the best defenses and slow ships. The owner reviewed the troops, the two troop heroes, the probe, the two
-first fighters and the first frigate one by one.
+first fighters and the first frigate one by one. The Imperial Paratroopers came later: strong when they land, and poor
+defenders for their metal.
 
 | Ship                     | Kind      | Unlocked | Metal  | Seconds | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
 | ------------------------ | --------- | -------- | ------ | ------- | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
@@ -207,25 +208,26 @@ first fighters and the first frigate one by one.
 | Imperial Grand Carrier   | Carrier   | 70 days  | 16,000 | 16,000  | 4,000  | 625    | 1,850  | 5,600  | 640   | 24,500 | 400      | 615    |
 | Imperial Star Fortress   | Station   | 121 days | 48,000 | 48,000  | 12,000 | 23,500 | 24,000 | 71,500 | 240   | 10,500 | 160      | 315    |
 
-| Troop or defense         | Kind            | Unlocked | Metal | Seconds | Attack | Shield | Health | Ability |
-| ------------------------ | --------------- | -------- | ----- | ------- | ------ | ------ | ------ | ------- |
-| Imperial Recruit         | Troop           | 2.6 h    | 20    | 70      | 8      | 2      | 10     | –       |
-| Imperial Infantry        | Troop           | 13 days  | 100   | 180     | 17     | 6      | 20     | –       |
-| Imperial Heavy Infantry  | Troop           | 83 days  | 250   | 400     | 34     | 9      | 37     | –       |
-| Imperial Machine Gun     | Ground defense  | 1.2 h    | 200   | 100     | 45     | 45     | 100    | –       |
-| Imperial Bunker          | Ground defense  | 13 days  | 1,200 | 600     | 110    | 130    | 300    | –       |
-| Imperial Citadel         | Ground defense  | 92 days  | 6,000 | 3,000   | 370    | 480    | 1,100  | –       |
-| Imperial Missile Battery | Orbital defense | 1.2 h    | 300   | 150     | 180    | 160    | 370    | –       |
-| Imperial Railgun         | Orbital defense | 13 days  | 1,500 | 750     | 820    | 710    | 1,650  | –       |
-| Imperial Ion Cannon      | Orbital defense | 92 days  | 8,000 | 4,000   | 3,450  | 3,200  | 7,500  | –       |
+| Troop or defense         | Kind            | Unlocked | Metal | Seconds | Attack | Shield | Health | Ability  |
+| ------------------------ | --------------- | -------- | ----- | ------- | ------ | ------ | ------ | -------- |
+| Imperial Recruit         | Troop           | 2.6 h    | 20    | 70      | 8      | 2      | 10     | –        |
+| Imperial Infantry        | Troop           | 13 days  | 100   | 180     | 17     | 6      | 20     | –        |
+| Imperial Paratroopers    | Troop           | 36 days  | 150   | 250     | 20     | 5      | 19     | airborne |
+| Imperial Heavy Infantry  | Troop           | 83 days  | 250   | 400     | 34     | 9      | 37     | –        |
+| Imperial Machine Gun     | Ground defense  | 1.2 h    | 200   | 100     | 45     | 45     | 100    | –        |
+| Imperial Bunker          | Ground defense  | 13 days  | 1,200 | 600     | 110    | 130    | 300    | –        |
+| Imperial Citadel         | Ground defense  | 92 days  | 6,000 | 3,000   | 370    | 480    | 1,100  | –        |
+| Imperial Missile Battery | Orbital defense | 1.2 h    | 300   | 150     | 180    | 160    | 370    | –        |
+| Imperial Railgun         | Orbital defense | 13 days  | 1,500 | 750     | 820    | 710    | 1,650  | –        |
+| Imperial Ion Cannon      | Orbital defense | 92 days  | 8,000 | 4,000   | 3,450  | 3,200  | 7,500  | –        |
 
-| Hero                 | Kind            | Unlocked | Metal   | Energy | Attack | Shield | Health  | Bonus                                                    |
-| -------------------- | --------------- | -------- | ------- | ------ | ------ | ------ | ------- | -------------------------------------------------------- |
-| Captain Aurelio Kane | Troop           | 32.3 h   | 1,000   | 0      | 110    | 50     | 240     | +20% troop training, +10% troop health                   |
-| Captain Marcus Varn  | Troop           | 29 days  | 3,000   | 0      | 220    | 80     | 650     | +20% troop attack, +10% troop health. Pierces shields    |
-| Aquila               | Frigate         | 29 days  | 20,000  | 3,500  | 8,100  | 7,500  | 22,500  | +15% ship shields, +10% ship speed, sees invisible units |
-| Terra Invicta        | Station         | 124 days | 100,000 | 15,000 | 53,500 | 53,000 | 160,000 | +10% ship shields, +10% ship health, +1 planet           |
-| Aegis                | Orbital defense | 149 days | 50,000  | 0      | 13,000 | 12,500 | 28,000  | +20% defense shields, +10% defense attack                |
+| Hero                 | Kind            | Unlocked | Metal   | Energy | Attack | Shield | Health  | Bonus                                                           |
+| -------------------- | --------------- | -------- | ------- | ------ | ------ | ------ | ------- | --------------------------------------------------------------- |
+| Captain Aurelio Kane | Troop           | 32.3 h   | 1,000   | 0      | 110    | 50     | 240     | +20% troop training, +10% troop health                          |
+| Captain Marcus Varn  | Troop           | 29 days  | 3,000   | 0      | 220    | 80     | 650     | +20% troop attack, +10% troop health. Pierces shields, airborne |
+| Aquila               | Frigate         | 29 days  | 20,000  | 3,500  | 8,100  | 7,500  | 22,500  | +15% ship shields, +10% ship speed, sees invisible units        |
+| Terra Invicta        | Station         | 124 days | 100,000 | 15,000 | 53,500 | 53,000 | 160,000 | +10% ship shields, +10% ship health, +1 planet                  |
+| Aegis                | Orbital defense | 149 days | 50,000  | 0      | 13,000 | 12,500 | 28,000  | +20% defense shields, +10% defense attack                       |
 
 ### Pirates
 
@@ -243,12 +245,12 @@ They have no destroyers and no orbital defenses, and Libertalia gives them a bat
 | Pirate Galleon           | Frigate | 68 days  | 10,000 | 14,000  | 2,500  | 2,500  | 650    | 8,650  | 1,200  | 6,800 | 62       | 160    |
 | Wandering Hideout        | Carrier | 16 days  | 4,500  | 6,300   | 1,500  | 170    | 140    | 1,850  | 960    | 9,900 | 105      | 165    |
 
-| Troop or defense    | Kind           | Unlocked | Metal | Seconds | Attack | Shield | Health | Ability |
-| ------------------- | -------------- | -------- | ----- | ------- | ------ | ------ | ------ | ------- |
-| Pirate Cadet        | Troop          | 5.8 h    | 25    | 100     | 10     | 0      | 10     | –       |
-| Pirate Officer      | Troop          | 26 days  | 75    | 200     | 20     | 0      | 15     | –       |
-| Corsairs            | Troop          | 89 days  | 125   | 300     | 30     | 5      | 25     | –       |
-| Pirate Laser Cannon | Ground defense | 2.1 h    | 200   | 140     | 42     | 6      | 75     | –       |
+| Troop or defense    | Kind           | Unlocked | Metal | Seconds | Attack | Shield | Health | Ability  |
+| ------------------- | -------------- | -------- | ----- | ------- | ------ | ------ | ------ | -------- |
+| Pirate Cadet        | Troop          | 5.8 h    | 25    | 100     | 10     | 0      | 10     | –        |
+| Pirate Officer      | Troop          | 26 days  | 75    | 200     | 20     | 0      | 15     | –        |
+| Corsairs            | Troop          | 89 days  | 125   | 300     | 25     | 4      | 21     | airborne |
+| Pirate Laser Cannon | Ground defense | 2.1 h    | 200   | 140     | 42     | 6      | 75     | –        |
 
 | Hero                 | Kind    | Unlocked | Metal  | Energy | Attack | Shield | Health | Bonus                                                            |
 | -------------------- | ------- | -------- | ------ | ------ | ------ | ------ | ------ | ---------------------------------------------------------------- |
@@ -387,7 +389,8 @@ shield piercing.
 2. The energy of defenses and troop heroes is taken from the fleet, but it is not checked when they are built. The new
    ones cost 0. The units that keep an energy cost, like the Sandworm, still have the problem.
 3. ✅ Group regeneration of the organic ships.
-4. ✅ Airborne troops: they fire from round 1 when they land.
+4. ✅ Airborne troops: they fire from round 1 when they land. Imperial Paratroopers, Corsairs, Marcus Varn, Boba Fett and
+   Toruk Makto.
 
 ## Pending
 
@@ -400,8 +403,7 @@ The names of units and researches cannot be repeated between races.
 ## Open decisions
 
 1. The humans start with 15 of population (+50%). Is that the extra population, or also add a bonus? _Today: only the 15._
-2. Which troops are airborne, and how much do they pay for it? _Today: none. The first round is worth a lot: with
-   the same troops on both sides, the ones that land lose with 77–100% of the enemy alive, and the airborne ones draw._
+2. ✅ Which troops are airborne, and their price: decided by the owner, see above.
 3. Pirates have a battle station in the mid game with a hero, Libertalia. _Added as a proposal, to be confirmed._
 
 ## Tests

@@ -747,6 +747,8 @@
   "TROOP_HUMAN_IMPERIAL_RECRUIT_DESCRIPTION": "Ciudadanos llamados a filas por el Imperio. Tienen poca experiencia, pero su disciplina, su número y un escudo personal básico los convierten en la primera línea de todos los planetas imperiales.",
   "TROOP_HUMAN_IMPERIAL_INFANTRY_NAME": "Infantería Imperial",
   "TROOP_HUMAN_IMPERIAL_INFANTRY_DESCRIPTION": "Soldados profesionales con armadura pesada que mantienen la línea donde caen los reclutas. El Imperio los entrena antes de que sus enemigos tengan tropas de su nivel.",
+  "TROOP_HUMAN_IMPERIAL_PARATROOPERS_NAME": "Paracaidistas Imperiales",
+  "TROOP_HUMAN_IMPERIAL_PARATROOPERS_DESCRIPTION": "Saltan sobre el planeta enemigo antes de que la flota termine de aterrizar y ya están disparando cuando tocan el suelo. Su armadura ligera los hace malos defensores.",
   "TROOP_HUMAN_IMPERIAL_HEAVY_INFANTRY_NAME": "Infantería Pesada Imperial",
   "TROOP_HUMAN_IMPERIAL_HEAVY_INFANTRY_DESCRIPTION": "La élite del Imperio. Cubiertos por enormes armaduras de combate, protegen sus planetas más valiosos y encabezan las conquistas decisivas.",
   "TROOP_HUMAN_AURELIO_KANE_HERO_NAME": "Capitán Aurelio Kane",

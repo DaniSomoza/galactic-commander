@@ -114,6 +114,13 @@ describe('content of the races', () => {
     expect(bonuses.filter((bonus) => !(bonus in BonusSchema))).toEqual([])
   })
 
+  it('only has airborne troops, because the ability has no effect on others', () => {
+    const airborne = units.filter(({ isAirborne }) => isAirborne)
+
+    expect(airborne.length).toBeGreaterThan(0)
+    expect(airborne.every(({ type }) => type === 'TROOP')).toBe(true)
+  })
+
   // pirates live from capturing units, so the ships of the others must be better
   it.each(pirateComparisons)('pirates have no better $subtype than $race.name', (scenario) => {
     expect(fight(scenario.pirate, scenario.other, scenario.race)).toBe('other')
