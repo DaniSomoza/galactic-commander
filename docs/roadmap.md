@@ -37,7 +37,7 @@ scheduled tasks processed by the game engine, so players can plan their moves ah
 | Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                                    |
 | Content of humans, cyborgs, fotox and ghosts                       | 🟡 images pending: [alpha](alpha/08-races-content.md) |
 | Content of saurians and elders (after the alpha, disabled today)   | ⬜                                                    |
-| Special planets with their units and heroes (one: Arrakis)         | ✅ [game rules](game.md#special-planets)              |
+| Special planets with their units and heroes (30)                   | 🟡 images pending: [catalog](special-planets.md)      |
 | Initial neutral garrisons                                          | ✅ [game rules](game.md#initial-garrisons)            |
 | Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet)          |
 | More galaxies depending on the number of players ❓                | ⬜                                                    |
@@ -142,10 +142,6 @@ To decide with the owner before starting ❓:
 | Hero specials (whole-fleet stealth remains optional)  | ⬜     |
 | Temporary invisible-unit detection for selected races | ⬜     |
 | Planet specials                                       | ⬜     |
-
-Pending rules for a special planet with a **hero ship** (decided, none exists yet): when it is lost in the
-middle of a flight, its fighters continue alone, the troops and resources that no longer fit are lost, and
-so is the whole fleet if no ship remains. The flight should keep its arrival time.
 
 Design direction: specials are activatable bonuses with a duration and a cooldown, activated by
 the player (new task types to activate and to restore them).

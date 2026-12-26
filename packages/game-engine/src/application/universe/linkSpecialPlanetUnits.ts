@@ -3,10 +3,10 @@ import planetRepository from '../../infrastructure/mongodb/repositories/planetRe
 import unitRepository from '../../infrastructure/mongodb/repositories/unitRepository'
 
 // Part of the creation of the universe: the planets and the units must already exist.
-async function linkSpecialPlanetUnits() {
+async function linkSpecialPlanetUnits(planets = specialPlanets) {
   const allUnits = await unitRepository.findUnits()
 
-  for (const { name, units } of specialPlanets) {
+  for (const { name, units } of planets) {
     const unitIds = units.map((unit) => allUnits.find((created) => created.name === unit.name)!._id)
     await planetRepository.setSpecialPlanetUnits(name, unitIds)
   }

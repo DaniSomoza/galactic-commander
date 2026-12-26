@@ -14,7 +14,8 @@ import {
 import { testServer } from './helpers/testServer'
 import { getTestAuthHeader, getTestPlayer } from './helpers/testData'
 
-const [{ name, description, units }] = specialPlanets
+const [arrakisContent] = specialPlanets
+const { name, description, units } = arrakisContent
 const [fremen, , sandworm] = units
 const arrakis = AVAILABLE_PLANET_TEST_1.coordinates
 const home = PRINCIPAL_PLANET_TEST_1.coordinates
@@ -42,7 +43,7 @@ async function addArrakis({ isOwned = false, isExplored = true } = {}) {
       exploredBy: isExplored ? [playerId] : []
     }
   ).orFail()
-  await linkSpecialPlanetUnits()
+  await linkSpecialPlanetUnits([arrakisContent])
   if (isOwned) {
     await PlayerModel.updateOne({ _id: playerId }, { $addToSet: { 'planets.colonies': _id } })
   }

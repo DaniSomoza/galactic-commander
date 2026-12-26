@@ -1,13 +1,217 @@
 import { ISpecialPlanet } from '../../domain/types/IPlanet'
-import { arrakisUnits } from '../units/specials/specialUnits'
+import arrakisUnits from '../units/specials/arrakisUnits'
+import kaminoUnits from '../units/specials/kaminoUnits'
+import coruscantUnits from '../units/specials/coruscantUnits'
+import vulcanUnits from '../units/specials/vulcanUnits'
+import caladanUnits from '../units/specials/caladanUnits'
+import giediPrimeUnits from '../units/specials/giediPrimeUnits'
+import salusaSecundusUnits from '../units/specials/salusaSecundusUnits'
+import terminusUnits from '../units/specials/terminusUnits'
+import vegetaUnits from '../units/specials/vegetaUnits'
+import taranisUnits from '../units/specials/taranisUnits'
+import othalaUnits from '../units/specials/othalaUnits'
+import junctionUnits from '../units/specials/junctionUnits'
+import capricaUnits from '../units/specials/capricaUnits'
+import tannhauserGateUnits from '../units/specials/tannhauserGateUnits'
+import epsilonIiiUnits from '../units/specials/epsilonIiiUnits'
+import corelliaUnits from '../units/specials/corelliaUnits'
+import kuatUnits from '../units/specials/kuatUnits'
+import hothUnits from '../units/specials/hothUnits'
+import qonosUnits from '../units/specials/qonosUnits'
+import cybertronUnits from '../units/specials/cybertronUnits'
+import pandoraUnits from '../units/specials/pandoraUnits'
+import lv426Units from '../units/specials/lv426Units'
+import klendathuUnits from '../units/specials/klendathuUnits'
+import gallifreyUnits from '../units/specials/gallifreyUnits'
+import skaroUnits from '../units/specials/skaroUnits'
+import reachUnits from '../units/specials/reachUnits'
+import hyperionUnits from '../units/specials/hyperionUnits'
+import solarisUnits from '../units/specials/solarisUnits'
+import magratheaUnits from '../units/specials/magratheaUnits'
+import aiurUnits from '../units/specials/aiurUnits'
 
 // Placed on random planets when the universe is created. Their coordinates are secret.
+// The images of an ordinary planet are provisional.
 const specialPlanets: ISpecialPlanet[] = [
   {
     name: 'PLANET_ARRAKIS_NAME',
     description: 'PLANET_ARRAKIS_DESCRIPTION',
     imgUrl: '/planets/special/arrakis.jpeg',
     units: arrakisUnits
+  },
+  {
+    name: 'PLANET_KAMINO_NAME',
+    description: 'PLANET_KAMINO_DESCRIPTION',
+    imgUrl: '/planets/planet_100_1.jpg',
+    units: kaminoUnits
+  },
+  {
+    name: 'PLANET_CORUSCANT_NAME',
+    description: 'PLANET_CORUSCANT_DESCRIPTION',
+    imgUrl: '/planets/planet_100_2.jpg',
+    units: coruscantUnits
+  },
+  {
+    name: 'PLANET_VULCAN_NAME',
+    description: 'PLANET_VULCAN_DESCRIPTION',
+    imgUrl: '/planets/planet_100_3.jpg',
+    units: vulcanUnits
+  },
+  {
+    name: 'PLANET_CALADAN_NAME',
+    description: 'PLANET_CALADAN_DESCRIPTION',
+    imgUrl: '/planets/planet_100_4.jpg',
+    units: caladanUnits
+  },
+  {
+    name: 'PLANET_GIEDI_PRIME_NAME',
+    description: 'PLANET_GIEDI_PRIME_DESCRIPTION',
+    imgUrl: '/planets/planet_100_5.jpg',
+    units: giediPrimeUnits
+  },
+  {
+    name: 'PLANET_SALUSA_SECUNDUS_NAME',
+    description: 'PLANET_SALUSA_SECUNDUS_DESCRIPTION',
+    imgUrl: '/planets/planet_100_6.jpg',
+    units: salusaSecundusUnits
+  },
+  {
+    name: 'PLANET_TERMINUS_NAME',
+    description: 'PLANET_TERMINUS_DESCRIPTION',
+    imgUrl: '/planets/planet_100_7.jpg',
+    units: terminusUnits
+  },
+  {
+    name: 'PLANET_VEGETA_NAME',
+    description: 'PLANET_VEGETA_DESCRIPTION',
+    imgUrl: '/planets/planet_100_8.jpg',
+    units: vegetaUnits
+  },
+  {
+    name: 'PLANET_TARANIS_NAME',
+    description: 'PLANET_TARANIS_DESCRIPTION',
+    imgUrl: '/planets/planet_100_9.jpg',
+    units: taranisUnits
+  },
+  {
+    name: 'PLANET_OTHALA_NAME',
+    description: 'PLANET_OTHALA_DESCRIPTION',
+    imgUrl: '/planets/planet_100_10.jpg',
+    units: othalaUnits
+  },
+  {
+    name: 'PLANET_JUNCTION_NAME',
+    description: 'PLANET_JUNCTION_DESCRIPTION',
+    imgUrl: '/planets/planet_100_11.jpg',
+    units: junctionUnits
+  },
+  {
+    name: 'PLANET_CAPRICA_NAME',
+    description: 'PLANET_CAPRICA_DESCRIPTION',
+    imgUrl: '/planets/planet_100_12.jpg',
+    units: capricaUnits
+  },
+  {
+    name: 'PLANET_TANNHAUSER_GATE_NAME',
+    description: 'PLANET_TANNHAUSER_GATE_DESCRIPTION',
+    imgUrl: '/planets/planet_100_13.jpg',
+    units: tannhauserGateUnits
+  },
+  {
+    name: 'PLANET_EPSILON_III_NAME',
+    description: 'PLANET_EPSILON_III_DESCRIPTION',
+    imgUrl: '/planets/planet_100_14.jpg',
+    units: epsilonIiiUnits
+  },
+  {
+    name: 'PLANET_CORELLIA_NAME',
+    description: 'PLANET_CORELLIA_DESCRIPTION',
+    imgUrl: '/planets/planet_100_15.jpg',
+    units: corelliaUnits
+  },
+  {
+    name: 'PLANET_KUAT_NAME',
+    description: 'PLANET_KUAT_DESCRIPTION',
+    imgUrl: '/planets/planet_100_16.jpg',
+    units: kuatUnits
+  },
+  {
+    name: 'PLANET_HOTH_NAME',
+    description: 'PLANET_HOTH_DESCRIPTION',
+    imgUrl: '/planets/planet_100_17.jpg',
+    units: hothUnits
+  },
+  {
+    name: 'PLANET_QONOS_NAME',
+    description: 'PLANET_QONOS_DESCRIPTION',
+    imgUrl: '/planets/planet_100_18.jpg',
+    units: qonosUnits
+  },
+  {
+    name: 'PLANET_CYBERTRON_NAME',
+    description: 'PLANET_CYBERTRON_DESCRIPTION',
+    imgUrl: '/planets/planet_100_19.jpg',
+    units: cybertronUnits
+  },
+  {
+    name: 'PLANET_PANDORA_NAME',
+    description: 'PLANET_PANDORA_DESCRIPTION',
+    imgUrl: '/planets/planet_100_20.jpg',
+    units: pandoraUnits
+  },
+  {
+    name: 'PLANET_LV_426_NAME',
+    description: 'PLANET_LV_426_DESCRIPTION',
+    imgUrl: '/planets/planet_100_1.jpg',
+    units: lv426Units
+  },
+  {
+    name: 'PLANET_KLENDATHU_NAME',
+    description: 'PLANET_KLENDATHU_DESCRIPTION',
+    imgUrl: '/planets/planet_100_2.jpg',
+    units: klendathuUnits
+  },
+  {
+    name: 'PLANET_GALLIFREY_NAME',
+    description: 'PLANET_GALLIFREY_DESCRIPTION',
+    imgUrl: '/planets/planet_100_3.jpg',
+    units: gallifreyUnits
+  },
+  {
+    name: 'PLANET_SKARO_NAME',
+    description: 'PLANET_SKARO_DESCRIPTION',
+    imgUrl: '/planets/planet_100_4.jpg',
+    units: skaroUnits
+  },
+  {
+    name: 'PLANET_REACH_NAME',
+    description: 'PLANET_REACH_DESCRIPTION',
+    imgUrl: '/planets/planet_100_5.jpg',
+    units: reachUnits
+  },
+  {
+    name: 'PLANET_HYPERION_NAME',
+    description: 'PLANET_HYPERION_DESCRIPTION',
+    imgUrl: '/planets/planet_100_6.jpg',
+    units: hyperionUnits
+  },
+  {
+    name: 'PLANET_SOLARIS_NAME',
+    description: 'PLANET_SOLARIS_DESCRIPTION',
+    imgUrl: '/planets/planet_100_7.jpg',
+    units: solarisUnits
+  },
+  {
+    name: 'PLANET_MAGRATHEA_NAME',
+    description: 'PLANET_MAGRATHEA_DESCRIPTION',
+    imgUrl: '/planets/planet_100_8.jpg',
+    units: magratheaUnits
+  },
+  {
+    name: 'PLANET_AIUR_NAME',
+    description: 'PLANET_AIUR_DESCRIPTION',
+    imgUrl: '/planets/planet_100_9.jpg',
+    units: aiurUnits
   }
 ]
 

@@ -396,10 +396,8 @@ The names of units and researches cannot be repeated between races.
 ## Open decisions
 
 1. The humans start with 15 of population (+50%). Is that the extra population, or also add a bonus? _Today: only the 15._
-2. The cyborgs start with 20 of population instead of 10, because a weak droid uses the same place as a strong troop.
-   _Added as a proposal, to be confirmed._
-3. What do airborne troops do? No unit uses it yet. _Recommendation: they shoot from round 1 when they land._
-4. Pirates have a battle station in the mid game with a hero, Libertalia. _Added as a proposal, to be confirmed._
+2. What do airborne troops do? No unit uses it yet. _Recommendation: they shoot from round 1 when they land._
+3. Pirates have a battle station in the mid game with a hero, Libertalia. _Added as a proposal, to be confirmed._
 
 ## Tests
 
