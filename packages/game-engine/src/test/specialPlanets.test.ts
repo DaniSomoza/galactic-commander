@@ -733,20 +733,21 @@ describe('when the bonus of cargo is lost', () => {
     expect((await Planet.findById(other._id).orFail()).resources).toBe(before + cargo - base)
   })
 
-  it('an orbit keeps its cargo, but it cannot leave with all of it', async () => {
+  it('an orbit keeps its cargo until it leaves, and the excess stays on the planet', async () => {
     const context = await setupFalcon()
     const { other, home, second } = context
     const orbit = await addFleet(context, [ships], other, { ...inOrbit, resources: cargo })
     await abandon(context)
     expect((await read(orbit)).resources).toBe(cargo)
 
+    const before = (await Planet.findById(other._id).orFail()).resources
     const route = { ...context, fromPlanet: other, toPlanet: home }
-    const order = await createStartFleetTestTask(route, [ships], 'DEPLOY_FLEET_TYPE', cargo)
+    const order = await createStartFleetTestTask(route, [ships], 'DEPLOY_FLEET_TYPE', base)
     await run([order], second)
-    expect((await tasks.findById(order._id).orFail()).errorCode).toBe(
-      'INVALID_FLEET_RESOURCES_CAPACITY'
-    )
-    expect(await read(orbit)).toMatchObject({ resources: cargo, isStationed: true })
+    expect((await tasks.findById(order._id).orFail()).errorCode).toBeNull()
+    expect(await fleetUnits(orbit)).toEqual({ [ships.unitName]: ships.amount })
+    expect(await read(orbit)).toMatchObject({ resources: base, isStationed: false })
+    expect((await Planet.findById(other._id).orFail()).resources).toBe(before + cargo - base)
   })
 
   it('the bonus of a hero destroyed in a battle counts until the battle ends', async () => {

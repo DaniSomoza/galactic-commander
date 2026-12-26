@@ -474,7 +474,7 @@ units, fighter berths, troop seats, cargo limit and flight duration. The cargo l
 
 In Galaxies, **Move units** opens orders from an orbit. Only colonies supply cargo
 from stock. From orbit, select ships and the portion of their existing cargo to take.
-Moving the whole fleet carries the entire hold. Both a split and a full departure
+Moving the whole fleet carries the entire hold that fits. Both a split and a full departure
 need a free slot. For example, leaving 800 cargo with only 500 capacity drops 300
 into stock. The same adjustment applies after losses. Troops and fighters without
 seats or hangars stay on the surface. If no ships remain, all cargo drops and
@@ -488,9 +488,9 @@ The cargo limit is checked at departure. The cargo that was allowed then stays a
 `FLEET_CARGO_BONUS` later (for example, the Millennium Falcon):
 
 - **Flights and returns** arrive with all of it. A **transport** unloads its whole deposit.
-- **Orbits** keep it, but a new order with the whole orbit is rejected while the cargo exceeds the limit.
+- **Orbits** keep it until their next order.
 - **The limit is checked again** when a fleet is adjusted: after a battle, when it stays in the orbit of a planet, when
-  part of an orbit leaves, or when its own flight loses a hero ship. The excess stays on that planet, and in the
+  an orbit leaves (all of it or a part), or when its own flight loses a hero ship. The excess stays on that planet, and in the
   middle of a flight it is lost.
 - **In a battle** the bonuses are those of its start. A hero that dies still counts for the cargo and the loot of that
   battle.

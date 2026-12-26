@@ -1032,6 +1032,7 @@
   "ATTACK_LOOT": "Botín de regreso a {0}: {1} recursos.",
   "ORBIT": "Órbita",
   "SURFACE": "Superficie",
+  "ORBIT_CARGO_EXCESS": "{0} recursos no caben y se quedarán en este planeta",
   "ORBIT_CARGO": "Órbita · {0} recursos a bordo",
   "TRANSPORT_FLEET_TYPE": "Transportar recursos",
   "TRANSPORT_DEPOSIT": "Recursos a depositar",
