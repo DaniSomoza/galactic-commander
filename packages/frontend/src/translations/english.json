@@ -1039,6 +1039,7 @@
   "ATTACK_LOOT": "Loot returning to {0}: {1} resources.",
   "ORBIT": "Orbit",
   "SURFACE": "Surface",
+  "ORBIT_CARGO_EXCESS": "{0} resources do not fit and will stay on this planet",
   "ORBIT_CARGO": "Orbit · {0} resources aboard",
   "TRANSPORT_FLEET_TYPE": "Transport resources",
   "TRANSPORT_DEPOSIT": "Resources to deposit",

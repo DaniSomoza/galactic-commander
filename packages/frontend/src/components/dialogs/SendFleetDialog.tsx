@@ -227,13 +227,15 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
   const stock = home
     ? (resources[label(home.coordinates)] ?? Math.floor(home.resources ?? 0))
     : (orbit?.resources ?? 0)
-  const cargoValue = reuse ? String(stock) : cargo
+  const capacity = getFleetResourceCapacity(selected, player.perks)
+  // the whole orbit takes all the cargo that fits, and the excess stays on the planet
+  const cargoValue = reuse ? String(Math.min(stock, capacity)) : cargo
+  const cargoExcess = reuse ? Math.max(0, stock - capacity) : 0
   const load = probeOnly ? 0 : Number(cargoValue)
   const { carried, capacity: berths, flying, slowestSpeed } = getFighterTravel(selected)
   const stranded = slowestSpeed !== null && slowestSpeed <= 0
   const troops = getAmountOfTroops(selected)
   const seats = getFleetTroopsCapacity(selected)
-  const capacity = getFleetResourceCapacity(selected, player.perks)
   const hasShip = selected.some(({ unit }) => unit.type === 'SPACESHIP')
   const canExplore = !local && !!home && isValidExploreFleet(selected) && load === 0
   const canSend = planet?.isExplored && hasShip
@@ -520,6 +522,9 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
                             : t('DEPLOY_FOREIGN')
                       }
                     />
+                    {cargoExcess > 0 && (
+                      <Alert severity="warning">{t('ORBIT_CARGO_EXCESS', cargoExcess)}</Alert>
+                    )}
                     {mission === 'transport' && (
                       <TextField
                         type="number"
