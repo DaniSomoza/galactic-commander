@@ -379,6 +379,66 @@ describe('organic regeneration', () => {
     }
   })
 
+  test('takes the points back from the last ships to fall when several players fire', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const { stacks, rounds, awards } = resolveBattle(
+        [
+          { ...organic(300), bonuses: [{ FLEET_HULL_REGENERATION_BONUS: 30 }] },
+          army('b', 'ship', { attack: 20, health: 90 }, 90),
+          { ...army('c', 'fighter', { attack: 20, health: 90 }, 90), side: 'b' }
+        ],
+        seed
+      )
+      const group = stacks.findIndex(({ player }) => player === 'organic')
+
+      // Rebuild the result from the history: who destroyed each ship, in order.
+      const fallen: string[] = []
+      const revived: number[] = []
+      let destroyed = 0
+      for (const round of rounds) {
+        for (const { attacker, victim, kills } of round.volleys) {
+          if (victim === group) {
+            fallen.push(...Array<string>(kills).fill(stacks[attacker].player))
+          }
+        }
+        destroyed += round.casualties[group] ?? 0
+        const back = round.regeneration.find((entry) => entry.group === group)?.revived ?? 0
+        fallen.splice(fallen.length - back, back)
+        if (back) {
+          revived.push(back)
+        }
+      }
+
+      const lost = stacks[group].initial - stacks[group].alive
+      const returned = revived.reduce((sum, amount) => sum + amount, 0)
+      expect(revived.length).toBeGreaterThan(1)
+      expect(destroyed - returned).toBe(lost)
+      expect(fallen).toHaveLength(lost)
+      for (const player of ['b', 'c']) {
+        const quantity = fallen.filter((name) => name === player).length
+        expect(quantity).toBeGreaterThan(0)
+        expect(awards).toContainEqual({ player, unit: 'ship', quantity, points: quantity * 50 })
+        expect(stacks.find((stack) => stack.player === player)).toMatchObject({
+          kills: quantity,
+          points: quantity * 50
+        })
+      }
+    }
+  })
+
+  test('ships that came back can be destroyed again', () => {
+    const force = organic(10, { attack: 1 })
+    const enemy = army('enemy', 'ship', { attack: 100, health: 1_000 }, 5)
+    const { stacks, rounds, awards } = resolveBattle([force, enemy], 1)
+    // 5 destroyed and 10% of the lost hull is not a whole ship: a wounded one returns
+    expect(rounds[0].casualties).toEqual({ 1: 5 })
+    expect(rounds[0].regeneration).toEqual([{ group: 1, shield: 0, health: 50, revived: 1 }])
+    const destroyed = rounds.reduce((sum, { casualties }) => sum + (casualties[1] ?? 0), 0)
+    expect(destroyed).toBeGreaterThan(10)
+    expect(stacks[1]).toMatchObject({ initial: 10, alive: 0 })
+    expect(awards).toEqual([{ player: 'enemy', unit: 'ship', quantity: 10, points: 500 }])
+  })
+
   test('piercing gives no advantage against an organic ship and costs power', () => {
     const enemy = (values: Partial<CombatUnit>) => army('enemy', 'ship', values, 100)
     const left = (values: Partial<CombatUnit>) =>

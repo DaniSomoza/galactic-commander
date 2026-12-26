@@ -107,6 +107,7 @@
   "SIM_DAMAGE": "Daño",
   "SIM_ABSORBED": "Absorbido",
   "SIM_REVIVED": "{0} de vuelta al combate",
+  "SIM_REVIVED_NOTE": "Cada turno cuenta todas las naves destruidas en él. Las que vuelven al combate no están en los totales ni dan puntos",
   "SIM_RECOVER": "Regeneración",
   "SIM_LOST": "Pérdida al saltar",
   "SIM_CASUALTIES": "Bajas",

@@ -16,6 +16,7 @@ export default function BattleSummary({
   const active = selected?.result === report.result ? selected.turn : undefined
   const { translate: t } = useTranslations()
   const { players, stacks, rounds, winner, reason, awards } = report.result
+  const hasRevivedShips = rounds.some((r) => r.regeneration.some(({ revived }) => revived))
   return (
     <Stack spacing={2} aria-live="polite" sx={{ overflowWrap: 'anywhere' }}>
       <Paper
@@ -193,6 +194,11 @@ export default function BattleSummary({
             <summary style={{ cursor: 'pointer' }}>
               {t('SIM_ROUNDS')} · {rounds.length}
             </summary>
+            {hasRevivedShips && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                {t('SIM_REVIVED_NOTE')}
+              </Typography>
+            )}
             {rounds.map((r) => (
               <Box
                 key={r.turn}

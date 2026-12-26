@@ -107,6 +107,7 @@
   "SIM_DAMAGE": "Damage",
   "SIM_ABSORBED": "Absorbed",
   "SIM_REVIVED": "{0} back in combat",
+  "SIM_REVIVED_NOTE": "Each turn counts all the ships destroyed in it. The ones that come back are not in the totals and give no points",
   "SIM_RECOVER": "Recovery",
   "SIM_LOST": "Transfer loss",
   "SIM_CASUALTIES": "Losses",

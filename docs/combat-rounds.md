@@ -85,18 +85,26 @@ If no legal target remains when a committed salvo resolves, it deals zero damage
 ## Recovery between rounds
 
 Recovery runs once between consecutive regular rounds, after casualties and
-termination checks. No recovery between turn 0 and round 1, after the final round or
-for destroyed units. Recover each eligible pool separately up to its effective maximum.
+termination checks. There is no recovery between turn 0 and round 1, or after the final round.
+Two different rules exist:
 
-- Ships, troops and defenses use their respective shield regeneration bonus.
-- Troops can also restore health using their health regeneration bonus.
-- Organic ships recover hull as a group: see [organic ships](#organic-ships). Ordinary ship
-  hulls and defense health receive no recovery.
+|                           | Normal recovery                               | Organic ships                                     |
+| ------------------------- | --------------------------------------------- | ------------------------------------------------- |
+| What recovers             | Shields of any unit, and health of the troops | Hull of the group                                 |
+| Percentage of             | The **maximum** shield or health of one unit  | The hull **lost** by the whole group              |
+| Without bonuses           | Nothing                                       | 10%                                               |
+| Who recovers              | Only the wounded unit of each group           | The wounded ship, and then the destroyed ones     |
+| Destroyed units come back | Never                                         | Yes, while one ship of their group is still alive |
 
-The engine's percentage bonuses start at 100. Use a rate of
-`max(0, computedPercentage - 100)` percent of the effective maximum, rounded down.
-With no bonus recovery is zero.
-Keep the round cap even when regeneration offsets every hit.
+Hulls of the other ships and health of the defenses never recover. The round cap stays even when
+the recovery offsets every hit.
+
+### Normal recovery
+
+Each class uses its own bonuses: shield regeneration for ships, troops and defenses, and health
+regeneration for troops. The engine's percentage bonuses start at 100, so the rate is
+`max(0, computedPercentage - 100)` percent of the effective maximum, rounded down. Each pool
+recovers separately and never exceeds its maximum.
 
 ### Organic ships
 
@@ -115,6 +123,9 @@ other weapon, so it gives no advantage against them.
 - **Points:** a ship that comes back gives no points. The last ships to fall return first, and
   whoever destroyed them loses those points. The points of a battle match the final losses, so
   nobody earns more by destroying the same ship twice.
+- **Report:** each turn shows the ships destroyed in it and the ones that came back after it. The
+  totals of the battle only count the final losses. For example, 10 ships that lose 5, recover 2 and
+  lose 3 more end with 4: the turns show 8 destroyed and 2 recovered, and the totals show 6 losses.
 
 ## Random draws at scale
 

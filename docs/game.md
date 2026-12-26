@@ -74,7 +74,7 @@ planets never share a name, and it is the same in every language. The coordinate
 ### Special planets
 
 A special planet follows the rules of any other planet (exploration, colonization, conquest,
-abandoning), and it also lets its owner build units that no race has. There are 30, from famous science
+abandoning), and it also lets its owner build units that no race has. There are 31, from famous science
 fiction universes. The [catalog](special-planets.md) has all their units and values.
 
 - **Place:** random and secret, decided when the universe is created. A player discovers it by
