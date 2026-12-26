@@ -26,6 +26,8 @@ export interface IRace {
   name: string
   description: string
   tags: RaceTags[]
+  // false: it is shown, but new players cannot choose it
+  isAvailable?: boolean
 
   maxPlanetsAllowed: number
   baseFleetEnergy: number

@@ -58,6 +58,7 @@ function ExplorationReport({ report }: ExplorationReportProps) {
         direction={'row'}
         sx={{
           gap: 2,
+          flexWrap: 'wrap',
           alignItems: 'flex-start'
         }}
       >
@@ -66,7 +67,8 @@ function ExplorationReport({ report }: ExplorationReportProps) {
         <Stack
           sx={{
             gap: 1,
-            flexGrow: 1
+            flex: '1 1 240px',
+            minWidth: 0
           }}
         >
           <ReportField label={translate('EXPLORATION_REPORT_PLANET_NAME')} value={planetName} />
@@ -220,7 +222,7 @@ function ReportField({ label, value, color }: ReportFieldProps) {
         variant="body2"
         sx={{
           color: 'text.secondary',
-          minWidth: 160
+          flex: '0 0 130px'
         }}
       >
         {label}
@@ -229,7 +231,9 @@ function ReportField({ label, value, color }: ReportFieldProps) {
         variant="body2"
         color={color}
         sx={{
-          fontWeight: 500
+          fontWeight: 500,
+          minWidth: 0,
+          overflowWrap: 'anywhere'
         }}
       >
         {value}

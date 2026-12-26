@@ -5,7 +5,7 @@ import { FlightPlayer } from '../../infrastructure/mongodb/repositories/playerRe
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
 import { station } from './fleetStation'
-import removePlanetHeroes from './removePlanetHeroes'
+import removePlanetHeroes, { HeroDeparture } from './removePlanetHeroes'
 
 // Every way to lose a planet. Its heroes disappear. It becomes neutral, keeps the stock with the cost of the active
 // builds, and the ships of the owner go to orbit. The caller has already produced for the owner
@@ -14,7 +14,7 @@ export default async function releasePlanet(
   planet: IPlanetDocument,
   owner: FlightPlayer | null,
   second: number
-): Promise<string[]> {
+): Promise<HeroDeparture[]> {
   const ownerId = planet.ownerId
   if (!ownerId) {
     return []
@@ -22,9 +22,9 @@ export default async function releasePlanet(
   planet.ownerId = null
   await cancelBuilds(planet, second)
   await PlayerModel.updateOne({ _id: ownerId }, { $pull: { 'planets.colonies': planet._id } })
-  const heroPlanetIds = await removePlanetHeroes(planet, ownerId, second)
+  const heroDepartures = await removePlanetHeroes(planet, ownerId, second)
   await moveShipsToOrbit(planet, ownerId, owner, second)
-  return heroPlanetIds
+  return heroDepartures
 }
 
 // The owner cannot empty the planet by ordering builds before losing it. Queued units are not

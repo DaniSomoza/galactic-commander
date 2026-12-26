@@ -1,6 +1,5 @@
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
 import {
-  cancelConquestsOnPlanets,
   cancelInterruptedConquests,
   ConquestLanding,
   findConquest,
@@ -8,6 +7,8 @@ import {
   loadConquestContext,
   startConquests
 } from '../tasks/conquest'
+import { HeroDeparture } from '../tasks/removePlanetHeroes'
+import settleHeroDepartures from '../tasks/settleHeroDepartures'
 import { battleSurvivors, PlanetBattle } from './planetBattle'
 import { ConquestTask, PlanetVisit } from './planetVisits'
 
@@ -34,12 +35,12 @@ export default async function settleConquests(
 
   // They all started in the same second. The fleet that was sent first gets the last planet slot.
   const expiries = visits.flatMap(({ expiring }) => expiring).sort(bySendOrder)
-  const heroPlanetIds: string[] = []
+  const heroDepartures: HeroDeparture[] = []
   for (const task of expiries) {
     const planet = planetsById.get(task.data.planetId.toLowerCase())!
     const battle = battles.get(String(planet._id))!
     const conquest = findConquest(planet, String(task._id))!
-    heroPlanetIds.push(
+    heroDepartures.push(
       ...(await finishConquest(planet, conquest, battleSurvivors(battle), context, second))
     )
   }
@@ -54,8 +55,7 @@ export default async function settleConquests(
     await planet.save()
   }
 
-  // Last, with the saved planets: a lost hero can be the only unit of a conquest anywhere.
-  await cancelConquestsOnPlanets(heroPlanetIds, second)
+  await settleHeroDepartures(heroDepartures, second)
 }
 
 // The parent is the arrival task, created when the fleet departs.

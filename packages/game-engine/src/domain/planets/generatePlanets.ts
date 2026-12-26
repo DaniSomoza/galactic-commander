@@ -1,5 +1,3 @@
-import crypto from 'crypto'
-
 import {
   GALAXIES,
   IPlanet,
@@ -9,12 +7,16 @@ import {
 } from '../types/IPlanet'
 import getRandomNumber from '../shared/getRandomNumber'
 import getSecond from '../shared/getSecond'
+import generatePlanetNames from './generatePlanetNames'
 import getInitialResources from './getInitialResources'
 import getPlanetImgUrl from './getPlanetImgUrl'
 
 // TODO: add more galaxies based on number of players, time, etc... (and send an email notification for it)
 function generatePlanets(): IPlanet[] {
   const planets: IPlanet[] = []
+  const names = generatePlanetNames(
+    GALAXIES * SECTORS_PER_GALAXIES * SYSTEM_PER_SECTORS * PLANETS_PER_SYSTEM
+  )
 
   for (let galaxy = 1; galaxy <= GALAXIES; galaxy++) {
     for (let sector = 1; sector <= SECTORS_PER_GALAXIES; sector++) {
@@ -23,7 +25,7 @@ function generatePlanets(): IPlanet[] {
           const resourceQuality = getRandomNumber(10, 100)
 
           planets.push({
-            name: generateDefaultPlanetName(),
+            name: names[planets.length],
             imgUrl: getPlanetImgUrl(resourceQuality),
             ownerId: null,
             colonizedAt: 0,
@@ -63,7 +65,3 @@ function generatePlanets(): IPlanet[] {
 }
 
 export default generatePlanets
-
-function generateDefaultPlanetName() {
-  return crypto.randomBytes(12).toString('hex')
-}

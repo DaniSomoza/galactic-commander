@@ -5,6 +5,8 @@ import {
   DEFAULT_TROOPS_POPULATION,
   IRace
 } from '../../domain/types/IRace'
+import { fotoxResearches } from '../researches/researches'
+import fotoxUnits from '../units/fotox/fotoxUnits'
 
 const FOTOX_HULL_REGENERATION_BONUS = 20 // 20%
 const FOTOX_INTERGALACTIC_TRAVEL_THRESHOLD = 12
@@ -20,9 +22,9 @@ const fotox: IRace = {
   baseResources: DEFAULT_INITIAL_RESOURCES,
   resourceName: DEFAULT_RESOURCE_NAME,
   intergalacticTravelThreshold: FOTOX_INTERGALACTIC_TRAVEL_THRESHOLD,
-  researches: [],
+  researches: fotoxResearches,
 
-  units: [],
+  units: fotoxUnits,
 
   specials: [],
 

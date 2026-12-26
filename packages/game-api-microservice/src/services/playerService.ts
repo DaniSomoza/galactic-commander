@@ -5,6 +5,7 @@ import playerUnitsRepository from 'game-engine/dist/infrastructure/mongodb/repos
 import fleetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/fleetRepository'
 import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
 import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
+import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
 import ConflictError from 'auth-microservice/dist/errors/ConflictError'
 
 import { PlayerData, createPlayerResponseType, getPlayerResponseType } from '../types/Player'
@@ -26,6 +27,10 @@ async function createPlayer({
 
   if (!raceData) {
     throw new NotFoundError('invalid race', { raceName })
+  }
+
+  if (raceData.isAvailable === false) {
+    throw new BadRequestError('race not available', { raceName })
   }
 
   const player = await playerRepository.findPlayerByUsername(username)

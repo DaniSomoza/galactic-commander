@@ -6,6 +6,7 @@ import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel
 import GameEngineError from '../../domain/errors/GameEngineError'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
+import hasBonus from '../../domain/shared/hasBonus'
 import getPlanetImgUrl from '../../domain/planets/getPlanetImgUrl'
 import { NewPlayerTaskType } from '../../domain/types/ITask'
 import { IPlayer } from '../../domain/types/IPlayer'
@@ -47,14 +48,17 @@ async function processCreateNewPlayerTask(
       principal: principalPlanet,
       colonies: [principalPlanet]
     },
-    perks: [
-      {
-        bonus: race.bonus,
-        sourceId: race._id.toString(),
-        sourceName: race.name,
-        type: 'Race'
-      }
-    ],
+    // MongoDB does not store empty bonuses, and a perk without its bonus stops the engine
+    perks: hasBonus(race.bonus)
+      ? [
+          {
+            bonus: race.bonus,
+            sourceId: race._id.toString(),
+            sourceName: race.name,
+            type: 'Race'
+          }
+        ]
+      : [],
     researches: {
       researched: [],
       queue: []

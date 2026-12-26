@@ -25,8 +25,6 @@ type UnitRequirementsProps = {
   unitRequirements: CheckUnitRequirementsType
 }
 
-// TODO: ADD TRANSLATIONS 2
-
 function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps) {
   const { translate } = useTranslations()
   const { theme } = useTheme()
@@ -56,7 +54,7 @@ function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps)
               fontSize: 13
             }}
           >
-            {isUnitAvailable ? 'Unit available' : 'Unit not available'}
+            {translate(isUnitAvailable ? 'UNIT_AVAILABLE' : 'UNIT_NOT_AVAILABLE')}
           </Typography>
         </Stack>
       </AccordionSummary>
@@ -82,12 +80,16 @@ function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps)
                   <Tooltip
                     title={
                       isResearchCompleted
-                        ? translate('UNIT_REQUISITE_COMPLETED_TOOLTIP', level, research.name)
+                        ? translate(
+                            'UNIT_REQUISITE_COMPLETED_TOOLTIP',
+                            level,
+                            translate(research.name)
+                          )
                         : translate(
                             'UNIT_REQUISITE_TOOLTIP',
                             playerResearchLevel,
                             level,
-                            research.name
+                            translate(research.name)
                           )
                     }
                     arrow

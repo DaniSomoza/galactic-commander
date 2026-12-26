@@ -25,8 +25,8 @@ general reach of fighters and cruisers. Infantry can destroy an orbital battery 
 cannot fire back. Ships alone cannot clear ground defenses. Defenses never count as
 troops for surface control.
 
-Keep one defense production line. The Pirate Laser Cannon is orbital.
-Ground defenses can be tested using custom units until the catalog contains one.
+Keep one defense production line. The Pirate Laser Cannon is a ground defense. The other races
+have ground and orbital defenses.
 
 ## Opening sequence
 
@@ -136,11 +136,11 @@ target rolls and waste most of a heavy weapon's damage. Weighting by cost addres
 the first. Carrying excess damage addresses the second. Neither guarantees balanced
 stats. Weighting also exposes expensive heroes to more fire, which needs playtesting.
 
-- Ten Pirate Scrap Fighters cost 1200 resources. Alongside one Brigantine costing 2800,
-  they attract 1200 / 4000 (30%) of initial shots from an enemy cruiser, versus
+- Ten Pirate Scrap Fighters cost 1200 resources. Alongside one Brigantine costing 1000,
+  they attract 1200 / 2200 (54.5%) of initial shots from an enemy cruiser, versus
   10 / 11 (90.9%) under uniform selection by unit. Splitting them ten ways changes
   neither probability.
-- A Pirate Brigantine fires 700 damage at fresh Pirate Star Fighters with 15 shield and
+- A ship fires 700 damage at fresh fighters with 15 shield and
   260 health each. Two fighters consume 550 damage. The third loses 15 shield
   and 135 health, leaving 125 health. If the group only had two fighters, the 150
   excess could instead deliver 120 damage to another eligible group.

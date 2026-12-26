@@ -105,7 +105,7 @@ The plan, the order and the details of every feature are in [docs/alpha.md](docs
 - [x] [Special planets](docs/game.md#special-planets)
 - [x] [Planets section](docs/game.md#planets-section)
 - [x] [Automatic exploration](docs/game.md#automatic-exploration)
-- [ ] [Content of the other six races](docs/alpha/08-races-content.md), in parallel
+- [ ] [Content of humans, cyborgs, fotox and ghosts](docs/alpha/08-races-content.md)
 - [ ] Production environment and first release
 
 The status of every area and the ideas for later versions are in [docs/roadmap.md](docs/roadmap.md).

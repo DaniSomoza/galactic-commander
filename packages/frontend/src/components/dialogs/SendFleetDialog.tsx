@@ -10,7 +10,7 @@ import FleetUnitTile from './FleetUnitTile'
 import { isValidCoordinates } from '../../utils/fleetCoordinates'
 import { getGalaxy } from '../../endpoints/game/galaxyEndpoints'
 import CloseIcon from '@mui/icons-material/Close'
-import { IconButton } from '@mui/material'
+import { Box, IconButton } from '@mui/material'
 import FleetSection from './FleetSection'
 import validFleetAmount from '../../utils/validFleetAmount'
 import FleetSelection from './FleetSelection'
@@ -144,6 +144,7 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
   const [preference, setPreference] = useState<Mission>('explore')
   const [amounts, setAmounts] = useState<Record<string, string>>({})
   const [scheduled, setScheduled] = useState(false)
+  const [automatic, setAutomatic] = useState(false)
   const [date, setDate] = useState(getDefaultScheduleDate)
   const executeTaskAt = scheduled ? new Date(date).getTime() : undefined
   const [now, setNow] = useState(Date.now)
@@ -226,13 +227,15 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
   const stock = home
     ? (resources[label(home.coordinates)] ?? Math.floor(home.resources ?? 0))
     : (orbit?.resources ?? 0)
-  const cargoValue = reuse ? String(stock) : cargo
+  const capacity = getFleetResourceCapacity(selected, player.perks)
+  // the whole orbit takes all the cargo that fits, and the excess stays on the planet
+  const cargoValue = reuse ? String(Math.min(stock, capacity)) : cargo
+  const cargoExcess = reuse ? Math.max(0, stock - capacity) : 0
   const load = probeOnly ? 0 : Number(cargoValue)
   const { carried, capacity: berths, flying, slowestSpeed } = getFighterTravel(selected)
   const stranded = slowestSpeed !== null && slowestSpeed <= 0
   const troops = getAmountOfTroops(selected)
   const seats = getFleetTroopsCapacity(selected)
-  const capacity = getFleetResourceCapacity(selected, player.perks)
   const hasShip = selected.some(({ unit }) => unit.type === 'SPACESHIP')
   const canExplore = !local && !!home && isValidExploreFleet(selected) && load === 0
   const canSend = planet?.isExplored && hasShip
@@ -318,7 +321,8 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
             fleetUnits,
             source.planet.coordinates,
             coordinates,
-            executeTaskAt
+            executeTaskAt,
+            automatic
           )
         : await sendMission[mission]({
             fromPlanetCoordinates: source.planet.coordinates,
@@ -518,6 +522,9 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
                             : t('DEPLOY_FOREIGN')
                       }
                     />
+                    {cargoExcess > 0 && (
+                      <Alert severity="warning">{t('ORBIT_CARGO_EXCESS', cargoExcess)}</Alert>
+                    )}
                     {mission === 'transport' && (
                       <TextField
                         type="number"
@@ -628,6 +635,25 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
               )}
               <Divider />
               <FleetSection title={t('FLEET_DEPARTURE')}>
+                {exploring && (
+                  <Box>
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          disabled={sending}
+                          checked={automatic}
+                          onChange={(event) => setAutomatic(event.target.checked)}
+                        />
+                      }
+                      label={t('AUTOMATIC_EXPLORATION')}
+                    />
+                    {automatic && (
+                      <Typography variant="body2" color="text.secondary">
+                        {t('AUTOMATIC_EXPLORATION_RULES')}
+                      </Typography>
+                    )}
+                  </Box>
+                )}
                 <FormControlLabel
                   control={
                     <Switch

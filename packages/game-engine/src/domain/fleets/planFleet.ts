@@ -65,8 +65,11 @@ export default function planFleet<U extends IUnit>(
   }
 
   const remaining = splitFleet(aboard, surface, fleetUnits)
-  const resources = remaining.reuse ? balance : data.resources
-  if (resources > getFleetResourceCapacity(fleetUnits, perks)) {
+  const capacity = getFleetResourceCapacity(fleetUnits, perks)
+  // A whole orbit takes all its cargo. It can exceed the limit after losing a bonus of cargo, and
+  // then the excess stays on the planet.
+  const resources = remaining.reuse ? Math.min(balance, capacity) : data.resources
+  if (resources > capacity) {
     throw new GameEngineError('INVALID_FLEET_RESOURCES_CAPACITY')
   }
   if (order.fleetType === 'TRANSPORT_FLEET_TYPE' && !isValidDeposit(order.deposit, resources)) {
