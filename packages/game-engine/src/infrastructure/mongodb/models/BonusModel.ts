@@ -18,6 +18,7 @@ export const BonusSchema = {
   FLEET_CARGO_BONUS: { type: Number, required: false },
   FLEET_BUILDING_BONUS: { type: Number, required: false },
   MAX_FLEETS_ALLOWED_BONUS: { type: Number, required: false },
+  FLEET_ENERGY_BONUS: { type: Number, required: false },
 
   // Troops Bonus
   TROOPS_ATTACK_BONUS: { type: Number, required: false },
@@ -27,6 +28,7 @@ export const BonusSchema = {
   TROOPS_SHIELD_PIERCING_BONUS: { type: Boolean, required: false },
   TROOPS_SHIELD_REGENERATION_BONUS: { type: Number, required: false },
   TROOPS_TRAINING_BONUS: { type: Number, required: false },
+  TROOPS_POPULATION_BONUS: { type: Number, required: false },
 
   // Defenses Bonus
   DEFENSES_ATTACK_BONUS: { type: Number, required: false },

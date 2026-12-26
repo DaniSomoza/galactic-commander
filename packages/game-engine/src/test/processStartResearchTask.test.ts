@@ -74,9 +74,9 @@ describe('process start research task', () => {
 
     expect(finishResearchTasksData.playerId).toEqual(player?._id.toString())
     expect(finishResearchTasksData.researchId).toEqual(research?._id.toString())
-    expect(finishResearchTasksData.researchDuration).toEqual(23000)
+    expect(finishResearchTasksData.researchDuration).toEqual(230000)
     expect(finishResearchTasksData.researchResourceCost).toEqual(200)
-    expect(finishResearchTasks!.executeTaskAt).toEqual(24000)
+    expect(finishResearchTasks!.executeTaskAt).toEqual(231000)
     expect(finishResearchTasks!.errorDetails).toEqual(null)
   })
 

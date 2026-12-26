@@ -209,7 +209,7 @@ function UnitStats({ unit, player }: UnitStatsProps) {
           <ListItem disablePadding>
             <Tooltip
               title={translate(
-                'STARFIGHER_CAPACITY_UNIT_TOOLTIP',
+                'STARFIGHTER_CAPACITY_UNIT_TOOLTIP',
                 unit.stats.starFighterCapacity,
                 unit.stats.starFighterCapacity
               )}

@@ -56,7 +56,7 @@ should be its own pull request (propose it first). Remove the item when it is fi
 - **Server state handled by hand** (polling, callbacks, `loadPlayer()` everywhere). React Query
   or SWR would simplify the contexts and the polling.
 - **Big components with duplicated JSX** (e.g. the galaxy/sector/system selectors of
-  `GameGalaxiesPage`). Some texts are not translated yet.
+  `GameGalaxiesPage`). Some texts are written in English instead of using a translation key.
 - Missing features in the UI: scheduling researches and unit builds (the "Schedule" buttons are
   stubs), the tasks page (pending/scheduled tasks), ranking, resources and specials
   pages.

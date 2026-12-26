@@ -20,6 +20,7 @@ export type RaceType = {
   name: string
   description: string
   tags: RaceTags[]
+  isAvailable: boolean
   maxPlanetsAllowed: number
   baseFleetEnergy: number
   baseTroopsPopulation: number

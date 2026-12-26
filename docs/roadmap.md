@@ -30,17 +30,18 @@ scheduled tasks processed by the game engine, so players can plan their moves ah
 
 ### Players and game content
 
-| Item                                                               | Status                                       |
-| ------------------------------------------------------------------ | -------------------------------------------- |
-| Select a race, player dashboard                                    | ✅                                           |
-| Races, researches and units as code (migrations)                   | ✅                                           |
-| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                           |
-| Content of the other 6 races (researches and units)                | ⬜ [alpha](alpha/08-races-content.md)        |
-| Special planets with their units and heroes (one: Arrakis)         | ✅ [game rules](game.md#special-planets)     |
-| Initial neutral garrisons                                          | ✅ [game rules](game.md#initial-garrisons)   |
-| Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet) |
-| More galaxies depending on the number of players ❓                | ⬜                                           |
-| Moons, deep space ❓                                               | ⬜                                           |
+| Item                                                               | Status                                                |
+| ------------------------------------------------------------------ | ----------------------------------------------------- |
+| Select a race, player dashboard                                    | ✅                                                    |
+| Races, researches and units as code (migrations)                   | ✅                                                    |
+| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                                    |
+| Content of humans, cyborgs, fotox and ghosts                       | 🟡 images pending: [alpha](alpha/08-races-content.md) |
+| Content of saurians and elders (after the alpha, disabled today)   | ⬜                                                    |
+| Special planets with their units and heroes (30)                   | 🟡 images pending: [catalog](special-planets.md)      |
+| Initial neutral garrisons                                          | ✅ [game rules](game.md#initial-garrisons)            |
+| Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet)          |
+| More galaxies depending on the number of players ❓                | ⬜                                                    |
+| Moons, deep space ❓                                               | ⬜                                                    |
 
 ### Researches and units
 
@@ -88,11 +89,11 @@ lets a player at the planet limit free a slot before a conquest ends.
 See the [planetary battle design](battles.md) for the arrival phases, sides,
 mission outcomes and recovery rules.
 
-| Item                                                    | Status                         |
-| ------------------------------------------------------- | ------------------------------ |
-| Battle resolution                                       | ✅                             |
-| Battle reports (new message type)                       | ✅                             |
-| Capture units (`FLEET_CAPTURE_BONUS` and per ship type) | ⬜ the bonus has no effect yet |
+| Item                              | Status             |
+| --------------------------------- | ------------------ |
+| Battle resolution                 | ✅                 |
+| Battle reports (new message type) | ✅                 |
+| [Capture units](#capture-units)   | ⬜ after the alpha |
 
 Each simulation second, `processArrivals` groups valid flights by destination.
 It resolves all encounters before applying losses, deposits, loot and mission
@@ -119,6 +120,20 @@ Rules that involve battles:
   collection. See [destruction points](battles.md#destruction-points).
 - See [implemented rules and limits](combat-implementation.md) for the current mission set.
 
+### Capture units
+
+Not started. Enemy units could join the winner of a battle instead of being destroyed. Only the data
+exists today: the `isCapturable` flag of the units (everything except heroes and special units) and
+`FLEET_CAPTURE_BONUS`, the +20% of the pirates. Neither has any effect.
+
+To decide with the owner before starting ❓:
+
+- Which units can be captured: only ships, or also troops and defenses?
+- When: a share of the destroyed units, or of the ones that survive when the enemy has no troops left?
+- The base chance, and if only the pirates can capture or every race with a lower chance.
+- Who gets them in an alliance, and what happens without free fleet energy.
+- Whether units of other races can be repaired, sold or only used until they are lost.
+
 ### Specials
 
 | Item                                                  | Status |
@@ -127,10 +142,6 @@ Rules that involve battles:
 | Hero specials (whole-fleet stealth remains optional)  | ⬜     |
 | Temporary invisible-unit detection for selected races | ⬜     |
 | Planet specials                                       | ⬜     |
-
-Pending rules for a special planet with a **hero ship** (decided, none exists yet): when it is lost in the
-middle of a flight, its fighters continue alone, the troops and resources that no longer fit are lost, and
-so is the whole fleet if no ship remains. The flight should keep its arrival time.
 
 Design direction: specials are activatable bonuses with a duration and a cooldown, activated by
 the player (new task types to activate and to restore them).

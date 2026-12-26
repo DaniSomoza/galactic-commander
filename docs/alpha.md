@@ -13,16 +13,16 @@ How to read the feature documents:
 
 ## Selected features, in order
 
-| #   | Feature                                                                     | Size   | Needs | Why here                                                                                               |
-| --- | --------------------------------------------------------------------------- | ------ | ----- | ------------------------------------------------------------------------------------------------------ |
-| 1   | ✅ [Cancel researches and builds](game.md#cancelling-researches-and-builds) | Small  | –     | Independent. It is the first order that cancels a pending task, and the next ones follow its pattern   |
-| 2   | ✅ [Recall fleets](game.md#recalling-a-fleet)                               | Medium | –     | Automatic exploration needs it                                                                         |
-| 3   | ✅ [Abandon planets](game.md#abandoning-a-planet)                           | Medium | –     | Completes the ways to lose a planet, which special planets must handle                                 |
-| 4   | ✅ [Initial garrisons](game.md#initial-garrisons)                           | Medium | –     | Changes the creation of the universe, as special planets do. It sets the difficulty of the early game  |
-| 5   | ✅ [Special planets](game.md#special-planets)                               | Large  | 3, 4  | Losing a planet must already work in every case                                                        |
-| 6   | ✅ [Planets section](game.md#planets-section)                               | Medium | 3, 5  | Shows special planets in their own tab and offers to abandon a planet                                  |
-| 7   | ✅ [Automatic exploration](game.md#automatic-exploration)                   | Medium | 2     | Uses the recall to stop. The planets section makes its results useful                                  |
-| 8   | [Content of the other six races](alpha/08-races-content.md)                 | Huge   | –     | Independent of the code above. One pull request per race, **in parallel** with the rest from the start |
+| #   | Feature                                                                     | Size   | Needs | Why here                                                                                              |
+| --- | --------------------------------------------------------------------------- | ------ | ----- | ----------------------------------------------------------------------------------------------------- |
+| 1   | ✅ [Cancel researches and builds](game.md#cancelling-researches-and-builds) | Small  | –     | Independent. It is the first order that cancels a pending task, and the next ones follow its pattern  |
+| 2   | ✅ [Recall fleets](game.md#recalling-a-fleet)                               | Medium | –     | Automatic exploration needs it                                                                        |
+| 3   | ✅ [Abandon planets](game.md#abandoning-a-planet)                           | Medium | –     | Completes the ways to lose a planet, which special planets must handle                                |
+| 4   | ✅ [Initial garrisons](game.md#initial-garrisons)                           | Medium | –     | Changes the creation of the universe, as special planets do. It sets the difficulty of the early game |
+| 5   | ✅ [Special planets](game.md#special-planets)                               | Large  | 3, 4  | Losing a planet must already work in every case                                                       |
+| 6   | ✅ [Planets section](game.md#planets-section)                               | Medium | 3, 5  | Shows special planets in their own tab and offers to abandon a planet                                 |
+| 7   | ✅ [Automatic exploration](game.md#automatic-exploration)                   | Medium | 2     | Uses the recall to stop. The planets section makes its results useful                                 |
+| 8   | [Content of four more races](alpha/08-races-content.md)                     | Huge   | –     | Independent of the code above. Units, heroes and researches are ready. The images are pending         |
 
 Features 1, 2, 3, 4 and 8 do not depend on each other, so their order can change. The race content
 is by far the largest item and most of it is design work. It will probably decide the date of the
@@ -37,7 +37,7 @@ flowchart LR
     F2[2 Recall fleets] --> F7[7 Automatic exploration]
     F6 -.-> F7
     F1[1 Cancel researches and builds]
-    F8[8 Race content, one PR per race]
+    F8[8 Race content]
 ```
 
 ## Candidates found in the review
@@ -62,7 +62,6 @@ which ones enter.
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | **Empty sections**                        | Resources, Specials, Tasks, Ranking and Settings are in the menu without content, and the dashboard shows an empty box. Hide them or implement them                 | Before inviting  |
 | **Ranking**                               | Points are stored for researches, units and battles, but only the alliance roster uses them. Testers cannot compare themselves                                      | After 6          |
-| **Capture units**                         | `FLEET_CAPTURE_BONUS` (+20%) is one of the two bonuses of the pirates and has no effect, because units cannot be captured                                           | With 8           |
 | **Bonuses without effect**                | `STEALTH_FLEETS_BONUS` (ghosts), `INTERGALACTIC_TRAVEL_BONUS` and the intergalactic threshold of each race are not used either. Implement them or stop showing them | With 8           |
 | **Failure messages of researches/builds** | When a queued or scheduled research or build is rejected, the player is not told. Fleets do send a message                                                          | With 1           |
 | **"Schedule" buttons**                    | They appear for researches and units but do nothing. The API already accepts a date                                                                                 | Any time, small  |

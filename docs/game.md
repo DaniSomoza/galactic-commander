@@ -66,18 +66,16 @@ They must be defeated to colonize, conquer or loot the planet, and they control 
 fire from the first round. They never leave or start a battle. Exploration reports show them as
 `NPC #1`. The garrison of the planet given to a new player is removed.
 
+### Planet names
+
+Each normal planet has a random name, made of a start and an ending (`Hydropolisia`, `Novalis`...). Two
+planets never share a name, and it is the same in every language. The coordinates identify a planet.
+
 ### Special planets
 
 A special planet follows the rules of any other planet (exploration, colonization, conquest,
-abandoning), and it also lets its owner build units that no race has. There is one today:
-
-**Arrakis** (`assets/planets/specialPlanets.ts`, `assets/units/specials`)
-
-| Unit          | Type           | Attack | Shield | Health | Cost  | Energy | Bonus                                                            |
-| ------------- | -------------- | ------ | ------ | ------ | ----- | ------ | ---------------------------------------------------------------- |
-| Fremen        | Troop          | 50     | 10     | 45     | 200   | –      | –                                                                |
-| Lisan al Gaib | Hero troop     | 280    | 90     | 900    | 3,000 | 500    | +40% troops attack, +30% troops health, +25% resource production |
-| Sandworm      | Ground defense | 260    | 40     | 600    | 900   | 100    | –                                                                |
+abandoning), and it also lets its owner build units that no race has. There are 30, from famous science
+fiction universes. The [catalog](special-planets.md) has all their units and values.
 
 - **Place:** random and secret, decided when the universe is created. A player discovers it by
   exploring it. It is never a principal planet.
@@ -85,16 +83,20 @@ abandoning), and it also lets its owner build units that no race has. There is o
   [initial garrison](#initial-garrisons) of any planet of 100%.
 - **Building:** only the owner, only on that planet, and without researches. The units use
   population and energy like the others. Allies do not share them.
-- **Bonus:** the planet itself gives none. It comes from its hero, while the player has it.
+- **Bonus:** the planet itself gives none. It comes from its heroes, while the player has them. Not every planet has a hero.
 - **Losing the planet**, by conquest or by abandoning it, removes its hero and the bonus of the hero
   at once, on any surface, orbit or flight. The other units already built are kept. A flight
   without its hero continues as planned.
+- **Hero ships** (Babylon 5 and the Millennium Falcon) also carry others. If one is lost in the middle of a flight, the
+  fighters continue alone, and the troops and resources that no longer fit are lost. Without any ship left, the
+  whole fleet is lost. The time of arrival does not change. In orbit, what no longer fits goes down to that planet.
 - A hero that defends the planet in the final battle fights first and then disappears.
 - If the hero was the only unit of a conquest on another planet, that conquest fails.
 - Nothing is removed if the player is left above a limit. To get the hero back, the player must recover the
   planet and pay for it again. The new owner can build it at once.
 
-Special planets show the star of the heroes, their own image and a description.
+Special planets show the star of the heroes and a description. Arrakis has its own image. The others use the image of an
+ordinary planet for now.
 
 ## Players and races
 
@@ -102,18 +104,19 @@ Special planets show the star of the heroes, their own image and a description.
   quality and the race base resources, `10.000` by default).
 - The player gets the race bonus as a **perk**. Perks are the bonuses of the player, from races,
   researches, units, planets and specials (`player.perks`).
-- There are 7 races (`assets/races`). Only the **pirates** have researches and units today; the
-  other races only have their base values and bonus:
+- There are 7 races (`assets/races`). **Pirates**, **humans**, **cyborgs**, **fotox** and **ghosts** have their own researches,
+  units and heroes ([list and values](alpha/08-races-content.md#content-of-each-race)). **Saurians** and **elders** are not in the
+  alpha: the race selector shows them disabled and the API rejects them (`isAvailable: false`):
 
-| Race     | Tags                            | Fleet energy | Troops population | Planets allowed | Bonus / particularities                |
-| -------- | ------------------------------- | ------------ | ----------------- | --------------- | -------------------------------------- |
-| Pirates  | Aggressive, Raiders             | 100          | 10                | 4               | +20% fleet capture, +10% troops attack |
-| Cyborgs  | Aggressive, Colonizer, Explorer | 100          | 10                | 6               | +3 simultaneous fleets                 |
-| Elders   | Aggressive, Scientist           | 150          | 50                | 4               | +20% research speed                    |
-| Fotox    | Aggressive, Colonizer           | 100          | 10                | 5               | +20% hull regeneration (organic ships) |
-| Ghosts   | Aggressive, Stealth             | 150          | 50                | 4               | `STEALTH_FLEETS_BONUS` configured      |
-| Humans   | Colonizer                       | 100          | 15                | 5               | none yet                               |
-| Saurians | Aggressive, Stealth             | 100          | 15                | 4               | none yet                               |
+| Race     | Tags                            | Fleet energy | Troops population | Planets allowed | Bonus / particularities                   |
+| -------- | ------------------------------- | ------------ | ----------------- | --------------- | ----------------------------------------- |
+| Pirates  | Aggressive, Raiders             | 100          | 10                | 4               | +20% fleet capture, +10% troops attack    |
+| Cyborgs  | Aggressive, Colonizer, Explorer | 100          | 20                | 6               | +3 simultaneous fleets                    |
+| Elders   | Aggressive, Scientist           | 150          | 50                | 4               | +20% research speed                       |
+| Fotox    | Aggressive, Colonizer           | 100          | 10                | 5               | +20% hull regeneration (organic ships)    |
+| Ghosts   | Aggressive, Stealth             | 110          | 15                | 4               | `STEALTH_FLEETS_BONUS` configured         |
+| Humans   | Colonizer                       | 100          | 15                | 5               | +2 simultaneous fleets, +10% ship shields |
+| Saurians | Aggressive, Stealth             | 100          | 15                | 4               | none yet                                  |
 
 - **Fleet energy** and **troops population** are the base values (level 0 of the energy and
   population researches). They limit the spaceships and troops the player can have and grow

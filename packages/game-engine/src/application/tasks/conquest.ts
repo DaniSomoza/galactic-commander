@@ -21,6 +21,7 @@ import taskRepository from '../../infrastructure/mongodb/repositories/taskReposi
 import createConquestMessage from '../messages/createConquestMessage'
 import createFleetErrorMessage, { FailedFleet } from '../messages/createFleetErrorMessage'
 import { createTask, ParentTask } from './taskFactory'
+import { HeroDeparture } from './removePlanetHeroes'
 import transferPlanet from './transferPlanet'
 
 // A conquest fleet that has just arrived, as it was before any battle.
@@ -96,7 +97,7 @@ export async function finishConquest(
   survivors: Survivors,
   context: ConquestContext,
   second: number
-): Promise<string[]> {
+): Promise<HeroDeparture[]> {
   removeConquest(planet, conquest)
   const conqueror = context.playersById.get(conquest.playerId)
   if (!conqueror) {
@@ -118,7 +119,12 @@ export async function finishConquest(
   }
   await notify(planet, conquest, context, second, { status: 'SUCCEEDED' })
   const previousOwner = planet.ownerId ? (context.playersById.get(planet.ownerId) ?? null) : null
-  const heroPlanetIds = await transferPlanet({ planet, previousOwner, newOwner: conqueror, second })
+  const heroDepartures = await transferPlanet({
+    planet,
+    previousOwner,
+    newOwner: conqueror,
+    second
+  })
   // Another conquest of the same second must see the slots that changed.
   conqueror.planets.colonies.push(planet)
   if (previousOwner) {
@@ -126,7 +132,7 @@ export async function finishConquest(
       (colony) => !planet._id.equals(String(colony))
     )
   }
-  return heroPlanetIds
+  return heroDepartures
 }
 
 // Cancels the conquests whose side has left the planet, died there or already controls it.

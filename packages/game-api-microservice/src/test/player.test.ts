@@ -1,7 +1,9 @@
 import StatusCodes from 'http-status-codes'
 
 import { createJWT } from 'auth-microservice/dist/lib/jwt'
+import elders from 'game-engine/dist/assets/races/elders'
 import pirates from 'game-engine/dist/assets/races/pirates'
+import saurians from 'game-engine/dist/assets/races/saurians'
 import raceRepository from 'game-engine/dist/infrastructure/mongodb/repositories/raceRepository'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import { NEW_PLAYER_TASK_TYPE, PENDING_TASK_STATUS } from 'game-engine/dist/domain/types/ITask'
@@ -106,6 +108,31 @@ describe('players task', () => {
     expect(response.statusCode).toEqual(StatusCodes.NOT_FOUND)
     expect(await taskRepository.findNewPlayerTaskByUsername(userData.username)).toBeNull()
   })
+
+  it.each([saurians.name, elders.name])(
+    'does not create a player of a race that is not available: %s',
+    async (raceName) => {
+      const username = 'new_test_username'
+      const session = createJWT({
+        username,
+        email: 'new_test_user@email.com',
+        isActivated: true,
+        isAdmin: false,
+        isBanned: false
+      })
+
+      const response = await testServer.server.inject({
+        method: 'POST',
+        url: '/player',
+        headers: { authorization: `Bearer ${session}` },
+        body: { raceName }
+      })
+
+      expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+      expect(response.json().error).toBe('race not available')
+      expect(await taskRepository.findNewPlayerTaskByUsername(username)).toBeNull()
+    }
+  )
 
   it('returns a conflict error if a player is already created', async () => {
     const newPlayerData = {

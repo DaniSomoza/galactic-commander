@@ -109,13 +109,23 @@ function findBuildInventory(playerId: string) {
     .exec()
 }
 
-// Removes the units from every orbit and flight. Returns the planets where the player had any:
-// in orbit or on a local mission.
+// Removes the units from every orbit and flight. Returns the fleets that had any.
 async function removeUnits(playerId: string, units: IUnitDocument[]) {
   const filter = { playerId, isFinished: false, 'units.unit': { $in: units } }
-  const fleets = await FleetModel.find(filter).select('fromPlanet toPlanet isStationed').lean()
+  const shipIds = new Set(
+    units.filter(({ type }) => type === 'SPACESHIP').map(({ _id }) => String(_id))
+  )
+  const fleets = await FleetModel.find(filter)
+    .select('fromPlanet toPlanet isStationed units')
+    .lean()
   await FleetModel.updateMany(filter, { $pull: { units: { unit: { $in: units } } } })
-  return fleets.filter(isPresent).map(({ toPlanet }) => String(toPlanet))
+  return fleets.map((fleet) => ({
+    fleetId: String(fleet._id),
+    planetId: String(fleet.toPlanet),
+    isStationed: !!fleet.isStationed,
+    isPresent: isPresent(fleet),
+    hasLostShip: fleet.units.some(({ unit }) => shipIds.has(String(unit)))
+  }))
 }
 
 type Location = { isStationed?: boolean; fromPlanet: unknown; toPlanet: unknown }
