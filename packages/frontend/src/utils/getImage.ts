@@ -11,6 +11,12 @@ const placeholder = '/placeholder.jpeg'
 
 const unitImages: Record<string, string> = {
   // troops
+  TROOP_HUMAN_IMPERIAL_RECRUIT_NAME: '/units/humans/troops/human_imperial_recruit_unit.jpeg',
+  TROOP_HUMAN_IMPERIAL_INFANTRY_NAME: '/units/humans/troops/human_imperial_infantry_unit.jpeg',
+  TROOP_HUMAN_IMPERIAL_HEAVY_INFANTRY_NAME:
+    '/units/humans/troops/human_imperial_heavy_infantry_unit.jpeg',
+  TROOP_HUMAN_AURELIO_KANE_HERO_NAME: '/units/humans/troops/human_aurelio_kane_unit.jpeg',
+  TROOP_HUMAN_MARCUS_VARN_HERO_NAME: '/units/humans/troops/human_marcus_varn_unit.jpeg',
   TROOP_PIRATE_CADET_NAME: '/units/pirates/troops/pirate_cadet_unit.jpeg',
   TROOP_PIRATE_OFFICER_NAME: '/units/pirates/troops/pirate_officer_unit.jpeg',
   TROOP_PIRATE_CORSAIR_NAME: '/units/pirates/troops/pirate_corsair_unit.jpeg',
@@ -19,6 +25,13 @@ const unitImages: Record<string, string> = {
   TROOP_PIRATE_LUNA_BANE_HERO_NAME: '/units/pirates/troops/pirate_luna_bane_unit.jpeg',
   TROOP_PIRATE_HENRY_EVERY_HERO_NAME: '/units/pirates/troops/pirate_henry_every_unit.jpeg',
   // spaceships
+  SPACESHIP_HUMAN_IMPERIAL_PROBE_NAME: '/units/humans/spaceships/human_imperial_probe_unit.jpeg',
+  SPACESHIP_HUMAN_IMPERIAL_FIGHTER_NAME:
+    '/units/humans/spaceships/human_imperial_fighter_unit.jpeg',
+  SPACESHIP_HUMAN_IMPERIAL_ASSAULT_FIGHTER_NAME:
+    '/units/humans/spaceships/human_imperial_assault_fighter_unit.jpeg',
+  SPACESHIP_HUMAN_IMPERIAL_FRIGATE_NAME:
+    '/units/humans/spaceships/human_imperial_frigate_unit.jpeg',
   SPACESHIP_PIRATE_RECON_DRONE_NAME: '/units/pirates/spaceships/pirate_recon_drone_unit.jpeg',
   SPACESHIP_PIRATE_STAR_FIGHTER_NAME: '/units/pirates/spaceships/pirate_star_fighter_unit.jpeg',
   SPACESHIP_PIRATE_SCRAP_FIGHTER_NAME: '/units/pirates/spaceships/pirate_scrap_fighter_unit.jpeg',
@@ -60,7 +73,16 @@ const researchImages: Record<string, string> = {
   PIRATE_TROOPS_POPULATION_RESEARCH_NAME:
     '/researches/pirates/pirate_troops_population_research.jpg',
   PIRATE_TROOPS_SHIELD_RESEARCH_NAME: '/researches/pirates/pirate_troops_shield_research.jpg',
-  PIRATE_TROOPS_TRAINING_RESEARCH_NAME: '/researches/pirates/pirate_troops_training_research.jpg'
+  PIRATE_TROOPS_TRAINING_RESEARCH_NAME: '/researches/pirates/pirate_troops_training_research.jpg',
+  // the rest of the human images are pending
+  HUMAN_DEFENSE_ATTACK_RESEARCH_NAME: '/researches/humans/humans_defense_attack_research.jpg',
+  HUMAN_FLEET_ATTACK_RESEARCH_NAME: '/researches/humans/humans_fleet_attack_research.jpg',
+  HUMAN_FLEET_CARGO_RESEARCH_NAME: '/researches/humans/humans_fleet_cargo_research.jpg',
+  HUMAN_FLEET_HULL_RESEARCH_NAME: '/researches/humans/humans_fleet_hull_research.jpg',
+  HUMAN_FLEET_SHIELD_RESEARCH_NAME: '/researches/humans/humans_fleet_shield_research.jpg',
+  HUMAN_FLEET_SPEED_RESEARCH_NAME: '/researches/humans/humans_fleet_speed_research.jpg',
+  HUMAN_MINING_RESEARCH_NAME: '/researches/humans/humans_mining_research.jpg',
+  HUMAN_RESEARCH_RESEARCH_NAME: '/researches/humans/humans_research_research.jpg'
 }
 
 const bonusImages: Record<string, string> = {

@@ -13,6 +13,7 @@ const elders: IRace = {
   name: 'ELDERS_RACE_NAME',
   description: 'ELDERS_RACE_DESCRIPTION',
   tags: ['Aggressive', 'Scientist'],
+  isAvailable: false,
   maxPlanetsAllowed: DEFAULT_ALLOWED_PLANETS,
   baseFleetEnergy: ELDERS_FLEET_ENERGY,
   baseTroopsPopulation: ELDERS_TROOPS_POPULATION,

@@ -717,3 +717,52 @@ test('a stalemate returns survivors without touching stock', async () => {
   })
   expect((await PlanetModel.findById(toPlanet._id))?.resources).toBe(75)
 })
+
+test.each([false, true])(
+  'troops read from the database fire in round one when they land, airborne: %s',
+  async (isAirborne) => {
+    const ctx = await getFleetTestContext()
+    const { player, toPlanet, fromPlanet, state } = ctx
+    await UnitModel.updateOne({ name: testRaceTroopUnit.name }, { isAirborne })
+    await UnitModel.updateOne({ name: testRaceSpaceshipUnit.name }, { 'stats.health': 1e6 })
+    await UnitModel.updateOne(
+      { name: testRaceDefenseUnit.name },
+      { subtype: 'ORBITAL_DEFENSE', 'stats.health': 1e6 }
+    )
+    const owner = await PlayerModel.create({
+      ...player.toObject(),
+      _id: undefined,
+      user: { username: 'owner', email: 'owner@example.org' }
+    })
+    toPlanet.ownerId = String(owner._id)
+    toPlanet.exploredBy = [String(player._id)]
+    await toPlanet.save()
+    const ship = { unitName: testRaceSpaceshipUnit.name, amount: 2 }
+    const troop = { unitName: testRaceTroopUnit.name, amount: 10 }
+    const defense = { unitName: testRaceDefenseUnit.name, amount: 1 }
+    await addUnitsToPlanet(player, fromPlanet, [ship, troop])
+    await addUnitsToPlanet(owner, toPlanet, [troop, defense])
+    const order = await createStartFleetTestTask(ctx, [ship, troop], 'ATTACK_FLEET_TYPE')
+    await processTestTasks([order], state)
+    await processTestTasks(await getTaskModel().find({ status: 'PENDING' }), state)
+
+    const message = await MessageModel.findOne({
+      type: 'BATTLE_REPORT_MESSAGE',
+      playerId: String(player._id)
+    }).orFail()
+    const { stacks, rounds } = (await readReport(message.data)).result
+    const troopsOf = (username: string) =>
+      stacks.findIndex(({ player, unit }) => player === username && unit.role === 'troop')
+    const landing = troopsOf(player.user.username)
+    const fires = (group: number, turn: number) =>
+      rounds
+        .find((round) => round.turn === turn)!
+        .volleys.some(({ attacker }) => attacker === group)
+    expect(stacks[landing].unit.airborne).toBe(isAirborne)
+    expect(rounds[0].turn).toBe(0)
+    expect(fires(landing, 0)).toBe(false)
+    expect(fires(landing, 1)).toBe(isAirborne)
+    // the garrison controls the surface, so it always fires
+    expect(fires(troopsOf('owner'), 1)).toBe(true)
+  }
+)

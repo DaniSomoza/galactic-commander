@@ -5,7 +5,7 @@ import BattleSummary from '../components/battle/BattleSummary'
 import { customUnit } from '../pages/tools/scenario'
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
-import resolveBattle from 'game-engine/src/domain/combat/resolveBattle'
+import resolveBattle, { type PublicBattleResult } from 'game-engine/src/domain/combat/resolveBattle'
 import type { Force } from 'game-engine/src/domain/combat/combat'
 import BattleCalculator from '../pages/tools/BattleCalculatorPage'
 import { TranslationsProvider } from '../store/TranslationContext'
@@ -254,3 +254,102 @@ test('loads the entire inbox report once and browses turns locally', async () =>
   )
   get.mockRestore()
 })
+
+test('shows the organic ships that come back in each turn', () => {
+  const force = (player: string, organic: boolean): Force => ({
+    player,
+    side: player,
+    source: player,
+    landing: false,
+    bonuses: [],
+    units: [
+      {
+        unit: { ...customUnit().unit, name: player, attack: 20, health: 100, organic },
+        amount: 100
+      }
+    ]
+  })
+  const result = resolveBattle([force('Hive', true), force('Fleet', false)], 3)
+  render(
+    <TranslationsProvider>
+      <BattleSummary report={{ planet: '', observers: [], claims: [], result }} />
+    </TranslationsProvider>
+  )
+  const [{ revived }] = result.rounds[0].regeneration
+  expect(revived).toBeGreaterThan(0)
+  expect(
+    screen.getAllByText(new RegExp(`Hive.*${revived} de vuelta al combate`)).length
+  ).toBeGreaterThan(0)
+})
+
+test('counts only the final losses of the ships that come back', () => {
+  const { unit } = customUnit()
+  const [hive, fleet] = ['Hive', 'Fleet'].map((player) => ({
+    player,
+    side: player,
+    unit: { ...unit, name: player },
+    initial: 10,
+    alive: player === 'Hive' ? 4 : 10,
+    kills: player === 'Hive' ? 0 : 6,
+    points: player === 'Hive' ? 0 : 600
+  }))
+  const round = { volleys: [], impacts: 0, damage: 0, absorbed: 0, recovered: 0, lost: 0 }
+  const result = {
+    players: [hive, fleet].map(({ player, side }) => ({ player, side, bonuses: [] })),
+    stacks: [hive, fleet],
+    rounds: [
+      {
+        ...round,
+        turn: 1,
+        casualties: { 0: 5 },
+        regeneration: [{ group: 0, shield: 0, health: 200, revived: 2 }]
+      },
+      { ...round, turn: 2, casualties: { 0: 3 }, regeneration: [] }
+    ],
+    awards: [{ player: 'Fleet', unit: 'Hive', quantity: 6, points: 600 }],
+    winner: null,
+    reason: 'limit'
+  } as unknown as PublicBattleResult
+  render(
+    <TranslationsProvider>
+      <BattleSummary report={{ planet: '', observers: [], claims: [], result }} />
+    </TranslationsProvider>
+  )
+  const totals = (label: string) =>
+    screen.getAllByText(label).map(({ nextSibling }) => nextSibling?.textContent)
+  // the totals of each player, and their only group
+  expect(totals('Pérdidas propias')).toEqual(['6', '0'])
+  expect(totals('Supervivientes')).toEqual(['4', '4 / 10', '10', '10 / 10'])
+  expect(totals('Bajas causadas')).toEqual(['0', '0', '6', '6'])
+  expect(screen.getByText('Hive × 6')).toBeInTheDocument()
+  expect(screen.getByText('+600 Puntos')).toBeInTheDocument()
+
+  expect(screen.getByText('Hive perdió 5 × Hive')).toBeInTheDocument()
+  expect(screen.getByText('Hive perdió 3 × Hive')).toBeInTheDocument()
+  expect(screen.getByText(/2 de vuelta al combate/)).toBeInTheDocument()
+  expect(screen.getByText(/no están en los totales ni dan puntos/)).toBeInTheDocument()
+})
+
+test('simulates custom airborne troops', async () => {
+  vi.stubGlobal('Worker', LocalWorker)
+  render(
+    <TranslationsProvider>
+      <BattleCalculator />
+    </TranslationsProvider>
+  )
+  const defense = within(screen.getByRole('region', { name: 'Bando defensor' }))
+  fireEvent.click(defense.getByText('Defensas'))
+  fireEvent.change(defense.getByLabelText('Cantidad · Laser'), { target: { value: '1' } })
+  fireEvent.click(screen.getAllByText(/Unidad personalizada/)[1])
+  fireEvent.change(screen.getByLabelText('Unidad'), { target: { value: 'Paracaidista' } })
+  fireEvent.mouseDown(screen.getByLabelText('Tipo'))
+  fireEvent.click(screen.getByRole('option', { name: 'Tropa' }))
+  fireEvent.click(screen.getByLabelText('Aerotransportada'))
+  fireEvent.click(screen.getByText('Simular batalla'))
+
+  // the enemy only has an orbital defense, which cannot hit them
+  const { result } = await latest()
+  expect(result.rounds.map(({ turn }) => turn)).toEqual([1])
+  expect(result.stacks.find(({ unit }) => unit.airborne)).toMatchObject({ alive: 1, kills: 1 })
+  expect(screen.getByText(/· Aerotransportada/)).toBeInTheDocument()
+}, 15000)

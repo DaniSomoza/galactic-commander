@@ -47,7 +47,8 @@ function open(
   fighterSpeed = 0,
   maxPlanetsAllowed = 2,
   ownerId: string | null = null,
-  isPrincipal = false
+  isPrincipal = false,
+  orbitCargo = 12
 ) {
   const player = {
     planets: { principal: own ? origin : target, colonies: own ? [origin] : [] },
@@ -99,7 +100,12 @@ function open(
   if (!own && neutral) {
     const stack = player.units[0]
     player.fleets = [
-      { toPlanet: stack.planet, isStationed: true, resources: 12, units: stack.units.slice(0, 1) }
+      {
+        toPlanet: stack.planet,
+        isStationed: true,
+        resources: orbitCargo,
+        units: stack.units.slice(0, 1)
+      }
     ] as PlayerType['fleets']
     stack.units = stack.units.slice(1)
   }
@@ -197,6 +203,17 @@ it('limits departing cargo to the orbit balance and requires one berth per immob
   expect(submit).toBeEnabled()
 })
 
+it('sends a whole orbit above its cargo limit and warns about the excess', async () => {
+  open(false, true, 0, 2, null, false, 115)
+  fireEvent.change(pick('Ship'), { target: { value: '2' } })
+  expect(quantity('Recursos')).toHaveValue(100)
+  expect(screen.getByText('15 recursos no caben y se quedarán en este planeta')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar flota' }))
+  await waitFor(() =>
+    expect(deployFleet).toHaveBeenLastCalledWith(expect.objectContaining({ resources: 100 }))
+  )
+})
+
 it('allows autonomous fighters alone and with partially available berths', () => {
   open(true, true, 50)
   const fighter = pick('Fighter')
@@ -278,7 +295,30 @@ it('only sends one probe to an unexplored destination', async () => {
       [{ unitName: 'Probe', amount: 1 }],
       origin.coordinates,
       target.coordinates,
-      undefined
+      undefined,
+      false
+    )
+  )
+})
+
+it('sends an automatic exploration and explains how it works', async () => {
+  explorePlanetFleet.mockResolvedValue({ status: 'PROCESSED' })
+  const { ship, submit } = openProbeFleet()
+  expect(screen.queryByText(/siguiente planeta sin explorar/)).not.toBeInTheDocument()
+  fireEvent.click(screen.getByLabelText('Exploración automática'))
+  expect(screen.getByText(/siguiente planeta sin explorar/)).toBeInTheDocument()
+  // only the explorations can be automatic
+  fireEvent.click(ship)
+  expect(screen.queryByLabelText('Exploración automática')).not.toBeInTheDocument()
+  fireEvent.click(ship)
+  fireEvent.click(submit)
+  await waitFor(() =>
+    expect(explorePlanetFleet).toHaveBeenLastCalledWith(
+      [{ unitName: 'Probe', amount: 1 }],
+      origin.coordinates,
+      target.coordinates,
+      undefined,
+      true
     )
   )
 })

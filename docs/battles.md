@@ -219,8 +219,8 @@ as eliminating all enemy ships without introducing additional battle results.
 
 A planet has surface units, visiting orbits and a common stock. The combat report
 splits each player's starting counts between surface and orbital forces, including
-inbound ships. Only troops of the controlling side fire in round 1, whether on
-the ground or aboard. All other troops fire from round 2. Carrier destruction
+inbound ships. Only troops of the controlling side, on the ground or aboard,
+and airborne troops fire in round 1. All other troops fire from round 2. Carrier destruction
 does not kill its passengers.
 
 The owner's side controls an owned planet, even without a garrison. On a neutral

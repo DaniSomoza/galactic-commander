@@ -8,6 +8,8 @@ import taskRepository from '../infrastructure/mongodb/repositories/taskRepositor
 import engineRepository from '../infrastructure/mongodb/repositories/engineRepository'
 import { AVAILABLE_PLANET_TEST_1 } from './mocks/planetMocks'
 import pirates from '../assets/races/pirates'
+import races from '../assets/races/races'
+import { produceForPlayers } from '../application/engine/processResourceProduction'
 import processTasks from '../application/engine/processTasks'
 import PlayerModel from '../infrastructure/mongodb/models/PlayerModel'
 import {
@@ -25,6 +27,10 @@ import calculateCurrentPlayerEnergy from '../domain/units/calculateCurrentPlayer
 import calculateMaxPopulation from '../domain/units/calculateMaxPopulation'
 import calculateMaxEnergy from '../domain/units/calculateMaxEnergy'
 
+const playableRaces = races
+  .filter(({ isAvailable }) => isAvailable !== false)
+  .map(({ name }) => name)
+
 describe('process new player creation Task', () => {
   afterEach(() => {
     jest.restoreAllMocks()
@@ -39,6 +45,33 @@ describe('process new player creation Task', () => {
       code: 11000,
       keyPattern: { 'user.username': 1 }
     })
+  })
+
+  // a perk without its bonus stopped the engine for all the players
+  it.each(playableRaces)('produces resources for a new player: %s', async (name) => {
+    const state = await engineRepository.getState()
+    const race = await raceRepository.findRaceByName(name)
+    const username = 'new_race_player'
+
+    const task = await getTaskModel<NewPlayerTaskType>().create({
+      type: NEW_PLAYER_TASK_TYPE,
+      data: { username, email: 'new_race_player@example.com', raceId: race!._id.toString() },
+      status: PENDING_TASK_STATUS,
+      isCancellable: false,
+      executeTaskAt: null,
+      processedAt: null,
+      processingDuration: null,
+      history: [],
+      errorDetails: null
+    })
+    await processTasks([task], state)
+
+    const player = await playerRepository.findPlayerByUsername(username)
+    const { _id, resources, lastResourceProductionTime } = player!.planets.principal
+    await produceForPlayers([player!._id.toString()], lastResourceProductionTime + 10_000)
+
+    const planet = await planetRepository.findPlanetById(_id.toString())
+    expect(planet!.resources).toBe(resources + 10)
   })
 
   it('process a new valid player (pirates race)', async () => {

@@ -18,7 +18,7 @@ export default async function transferPlanet({
   newOwner,
   second
 }: Transfer) {
-  const heroPlanetIds = await releasePlanet(planet, previousOwner, second)
+  const heroDepartures = await releasePlanet(planet, previousOwner, second)
 
   const newOwnerId = String(newOwner._id)
   planet.ownerId = newOwnerId
@@ -30,5 +30,5 @@ export default async function transferPlanet({
   )
   await landOrbit(planet, newOwnerId, second)
   await planet.save()
-  return heroPlanetIds
+  return heroDepartures
 }

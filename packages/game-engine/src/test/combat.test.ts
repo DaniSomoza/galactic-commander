@@ -1,5 +1,7 @@
 import pirateUnits from '../assets/units/pirates/pirateUnits'
+import cleanBattleReportFields from '../domain/combat/cleanBattleReportFields'
 import { combatUnit, CombatUnit, Force, Role } from '../domain/combat/combat'
+import regenerateGroup from '../domain/combat/regenerateGroup'
 import resolveBattle from '../domain/combat/resolveBattle'
 function army(player: string, role: Role, values: Partial<CombatUnit> = {}, amount = 1): Force {
   return {
@@ -35,15 +37,54 @@ test('mutual kills score even for destroyed attackers and replay exactly', () =>
   expect(battle.stacks.map((s) => s.points)).toEqual([50, 50])
   expect(resolveBattle(inputs, 42)).toEqual(battle)
 })
-test('orbital kill prevents round one and ordinary landing cannot fire until round two', () => {
+test('orbital kill prevents round one and troops landing cannot fire until round two', () => {
   const battle = resolveBattle([army('a', 'orbital'), army('b', 'ship')], 1)
   expect(battle.winner).toBe('a')
   expect(battle.rounds.map((r) => r.turn)).toEqual([0])
   const attack = { ...army('a', 'troop'), landing: true }
   expect(resolveBattle([attack, army('b', 'ground')], 1).winner).toBe('b')
   expect(resolveBattle([attack, army('b', 'orbital')], 1).rounds.map((r) => r.turn)).toEqual([1, 2])
-  attack.units[0].unit.airborne = true
-  expect(resolveBattle([attack, army('b', 'ground')], 1).winner).toBe('b')
+})
+test('airborne troops fire in round one when they land, but not in the opening volley', () => {
+  const landing = (values: Partial<CombatUnit> = {}, amount = 1) => ({
+    ...army('a', 'troop', { airborne: true, ...values }, amount),
+    landing: true
+  })
+  expect(resolveBattle([landing(), army('b', 'ground')], 1).reason).toBe('mutual')
+  expect(
+    resolveBattle([landing(), army('b', 'orbital')], 1).rounds.map(({ turn }) => turn)
+  ).toEqual([1])
+
+  // in the same fleet, the other troops still wait for round 2
+  const mixed = landing({ health: 1000 }, 3)
+  mixed.units.push({ ...landing({ health: 1000, airborne: false }, 5).units[0] })
+  const enemy = army('b', 'troop', { health: 1000 }, 10)
+  const battle = resolveBattle([mixed, enemy], 1)
+  const firing = (round: number) =>
+    battle.rounds[round].volleys
+      .filter(({ attacker }) => battle.stacks[attacker].player === 'a')
+      .map(({ firing }) => firing)
+      .sort()
+  expect(battle.rounds[0].turn).toBe(1)
+  expect(firing(0)).toEqual([3])
+  expect(firing(1)).toEqual([3, 5])
+
+  // they lose their carrier in the opening volley, and still jump
+  const carrier = { ...army('a', 'ship'), source: 'carrier' }
+  const lost = resolveBattle([carrier, landing(), army('b', 'orbital')], 1)
+  expect(lost.rounds.map(({ turn }) => turn)).toEqual([0, 1])
+  expect(lost.winner).toBe('a')
+})
+test('the airborne flag of the unit reaches the battle', () => {
+  const cadet = pirateUnits.find(({ name }) => name === 'TROOP_PIRATE_CADET_NAME')!
+  expect(combatUnit(cadet).airborne).toBe(false)
+  expect(combatUnit({ ...cadet, isAirborne: true }).airborne).toBe(true)
+})
+test('airborne gives nothing to the troops that already control the surface', () => {
+  const enemy = { ...army('b', 'troop', { attack: 5 }, 20), landing: true }
+  const survivors = (airborne: boolean) =>
+    resolveBattle([army('a', 'troop', { airborne }, 20), enemy], 4).stacks.map(({ alive }) => alive)
+  expect(survivors(true)).toEqual(survivors(false))
 })
 test('multiple kills in the same group do not incur a transfer penalty', () => {
   const battle = resolveBattle(
@@ -59,7 +100,7 @@ test('shield bypass, organic healing and 100 round cap', () => {
   const organic = army('a', 'ship', { organic: true, health: 100, attack: 1, shield: 50 })
   organic.bonuses = [{ FLEET_HULL_REGENERATION_BONUS: 20 }]
   const target = army('b', 'ship', { shield: 100, attack: 10 })
-  expect(resolveBattle([organic, target], 2).rounds[0].recovered).toBe(10)
+  expect(resolveBattle([organic, target], 2).rounds[0].recovered).toBe(3)
   target.bonuses = [{ FLEET_SHIELD_REGENERATION_BONUS: 5 }]
   const draw = resolveBattle([organic, target], 2)
   expect(draw.reason).toBe('limit')
@@ -265,4 +306,158 @@ test('destroying a carrier in round one leaves landing infantry able to fire in 
   expect(
     result.rounds[1].volleys.some((v) => result.stacks[v.attacker].unit.role === 'troop')
   ).toBe(true)
+})
+
+describe('organic regeneration', () => {
+  const unit = { health: 100, regeneration: 20 }
+
+  test('the wounded ship heals first and the rest brings back destroyed ships', () => {
+    // 1000 of hull, 460 left: it recovers 20% of the 540 lost
+    const front = { health: 60, shield: 0 }
+    expect(regenerateGroup(unit, front, 5, 10)).toEqual({ health: 108, revived: 1 })
+    expect(front.health).toBe(68)
+  })
+
+  test('never exceeds the initial group and never brings back a destroyed one', () => {
+    const intact = { health: 100, shield: 0 }
+    expect(regenerateGroup(unit, intact, 10, 10)).toEqual({ health: 0, revived: 0 })
+    const full = { health: 1, shield: 0 }
+    expect(regenerateGroup({ ...unit, regeneration: 100 }, full, 1, 10)).toEqual({
+      health: 999,
+      revived: 9
+    })
+    expect(full.health).toBe(100)
+    const dead = { health: 0, shield: 0 }
+    expect(regenerateGroup(unit, dead, 0, 10)).toEqual({ health: 0, revived: 0 })
+  })
+
+  const organic = (amount = 100, values: Partial<CombatUnit> = {}) =>
+    army('organic', 'ship', { organic: true, attack: 20, health: 100, ...values }, amount)
+
+  test('works for any race, more with the bonus, and only for organic ships', () => {
+    const enemy = army('enemy', 'ship', { attack: 20, health: 100 }, 100)
+    const recovered = (force: Force) => resolveBattle([force, enemy], 3).rounds[0].regeneration
+    // the first round destroys 20 ships: 2000 of hull
+    expect(recovered(organic())).toEqual([{ group: 1, shield: 0, health: 200, revived: 2 }])
+    const fotox = { ...organic(), bonuses: [{ FLEET_HULL_REGENERATION_BONUS: 10 }] }
+    expect(recovered(fotox)).toEqual([{ group: 1, shield: 0, health: 400, revived: 4 }])
+    expect(recovered(organic(100, { organic: false }))).toEqual([])
+    const troops = army('organic', 'troop', { organic: true, attack: 20, health: 100 }, 100)
+    const landing = army('enemy', 'troop', { attack: 20, health: 100 }, 100)
+    expect(resolveBattle([troops, landing], 3).rounds[0].regeneration).toEqual([])
+  })
+
+  test('ships that come back fight again', () => {
+    const [first, second] = resolveBattle(
+      [organic(), army('enemy', 'ship', { attack: 20, health: 1000 }, 100)],
+      3
+    ).rounds
+    // 80 survivors and 2 more ships
+    expect(first.regeneration[0].revived).toBe(2)
+    expect(second.volleys.find(({ firing }) => firing === 82)).toBeDefined()
+  })
+
+  test('a ship that comes back gives no points, whoever destroyed it', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const battle = resolveBattle(
+        [
+          { ...organic(300), bonuses: [{ FLEET_HULL_REGENERATION_BONUS: 30 }] },
+          army('b', 'ship', { attack: 20, health: 90 }, 90),
+          { ...army('c', 'fighter', { attack: 20, health: 90 }, 90), side: 'b' }
+        ],
+        seed
+      )
+      const target = battle.stacks.find(({ player }) => player === 'organic')!
+      const awards = battle.awards.filter(({ player }) => player !== 'organic')
+      expect(battle.rounds.some(({ regeneration }) => regeneration.length > 0)).toBe(true)
+      expect(awards.reduce((sum, { quantity }) => sum + quantity, 0)).toBe(
+        target.initial - target.alive
+      )
+      expect(awards.every(({ quantity, points }) => quantity > 0 && points === quantity * 50)).toBe(
+        true
+      )
+    }
+  })
+
+  test('takes the points back from the last ships to fall when several players fire', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const { stacks, rounds, awards } = resolveBattle(
+        [
+          { ...organic(300), bonuses: [{ FLEET_HULL_REGENERATION_BONUS: 30 }] },
+          army('b', 'ship', { attack: 20, health: 90 }, 90),
+          { ...army('c', 'fighter', { attack: 20, health: 90 }, 90), side: 'b' }
+        ],
+        seed
+      )
+      const group = stacks.findIndex(({ player }) => player === 'organic')
+
+      // Rebuild the result from the history: who destroyed each ship, in order.
+      const fallen: string[] = []
+      const revived: number[] = []
+      let destroyed = 0
+      for (const round of rounds) {
+        for (const { attacker, victim, kills } of round.volleys) {
+          if (victim === group) {
+            fallen.push(...Array<string>(kills).fill(stacks[attacker].player))
+          }
+        }
+        destroyed += round.casualties[group] ?? 0
+        const back = round.regeneration.find((entry) => entry.group === group)?.revived ?? 0
+        fallen.splice(fallen.length - back, back)
+        if (back) {
+          revived.push(back)
+        }
+      }
+
+      const lost = stacks[group].initial - stacks[group].alive
+      const returned = revived.reduce((sum, amount) => sum + amount, 0)
+      expect(revived.length).toBeGreaterThan(1)
+      expect(destroyed - returned).toBe(lost)
+      expect(fallen).toHaveLength(lost)
+      for (const player of ['b', 'c']) {
+        const quantity = fallen.filter((name) => name === player).length
+        expect(quantity).toBeGreaterThan(0)
+        expect(awards).toContainEqual({ player, unit: 'ship', quantity, points: quantity * 50 })
+        expect(stacks.find((stack) => stack.player === player)).toMatchObject({
+          kills: quantity,
+          points: quantity * 50
+        })
+      }
+    }
+  })
+
+  test('ships that came back can be destroyed again', () => {
+    const force = organic(10, { attack: 1 })
+    const enemy = army('enemy', 'ship', { attack: 100, health: 1_000 }, 5)
+    const { stacks, rounds, awards } = resolveBattle([force, enemy], 1)
+    // 5 destroyed and 10% of the lost hull is not a whole ship: a wounded one returns
+    expect(rounds[0].casualties).toEqual({ 1: 5 })
+    expect(rounds[0].regeneration).toEqual([{ group: 1, shield: 0, health: 50, revived: 1 }])
+    const destroyed = rounds.reduce((sum, { casualties }) => sum + (casualties[1] ?? 0), 0)
+    expect(destroyed).toBeGreaterThan(10)
+    expect(stacks[1]).toMatchObject({ initial: 10, alive: 0 })
+    expect(awards).toEqual([{ player: 'enemy', unit: 'ship', quantity: 10, points: 500 }])
+  })
+
+  test('piercing gives no advantage against an organic ship and costs power', () => {
+    const enemy = (values: Partial<CombatUnit>) => army('enemy', 'ship', values, 100)
+    const left = (values: Partial<CombatUnit>) =>
+      resolveBattle([organic(100, { attack: 25 }), enemy(values)], 3).stacks.find(
+        ({ player }) => player === 'organic'
+      )!.alive
+    expect(left({ attack: 25, health: 100, piercing: true })).toBe(
+      left({ attack: 25, health: 100 })
+    )
+    expect(left({ attack: 22, health: 90, piercing: true })).toBeGreaterThan(50)
+  })
+
+  test('the public report says how many ships came back', () => {
+    const result = resolveBattle(
+      [organic(), army('enemy', 'ship', { attack: 20, health: 100 }, 100)],
+      3
+    )
+    const report = { planet: '', observers: [], claims: [], result }
+    const [round] = cleanBattleReportFields(report).result.rounds
+    expect(round.regeneration).toEqual(result.rounds[0].regeneration)
+  })
 })

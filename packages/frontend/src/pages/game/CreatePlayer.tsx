@@ -14,6 +14,7 @@ import { RaceType } from 'game-api-microservice/src/types/Race'
 
 import { GAME_DASHBOARD_PATH } from '../../routes/routes'
 import { GameInfoProvider, useGameInfo } from '../../store/GameInfoContext'
+import { useTranslations } from '../../store/TranslationContext'
 import Stepper from '../../components/stepper/Stepper'
 import Loader from '../../components/loader/Loader'
 import { PlayerProvider, usePlayer } from '../../store/PlayerContext'
@@ -21,7 +22,8 @@ import useTaskTracking from '../../hooks/useTaskTracking'
 
 function CreatePlayerPage() {
   const { races } = useGameInfo()
-  const [selectedRace = races[0], setSelectedRace] = useState<RaceType>()
+  const firstAvailableRace = races.find((race) => race.isAvailable)
+  const [selectedRace = firstAvailableRace, setSelectedRace] = useState<RaceType>()
 
   const { player, createNewPlayer, createPlayerTaskId } = usePlayer()
 
@@ -106,6 +108,7 @@ type SelectRaceStepProps = {
 
 function SelectRaceStep({ selectedRace, setSelectedRace }: SelectRaceStepProps) {
   const { races } = useGameInfo()
+  const { translate } = useTranslations()
 
   function onSelectRace(event: SelectChangeEvent) {
     const raceName = event.target.value
@@ -125,8 +128,8 @@ function SelectRaceStep({ selectedRace, setSelectedRace }: SelectRaceStepProps) 
         onChange={onSelectRace}
       >
         {races.map((race) => (
-          <MenuItem value={race.name} key={race.name}>
-            {race.name}
+          <MenuItem value={race.name} key={race.name} disabled={!race.isAvailable}>
+            {translate(race.name)}
           </MenuItem>
         ))}
       </Select>
@@ -143,9 +146,11 @@ function ConfirmAndCreatePlayerStep({
   selectedRace,
   createPlayer
 }: ConfirmAndCreatePlayerStepProps) {
+  const { translate } = useTranslations()
+
   return (
     <div>
-      <div>Race: {selectedRace.name}</div>
+      <div>Race: {translate(selectedRace.name)}</div>
 
       <Stack
         sx={{

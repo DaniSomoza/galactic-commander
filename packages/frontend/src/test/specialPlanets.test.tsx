@@ -11,7 +11,7 @@ import spanish from '../translations/spanish.json'
 import getImage from '../utils/getImage'
 
 const images = Object.keys(
-  import.meta.glob(['/public/planets/special/*', '/public/units/specials/**/*'])
+  import.meta.glob(['/public/*.jpeg', '/public/planets/**/*', '/public/units/specials/**/*'])
 )
 
 it.each(specialPlanets)('$name and its units have images and translations', (planet) => {

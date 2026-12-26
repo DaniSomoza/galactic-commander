@@ -48,7 +48,6 @@ vi.mock('../hooks/useExplorePlanet', () => ({
     amountOfProbesInThePlanet: 1
   })
 }))
-vi.mock('../components/dialogs/ExplorePlanetDialog', () => ({ default: () => null }))
 vi.mock('../components/planet-card/PlanetCard', () => ({
   default: ({ children }: { children: React.ReactNode }) => (
     <section data-testid="card">{children}</section>

@@ -4,10 +4,12 @@ import {
   DEFAULT_RESOURCE_NAME,
   IRace
 } from '../../domain/types/IRace'
-// TODO: invisible units!
+import { ghostResearches } from '../researches/researches'
+import ghostUnits from '../units/ghosts/ghostUnits'
+
 const GHOSTS_INTERGALACTIC_TRAVEL_THRESHOLD = 6
-const GHOSTS_FLEET_ENERGY = 150
-const GHOSTS_TROOPS_POPULATION = 50
+const GHOSTS_FLEET_ENERGY = 110
+const GHOSTS_TROOPS_POPULATION = 15
 
 const ghosts: IRace = {
   name: 'GHOSTS_RACE_NAME',
@@ -20,9 +22,9 @@ const ghosts: IRace = {
   resourceName: DEFAULT_RESOURCE_NAME,
   intergalacticTravelThreshold: GHOSTS_INTERGALACTIC_TRAVEL_THRESHOLD,
 
-  researches: [],
+  researches: ghostResearches,
 
-  units: [],
+  units: ghostUnits,
 
   specials: [],
 

@@ -33,8 +33,8 @@ Activated specials remain planned. The calculator can group players and enter sp
   with excess cargo. Validate return timing before unloading. If no return can be
   scheduled, land the surviving manifest once and notify its owner. Database errors
   still roll back the entire settlement. Surviving units return to full health for the next encounter.
-  Every destroyed enemy unit grants its resource cost to the player landing the final hit. Alliance members fight together in live play. Orbital and ground defenses are supported. The existing laser cannon
-  is orbital and the catalog has no ground unit yet.
+  Every destroyed enemy unit grants its resource cost to the player landing the final hit. Alliance members fight together in live play. Orbital and ground defenses are supported. The Pirate Laser Cannon
+  is a ground defense, and the other races have both kinds.
 - Apply the normal game-engine migrations before rollout. Monitor battle_settled
   duration, player count and rounds. Extremely large simultaneous encounters can hit
   transaction time or MongoDB document limits. A persistent phase split is deferred

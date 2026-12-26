@@ -5,8 +5,6 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
-import Button from '@mui/material/Button'
-import TravelExploreIcon from '@mui/icons-material/TravelExplore'
 import NavigateNextRoundedIcon from '@mui/icons-material/NavigateNextRounded'
 import NavigateBeforeRoundedIcon from '@mui/icons-material/NavigateBeforeRounded'
 
@@ -25,7 +23,6 @@ import { getGalaxy } from '../../endpoints/game/galaxyEndpoints'
 import PlanetList from '../../components/planet-list/PlanetList'
 import ResultSnackbar from '../../components/result-snackbar/ResultSnackbar'
 import Loader from '../../components/loader/Loader'
-import ExplorePlanetDialog from '../../components/dialogs/ExplorePlanetDialog'
 import useConquestRefresh from '../../hooks/useConquestRefresh'
 import { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
 
@@ -40,7 +37,6 @@ function GameGalaxiesPage() {
 
   const [planets, setPlanets] = useState<PlanetType[]>([])
   const [result, setResult] = useState<ExplorePlanetResult>()
-  const [isExplorePlanetDialogOpen, setIsExplorePlanetDialogOpen] = useState(false)
 
   useEffect(() => {
     if (selectedPlanet) {
@@ -83,28 +79,9 @@ function GameGalaxiesPage() {
       <Paper variant="outlined">
         <Box
           sx={{
-            padding: 1,
-            position: 'relative'
+            padding: 1
           }}
         >
-          {/* Explore any planet button */}
-          <Box
-            sx={{
-              position: 'absolute',
-              right: 8,
-              top: 8
-            }}
-          >
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<TravelExploreIcon />}
-              onClick={() => setIsExplorePlanetDialogOpen(true)}
-            >
-              {translate('EXPLORE_PLANET_DIALOG_OPEN_BUTTON')}
-            </Button>
-          </Box>
-
           <Stack
             direction={'row'}
             sx={{
@@ -291,12 +268,6 @@ function GameGalaxiesPage() {
       </Paper>
 
       <PlanetList planets={planets} onConquestEnd={refreshAfterConquest} onResult={setResult} />
-
-      <ExplorePlanetDialog
-        isOpen={isExplorePlanetDialogOpen}
-        onClose={() => setIsExplorePlanetDialogOpen(false)}
-        onExplorePlanet={setResult}
-      />
 
       <ResultSnackbar result={result} onClose={() => setResult(undefined)} />
     </Stack>

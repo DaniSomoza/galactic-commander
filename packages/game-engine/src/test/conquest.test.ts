@@ -693,6 +693,24 @@ describe('the end of the countdown', () => {
     expect(await news(ctx.conqueror._id)).toEqual(['STARTED', 'FAILED NO_TROOPS'])
   })
 
+  it('has the same requirements with airborne troops', async () => {
+    const ctx = await setup()
+    await Unit.updateOne({ name: testRaceTroopUnit.name }, { isAirborne: true })
+    // an attack that destroys the garrison does not take the planet
+    await addUnitsToPlanet(ctx.owner, ctx.target, [troops(1)])
+    await send(ctx, [ships(), troops(10)], 'ATTACK_FLEET_TYPE')
+    await arrive(ctx)
+    expect(await battles()).toBe(1)
+    expect((await readTarget(ctx)).ownerId).toBe(String(ctx.owner._id))
+
+    // a conquest still needs its countdown and the final battle
+    await conquer(ctx)
+    expect(await news(ctx.conqueror._id)).toEqual(['STARTED'])
+    expect((await readTarget(ctx)).ownerId).toBe(String(ctx.owner._id))
+    await expire(ctx)
+    expect((await readTarget(ctx)).ownerId).toBe(String(ctx.conqueror._id))
+  })
+
   it('fails if its troops die in the final battle, with surviving ships', async () => {
     const ctx = await setup()
     await protectShips()
