@@ -24,13 +24,6 @@ and its strong and weak points. Those points are texts chosen by hand in `fronte
 when the balance of a race changes**. The images of all the races except the pirates are pending: without them the page
 shows a plain background.
 
-## Race selection
-
-The create player page shows the description, tags, starting values and bonuses of each race, which come from the server,
-and its strong and weak points. Those points are texts chosen by hand in `frontend/src/utils/raceTraits.ts`: **review them
-when the balance of a race changes**. The images of all the races except the pirates are pending: without them the page
-shows a plain background.
-
 ## Abilities that work today
 
 Checked in the code on 2026-12-25.
