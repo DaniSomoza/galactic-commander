@@ -7,6 +7,8 @@ import StepLabel from '@mui/material/StepLabel'
 import Stack from '@mui/material/Stack'
 import Button from '@mui/material/Button'
 
+import { useTranslations } from '../../store/TranslationContext'
+
 type StepType = {
   label: string
   content: JSX.Element | JSX.Element[]
@@ -14,10 +16,12 @@ type StepType = {
 
 type StepperProps = {
   steps: StepType[]
+  finishLabel: string
   onFinish: () => void
 }
 
-function Stepper({ steps, onFinish }: StepperProps) {
+function Stepper({ steps, finishLabel, onFinish }: StepperProps) {
+  const { translate } = useTranslations()
   const [activeStep, setActiveStep] = useState(0)
 
   function onNextStep() {
@@ -67,15 +71,20 @@ function Stepper({ steps, onFinish }: StepperProps) {
       <Stack
         direction="row"
         sx={{
-          justifyContent: 'flex-end'
+          justifyContent: 'flex-end',
+          gap: 1
         }}
       >
-        {!isFirstStep && <Button onClick={onPreviousStep}>Back</Button>}
+        {!isFirstStep && <Button onClick={onPreviousStep}>{translate('STEPPER_BACK')}</Button>}
 
         {isLastStep ? (
-          <Button onClick={onFinish}>Finish</Button>
+          <Button variant="contained" onClick={onFinish}>
+            {finishLabel}
+          </Button>
         ) : (
-          <Button onClick={onNextStep}>Next</Button>
+          <Button variant="contained" onClick={onNextStep}>
+            {translate('STEPPER_NEXT')}
+          </Button>
         )}
       </Stack>
     </Box>
