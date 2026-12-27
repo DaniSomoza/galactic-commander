@@ -11,6 +11,7 @@ import Link from '@mui/material/Link'
 import Button from '@mui/material/Button'
 
 import { GAME_DASHBOARD_PATH, REGISTER_PATH } from '../../routes/routes'
+import useAccountLanguage from '../../hooks/useAccountLanguage'
 import { useAuthorization } from '../../store/AuthorizationContext'
 import { useTranslations } from '../../store/TranslationContext'
 import { getAuthErrorKey } from '../../utils/apiErrors'
@@ -23,6 +24,7 @@ function LoginPage() {
   const [isSending, setIsSending] = useState(false)
 
   const { translate } = useTranslations()
+  const applyAccountLanguage = useAccountLanguage()
   const { login, sessionToken, isSessionRejected } = useAuthorization()
 
   const handleSubmitLogin: React.FormEventHandler<HTMLFormElement> = async (event) => {
@@ -32,7 +34,8 @@ function LoginPage() {
     setIsSending(true)
 
     try {
-      await login(email, password)
+      const { user } = await login(email, password)
+      applyAccountLanguage(user)
     } catch (error) {
       setError(getAuthErrorKey(error))
       setIsSending(false)

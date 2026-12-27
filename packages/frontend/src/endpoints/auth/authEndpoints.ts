@@ -5,7 +5,8 @@ import {
   getUserResponseType,
   createUserResponseType,
   userActivationResponseType,
-  CreateUserData
+  CreateUserData,
+  Language
 } from 'auth-microservice/src/types/User'
 import {
   USER_PATH,
@@ -20,11 +21,12 @@ const authBaseEndpoint = import.meta.env.VITE_AUTH_SERVICE_ORIGIN
 export async function registerUser(
   username: string,
   email: string,
-  password: string
+  password: string,
+  language: Language
 ): Promise<AxiosResponse<createUserResponseType>> {
   const registerEndpoint = `${authBaseEndpoint}${USER_PATH}`
 
-  const payload: CreateUserData = { username, email, password }
+  const payload: CreateUserData = { username, email, password, language }
 
   return Api.post<createUserResponseType, typeof payload>(registerEndpoint, payload)
 }

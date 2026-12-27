@@ -30,6 +30,7 @@ describe('researches task', () => {
     const userData = {
       username: PLAYER_TEST_1_PIRATE.user.username,
       email: PLAYER_TEST_1_PIRATE.user.email,
+      language: 'english' as const,
       isActivated: true,
       isAdmin: false,
       isBanned: false
@@ -79,6 +80,7 @@ describe('researches task', () => {
     const userData = {
       username: PLAYER_TEST_1_PIRATE.user.username,
       email: PLAYER_TEST_1_PIRATE.user.email,
+      language: 'english' as const,
       isActivated: true,
       isAdmin: false,
       isBanned: false
@@ -109,6 +111,7 @@ describe('researches task', () => {
     const userData = {
       username: 'invalid_player',
       email: PLAYER_TEST_1_PIRATE.user.email,
+      language: 'english' as const,
       isActivated: true,
       isAdmin: false,
       isBanned: false
@@ -137,6 +140,7 @@ describe('researches task', () => {
     const userData = {
       username: PLAYER_TEST_1_PIRATE.user.username,
       email: PLAYER_TEST_1_PIRATE.user.email,
+      language: 'english' as const,
       isActivated: true,
       isAdmin: false,
       isBanned: false
@@ -168,6 +172,7 @@ describe('researches task', () => {
     const userData = {
       username: PLAYER_TEST_1_PIRATE.user.username,
       email: PLAYER_TEST_1_PIRATE.user.email,
+      language: 'english' as const,
       isActivated: true,
       isAdmin: false,
       isBanned: false

@@ -5,6 +5,7 @@ function cleanUserFields(user: IUser): UserType {
   const {
     username,
     email,
+    language,
     isActivated,
     isAdmin,
     isBanned,
@@ -17,6 +18,7 @@ function cleanUserFields(user: IUser): UserType {
   return {
     username,
     email,
+    language,
     isActivated,
     isAdmin,
     isBanned,

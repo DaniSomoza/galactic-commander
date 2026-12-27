@@ -1,6 +1,11 @@
+// The languages of the frontend translations. The emails are written in all of them.
+export const LANGUAGES = ['spanish', 'english'] as const
+export type Language = (typeof LANGUAGES)[number]
+
 export interface IUser {
   username: string
   email: string
+  language: Language
   password: string
   activationCode: string
   isActivated: boolean
@@ -16,6 +21,7 @@ export type UserType = Pick<
   IUser,
   | 'username'
   | 'email'
+  | 'language'
   | 'isActivated'
   | 'isAdmin'
   | 'isBanned'
@@ -29,6 +35,7 @@ export type CreateUserData = {
   email: string
   username: string
   password: string
+  language: Language
 }
 
 export type activateUserData = {

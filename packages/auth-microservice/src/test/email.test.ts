@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer'
 
-const { sendEmail } = jest.requireActual<typeof import('../lib/email')>('../lib/email')
+const { sendActivationEmail } = jest.requireActual<typeof import('../lib/email')>('../lib/email')
 
 const environment = { ...process.env }
 const sendMail = jest.fn()
@@ -29,7 +29,7 @@ function configure(variables: Record<string, string>) {
 
 it('uses Gmail with the account as the sender by default', async () => {
   configure({ EMAIL_USERNAME: 'game@example.org', EMAIL_PASSWORD: 'secret' })
-  await sendEmail('player@example.org', 'player', link)
+  await sendActivationEmail('player@example.org', 'player', 'english', link)
   expect(nodemailer.createTransport).toHaveBeenCalledWith({
     host: 'smtp.gmail.com',
     port: 587,
@@ -45,7 +45,7 @@ it('uses Gmail with the account as the sender by default', async () => {
 
 it('uses the configured server and sender, also without an account', async () => {
   configure({ EMAIL_HOST: 'mail.example', EMAIL_PORT: '465', EMAIL_FROM: 'noreply@example.org' })
-  await sendEmail('player@example.org', 'player', link)
+  await sendActivationEmail('player@example.org', 'player', 'english', link)
   expect(nodemailer.createTransport).toHaveBeenCalledWith({
     host: 'mail.example',
     port: 465,
@@ -53,6 +53,29 @@ it('uses the configured server and sender, also without an account', async () =>
     auth: undefined
   })
   expect(sendMail.mock.calls[0][0].from).toBe('noreply@example.org')
+})
+
+it.each([
+  [
+    'spanish',
+    'es',
+    'Activa tu cuenta de Galactic Commander',
+    'Hola, player:',
+    'ignora este mensaje'
+  ],
+  ['english', 'en', 'Activate your Galactic Commander account', 'Hi player,', 'ignore this message']
+] as const)('writes the email in %s', async (language, code, subject, greeting, ignore) => {
+  await sendActivationEmail('player@example.org', 'player', language, link)
+  const [email] = sendMail.mock.calls[0]
+  expect(email.subject).toBe(subject)
+  for (const body of [email.text, email.html]) {
+    expect(body).toContain(greeting)
+    expect(body).toContain(ignore)
+    expect(body).toContain(link)
+  }
+  expect(email.html).toContain(`<html lang="${code}">`)
+  // the button and the link to copy
+  expect(email.html.split(`href="${link}"`)).toHaveLength(3)
 })
 
 describe('the log of an email', () => {
@@ -75,7 +98,9 @@ describe('the log of an email', () => {
       })
     )
     // the registration does not wait for the email, so it must never reject
-    await expect(sendEmail('player@example.org', 'player', link)).resolves.toBeUndefined()
+    await expect(
+      sendActivationEmail('player@example.org', 'player', 'english', link)
+    ).resolves.toBeUndefined()
     expect(log.mock.calls).toEqual([
       ['Activation email NOT sent. User: player. Error: EENVELOPE. SMTP answer: 550']
     ])
@@ -83,7 +108,7 @@ describe('the log of an email', () => {
 
   it('says that an email was sent, without private data', async () => {
     sendMail.mockResolvedValue({ response: '250 OK player@example.org' })
-    await sendEmail('player@example.org', 'player', link)
+    await sendActivationEmail('player@example.org', 'player', 'english', link)
     expect(log.mock.calls).toEqual([['Activation email sent. User: player']])
   })
 })

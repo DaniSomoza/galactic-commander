@@ -6,8 +6,11 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import TextField from '@mui/material/TextField'
 import Grid from '@mui/material/Grid'
+import MenuItem from '@mui/material/MenuItem'
 import Link from '@mui/material/Link'
 import Button from '@mui/material/Button'
+
+import type { Language } from 'auth-microservice/src/types/User'
 
 import { registerUser } from '../../endpoints/auth/authEndpoints'
 import { LOGIN_PATH } from '../../routes/routes'
@@ -22,7 +25,7 @@ function RegisterPage() {
   const [error, setError] = useState<string>()
   const [isSending, setIsSending] = useState(false)
 
-  const { translate } = useTranslations()
+  const { translate, language, setLanguage } = useTranslations()
 
   const [showCheckYourEmail, setShowCheckYourEmail] = useState(false)
 
@@ -33,7 +36,7 @@ function RegisterPage() {
     setIsSending(true)
 
     try {
-      await registerUser(username, email, password)
+      await registerUser(username, email, password, language)
       setShowCheckYourEmail(true)
     } catch (error) {
       setError(getAuthErrorKey(error))
@@ -68,6 +71,21 @@ function RegisterPage() {
                 )}
 
                 <Grid container spacing={2}>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      select
+                      fullWidth
+                      id="language"
+                      name="language"
+                      label={translate('AUTH_LANGUAGE')}
+                      helperText={translate('AUTH_LANGUAGE_HELP')}
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value as Language)}
+                    >
+                      <MenuItem value="spanish">Español</MenuItem>
+                      <MenuItem value="english">English</MenuItem>
+                    </TextField>
+                  </Grid>
                   <Grid size={{ xs: 12 }}>
                     <TextField
                       value={username}
@@ -147,7 +165,13 @@ function RegisterPage() {
                 {translate('AUTH_CHECK_EMAIL_TITLE')}
               </Typography>
 
-              <Typography>{translate('AUTH_CHECK_EMAIL')}</Typography>
+              <Typography gutterBottom sx={{ overflowWrap: 'anywhere' }}>
+                {translate('AUTH_CHECK_EMAIL', email)}
+              </Typography>
+
+              <Typography variant="body2" color="textSecondary">
+                {translate('AUTH_CHECK_EMAIL_SPAM')}
+              </Typography>
             </Box>
           )}
         </Paper>

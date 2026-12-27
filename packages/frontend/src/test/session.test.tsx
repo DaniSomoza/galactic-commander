@@ -2,7 +2,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { vi } from 'vitest'
 
-import { RETRY_INTERVAL, SESSION_TOKEN_STORAGE_KEY } from '../constants'
+import {
+  LANGUAGE_SELECTED_STORAGE_KEY,
+  RETRY_INTERVAL,
+  SESSION_TOKEN_STORAGE_KEY
+} from '../constants'
 
 // The whole application against a fake server, to check what a player sees after a reload.
 type Answer = { status: number; data?: unknown }
@@ -10,13 +14,14 @@ type Server = (request: {
   path: string
   method: string
   token?: string
+  body?: string
 }) => Answer | Promise<Answer> | undefined
 
 const notFound = { status: 404, data: { error: 'player not found', details: {} } }
 const unauthorized = { status: 401, data: { error: 'invalid session token', details: {} } }
 const user = { status: 200, data: { user: { username: 'Nebula' } } }
 
-let requests: { path: string; token?: string }[] = []
+let requests: { path: string; token?: string; body?: string }[] = []
 
 async function open(path: string, server: Server, token = '') {
   localStorage.setItem(SESSION_TOKEN_STORAGE_KEY, token)
@@ -30,6 +35,7 @@ async function open(path: string, server: Server, token = '') {
     const request = {
       path: config.url!.replace(/^(https?:\/\/[^/]+|undefined)/, ''),
       method: config.method!,
+      body: config.data,
       token: config.headers.get('Authorization')?.toString().replace('Bearer ', '')
     }
     requests.push(request)
@@ -346,12 +352,44 @@ it('says which field of the registration is wrong', async () => {
   expect(await screen.findByText('¡Revisa tu correo!')).toBeInTheDocument()
 })
 
+it('registers with the selected language, which also changes the page', async () => {
+  const server: Server = ({ path }) => (path === '/user' ? { status: 201, data: {} } : undefined)
+  await open('/register', server)
+  fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Idioma' }))
+  fireEvent.click(screen.getByRole('option', { name: 'English' }))
+  fireEvent.change(screen.getByLabelText(/Email/), { target: { value: 'nebula@example.com' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(await screen.findByText(/link to nebula@example.com/)).toBeInTheDocument()
+  expect(JSON.parse(requests[0].body!)).toMatchObject({ language: 'english' })
+  expect(localStorage.getItem(LANGUAGE_SELECTED_STORAGE_KEY)).toBe('english')
+})
+
+it.each([
+  ['the language of the account in a new browser', null, 'english'],
+  ['the language that the player chose in this browser', 'spanish', 'spanish']
+])('uses %s after the login', async (_name, stored, expected) => {
+  if (stored) {
+    localStorage.setItem(LANGUAGE_SELECTED_STORAGE_KEY, stored)
+  }
+  const data = { sessionToken: 'new', user: { username: 'Nebula', language: 'english' } }
+  await open('/login', ({ path }) => {
+    if (path === '/user/session') {
+      return { status: 200, data }
+    }
+    return path === '/player' ? notFound : undefined
+  })
+  expect(localStorage.getItem(LANGUAGE_SELECTED_STORAGE_KEY)).toBe(stored)
+  fireEvent.click(await screen.findByRole('button', { name: 'Entrar' }))
+  await waitFor(() => expect(window.location.pathname).toBe('/create-player'))
+  await waitFor(() => expect(localStorage.getItem(LANGUAGE_SELECTED_STORAGE_KEY)).toBe(expected))
+})
+
 it('tells the result of the activation', async () => {
   let answer: Answer = { status: 0 }
   const server: Server = ({ path }) => (path === '/user/activate' ? answer : undefined)
   await open('/user/activate?activationCode=code', server)
   const retry = await screen.findByRole('button', { name: 'Reintentar' })
-  answer = { status: 200, data: {} }
+  answer = { status: 200, data: { user: { username: 'Nebula', language: 'spanish' } } }
   fireEvent.click(retry)
   expect(await screen.findByText(/¡Cuenta activada!/)).toBeInTheDocument()
 

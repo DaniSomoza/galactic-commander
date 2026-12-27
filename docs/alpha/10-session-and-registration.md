@@ -43,11 +43,17 @@ Implemented. Only the checks in the deployed server are pending: they are part o
   | No connection                                   | Tries again, without losing the order        |
 
 - `utils/apiErrors.ts` translates the errors of login, registration and activation.
+- The player chooses Spanish or English in the registration form, which starts with the language of the page. It is stored
+  in the account (`language`), and the activation email (`lib/createActivationEmail.ts`) is written in it.
+- After the login or the activation, a browser without a chosen language uses the one of the account. The language button
+  of the header changes only that browser.
 - The email server is configured with `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_FROM`, `EMAIL_USERNAME` and `EMAIL_PASSWORD`.
   The activation link uses the first origin of `FRONTEND_ORIGIN`.
 
 ## Limits
 
+- Accounts created before the language existed are not valid any more. The alpha has not started, so reset the local
+  database.
 - Sessions last 7 days (`JWT_EXPIRATION_TIME`), without refresh. After login the player starts in the dashboard.
 - If the email cannot be sent, the error is only logged. The owner [activates the account by hand](#activation-emails).
 - The registration tells if an email or a username is taken. The attempts are limited by IP.
@@ -59,7 +65,7 @@ Implemented. Only the checks in the deployed server are pending: they are part o
 1. Register an account with a real inbox, better in more than one provider.
 2. The log of the auth service says `Activation email sent. User: <username>`. It means that the email server accepted
    it, not that it arrived.
-3. The email arrives, not in the spam folder, and its sender is `EMAIL_FROM`.
+3. The email arrives, not in the spam folder, its sender is `EMAIL_FROM` and its language is the chosen one.
 4. The link opens the domain of the game with HTTPS, and activates the account.
 5. Delete the test account, or use it for the owner.
 
@@ -112,7 +118,7 @@ Frontend (`session.test.tsx`, `createPlayer.test.tsx`): the whole application af
 expired session, banned user, temporary errors of each service, old answers after a change of session, each row of the
 order of a player, and errors of login, registration and activation. API: order of the user without player. Engine: two
 orders create one player. Auth: expired token, activation without code, repeated
-activation and user, and configuration and log of the email. The pending criterion is a check by hand.
+activation and user, and configuration, language and log of the email. The pending criterion is a check by hand.
 
 ## Open decisions
 

@@ -1,5 +1,5 @@
 import { generateHash, validateHash } from '../lib/encrypt'
-import { sendEmail } from '../lib/email'
+import { sendActivationEmail } from '../lib/email'
 import { generateActivationCode } from '../lib/uuid'
 import { ACTIVATE_USER_PATH } from '../routes/constants'
 import userRepository from '../repositories/userRepository'
@@ -21,7 +21,7 @@ import {
 const frontendOrigins = getFrontendOrigins()
 
 async function createUser(newUserData: CreateUserData): Promise<createUserResponseType> {
-  const { username, email, password } = newUserData
+  const { username, email, password, language } = newUserData
 
   const activationCode = generateActivationCode()
   const activationLink = `${frontendOrigins[0]}${ACTIVATE_USER_PATH}?activationCode=${activationCode}`
@@ -31,6 +31,7 @@ async function createUser(newUserData: CreateUserData): Promise<createUserRespon
   const userCreated = await userRepository.createUser({
     username,
     email,
+    language,
     password: hashedPassword, // we only store hashed passwords in our database
     activationCode,
     isActivated: false,
@@ -38,7 +39,7 @@ async function createUser(newUserData: CreateUserData): Promise<createUserRespon
     isAdmin: false
   })
 
-  sendEmail(email, username, activationLink)
+  sendActivationEmail(email, username, language, activationLink)
 
   return { user: cleanUserFields(userCreated) }
 }
