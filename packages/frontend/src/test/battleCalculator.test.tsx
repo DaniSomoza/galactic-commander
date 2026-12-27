@@ -218,7 +218,7 @@ test('loads the entire inbox report once and browses turns locally', async () =>
     })),
     42
   )
-  const { players, winner, reason, rounds, awards } = result
+  const { players, winner, reason, rounds, awards, captures } = result
   const stacks = result.stacks.map(({ player, side, unit, initial, alive, kills, points }) => ({
     player,
     side,
@@ -233,7 +233,7 @@ test('loads the entire inbox report once and browses turns locally', async () =>
       planet: 'Base',
       claims: [],
       observers: [],
-      result: { players, winner, reason, rounds, awards, stacks }
+      result: { players, winner, reason, rounds, awards, captures, stacks }
     }
   })
   const reportId = '123456789012345678901234'
@@ -307,6 +307,7 @@ test('counts only the final losses of the ships that come back', () => {
       { ...round, turn: 2, casualties: { 0: 3 }, regeneration: [] }
     ],
     awards: [{ player: 'Fleet', unit: 'Hive', quantity: 6, points: 600 }],
+    captures: [{ player: 'Fleet', unit: 'Hive', amount: 2 }],
     winner: null,
     reason: 'limit'
   } as unknown as PublicBattleResult
@@ -322,6 +323,8 @@ test('counts only the final losses of the ships that come back', () => {
   expect(totals('Supervivientes')).toEqual(['4', '4 / 10', '10', '10 / 10'])
   expect(totals('Bajas causadas')).toEqual(['0', '0', '6', '6'])
   expect(screen.getByText('Hive × 6')).toBeInTheDocument()
+  expect(screen.getAllByText('Naves capturadas')).toHaveLength(1)
+  expect(screen.getByText('Hive × 2')).toBeInTheDocument()
   expect(screen.getByText('+600 Puntos')).toBeInTheDocument()
 
   expect(screen.getByText('Hive perdió 5 × Hive')).toBeInTheDocument()

@@ -1,5 +1,6 @@
 import { Box, Chip, Paper, Stack, Typography } from '@mui/material'
 import type { PublicBattleResult, Volley } from 'game-engine/src/domain/combat/resolveBattle'
+import CapturedIcon from '../captured-icon/CapturedIcon'
 import getImage from '../../utils/getImage'
 import { useTranslations } from '../../store/TranslationContext'
 
@@ -38,7 +39,7 @@ function Portrait({ group, amount }: { group: Group; amount: number }) {
           {group.player}
         </Typography>
         <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-          {t(group.unit.name)}
+          <CapturedIcon unitName={group.unit.name} /> {t(group.unit.name)}
         </Typography>
         <Typography variant="caption">{t('SIM_' + group.unit.role)}</Typography>
       </Box>

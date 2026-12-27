@@ -1,10 +1,9 @@
-import FleetModel from '../../infrastructure/mongodb/models/FleetModel'
 import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
 import PlayerModel from '../../infrastructure/mongodb/models/PlayerModel'
 import { FlightPlayer } from '../../infrastructure/mongodb/repositories/playerRepository'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
-import { station } from './fleetStation'
+import { stationShips } from './fleetStation'
 import removePlanetHeroes, { HeroDeparture } from './removePlanetHeroes'
 
 // Every way to lose a planet. Its heroes disappear. It becomes neutral, keeps the stock with the cost of the active
@@ -62,17 +61,5 @@ async function moveShipsToOrbit(
   }
   surface.units = surface.units.filter((entry) => !ships.includes(entry))
   await surface.save()
-  const fleet = new FleetModel({
-    playerId,
-    units: ships,
-    resources: 0,
-    fromPlanet: planet,
-    toPlanet: planet,
-    startedAt: second,
-    arriveAt: second,
-    duration: 0,
-    stationedAt: surface.stationedAt,
-    fleetType: 'DEPLOY_FLEET_TYPE'
-  })
-  await station(fleet, planet, player, second)
+  await stationShips(planet, playerId, ships, second, player, surface.stationedAt)
 }

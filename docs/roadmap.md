@@ -89,11 +89,11 @@ lets a player at the planet limit free a slot before a conquest ends.
 See the [planetary battle design](battles.md) for the arrival phases, sides,
 mission outcomes and recovery rules.
 
-| Item                              | Status             |
-| --------------------------------- | ------------------ |
-| Battle resolution                 | ✅                 |
-| Battle reports (new message type) | ✅                 |
-| [Capture units](#capture-units)   | ⬜ after the alpha |
+| Item                              | Status |
+| --------------------------------- | ------ |
+| Battle resolution                 | ✅     |
+| Battle reports (new message type) | ✅     |
+| [Capture ships](#capture-ships)   | ✅     |
 
 Each simulation second, `processArrivals` groups valid flights by destination.
 It resolves all encounters before applying losses, deposits, loot and mission
@@ -120,19 +120,10 @@ Rules that involve battles:
   collection. See [destruction points](battles.md#destruction-points).
 - See [implemented rules and limits](combat-implementation.md) for the current mission set.
 
-### Capture units
+### Capture ships
 
-Not started. Enemy units could join the winner of a battle instead of being destroyed. Only the data
-exists today: the `isCapturable` flag of the units (everything except heroes and special units) and
-`FLEET_CAPTURE_BONUS`, the +20% of the pirates. Neither has any effect.
-
-To decide with the owner before starting ❓:
-
-- Which units can be captured: only ships, or also troops and defenses?
-- When: a share of the destroyed units, or of the ones that survive when the enemy has no troops left?
-- The base chance, and if only the pirates can capture or every race with a lower chance.
-- Who gets them in an alliance, and what happens without free fleet energy.
-- Whether units of other races can be repaired, sold or only used until they are lost.
+Players with `FLEET_CAPTURE_BONUS` keep a part of the enemy ships that they destroy: +20% for the pirates and +10%
+more with each of three of their heroes. See the [rules](battles.md#ship-capture).
 
 ### Specials
 

@@ -235,13 +235,36 @@ whereas a colony claim depends on surviving forces after battle.
 2. Fit each fleet separately. Drop excess cargo into stock and put excess troops and fighters on the surface. With no ships, drop everything and close the fleet.
 3. Unload surviving transports up to the amount ordered.
 4. Divide stock among eligible winning attacks by free cargo space, including on neutral planets. Cargo that still fits stays protected.
-5. Apply claims, returns and deployments. Merge each player's visiting fleets. At home land units and cargo. Finally process exploration snapshots and departures.
+5. Deliver the [captured ships](#ship-capture).
+6. Apply claims, returns and deployments. Merge each player's visiting fleets. At home land units and cargo. Finally process exploration snapshots and departures.
+
+## Ship capture
+
+A player with `FLEET_CAPTURE_BONUS` captures that percentage of the enemy ships that the same player destroyed.
+The bonuses of the race and the heroes add up, to a maximum of 100%.
+
+- The side of the player must **win the battle**, or **win the orbit**: it is the only one with ships or orbital
+  defenses left, even if the battle is a draw because troops or ground defenses resist on the surface.
+- Only normal ships (`isCapturable`). Never heroes, organic ships, ships of special planets, troops or defenses.
+- It is calculated for each kind of ship and rounded down: with 20%, 9 destroyed frigates give 1.
+- Each player captures from the ships that the same player destroyed. Allies do not share the bonus.
+- The victim loses the same ships as without the capture, and the points do not change.
+
+A captured ship is another unit (`CAPTURED_` + name, see `domain/units/capturedUnits.ts`) with the same stats. It uses
+no fleet energy, cannot be captured again and cannot be built.
+
+The ships go to the player this way:
+
+- The owner of the planet keeps them there.
+- The others take them in their fleet: one that leaves, or the one in orbit. The fighters without a free place in the
+  carriers stay on the planet, to not slow down the fleet.
+- A player without a fleet left gets them in orbit.
 
 ## Applying the result
 
 - **Units.** Account for every initial unit once. Survivors plus losses must equal the
-  initial count per source until transfers exist. A captured unit later needs a matching
-  debit and credit. Update unit-derived perks once. A destroyed fleet closes without an
+  initial count per source. The [captured ships](#ship-capture) are new units: the destroyed
+  ones are still losses. Update unit-derived perks once. A destroyed fleet closes without an
   empty return. Never redistribute casualties by player totals across different fleets.
 - **Colonization.** Keep the requirement to carry a troop at departure. At settlement,
   test surface control for the **winning side** across the planet. Count surviving troops

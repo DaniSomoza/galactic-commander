@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 import { createContext, useCallback, useContext } from 'react'
 
 import type { Language } from 'auth-microservice/src/types/User'
+import { getOriginalName, isCapturedName } from 'game-engine/src/domain/units/capturedUnits'
 
 import useLocalStorageState from '../hooks/useLocalStorageState'
 import { LANGUAGE_SELECTED_STORAGE_KEY } from '../constants'
@@ -58,6 +59,14 @@ function TranslationsProvider({ children }: TranslationsProviderProps) {
     (tag: string, ...args: (string | number)[]): string => {
       const selectedLanguage =
         languages[language || DEFAULT_LANGUAGE] || languages[DEFAULT_LANGUAGE]
+
+      // a captured ship has the name of the original one, with a note
+      if (isCapturedName(tag)) {
+        return selectedLanguage.SHIP_CAPTURED.replace(
+          '{0}',
+          selectedLanguage[getOriginalName(tag) as tagType]
+        )
+      }
 
       const translation = Object.prototype.hasOwnProperty.call(selectedLanguage, tag)
         ? selectedLanguage[tag as tagType]

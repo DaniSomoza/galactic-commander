@@ -95,9 +95,9 @@ describe('content of the races', () => {
   })
 
   it.each(racesWithContent)('$name only gets bonuses from heroes', ({ units }) => {
-    for (const { isHero, isCapturable, bonus } of units) {
+    for (const { isHero, isCapturable, isOrganic, type, bonus } of units) {
       expect(Object.keys(bonus).length > 0).toBe(isHero)
-      expect(isCapturable).toBe(!isHero)
+      expect(isCapturable).toBe(type === 'SPACESHIP' && !isHero && !isOrganic)
     }
   })
 

@@ -174,7 +174,7 @@ Units are built on a planet and belong to the race (or are special units):
 - Spaceship subtypes: `PROBE` (exploration), `STAR_FIGHTER`, `CRUISER`, `FRIGATE`, `DESTROYER`,
   `CARRIER`, `BATTLE_STATION`. Troop subtypes: `INFANTRY`, `MEDIC`.
 - Stats: attack, shield, health, speed, cargo, star fighter capacity and troops capacity.
-- Flags: hero (only one per player), invisible, organic, capturable, kamikaze, airborne, special,
+- Flags: hero (only one per player), invisible, organic, [capturable](battles.md#ship-capture), kamikaze, airborne, special,
   shield piercing.
 - Limits: troops are limited by the **population** and spaceships by the **fleet energy** (both
   grow with researches and bonuses).

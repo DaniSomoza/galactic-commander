@@ -7,6 +7,7 @@ import Button from '@mui/material/Button'
 
 import { UnitType, UnitTypes } from 'game-api-microservice/src/types/Unit'
 import checkUnitRequirements from 'game-engine/src/domain/units/checkUnitRequirements'
+import { isCapturedName } from 'game-engine/src/domain/units/capturedUnits'
 import isHeroAlreadyBuild from 'game-engine/src/domain/units/isHeroAlreadyBuild'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 
@@ -44,6 +45,11 @@ function UnitsList({ unitType }: UnitsListProp) {
     return <Loader isLoading />
   }
 
+  // they cannot be built, so they only appear when there are some on the planet
+  const capturedShips = unitsInThePlanet.filter(
+    ({ unit, amount }) => unit.type === unitType && amount > 0 && isCapturedName(unit.name)
+  )
+
   const activeBuildUnits = selectedPlanet.unitBuild[path[unitType]].activeBuild
 
   return (
@@ -55,6 +61,26 @@ function UnitsList({ unitType }: UnitsListProp) {
           marginTop: 1
         }}
       >
+        {capturedShips.length > 0 && (
+          <Paper variant="outlined" component="section" sx={{ padding: 1 }}>
+            <Typography component="h2" variant="subtitle1" sx={{ marginBottom: 1 }}>
+              {translate('SIM_CAPTURED')}
+            </Typography>
+            <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+              {capturedShips.map(({ unit, amount }) => (
+                <UnitCard
+                  key={unit.name}
+                  unit={unit}
+                  amount={amount}
+                  height={140}
+                  width={140}
+                  isAvailable
+                />
+              ))}
+            </Stack>
+          </Paper>
+        )}
+
         {units
           .filter((unit) => unit.type === unitType)
           .map((unit) => {

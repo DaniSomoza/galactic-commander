@@ -79,7 +79,7 @@ They do not block the start:
 | **Failure messages of researches/builds** | When a queued or scheduled one is rejected, the player only sees it in Logs. Fleets do send a message                                                        |
 | **Size of the universe**                  | There are 2,880 planets whatever the number of players. A few friends may take long to meet                                                                  |
 
-Not proposed for the alpha: activatable specials, counterattacks, unit capture, chat, more languages, moons and
+Not proposed for the alpha: activatable specials, counterattacks, chat, more languages, moons and
 deep space. They stay in the [roadmap](roadmap.md).
 
 ## Release checklist of 0.0.1

@@ -5,16 +5,19 @@ import GameEngineError from '../../domain/errors/GameEngineError'
 import getFleetResourceCapacity from '../../domain/fleets/getFleetResourceCapacity'
 import staysAtDestination from '../../domain/fleets/staysAtDestination'
 import shareLoot from '../../domain/fleets/shareLoot'
+import boardShips from '../../domain/fleets/boardShips'
+import { getCapturedName } from '../../domain/units/capturedUnits'
 import hasBonus from '../../domain/shared/hasBonus'
 import MessageModel from '../../infrastructure/mongodb/models/MessageModel'
 import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
 import PointModel from '../../infrastructure/mongodb/models/PointModel'
 import { IUnitDocument } from '../../infrastructure/mongodb/models/UnitModel'
 import { battleArchive } from '../../infrastructure/mongodb/repositories/battleReportRepository'
+import unitRepository from '../../infrastructure/mongodb/repositories/unitRepository'
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
 import addTaskResult from '../tasks/addTaskResult'
 import { Arrival, settleArrival, unloadTransport } from '../tasks/fleetArrival'
-import { applyFleetFit } from '../tasks/fleetStation'
+import { addSurface, applyFleetFit, stationShips } from '../tasks/fleetStation'
 import prepareForces, { BattleForces } from './prepareForces'
 
 export const attacks = ({ fleet }: Arrival) =>
@@ -65,6 +68,7 @@ export async function settlePlanetBattle(battle: PlanetBattle) {
     unloadTransport(arrival, planet)
   }
   const loot = takeLoot(battle, planet)
+  await deliverCaptures(battle, planet)
   await planet.save()
   const claims = await settleMissions(battle)
   await awardPoints(battle)
@@ -143,6 +147,48 @@ async function applyCasualties({ trigger, second, sides, result }: PlanetBattle)
     }
   }
   return planet
+}
+
+// The owner of the planet keeps the captured ships there. The others take them in a fleet, preferably
+// one that leaves. The fighters without a carrier stay on the planet, to not slow down the fleet.
+async function deliverCaptures({ sides, result, second }: PlanetBattle, planet: IPlanetDocument) {
+  if (!result.captures.length) {
+    return
+  }
+  const units = await unitRepository.findUnitsByIdOrName(
+    [],
+    result.captures.map(({ unit }) => getCapturedName(unit))
+  )
+  const capturesByPlayerId = new Map<string, Arrival['fleet']['units']>()
+  for (const { player, unit: name, amount } of result.captures) {
+    const unit = units.find((unit) => unit.name === getCapturedName(name))
+    const playerId = sides.playerIdByName.get(player)
+    if (unit && playerId) {
+      const captured = capturesByPlayerId.get(playerId) ?? []
+      capturesByPlayerId.set(playerId, [...captured, { unit, amount }])
+    }
+  }
+
+  for (const [playerId, captured] of capturesByPlayerId) {
+    if (planet.ownerId === playerId) {
+      await addSurface(planet, playerId, captured, second)
+      continue
+    }
+    const fleets = sides.fleets
+      .map(({ fleet }) => fleet)
+      .filter((fleet) => fleet.playerId === playerId && !fleet.isFinished)
+    const fleet = fleets.find(({ isStationed }) => !isStationed) ?? fleets[0]
+    if (!fleet) {
+      await stationShips(planet, playerId, captured, second)
+      continue
+    }
+    const { aboard, left } = boardShips(fleet.units, captured)
+    fleet.units = aboard
+    await addSurface(planet, playerId, left, second)
+    if (fleet.isStationed) {
+      await fleet.save()
+    }
+  }
 }
 
 function countLosses(original: Arrival['fleet']['units'], survivors: Arrival['fleet']['units']) {
