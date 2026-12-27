@@ -3,24 +3,19 @@
 If the engine stops or falls behind, the whole game stops. The owner needs to see it, and to find out why, without
 reading the logs of the container.
 
+Implemented together with this document.
+
 ## Decided
 
 - Reuse the metrics and logs that exist. No administration panel.
-- A public diagnostics page inside the game is enough: **Server status**.
+- A diagnostics page inside the game is enough: **Server status**. Any player with a session can see it.
 - It shows the state now, the performance of the simulation seconds and a history that survives restarts.
 - **Processing duration** and **accumulated lag** are different values and are never mixed.
+- The details of a second are shown at once, also its battles and units. A player can notice that somebody is
+  fighting, but not who or where.
+- Yellow over 2 seconds of lag. Red over 30, or with a task that fails repeatedly (3 attempts).
 - It does not change the processing rules, the transactions or the order of the tasks.
 - It does not store a document for each second forever.
-
-## Today
-
-- `engineMetrics.ts` counts in memory processed, rejected, failed and skipped tasks, cycles, attempts and maximum
-  lag. It writes them to the log every minute and sets them to zero.
-- `EngineState` stores `lastProcessedTime` and the lock. Seconds without tasks are not processed one
-  by one: the engine jumps to the next second with work.
-- A rejected task ends in `ERROR`, which is normal in the game. An **unexpected** exception leaves it `PENDING`,
-  aborts the cycle and is retried forever. It delays all the later tasks and is only in the logs. See
-  [tech debt](../tech-debt.md#high-priority-correctness-and-robustness).
 
 ## Two values, two problems
 
@@ -32,72 +27,63 @@ reading the logs of the container.
 Example: second 10,010 starts at 10,010 and ends at 10,014. Its duration is 4,000 ms. The lag is 0 when it starts
 and 4,000 ms when it ends. Second 10,011 can take 20 ms and still have almost 4,000 ms of lag.
 
-## Proposal
+## How it works
 
 ### State now
 
-Read when the page asks for it, with a short cache in the API (e.g. 10 seconds):
+`GET /server-status` reads it when the page asks for it. All the pages share the same answer for 5 seconds.
 
-- last simulation second processed and current lag;
-- pending tasks, and overdue ones (planned before the last processed second);
-- processed and rejected tasks, and unexpected exceptions, since the start of the game and in the last 24 hours;
-- tasks that fail repeatedly: type, identifier, error code, attempts and first failure;
-- fleets in flight without a valid pending arrival;
-- researches and builds whose finish task is not pending or is overdue.
-
-The lag must come from the oldest overdue task too: a stopped engine does not write anything.
+- **Lag**: the current second minus the last second that the engine completed. An engine without work advances its
+  clock every second, so an old clock means that it is stopped, blocked or slow. A stopped engine does not need to
+  write anything.
+- **Pending and overdue tasks**: a task is overdue when it should have run more than 2 seconds ago.
+- **Tasks that fail repeatedly**: pending tasks with 3 or more unexpected exceptions. A task that recovers leaves
+  the list.
+- **Work that did not finish on time**: fleets in flight, researches and builds that had to end before the last
+  completed second. Nothing will finish them. They appear when their time passes, not before. A stopped engine does not
+  count here, because it will finish them when it returns. They do not change the color.
 
 ### Performance
 
-Each second **with tasks** measures: simulation second, real start and end, duration, lag at start and end,
-number of tasks, tasks by type, battles, fleets, players, units, errors and retries.
+`processTasks.ts` measures each second with tasks. `engineStats.ts` keeps the values in memory and saves them every
+minute, when the engine stops and after a cycle with an error. It is outside the transactions of the game: a crash
+loses at most the last minute, and a failure while saving is only logged.
 
-| What is stored                                                   | Retention    | Size                       |
-| ---------------------------------------------------------------- | ------------ | -------------------------- |
-| Hourly summary: counters, maximums and a histogram of durations  | Whole alpha  | 24 small documents per day |
-| Detail of the slowest seconds, and of every second over 1,000 ms | Last 30 days | Limited per hour           |
+| Collection        | What it stores                                                                           | Retention                  |
+| ----------------- | ---------------------------------------------------------------------------------------- | -------------------------- |
+| `engine_hours`    | One document for each real hour with work: counters, maximums and histogram of durations | Whole game                 |
+| `engine_hours`    | Inside it, the details of the 20 slowest seconds of the hour                             | 30 days                    |
+| `engine_failures` | One document for each task with an unexpected exception: class of the error and attempts | Whole game, it is very few |
 
-- The histogram has fixed ranges (e.g. 10, 25, 50, 100, 250, 500, 1,000, 2,500 and 5,000 ms). Mean and maximum are
-  exact. p95 and p99 are approximate and the page says so.
-- From them: longest second and when, maximum lag and when, slowest seconds, mean, p95, p99, most tasks in a second
-  and how many seconds took more than one real second.
-- The engine keeps the current values in memory and saves them every minute and when it stops, outside the game
-  transactions. A crash loses at most the last minute.
-- A failure while saving statistics is logged and never affects the game.
-- The detail of a slow second has its simulation second, which leads to its tasks through `processedAt`.
+- The histogram has fixed ranges: 10, 25, 50, 100, 250, 500, 1,000, 2,500 and 5,000 ms. The mean and the maximums
+  are exact. p95 and p99 are the upper limit of their range, and the page says that they are approximate.
+- The second of a detail leads to its tasks: it is their `processedAt`.
+- A task with several exceptions is counted once, with its attempts.
 
 ### Page
 
-One page with three blocks: state (green, yellow or red), performance and slowest seconds.
+The state with its color, and the performance and the 10 slowest seconds of the last 24 hours or of the whole game. It
+is refreshed every 10 seconds. If the API does not answer, the page says so and hides the old values.
 
 ## Privacy
 
-The page is public, so it only has totals. No names, player ids, planets, coordinates or payloads. A task that fails
-shows its type, id and error code, never its data.
+Every player can see the page, so it only has totals. No names, player ids, planets, coordinates or payloads. A task that fails
+shows its type, id and the class of the exception, never its message or its data.
 
 ## Acceptance criteria
 
-- [ ] With the engine stopped for a minute, the page shows the lag growing. After the start, it returns to zero.
-- [ ] A second that is slow on purpose appears with its duration, tasks by type and time.
-- [ ] A task that always throws appears as failing repeatedly, with its attempts.
-- [ ] A fleet without arrival and a research without finish task are detected.
-- [ ] The history is still there after restarting the engine.
-- [ ] A day without players adds no details, only summaries of hours with work.
-- [ ] The [engine benchmark](../development.md#engine-benchmark) shows no relevant difference with and without it.
+- [x] With the engine stopped for a minute, the page shows the lag growing. After the start, it returns to zero.
+- [x] A second that is slow on purpose appears with its duration, tasks by type and time.
+- [x] A task that always throws appears as failing repeatedly, with its attempts.
+- [x] A fleet without arrival and a research without finish task are detected.
+- [x] The history is still there after restarting the engine.
+- [x] A day without players adds no details, only summaries of hours with work.
+- [x] The [engine benchmark](../development.md#engine-benchmark) shows no relevant difference with and without it.
 
 ## Tests
 
 Engine: duration and lag with a controlled clock, catch-up of several seconds, histogram and percentiles, limit of
 details, restart, failure while saving and retried tasks counted once. API: each abnormal state,
 empty database and no private data. Frontend: three states, and server that does not answer.
-
-## Open decisions
-
-1. Can the page be seen without a session? _Recommendation: only with a session. When the API is down it would not
-   work anyway._
-2. Units and battles of a recent second can reveal that somebody is fighting. _Recommendation: show
-   the details of a second only after one hour, and the totals at once._
-3. When is it yellow and red? _Recommendation: yellow over 5 seconds of lag; red over 60, or with a task that fails
-   repeatedly._
 
 Seeing a blocked task does not unblock it. In 0.0.1 it is [solved by hand](14-server-maintenance.md#by-hand-during-001).

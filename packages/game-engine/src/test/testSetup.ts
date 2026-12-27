@@ -14,6 +14,8 @@ import planetRepository from '../infrastructure/mongodb/repositories/planetRepos
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
 import AllianceModel from '../infrastructure/mongodb/models/AllianceModel'
 import EngineState from '../infrastructure/mongodb/models/EngineState'
+import EngineHourModel from '../infrastructure/mongodb/models/EngineHourModel'
+import EngineFailureModel from '../infrastructure/mongodb/models/EngineFailureModel'
 import ENGINE_MOCK from './mocks/engineMock'
 import ResearchModel from '../infrastructure/mongodb/models/ResearchModel'
 import researches from '../assets/researches/researches'
@@ -115,6 +117,8 @@ export async function mockTestGameDatabase() {
 export async function restoreTestDatabase() {
   await AllianceModel.deleteMany({})
   await EngineState.deleteMany({})
+  await EngineHourModel.deleteMany({})
+  await EngineFailureModel.deleteMany({})
   await RaceModel.deleteMany({})
   await ResearchModel.deleteMany({})
   await PlanetModel.deleteMany({})

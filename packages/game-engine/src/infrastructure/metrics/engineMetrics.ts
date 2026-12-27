@@ -1,4 +1,6 @@
+import { TaskType } from '../../domain/types/ITask'
 import { logger } from '../logging/engineLogger'
+import { countFailedCycle, countTask, saveEngineStats } from './engineStats'
 
 function emptyWindow() {
   return {
@@ -19,6 +21,7 @@ function emptyWindow() {
 let counters = emptyWindow()
 
 export function recordTask(
+  type: TaskType,
   outcome: 'processed' | 'rejected' | 'failed' | 'skipped',
   lagMs: number,
   durationMs: number,
@@ -28,10 +31,16 @@ export function recordTask(
   counters.maxLagMs = Math.max(counters.maxLagMs, lagMs)
   counters.totalTaskMs += durationMs
   counters.handlerAttempts += attempts
+  if (outcome === 'processed' || outcome === 'rejected') {
+    countTask(type, outcome, attempts)
+  }
 }
 
 export function recordCycle(outcome: 'cycles' | 'cycleFailures' | 'lockMisses' | 'catchUpLimits') {
   counters[outcome]++
+  if (outcome === 'cycleFailures') {
+    countFailedCycle()
+  }
 }
 
 export function startMetrics() {
@@ -41,11 +50,12 @@ export function startMetrics() {
     logger.info({ event: 'engine_metrics', windowMs: now - start, ...counters })
     counters = emptyWindow()
     start = now
+    return saveEngineStats()
   }
   const timer = setInterval(flush, 60_000)
   timer.unref()
-  return () => {
+  return async () => {
     clearInterval(timer)
-    flush()
+    await flush()
   }
 }

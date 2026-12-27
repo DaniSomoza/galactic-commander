@@ -26,6 +26,8 @@ import FleetModel from '../infrastructure/mongodb/models/FleetModel'
 import PointModel from '../infrastructure/mongodb/models/PointModel'
 import UnitModel from '../infrastructure/mongodb/models/UnitModel'
 import MessageModel from '../infrastructure/mongodb/models/MessageModel'
+import EngineHourModel from '../infrastructure/mongodb/models/EngineHourModel'
+import { saveEngineStats } from '../infrastructure/metrics/engineStats'
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
 
 async function readReport(data: unknown): Promise<PublicBattleReport> {
@@ -102,6 +104,11 @@ test('one battle includes deployment, passive defense and a probe, even on repla
   await processTestTasks(tasks, state)
   const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
   expect(reports).toHaveLength(2)
+  // two ships, a troop and a probe against 40 defenses
+  await saveEngineStats()
+  const hours = await EngineHourModel.find().lean()
+  const fought = hours.flatMap(({ slowest }) => slowest).filter(({ battles }) => battles)
+  expect(fought).toMatchObject([{ battles: 1, battlePlayers: 2, battleUnits: 43 }])
   // the log separates the battle from the status and from the fate of each fleet
   const reportId = (reports[0].data as BattleReference).reportId
   const lost = { status: 'PROCESSED', result: { battle: 'DRAW', reportId } }

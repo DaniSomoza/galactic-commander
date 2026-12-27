@@ -25,7 +25,7 @@ async function main() {
   const shutdown = async () => {
     logger.info({ event: 'stopping' })
     await engineLoop.stop()
-    stopMetrics()
+    await stopMetrics()
     await disconnectFromDatabase()
     process.exit(0)
   }

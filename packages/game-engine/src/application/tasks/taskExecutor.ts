@@ -1,4 +1,5 @@
 import { recordTask } from '../../infrastructure/metrics/engineMetrics'
+import { countFailure } from '../../infrastructure/metrics/engineStats'
 import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
 import { TaskType, ERROR_TASK_STATUS, PROCESSED_TASK_STATUS } from '../../domain/types/ITask'
@@ -16,10 +17,12 @@ export function recordTaskFailure(
   durationMs: number,
   attempts: number
 ) {
-  recordTask('failed', context.lagMs, durationMs, attempts)
+  recordTask(context.taskType, 'failed', context.lagMs, durationMs, attempts)
+  const failure = failureContext(error)
+  countFailure(context.taskId, context.taskType, failure.errorClass)
   logger.error({
     ...context,
-    ...failureContext(error),
+    ...failure,
     event: 'task_failed',
     stage,
     durationMs,
@@ -68,7 +71,7 @@ export default async function executeTask<T extends TaskType>(
           await complete()
           return changes
         })
-        recordTask('processed', context.lagMs, Date.now() - started, attempts)
+        recordTask(task.type, 'processed', context.lagMs, Date.now() - started, attempts)
         logger.info({
           ...context,
           event: 'task_processed',
@@ -92,7 +95,7 @@ export default async function executeTask<T extends TaskType>(
       }
       await complete(reason)
     })
-    recordTask('rejected', context.lagMs, Date.now() - started, attempts)
+    recordTask(task.type, 'rejected', context.lagMs, Date.now() - started, attempts)
     logger.warn({
       ...context,
       event: 'task_rejected',
@@ -102,7 +105,7 @@ export default async function executeTask<T extends TaskType>(
     })
   } catch (error) {
     if (error instanceof TaskAlreadyProcessedError) {
-      recordTask('skipped', context.lagMs, Date.now() - started, attempts)
+      recordTask(task.type, 'skipped', context.lagMs, Date.now() - started, attempts)
       logger.warn({ ...context, event: 'task_skipped' })
     } else {
       recordTaskFailure(context, error, stage, Date.now() - started, attempts)

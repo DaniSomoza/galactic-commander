@@ -1,6 +1,7 @@
 import { ITaskDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import { logger, taskContext } from '../../infrastructure/logging/engineLogger'
 import { recordTask } from '../../infrastructure/metrics/engineMetrics'
+import { countBattle } from '../../infrastructure/metrics/engineStats'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
 import { ConquestLanding } from '../tasks/conquest'
 import createContinueExplorationTask from '../tasks/factories/createContinueExplorationTask'
@@ -55,6 +56,10 @@ export default async function processArrivals(
     logCompletion(completion, second, durationMs, attempts)
   }
   for (const { trigger, result } of battles) {
+    countBattle(
+      result.players.length,
+      result.stacks.reduce((units, { initial }) => units + initial, 0)
+    )
     logger.info({
       event: 'battle_settled',
       second,
@@ -222,7 +227,7 @@ function logCompletion(
   attempts: number
 ) {
   const context = taskContext(task, second)
-  recordTask(error ? 'rejected' : 'processed', context.lagMs, durationMs, attempts)
+  recordTask(task.type, error ? 'rejected' : 'processed', context.lagMs, durationMs, attempts)
   if (error) {
     logger.warn({
       ...context,

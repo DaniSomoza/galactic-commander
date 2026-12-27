@@ -1,4 +1,5 @@
 import { recordCycle } from '../../infrastructure/metrics/engineMetrics'
+import { saveEngineStats } from '../../infrastructure/metrics/engineStats'
 import { logger, failureContext } from '../../infrastructure/logging/engineLogger'
 import { randomUUID } from 'crypto'
 
@@ -87,6 +88,8 @@ async function gameEngine() {
     await engineRepository
       .releaseProcessingLock(lockId)
       .catch((error) => log.error({ event: 'release_failed', ...failureContext(error) }))
+    // the owner must see at once a task that blocks the engine
+    await saveEngineStats()
   }
 }
 

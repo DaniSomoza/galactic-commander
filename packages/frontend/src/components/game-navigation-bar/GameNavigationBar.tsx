@@ -26,6 +26,7 @@ import GitHubIcon from '@mui/icons-material/GitHub'
 import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded'
 import CalculateRoundedIcon from '@mui/icons-material/CalculateRounded'
 import TerminalIcon from '@mui/icons-material/Terminal'
+import MonitorHeartIcon from '@mui/icons-material/MonitorHeart'
 
 import {
   GAME_ALLIANCE_PATH,
@@ -42,7 +43,8 @@ import {
   GAME_TROOPS_PATH,
   GAME_SETTINGS_PATH,
   GAME_BATTLE_CALCULATOR_PATH,
-  GAME_TASKS_PATH
+  GAME_TASKS_PATH,
+  GAME_SERVER_STATUS_PATH
 } from '../../routes/routes'
 import { useTranslations } from '../../store/TranslationContext'
 import { useMessages } from '../../store/MessagesContext'
@@ -231,6 +233,15 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
               <TerminalIcon />
             </ListItemIcon>
             <ListItemText primary={translate('NAV_BAR_GAME_LOG')} />
+          </ListItemButton>
+        </ListItem>
+
+        <ListItem disablePadding>
+          <ListItemButton onClick={() => navigate(GAME_SERVER_STATUS_PATH)}>
+            <ListItemIcon>
+              <MonitorHeartIcon />
+            </ListItemIcon>
+            <ListItemText primary={translate('NAV_BAR_SERVER_STATUS')} />
           </ListItemButton>
         </ListItem>
 

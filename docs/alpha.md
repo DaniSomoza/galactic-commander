@@ -14,8 +14,7 @@ How to read the feature documents:
 ## Where we are
 
 - **Done:** all the rules of the game, five playable races, special planets, battles, alliances and the inbox.
-- **Missing to launch:** the server with its backups, the diagnostics of the engine and the
-  review of the scoring.
+- **Missing to launch:** the server with its backups and the review of the scoring.
 - **Not needed to launch:** see [During the alpha](#during-the-alpha).
 
 ## Missing to launch, in order
@@ -25,7 +24,7 @@ How to read the feature documents:
 | 9   | ✅ [Task history of the player](alpha/09-task-history.md)                  | Medium | It helps to investigate any problem of the next ones                                                                         |
 | 10  | ✅ [Session, registration and login](alpha/10-session-and-registration.md) | Small  | Nothing else can be tested comfortably in a real server before this. The check with a real email is part of 13               |
 | 13  | [Deployment, updates and backups](alpha/13-deployment-and-backups.md)      | Large  | It has the most unknowns (server, domain, email). Doing it early leaves time to rehearse, and the next ones are tested on it |
-| 11  | [Engine diagnostics and server status](alpha/11-engine-status.md)          | Medium | It needs a server running for days to be useful. It must collect data before the players arrive                              |
+| 11  | ✅ [Engine diagnostics and server status](alpha/11-engine-status.md)       | Medium | It needs a server running for days to be useful. It must collect data before the players arrive                              |
 | 12  | [Individual ranking](alpha/12-ranking.md): scoring review and API          | Small  | Independent. It must be right before the first real point                                                                    |
 
 The number is the one of the document, not the order. One pull request for each feature. 13 can be divided: first the
@@ -35,7 +34,7 @@ server, then the closed registration, then backups and rehearsals.
 flowchart LR
     F9[9 Task history ✅] --> F10[10 Session ✅]
     F10 --> F13[13 Deployment]
-    F13 --> F11[11 Engine status]
+    F13 --> F11[11 Engine status ✅]
     F13 --> R[Rehearsal]
     F11 --> R
     F12[12 Scoring and ranking API] --> R
