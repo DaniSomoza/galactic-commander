@@ -373,6 +373,8 @@ unreadMessages }`...
   include the conqueror, their alliance and the end time (`findConquests`).
 - `GET /planets?tab=&page=` returns `{ planets, total, pages }`. The query always filters by the
   `exploredBy` of the session player (indexed), so the total does not reveal unexplored planets.
+- `GET /ranking?page=` returns `{ players, position, ownPage, total, pages }`, the [ranking](alpha/12-ranking.md). All the
+  requests share the same ranking for a minute.
 - `GET /tasks?status=&category=&from=&to=&page=` returns `{ tasks, total, pages }`, the task log. The query
   always filters by the `playerId` of the session player (indexed). `getTaskLogDetails` picks what
   each type of task can show and `cleanTaskLogFields` never returns the raw `data` or internal ids.

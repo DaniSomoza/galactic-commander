@@ -55,7 +55,7 @@ should be its own pull request (propose it first). Remove the item when it is fi
 - **Big components with duplicated JSX** (e.g. the galaxy/sector/system selectors of
   `GameGalaxiesPage`). Some texts are written in English instead of using a translation key.
 - Missing features in the UI: scheduling researches and unit builds (the "Schedule" buttons are
-  stubs), cancelling scheduled orders, ranking, resources and specials pages.
+  stubs), cancelling scheduled orders, resources and specials pages.
 
 ## Tooling and infrastructure
 
