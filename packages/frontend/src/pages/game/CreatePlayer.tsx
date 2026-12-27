@@ -4,12 +4,7 @@ import Alert from '@mui/material/Alert'
 import Container from '@mui/material/Container'
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
-import InputLabel from '@mui/material/InputLabel'
-import MenuItem from '@mui/material/MenuItem'
-import FormControl from '@mui/material/FormControl'
-import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
-import Select, { SelectChangeEvent } from '@mui/material/Select'
 
 import { RaceType } from 'game-api-microservice/src/types/Race'
 
@@ -17,6 +12,8 @@ import { GAME_DASHBOARD_PATH, LOGIN_PATH } from '../../routes/routes'
 import { GameInfoProvider, useGameInfo } from '../../store/GameInfoContext'
 import { useTranslations } from '../../store/TranslationContext'
 import Stepper from '../../components/stepper/Stepper'
+import RaceDetails from '../../components/race-details/RaceDetails'
+import RaceSelector from '../../components/race-selector/RaceSelector'
 import Loader from '../../components/loader/Loader'
 import { PlayerProvider, usePlayer } from '../../store/PlayerContext'
 import { useAuthorization } from '../../store/AuthorizationContext'
@@ -87,7 +84,7 @@ function CreatePlayerPage() {
   const hasFailed = !isLoading && (isTaskError || creation === 'FAILED')
 
   return (
-    <Container component="main" maxWidth="xs" disableGutters>
+    <Container component="main" maxWidth="md" disableGutters>
       <Box
         component="section"
         sx={{
@@ -101,22 +98,21 @@ function CreatePlayerPage() {
             <Stepper
               steps={[
                 {
-                  label: 'Select race',
+                  label: translate('CREATE_PLAYER_SELECT_RACE'),
                   content: (
                     <SelectRaceStep selectedRace={selectedRace} setSelectedRace={setSelectedRace} />
                   )
                 },
                 {
-                  label: 'Confirm',
-                  content: (
-                    <ConfirmAndCreatePlayerStep selectedRace={selectedRace} createPlayer={create} />
-                  )
+                  label: translate('CREATE_PLAYER_CONFIRM'),
+                  content: <ConfirmRaceStep selectedRace={selectedRace} />
                 }
               ]}
+              finishLabel={translate('CREATE_PLAYER_BUTTON')}
               onFinish={() => create(selectedRace.name)}
             />
           ) : (
-            <Loader isLoading loadingText="Creating new player..." />
+            <Loader isLoading loadingText={translate('CREATE_PLAYER_LOADING')} />
           )}
         </Paper>
       </Box>
@@ -136,68 +132,32 @@ function CreatePlayerPageWithGameProviders() {
 
 export default CreatePlayerPageWithGameProviders
 
-type SelectRaceStepProps = {
+type RaceStepProps = {
   selectedRace: RaceType
-  setSelectedRace: React.Dispatch<RaceType | undefined>
+}
+
+type SelectRaceStepProps = RaceStepProps & {
+  setSelectedRace: (race: RaceType) => void
 }
 
 function SelectRaceStep({ selectedRace, setSelectedRace }: SelectRaceStepProps) {
   const { races } = useGameInfo()
-  const { translate } = useTranslations()
-
-  function onSelectRace(event: SelectChangeEvent) {
-    const raceName = event.target.value
-    const selectedRace = races.find((race) => race.name === raceName)
-
-    setSelectedRace(selectedRace)
-  }
 
   return (
-    <FormControl fullWidth>
-      <InputLabel id="select-race-label">Race</InputLabel>
-      <Select
-        labelId="select-race-label"
-        id="race-select"
-        value={selectedRace.name}
-        label="Race"
-        onChange={onSelectRace}
-      >
-        {races.map((race) => (
-          <MenuItem value={race.name} key={race.name} disabled={!race.isAvailable}>
-            {translate(race.name)}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
+    <Stack sx={{ gap: 2 }}>
+      <RaceSelector races={races} selectedRace={selectedRace} onSelectRace={setSelectedRace} />
+      <RaceDetails race={selectedRace} />
+    </Stack>
   )
 }
 
-type ConfirmAndCreatePlayerStepProps = {
-  selectedRace: RaceType
-  createPlayer: (raceName: string) => void
-}
-
-function ConfirmAndCreatePlayerStep({
-  selectedRace,
-  createPlayer
-}: ConfirmAndCreatePlayerStepProps) {
+function ConfirmRaceStep({ selectedRace }: RaceStepProps) {
   const { translate } = useTranslations()
 
   return (
-    <div>
-      <div>Race: {translate(selectedRace.name)}</div>
-
-      <Stack
-        sx={{
-          justifyContent: 'center',
-          alignItems: 'center',
-          mt: 3
-        }}
-      >
-        <Button variant="contained" onClick={() => createPlayer(selectedRace.name)}>
-          Create Player
-        </Button>
-      </Stack>
-    </div>
+    <Stack sx={{ gap: 2 }}>
+      <Alert severity="warning">{translate('CREATE_PLAYER_CONFIRM_WARNING')}</Alert>
+      <RaceDetails race={selectedRace} />
+    </Stack>
   )
 }

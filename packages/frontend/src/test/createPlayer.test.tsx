@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { AxiosError, type AxiosResponse } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { vi } from 'vitest'
@@ -12,10 +12,19 @@ vi.mock('../store/AuthorizationContext', () => ({
 }))
 vi.mock('../endpoints/Api', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 
+const race = {
+  description: 'HUMANS_RACE_DESCRIPTION',
+  tags: ['Colonizer'],
+  isAvailable: true,
+  maxPlanetsAllowed: 5,
+  baseTroopsPopulation: 15,
+  baseFleetEnergy: 100,
+  bonus: { FLEET_SHIELD_BONUS: 10 }
+}
 const races = [
-  { name: 'ELDERS_RACE_NAME', isAvailable: false },
-  { name: 'Pirates', isAvailable: true },
-  { name: 'HUMANS_RACE_NAME', isAvailable: true }
+  { ...race, name: 'ELDERS_RACE_NAME', isAvailable: false },
+  { ...race, name: 'PIRATES_RACE_NAME', description: 'PIRATES_RACE_DESCRIPTION', bonus: {} },
+  { ...race, name: 'HUMANS_RACE_NAME' }
 ]
 const failure = (status: number, error: string, details = {}) =>
   new AxiosError(error, undefined, undefined, undefined, {
@@ -38,20 +47,7 @@ beforeEach(() => {
   } as AxiosResponse)
 })
 
-it('starts with race selection and submits only the race for the signed-in user', async () => {
-  render(
-    <MemoryRouter>
-      <CreatePlayer />
-    </MemoryRouter>
-  )
-  expect(await screen.findByRole('combobox')).toHaveTextContent('Pirates')
-  fireEvent.click(screen.getByText('Next'))
-  fireEvent.click(screen.getByText('Finish'))
-  await screen.findByText('Creating new player...')
-  expect(Api.post).toHaveBeenCalledWith(expect.stringMatching(/\/player$/), { raceName: 'Pirates' })
-})
-
-it('shows the races that are not available, but they cannot be chosen', async () => {
+function renderPage() {
   render(
     <TranslationsProvider>
       <MemoryRouter>
@@ -59,12 +55,48 @@ it('shows the races that are not available, but they cannot be chosen', async ()
       </MemoryRouter>
     </TranslationsProvider>
   )
-  fireEvent.mouseDown(await screen.findByRole('combobox'))
-  const options = within(screen.getByRole('listbox'))
-  expect(options.getByRole('option', { name: 'ancianos' })).toHaveAttribute('aria-disabled', 'true')
-  expect(options.getByRole('option', { name: 'humanos' })).not.toHaveAttribute('aria-disabled')
+}
+
+it('describes the selected race and submits only that race after the confirmation', async () => {
+  renderPage()
   // the first available race is selected
-  expect(options.getByRole('option', { name: 'Pirates' })).toHaveAttribute('aria-selected', 'true')
+  expect(await screen.findByRole('button', { name: 'piratas' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
+  expect(screen.getByText(/Forajidos sin patria/)).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'humanos' }))
+  expect(screen.getByRole('button', { name: 'humanos' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.queryByText(/Forajidos sin patria/)).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'humanos' })).toBeInTheDocument()
+  expect(screen.getByText(/Un imperio disciplinado/)).toBeInTheDocument()
+  expect(screen.getByText('Colonizadora')).toBeInTheDocument()
+  expect(screen.getByText('Las mejores defensas del juego')).toBeInTheDocument()
+  expect(screen.getByText('Las naves más lentas')).toBeInTheDocument()
+  expect(screen.getByText('Planetas máximos: 5')).toBeInTheDocument()
+  expect(screen.getByText('Población de tropas: 15')).toBeInTheDocument()
+  expect(screen.getByText('Energía de flota: 100')).toBeInTheDocument()
+  expect(screen.getByText('+10% Escudos de naves')).toBeInTheDocument()
+
+  fireEvent.click(screen.getByText('Siguiente'))
+  expect(screen.getByRole('alert')).toHaveTextContent('no podrás cambiar de raza')
+  expect(screen.getByRole('heading', { name: 'humanos' })).toBeInTheDocument()
+  expect(Api.post).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByText('Empezar a jugar'))
+  await screen.findByText('Creando tu jugador...')
+  expect(Api.post).toHaveBeenCalledWith(expect.stringMatching(/\/player$/), {
+    raceName: 'HUMANS_RACE_NAME'
+  })
+})
+
+it('shows the races that are not available, but they cannot be chosen', async () => {
+  renderPage()
+  const elders = await screen.findByRole('button', { name: /ancianos/ })
+  expect(elders).toBeDisabled()
+  expect(elders).toHaveTextContent('Próximamente')
+  expect(screen.getByRole('button', { name: 'humanos' })).toBeEnabled()
 })
 
 type Task = 'PENDING' | 'PROCESSED' | 'ERROR'
@@ -134,9 +166,9 @@ describe('the order of a new player', () => {
   }
 
   async function create() {
-    await screen.findByRole('combobox')
-    fireEvent.click(screen.getByText('Next'))
-    fireEvent.click(screen.getByText('Finish'))
+    await screen.findByRole('button', { name: 'piratas' })
+    fireEvent.click(screen.getByText('Siguiente'))
+    fireEvent.click(screen.getByText('Empezar a jugar'))
   }
 
   const wait = (time: number) => act(() => vi.advanceTimersByTimeAsync(time))
@@ -148,7 +180,7 @@ describe('the order of a new player', () => {
     await wait(2_000)
   }
 
-  const loading = () => screen.findByText('Creating new player...')
+  const loading = () => screen.findByText('Creando tu jugador...')
   const failed = async () =>
     expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido crear el jugador')
 
@@ -204,7 +236,7 @@ describe('the order of a new player', () => {
     tasks = ['ERROR']
     open()
     await failed()
-    expect(screen.getByRole('combobox')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'piratas' })).toBeInTheDocument()
   })
 
   it('enters the game after a reload when the player was created', async () => {
@@ -216,7 +248,7 @@ describe('the order of a new player', () => {
 
   it('enters the game when another tab created the player', async () => {
     open()
-    await screen.findByRole('combobox')
+    await screen.findByRole('button', { name: 'piratas' })
     hasPlayer = true
     await create()
     expect(await screen.findByText('dashboard')).toBeInTheDocument()
@@ -226,7 +258,7 @@ describe('the order of a new player', () => {
     'follows the order of another tab until it ends (%s)',
     async (status) => {
       open()
-      await screen.findByRole('combobox')
+      await screen.findByRole('button', { name: 'piratas' })
       tasks = ['PENDING']
       await create()
       await loading()
@@ -259,7 +291,7 @@ describe('the order of a new player', () => {
     vi.mocked(Api.post).mockRejectedValueOnce(failure(status, error))
     await create()
     await failed()
-    expect(screen.getByRole('combobox')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'piratas' })).toBeInTheDocument()
   })
 
   it('follows an order whose answer was lost', async () => {
