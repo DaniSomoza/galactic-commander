@@ -52,19 +52,24 @@ They do not block the start:
 - visual fixes;
 - balance changes from the experience of the players, always with a [migration](development.md#migrations).
 
+## Next version, after 0.0.1
+
+- [Stop and start the server](alpha/14-server-maintenance.md): the owner stops the game to deploy or to investigate an
+  error. It is a draft to refine. In 0.0.1 a task that fails without end is solved by hand, with the steps of that
+  document.
+
 ## Still to decide
 
 **Not approved.** The owner decides if they enter, and when.
 
 ### Recommended before the first external player
 
-| Candidate                             | What happens today                                                                                                                                                                                                                                     |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **A failing task stops the game**     | An unexpected error in one task is retried forever and delays all the later ones. The diagnostics will show it, but not solve it. At least, document how the owner unblocks it. See [tech debt](tech-debt.md#high-priority-correctness-and-robustness) |
-| **Fleets blocked after an error**     | If an arrival is rejected, its fleet stays in flight and uses a slot. The diagnostics will detect it. The owner needs a way to recover it                                                                                                              |
-| **Empty sections**                    | Resources, Specials, Ranking and Settings are in the menu without content, and the dashboard shows an empty box. Hide them                                                                                                                             |
-| **"Schedule" buttons without effect** | They appear for researches and units but do nothing. Hide them or connect them to the API, which already accepts a date                                                                                                                                |
-| **Way to send feedback**              | There is none. An external channel is enough for a few friends                                                                                                                                                                                         |
+| Candidate                             | What happens today                                                                                                                        |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fleets blocked after an error**     | If an arrival is rejected, its fleet stays in flight and uses a slot. The diagnostics will detect it. The owner needs a way to recover it |
+| **Empty sections**                    | Resources, Specials, Ranking and Settings are in the menu without content, and the dashboard shows an empty box. Hide them                |
+| **"Schedule" buttons without effect** | They appear for researches and units but do nothing. Hide them or connect them to the API, which already accepts a date                   |
+| **Way to send feedback**              | There is none. An external channel is enough for a few friends                                                                            |
 
 ### Can wait
 

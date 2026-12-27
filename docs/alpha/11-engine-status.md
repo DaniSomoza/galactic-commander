@@ -99,5 +99,5 @@ empty database and no private data. Frontend: three states, and server that does
    the details of a second only after one hour, and the totals at once._
 3. When is it yellow and red? _Recommendation: yellow over 5 seconds of lag; red over 60, or with a task that fails
    repeatedly._
-4. Seeing a blocked task does not unblock it. Is the recovery of blocked tasks needed before the alpha? See
-   [the plan](../alpha.md#still-to-decide).
+
+Seeing a blocked task does not unblock it. In 0.0.1 it is [solved by hand](14-server-maintenance.md#by-hand-during-001).
