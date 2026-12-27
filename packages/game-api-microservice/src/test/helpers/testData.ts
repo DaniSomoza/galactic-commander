@@ -13,6 +13,7 @@ export function getTestAuthHeader(
   const userData = {
     username,
     email,
+    language: 'english' as const,
     isActivated: true,
     isAdmin: false,
     isBanned: false

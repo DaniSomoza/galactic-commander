@@ -2,7 +2,7 @@ import { FastifyReply, FastifyRequest } from 'fastify'
 import StatusCodes from 'http-status-codes'
 import Joi from 'joi'
 
-import { CreateUserData, activateUserData, loginData } from '../types/User'
+import { CreateUserData, LANGUAGES, activateUserData, loginData } from '../types/User'
 import validateInputData from '../utils/validateInputData'
 import userService from '../services/userService'
 import handleErrorResponse from '../errors/handleErrorResponse'
@@ -16,6 +16,9 @@ const PASSWORD_MAX_LENGTH = 64
 const userValidationSchema = Joi.object<CreateUserData>({
   email: Joi.string().email().required(),
   username: Joi.string().alphanum().min(5).max(30).required(),
+  language: Joi.string()
+    .valid(...LANGUAGES)
+    .required(),
   // max length to limit the cost of the password hashing (Argon2id)
   password: Joi.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH).required()
 })
@@ -24,12 +27,13 @@ async function createUser(request: FastifyRequest, response: FastifyReply) {
   try {
     await validateInputData(request.body, userValidationSchema)
 
-    const { email, username, password } = request.body as CreateUserData
+    const { email, username, password, language } = request.body as CreateUserData
 
     const userCreated = await userService.createUser({
       email,
       username,
-      password
+      password,
+      language
     })
 
     response.code(StatusCodes.CREATED).send(userCreated)

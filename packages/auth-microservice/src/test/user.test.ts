@@ -19,10 +19,11 @@ describe('users', () => {
       const newUserData = {
         email: 'new-user@example.com',
         password: 'valid-password',
-        username: 'newUser'
+        username: 'newUser',
+        language: 'english'
       }
 
-      expect(emailLib.sendEmail).not.toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
 
       const response = await testServer.server.inject({
         method: 'POST',
@@ -33,7 +34,12 @@ describe('users', () => {
       expect(response.statusCode).toEqual(StatusCodes.CREATED)
 
       // a new email is sent
-      expect(emailLib.sendEmail).toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).toHaveBeenCalledWith(
+        newUserData.email,
+        newUserData.username,
+        'english',
+        expect.stringMatching(/\/user\/activate\?activationCode=.+/)
+      )
 
       const newUser = await UserModel.findOne({
         username: newUserData.username
@@ -42,9 +48,28 @@ describe('users', () => {
       // new user is present in the database
       expect(newUser?.email).toEqual(newUserData.email)
       expect(newUser?.username).toEqual(newUserData.username)
+      expect(newUser?.language).toBe('english')
+      expect(response.json().user.language).toBe('english')
 
       // correct hashed password is stored in the database
       expect(await validateHash(newUserData.password, newUser?.password as string)).toBe(true)
+    })
+
+    it.each([undefined, 'french', '', ['spanish']])('rejects the language %p', async (language) => {
+      const response = await testServer.server.inject({
+        method: 'POST',
+        url: '/user',
+        body: {
+          email: 'language@example.com',
+          password: 'valid-password',
+          username: 'languageUser',
+          language
+        }
+      })
+
+      expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
+      expect(await UserModel.findOne({ username: 'languageUser' })).toBe(null)
     })
 
     it('returns a validation error if the password is too short', async () => {
@@ -54,7 +79,8 @@ describe('users', () => {
         body: {
           email: 'short-password@example.com',
           password: 'short12', // 7 characters
-          username: 'shortPassword'
+          username: 'shortPassword',
+          language: 'english'
         }
       })
 
@@ -69,7 +95,8 @@ describe('users', () => {
         body: {
           email: 'long-password@example.com',
           password: 'a'.repeat(65),
-          username: 'longPassword'
+          username: 'longPassword',
+          language: 'english'
         }
       })
 
@@ -80,10 +107,11 @@ describe('users', () => {
       const invalidUserData = {
         // email is not present
         password: 'valid-password',
-        username: 'newUser'
+        username: 'newUser',
+        language: 'english'
       }
 
-      expect(emailLib.sendEmail).not.toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
 
       const response = await testServer.server.inject({
         method: 'POST',
@@ -91,7 +119,7 @@ describe('users', () => {
         body: invalidUserData
       })
 
-      expect(emailLib.sendEmail).not.toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
 
       expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
     })
@@ -100,10 +128,11 @@ describe('users', () => {
       const invalidUserData = {
         email: 'new-user@example.com',
         // password is not present
-        username: 'newUser'
+        username: 'newUser',
+        language: 'english'
       }
 
-      expect(emailLib.sendEmail).not.toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
 
       const response = await testServer.server.inject({
         method: 'POST',
@@ -111,7 +140,7 @@ describe('users', () => {
         body: invalidUserData
       })
 
-      expect(emailLib.sendEmail).not.toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
 
       expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
     })
@@ -123,7 +152,7 @@ describe('users', () => {
         // username is not present
       }
 
-      expect(emailLib.sendEmail).not.toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
 
       const response = await testServer.server.inject({
         method: 'POST',
@@ -131,7 +160,7 @@ describe('users', () => {
         body: invalidUserData
       })
 
-      expect(emailLib.sendEmail).not.toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
 
       expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
     })
@@ -140,10 +169,11 @@ describe('users', () => {
       const duplicatedUserData = {
         email: 'duplicated-user@example.com',
         password: 'valid-password',
-        username: ACTIVE_USER.username // duplicated username
+        username: ACTIVE_USER.username, // duplicated username
+        language: 'english'
       }
 
-      expect(emailLib.sendEmail).not.toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
 
       const response = await testServer.server.inject({
         method: 'POST',
@@ -152,7 +182,7 @@ describe('users', () => {
       })
 
       // no email is sent
-      expect(emailLib.sendEmail).not.toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
       expect(response.statusCode).toEqual(StatusCodes.CONFLICT)
 
       // duplicated user is not present in the database
@@ -167,10 +197,11 @@ describe('users', () => {
       const duplicatedUserData = {
         email: ACTIVE_USER.email, // duplicated email
         password: 'valid-password',
-        username: 'duplicated'
+        username: 'duplicated',
+        language: 'english'
       }
 
-      expect(emailLib.sendEmail).not.toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
 
       const response = await testServer.server.inject({
         method: 'POST',
@@ -179,7 +210,7 @@ describe('users', () => {
       })
 
       // no email is sent
-      expect(emailLib.sendEmail).not.toHaveBeenCalled()
+      expect(emailLib.sendActivationEmail).not.toHaveBeenCalled()
       expect(response.statusCode).toEqual(StatusCodes.CONFLICT)
 
       // duplicated user is not present in the database

@@ -11,7 +11,7 @@ import Server from '../configuration/Server'
 import authRoutes from '../routes/authRoutes'
 
 jest.mock('../lib/email', () => ({
-  sendEmail: jest.fn().mockResolvedValue(true)
+  sendActivationEmail: jest.fn().mockResolvedValue(true)
 }))
 
 // initialize database

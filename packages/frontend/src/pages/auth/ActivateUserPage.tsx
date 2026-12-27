@@ -7,6 +7,7 @@ import Stack from '@mui/material/Stack'
 
 import { activateUser } from '../../endpoints/auth/authEndpoints'
 import Loader from '../../components/loader/Loader'
+import useAccountLanguage from '../../hooks/useAccountLanguage'
 import { LOGIN_PATH } from '../../routes/routes'
 import { useTranslations } from '../../store/TranslationContext'
 import { getAuthErrorKey } from '../../utils/apiErrors'
@@ -18,6 +19,7 @@ function ActivateUserPage() {
   const [queryParams] = useSearchParams()
   const activationCode = queryParams.get('activationCode')
   const { translate } = useTranslations()
+  const applyAccountLanguage = useAccountLanguage()
   const [result, setResult] = useState<string | undefined>(
     activationCode ? undefined : 'AUTH_ERROR_ACTIVATION_CODE'
   )
@@ -25,13 +27,14 @@ function ActivateUserPage() {
   const activate = useCallback(async () => {
     if (activationCode) {
       try {
-        await activateUser(activationCode)
+        const { data } = await activateUser(activationCode)
+        applyAccountLanguage(data.user)
         setResult(ACTIVATED)
       } catch (error) {
         setResult(getAuthErrorKey(error))
       }
     }
-  }, [activationCode])
+  }, [activationCode, applyAccountLanguage])
 
   useEffect(() => {
     activate()

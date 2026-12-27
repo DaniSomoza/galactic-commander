@@ -14,9 +14,12 @@ function useLocalStorageState<T>(key: string, initialValue: T): useLocalStorageS
 
   const [state, setState] = useState<T>(loadValueFromLocalStorage<T>(key) || initialValue)
 
+  // The initial value is not stored, so a stored value is always one that the player chose.
   useEffect(() => {
-    localStorage.setItem(key, state as string)
-  }, [state, key])
+    if (state !== initialValue || localStorage.getItem(key) !== null) {
+      localStorage.setItem(key, state as string)
+    }
+  }, [state, key, initialValue])
 
   return [state, setState]
 }

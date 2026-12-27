@@ -26,6 +26,7 @@ describe('players task', () => {
     const userData = {
       username: 'new_test_username',
       email: 'new_test_user@email.com',
+      language: 'english' as const,
       isActivated: true,
       isAdmin: false,
       isBanned: false
@@ -67,6 +68,7 @@ describe('players task', () => {
     const userData = {
       username: 'new_test_username',
       email: 'new_test_user@email.com',
+      language: 'english' as const,
       isActivated: false,
       isAdmin: false,
       isBanned: false
@@ -95,6 +97,7 @@ describe('players task', () => {
     const userData = {
       username: 'new_test_username',
       email: 'new_test_user@email.com',
+      language: 'english' as const,
       isActivated: true,
       isAdmin: false,
       isBanned: false
@@ -122,6 +125,7 @@ describe('players task', () => {
       const session = createJWT({
         username,
         email: 'new_test_user@email.com',
+        language: 'english' as const,
         isActivated: true,
         isAdmin: false,
         isBanned: false
@@ -148,6 +152,7 @@ describe('players task', () => {
     const userData = {
       username: PLAYER_TEST_1_PIRATE.user.username,
       email: 'new_test_user@email.com',
+      language: 'english' as const,
       isActivated: true,
       isAdmin: false,
       isBanned: false
@@ -176,6 +181,7 @@ describe('players task', () => {
     const userData = {
       username: 'new_test_username',
       email: 'new_test_user@email.com',
+      language: 'english' as const,
       isActivated: true,
       isAdmin: false,
       isBanned: false

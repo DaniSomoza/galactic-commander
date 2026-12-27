@@ -1,6 +1,8 @@
 import type { JSX } from 'react'
 import { createContext, useCallback, useContext } from 'react'
 
+import type { Language } from 'auth-microservice/src/types/User'
+
 import useLocalStorageState from '../hooks/useLocalStorageState'
 import { LANGUAGE_SELECTED_STORAGE_KEY } from '../constants'
 import spanish from '../translations/spanish.json'
@@ -9,11 +11,9 @@ import english from '../translations/english.json'
 type spanishTagType = keyof typeof spanish
 type englishTagType = keyof typeof english
 
-type languages = 'spanish' | 'english'
-
 type tagType = spanishTagType & englishTagType
 
-const DEFAULT_LANGUAGE: languages = 'spanish'
+const DEFAULT_LANGUAGE: Language = 'spanish'
 
 const languages = {
   spanish,
@@ -27,9 +27,9 @@ const initialContext = {
 }
 
 type translationsContextValue = {
-  language: languages
+  language: Language
   translate: (tag: string, ...args: (string | number)[]) => string
-  setLanguage: React.Dispatch<React.SetStateAction<languages>>
+  setLanguage: React.Dispatch<React.SetStateAction<Language>>
 }
 
 const translationsContext = createContext<translationsContextValue>(initialContext)
@@ -49,7 +49,7 @@ type TranslationsProviderProps = {
 }
 
 function TranslationsProvider({ children }: TranslationsProviderProps) {
-  const [language, setLanguage] = useLocalStorageState<languages>(
+  const [language, setLanguage] = useLocalStorageState<Language>(
     LANGUAGE_SELECTED_STORAGE_KEY,
     DEFAULT_LANGUAGE
   )

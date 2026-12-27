@@ -1,12 +1,18 @@
 import nodemailer from 'nodemailer'
 
-// TODO: createActivationUserEmail()
+import createActivationEmail from './createActivationEmail'
+import { Language } from '../types/User'
 
 const DEFAULT_HOST = 'smtp.gmail.com'
 const DEFAULT_PORT = 587
 const SECURE_PORT = 465
 
-async function sendEmail(userEmail: string, username: string, activationLink: string) {
+async function sendActivationEmail(
+  userEmail: string,
+  username: string,
+  language: Language,
+  activationLink: string
+) {
   const { EMAIL_HOST, EMAIL_PORT, EMAIL_FROM, EMAIL_USERNAME, EMAIL_PASSWORD } = process.env
   const port = Number(EMAIL_PORT) || DEFAULT_PORT
 
@@ -21,9 +27,7 @@ async function sendEmail(userEmail: string, username: string, activationLink: st
   const email = {
     to: userEmail,
     from: EMAIL_FROM || EMAIL_USERNAME,
-    subject: 'Activate your new account',
-    text: `Hi, please ${username} activate your account using this link: ${activationLink}`,
-    html: ` <b>Hi, please ${username} activate your account using this link: </b> <a href="${activationLink}">Activate Account</a>`
+    ...createActivationEmail(username, language, activationLink)
   }
 
   try {
@@ -40,4 +44,4 @@ async function sendEmail(userEmail: string, username: string, activationLink: st
   }
 }
 
-export { sendEmail }
+export { sendActivationEmail }

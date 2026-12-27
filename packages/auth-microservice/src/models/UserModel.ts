@@ -1,11 +1,12 @@
 import mongoose, { Schema } from 'mongoose'
 
-import { IUser } from '../types/User'
+import { IUser, LANGUAGES } from '../types/User'
 
 const UserSchema: Schema = new Schema(
   {
     username: { type: String, required: true, unique: true },
     email: { type: String, required: true, unique: true },
+    language: { type: String, enum: LANGUAGES, required: true },
     password: { type: String, required: true },
     activationCode: { type: String, required: true },
     isActivated: { type: Boolean, required: true, default: false },
