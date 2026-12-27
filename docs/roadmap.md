@@ -1,7 +1,7 @@
 # Roadmap
 
 Where the project is going, so new features are designed with the final game in mind. This
-document has the **real status** (checked against the code on 2026-12-24) and the **design
+document has the **real status** (checked against the code on 2026-12-27) and the **design
 direction** of every area. The plan of the next version is in [alpha.md](alpha.md).
 
 > Priorities are decided by the project owner. Do not start a roadmap item that was not requested:
@@ -155,11 +155,11 @@ the player (new task types to activate and to restore them).
 | Player tasks section ([Logs](game.md#logs)): see the tasks, cancel scheduled orders           | 🟡 cancel pending                                 |
 | Planets section                                                                               | ✅ [rules](game.md#planets-section)               |
 | Dashboard, resources, specials and settings pages                                             | ⬜ placeholder pages                              |
-| Login and register: errors and translations                                                   | ⬜                                                |
+| Session, registration and login                                                               | 🟡 [alpha](alpha/10-session-and-registration.md)  |
 | Snackbars / notifications                                                                     | 🟡 local snackbars in the galaxy page             |
 | [Incoming fleets](battles.md#incoming-fleets-and-visibility) for owners and stationed players | ✅                                                |
 | Battle reports                                                                                | ✅                                                |
-| Points / ranking section                                                                      | ⬜ placeholder page                               |
+| Points / ranking section                                                                      | ⬜ [alpha](alpha/12-ranking.md)                   |
 | Favorite planets                                                                              | ⬜                                                |
 | In game chat between players ❓                                                               | ⬜                                                |
 | Game alerts (news, maintenance...)                                                            | ⬜                                                |
@@ -175,14 +175,15 @@ the player (new task types to activate and to restore them).
 
 ### Infrastructure
 
-| Item                                                  | Status                           |
-| ----------------------------------------------------- | -------------------------------- |
-| Unit tests (jest, vitest) and coverage (Coveralls)    | ✅                               |
-| Linter and tests GitHub actions                       | ✅                               |
-| Sonar                                                 | ⬜                               |
-| Test environments per pull request (Coolify previews) | ⬜ nothing in the repository yet |
-| First release: dev and prod environments              | ⬜                               |
-| CDN for images and assets                             | ⬜                               |
+| Item                                                  | Status                                         |
+| ----------------------------------------------------- | ---------------------------------------------- |
+| Unit tests (jest, vitest) and coverage (Coveralls)    | ✅                                             |
+| Linter and tests GitHub actions                       | ✅                                             |
+| Sonar                                                 | ⬜                                             |
+| Test environments per pull request (Coolify previews) | ⬜ nothing in the repository yet               |
+| First release: production environment and backups     | ⬜ [alpha](alpha/13-deployment-and-backups.md) |
+| Engine diagnostics and server status                  | ⬜ [alpha](alpha/11-engine-status.md)          |
+| CDN for images and assets                             | ⬜                                             |
 
 ## Design guidelines for the next features
 
@@ -195,5 +196,5 @@ the player (new task types to activate and to restore them).
   are new message types with snapshot data.
 - **Bonuses drive the differences between races**: prefer a new bonus in `IBonus` +
   `computedBonus` over race specific code.
-- **Content is data** — Until production, update assets and reset the local database
-  to apply content changes. Only new mechanics should require new code.
+- **Content is data** — Update the assets and, from the start of the alpha, add a
+  [migration](development.md#migrations). Only new mechanics should require new code.

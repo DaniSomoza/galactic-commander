@@ -120,12 +120,42 @@ Local timings vary and do not predict sustained throughput or large battles.
 1. Add it in `game-engine/src/assets` (names and descriptions are translation keys).
 2. Add the translations (English and Spanish) and the image (`frontend/public` +
    `frontend/src/utils/getImage.ts`).
-3. Until the game is in production, do not add new migrations. Update assets or model
-   defaults, then reset the local database so the existing content migrations seed it.
+3. Before the alpha starts, reset the local database (see [Migrations](#migrations)). From then on, add
+   a migration.
 
-With Docker Compose, stop the stack, remove the project's local `mongo_data` volume
-and start the stack again. This deletes local accounts and game progress. The engine
-seeds the empty database on startup. Restarting the container alone retains the data.
+### Migrations
+
+`migrate-mongo` runs the pending files of `game-engine/src/migrations` when the engine container starts, before
+the engine, and records them in the `changelog` collection. Each file runs once in each database.
+
+**Before the alpha 0.0.1 starts** there is no data to keep, so do not add migrations. Update assets or model defaults and
+reset the local database. With Docker Compose, stop the stack, remove the project's local `mongo_data`
+volume and start it again. This deletes local accounts and progress, and the seed migrations fill the
+empty database. Restarting the container alone keeps the data.
+
+**From the start of the alpha** player data must be preserved. The content is seeded only once, so changing an asset
+does not change an existing database. A change of stored data needs two things in the same pull request:
+
+1. The asset or the model default, for new databases.
+2. A **new** migration file, for the existing ones.
+
+A new optional field, a new screen or a new formula need no migration. Rules to write one:
+
+- **Never edit or rename a migration that has already run.** It would not run again. Add another file.
+- **It can run twice.** On an empty database the seeds already use the new assets, so the migration must find nothing to
+  do there. It has no transaction either, so it must be able to continue after a failure. Prefer
+  `updateOne` with `$set` and upserts by name to inserts and increments.
+- **Update the copies.** Some documents store a copy of the content:
+  - the bonuses of `player.perks`, from the race, researches and units. Calculate them again;
+  - unit names in `flight` and `result` of the tasks, in points and in messages. Do not rename a unit without
+    updating them.
+- **Pending tasks run with the new code.** Keep their data valid, or update them in the migration.
+- **Never delete a unit, research or planet that something references.**
+- **Indexes.** Mongoose creates the new ones, but never deletes the old ones.
+- **Test it** with a database that has players, twice in a row, and with an empty one.
+
+Changing costs or durations does not affect the works that have already started: they keep their values. The
+update procedure, with its backup, is in [Deployment](alpha/13-deployment-and-backups.md#update-with-migrations).
 
 ### New API endpoint
 
@@ -154,4 +184,6 @@ lines) and use `translate('KEY', ...args)`.
 
 ## Deployment boundary
 
-Run each game in a separate environment with its own MongoDB. Reset the local `mongo_data` volume before starting this version so old documents and indexes are removed. The engine creates its clock and lock on startup. A normal restart must keep the volume.
+Run each game in a separate environment with its own MongoDB. The engine creates its clock and lock on
+startup. A normal restart or update keeps the volume. Old local databases can have documents and indexes of
+earlier versions: before the alpha starts, reset them (see [Migrations](#migrations)).
