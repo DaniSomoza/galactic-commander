@@ -1,6 +1,7 @@
 import allianceController from '../controllers/allianceController'
 import getRanking from '../controllers/rankingController'
-import { ALLIANCE_PATH, RANKING_PATH } from './constants'
+import getServerStatus from '../controllers/serverStatusController'
+import { ALLIANCE_PATH, RANKING_PATH, SERVER_STATUS_PATH } from './constants'
 import { Route } from '../configuration/Server'
 import playerRoutes from './playerRoutes'
 import researchRoutes from './researchRoutes'
@@ -16,6 +17,7 @@ const gameApiRoutes: Route[] = [
   { url: ALLIANCE_PATH, method: 'GET', handler: allianceController },
   { url: ALLIANCE_PATH, method: 'POST', handler: allianceController },
   { url: RANKING_PATH, method: 'GET', handler: getRanking },
+  { url: SERVER_STATUS_PATH, method: 'GET', handler: getServerStatus },
   ...playerRoutes,
   ...researchRoutes,
   ...buildUnitsRoutes,

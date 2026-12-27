@@ -1,4 +1,5 @@
 import { recordCycle } from '../../infrastructure/metrics/engineMetrics'
+import { closeSecondsBefore, saveEngineStats } from '../../infrastructure/metrics/engineStats'
 import { logger, failureContext } from '../../infrastructure/logging/engineLogger'
 import { randomUUID } from 'crypto'
 
@@ -46,6 +47,7 @@ async function gameEngine() {
           throw new Error('Processing lock lost')
         }
         recordCycle('cycles')
+        closeSecondsBefore(currentSecond)
         const stats = {
           event: 'cycle_finished',
           selected,
@@ -87,6 +89,8 @@ async function gameEngine() {
     await engineRepository
       .releaseProcessingLock(lockId)
       .catch((error) => log.error({ event: 'release_failed', ...failureContext(error) }))
+    // The owner must see at once a task that blocks the engine. The next cycle does not wait for it.
+    void saveEngineStats()
   }
 }
 

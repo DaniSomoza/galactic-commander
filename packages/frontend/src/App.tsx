@@ -19,7 +19,8 @@ import {
   GAME_RANKING_PATH,
   GAME_SETTINGS_PATH,
   GAME_BATTLE_CALCULATOR_PATH,
-  GAME_TASKS_PATH
+  GAME_TASKS_PATH,
+  GAME_SERVER_STATUS_PATH
 } from './routes/routes'
 import Header from './components/header/Header'
 import { ThemeProvider } from './store/ThemeContext'
@@ -45,6 +46,7 @@ import GameRankingPage from './pages/game/GameRankingPage'
 import GameSettingsPage from './pages/settings/GameSettingsPage'
 import BattleCalculator from './pages/tools/BattleCalculatorPage'
 import GameTasksPage from './pages/game/GameTasksPage'
+import ServerStatusPage from './pages/game/ServerStatusPage'
 
 function App() {
   return (
@@ -130,6 +132,10 @@ const AppRoutes = createBrowserRouter([
       {
         path: GAME_TASKS_PATH,
         element: <GameTasksPage />
+      },
+      {
+        path: GAME_SERVER_STATUS_PATH,
+        element: <ServerStatusPage />
       }
     ]
   },

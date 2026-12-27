@@ -1,5 +1,6 @@
 import { TASK_HANDLER } from '../tasks/taskRegistry'
 import { withRaceCatalog } from '../../infrastructure/mongodb/repositories/playerRepository'
+import { countRetries, measureSecond } from '../../infrastructure/metrics/engineStats'
 import { ITaskDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import engineRepository from '../../infrastructure/mongodb/repositories/engineRepository'
 import groupTasksBySeconds from './groupTasksBySeconds'
@@ -19,16 +20,24 @@ async function processTasks(
 ) {
   const tasksGroupedBySeconds = groupTasksBySeconds(tasks, state)
 
-  const transact: Transaction = (work) =>
-    runInTransaction(async () => {
-      if (processingLockId) {
-        await engineRepository.guardProcessingLock(processingLockId, PROCESSING_LOCK_DURATION)
-      }
-      return work()
-    })
+  const transact: Transaction = async (work) => {
+    let attempts = 0
+    try {
+      return await runInTransaction(async () => {
+        attempts++
+        if (processingLockId) {
+          await engineRepository.guardProcessingLock(processingLockId, PROCESSING_LOCK_DURATION)
+        }
+        return work()
+      })
+    } finally {
+      countRetries(Math.max(0, attempts - 1))
+    }
+  }
 
   for (const batch of tasksGroupedBySeconds) {
-    const processBatch = () => processSecond(batch.tasks, batch.second, transact)
+    const processBatch = () =>
+      measureSecond(batch.second, () => processSecond(batch.tasks, batch.second, transact))
     if (batch.tasks.some((task) => TASK_HANDLER[task.type]?.usesCatalog)) {
       await withRaceCatalog(processBatch)
     } else {

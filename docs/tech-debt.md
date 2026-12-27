@@ -39,6 +39,12 @@ should be its own pull request (propose it first). Remove the item when it is fi
   request IDs or queue revisions. The engine still checks resources and slot availability
   for every start.
 
+- **Engine statistics with several replicas.** Each engine keeps its own open second, so a second whose
+  batches are done by two engines is counted by both. An engine that starts while another one runs also
+  continues with the open second of the first one, and its past work can be counted twice. Only the
+  [server status](alpha/11-engine-status.md) is affected: the processing lock still gives each task to one
+  engine. Accepted for the alpha, which has one engine.
+
 - **Cross-package imports.** The API imports `game-engine/dist/...`;
   the frontend imports `game-engine/src/...` and `game-api-microservice/src/...`. No package has
   a public API. Proposal: a `shared` package with the types and the pure game functions.
