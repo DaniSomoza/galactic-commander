@@ -6,10 +6,16 @@ import pirates from 'game-engine/dist/assets/races/pirates'
 import saurians from 'game-engine/dist/assets/races/saurians'
 import raceRepository from 'game-engine/dist/infrastructure/mongodb/repositories/raceRepository'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
-import { NEW_PLAYER_TASK_TYPE, PENDING_TASK_STATUS } from 'game-engine/dist/domain/types/ITask'
+import getTaskModel from 'game-engine/dist/infrastructure/mongodb/models/TaskModel'
+import {
+  ERROR_TASK_STATUS,
+  NEW_PLAYER_TASK_TYPE,
+  PENDING_TASK_STATUS
+} from 'game-engine/dist/domain/types/ITask'
 import { PLAYER_TEST_1_PIRATE } from 'game-engine/dist/test/mocks/playerMocks'
 
 import { testServer } from './helpers/testServer'
+import { getTestAuthHeader } from './helpers/testData'
 
 describe('players task', () => {
   it('creates a new valid player task', async () => {
@@ -199,5 +205,56 @@ describe('players task', () => {
 
     // duplicated task error
     expect(duplicatedResponse.statusCode).toEqual(StatusCodes.CONFLICT)
+  })
+})
+
+describe('a user without player', () => {
+  const username = 'new_test_username'
+  const authorization = getTestAuthHeader(username, 'new_test_user@email.com')
+
+  const order = () =>
+    testServer.server.inject({
+      method: 'POST',
+      url: '/player',
+      headers: { authorization },
+      body: { raceName: pirates.name }
+    })
+
+  async function getPlayer(header = authorization) {
+    const response = await testServer.server.inject({
+      method: 'GET',
+      url: '/player',
+      headers: { authorization: header }
+    })
+    return { code: response.statusCode, body: JSON.parse(response.body) }
+  }
+
+  const setStatus = (taskId: string, status: string) =>
+    getTaskModel().updateOne({ _id: taskId }, { status })
+
+  it('has no task before the first order', async () => {
+    const { code, body } = await getPlayer()
+    expect(code).toBe(StatusCodes.NOT_FOUND)
+    expect(body).toEqual({ error: 'player not found', details: { username } })
+  })
+
+  it('gets its pending or last failed order, and can order again after a failure', async () => {
+    const first = JSON.parse((await order()).body).task.taskId
+    expect((await getPlayer()).body.details).toEqual({ username, taskId: first })
+    await setStatus(first, ERROR_TASK_STATUS)
+    expect((await getPlayer()).body.details).toEqual({ username, taskId: first })
+
+    const retried = await order()
+    expect(retried.statusCode).toBe(StatusCodes.CREATED)
+    const second = JSON.parse(retried.body).task.taskId
+    expect((await getPlayer()).body.details).toEqual({ username, taskId: second })
+    await setStatus(second, ERROR_TASK_STATUS)
+    expect((await getPlayer()).body.details).toEqual({ username, taskId: second })
+  })
+
+  it('never gets the order of another user', async () => {
+    await order()
+    const { body } = await getPlayer(getTestAuthHeader('other_username', 'other_user@test.com'))
+    expect(body.details).toEqual({ username: 'other_username' })
   })
 })

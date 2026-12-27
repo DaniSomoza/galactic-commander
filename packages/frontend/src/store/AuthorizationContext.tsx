@@ -3,11 +3,11 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 
 import { UserType, LoginResponseType } from 'auth-microservice/src/types/User'
 
-import { SESSION_TOKEN_STORAGE_KEY } from '../constants'
+import { RETRY_INTERVAL, SESSION_TOKEN_STORAGE_KEY } from '../constants'
 import useLocalStorageState from '../hooks/useLocalStorageState'
 import * as authEndpoints from '../endpoints/auth/authEndpoints'
 import Api from '../endpoints/Api'
-import { getErrorStatus } from '../utils/apiErrors'
+import { isUserRejected } from '../utils/apiErrors'
 
 const initialContext = {
   sessionToken: '',
@@ -72,23 +72,38 @@ function AuthorizationProvider({ children }: AuthorizationProviderProps) {
   }, [rejectSession])
 
   useEffect(() => {
+    if (!sessionToken || user) {
+      return
+    }
+    let timer: ReturnType<typeof setTimeout>
+    // An answer that arrives after a change of session belongs to the previous one.
+    let isCurrentSession = true
+
     async function loadUser() {
-      if (sessionToken && !user) {
-        try {
-          const response = await authEndpoints.getUser()
+      try {
+        const response = await authEndpoints.getUser()
+        if (isCurrentSession) {
           setUser(response.data.user)
-        } catch (error) {
-          // The token is valid, but the user is banned, not activated or deleted. Other errors
-          // are temporary, and a 401 is handled for every request.
-          const status = getErrorStatus(error)
-          if (status === 403 || status === 404) {
-            rejectSession()
-          }
+        }
+      } catch (error) {
+        if (!isCurrentSession) {
+          return
+        }
+        if (isUserRejected(error)) {
+          rejectSession()
+        } else {
+          // Temporary error. A 401 is handled for every request, and closes the session.
+          timer = setTimeout(loadUser, RETRY_INTERVAL)
         }
       }
     }
 
     loadUser()
+
+    return () => {
+      isCurrentSession = false
+      clearTimeout(timer)
+    }
   }, [sessionToken, user, rejectSession])
 
   const login = useCallback(

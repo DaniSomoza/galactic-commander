@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { RETRY_INTERVAL } from '../constants'
 import { useAuthorization } from '../store/AuthorizationContext'
 import { usePlayer } from '../store/PlayerContext'
 import { isPlayerNotFound } from '../utils/apiErrors'
-
-export const RETRY_INTERVAL = 5_000
 
 type PlayerStatus = 'LOADING' | 'READY' | 'MISSING' | 'ERROR'
 
@@ -13,14 +12,15 @@ type PlayerStatus = 'LOADING' | 'READY' | 'MISSING' | 'ERROR'
 function usePlayerStatus() {
   const { sessionToken } = useAuthorization()
   const { player, loadPlayer } = usePlayer()
-  const [status, setStatus] = useState<PlayerStatus>('LOADING')
+  // a new object for each answer, so each error programs one more attempt
+  const [answer, setAnswer] = useState<{ status: PlayerStatus }>({ status: 'LOADING' })
 
   const load = useCallback(async () => {
     try {
       await loadPlayer()
-      setStatus('READY')
+      setAnswer({ status: 'READY' })
     } catch (error) {
-      setStatus(isPlayerNotFound(error) ? 'MISSING' : 'ERROR')
+      setAnswer({ status: isPlayerNotFound(error) ? 'MISSING' : 'ERROR' })
     }
   }, [loadPlayer])
 
@@ -31,13 +31,15 @@ function usePlayerStatus() {
   }, [sessionToken, load])
 
   useEffect(() => {
-    if (sessionToken && status === 'ERROR') {
-      const timer = setInterval(load, RETRY_INTERVAL)
-      return () => clearInterval(timer)
+    if (sessionToken && answer.status === 'ERROR') {
+      const timer = setTimeout(load, RETRY_INTERVAL)
+      return () => clearTimeout(timer)
     }
-  }, [sessionToken, status, load])
+  }, [sessionToken, answer, load])
 
-  return { status: player ? 'READY' : status, retry: load }
+  const status: PlayerStatus = player ? 'READY' : answer.status
+
+  return { status, retry: load }
 }
 
 export default usePlayerStatus

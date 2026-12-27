@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { RaceType } from 'game-api-microservice/src/types/Race'
 
 import { getGameInfo } from '../endpoints/game/gameEndpoints'
-import { RETRY_INTERVAL } from '../hooks/usePlayerStatus'
+import { RETRY_INTERVAL } from '../constants'
 
 const initialContext = {
   races: []

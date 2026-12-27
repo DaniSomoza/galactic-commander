@@ -1,12 +1,16 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { vi } from 'vitest'
 
-import { SESSION_TOKEN_STORAGE_KEY } from '../constants'
+import { RETRY_INTERVAL, SESSION_TOKEN_STORAGE_KEY } from '../constants'
 
 // The whole application against a fake server, to check what a player sees after a reload.
 type Answer = { status: number; data?: unknown }
-type Server = (request: { path: string; method: string; token?: string }) => Answer | undefined
+type Server = (request: {
+  path: string
+  method: string
+  token?: string
+}) => Answer | Promise<Answer> | undefined
 
 const notFound = { status: 404, data: { error: 'player not found', details: {} } }
 const unauthorized = { status: 401, data: { error: 'invalid session token', details: {} } }
@@ -29,7 +33,7 @@ async function open(path: string, server: Server, token = '') {
       token: config.headers.get('Authorization')?.toString().replace('Bearer ', '')
     }
     requests.push(request)
-    const answer = server(request) ?? {
+    const answer = (await server(request)) ?? {
       status: 200,
       data: { races: [], messages: [], fleets: [], tasks: [] }
     }
@@ -45,12 +49,18 @@ async function open(path: string, server: Server, token = '') {
   render(<App />)
 }
 
+// The first import of the application takes some seconds, which are not part of any test.
+beforeAll(async () => {
+  await import('../App')
+}, 30_000)
+
 beforeEach(() => {
   requests = []
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   localStorage.clear()
   vi.restoreAllMocks()
 })
@@ -92,13 +102,198 @@ it('goes to login with an expired session, without loops, and explains it', asyn
   expect(requests).toHaveLength(sent)
 })
 
-it.each([403, 404])('closes the session of a banned or deleted user (%i)', async (status) => {
-  await open(
-    '/',
-    ({ path }) => (path === '/user' ? { status, data: { error: 'user banned' } } : { status: 0 }),
-    'valid'
-  )
-  expect(await screen.findByText(/Tu sesión ha terminado/)).toBeInTheDocument()
+const banned = { status: 403, data: { error: 'user banned', details: {} } }
+const deleted = { status: 404, data: { error: 'user not found', details: {} } }
+const inactive = { status: 403, data: { error: 'user not activated', details: {} } }
+const player = {
+  status: 200,
+  data: {
+    pendingQueueWork: false,
+    player: {
+      user: { username: 'Nebula' },
+      race: { units: [], researches: [] },
+      planets: { principal: undefined, colonies: [] },
+      perks: [],
+      researches: { researched: [], queue: [] },
+      fleets: [],
+      units: []
+    }
+  }
+}
+const storedToken = () => localStorage.getItem(SESSION_TOKEN_STORAGE_KEY)
+const sentTo = (path: string) => requests.filter((request) => request.path === path)
+// timers also advance alone, for the waits of the testing library
+const useFakeTimers = () => vi.useFakeTimers({ shouldAdvanceTime: true })
+const wait = (time: number) => act(() => vi.advanceTimersByTimeAsync(time))
+
+const AVATAR = { name: 'show 4 new mails' }
+
+async function expectUser(username: string) {
+  fireEvent.mouseOver(await screen.findByRole('button', AVATAR))
+  expect(await screen.findByRole('tooltip')).toHaveTextContent(`Logged as ${username}`)
+}
+
+function pendingAnswer() {
+  let send: (answer: Answer) => void = () => undefined
+  const answer = new Promise<Answer>((resolve) => {
+    send = resolve
+  })
+  return { answer, send: (value: Answer) => act(async () => send(value)) }
+}
+
+describe('the user of the session', () => {
+  it.each([
+    ['banned', banned],
+    ['deleted', deleted],
+    ['not active', inactive]
+  ])('closes the session of a %s user, and stops asking', async (_name, answer) => {
+    useFakeTimers()
+    await open('/', ({ path }) => (path === '/user' ? answer : { status: 0 }), 'valid')
+    expect(await screen.findByText(/Tu sesión ha terminado/)).toBeInTheDocument()
+    expect(storedToken()).toBe('')
+    await wait(RETRY_INTERVAL * 3)
+    expect(sentTo('/user')).toHaveLength(1)
+  })
+
+  it.each<[string, Answer]>([
+    ['no connection', { status: 0 }],
+    ['a server error', { status: 500, data: { error: 'Internal Server error' } }],
+    ['a 503 of the proxy', { status: 503, data: '<html>Unavailable</html>' }],
+    ['a 404 of the proxy', { status: 404, data: '<html>Not found</html>' }],
+    ['a generic 404', { status: 404, data: { error: 'Not Found', message: 'Route not found' } }],
+    ['a generic 403', { status: 403, data: { error: 'Forbidden' } }]
+  ])('keeps the session after %s and recovers, with the player working', async (_name, error) => {
+    useFakeTimers()
+    let answer = error
+    await open(
+      '/settings',
+      ({ path }) => (path === '/user' ? answer : path === '/player' ? player : undefined),
+      'valid'
+    )
+    await waitFor(() => expect(sentTo('/user')).toHaveLength(1))
+    await wait(RETRY_INTERVAL)
+    expect(sentTo('/user')).toHaveLength(2)
+    expect(storedToken()).toBe('valid')
+    expect(window.location.pathname).toBe('/settings')
+    expect(screen.queryByRole('button', AVATAR)).not.toBeInTheDocument()
+
+    answer = user
+    await wait(RETRY_INTERVAL)
+    await expectUser('Nebula')
+    await wait(RETRY_INTERVAL * 3)
+    expect(sentTo('/user')).toHaveLength(3)
+  })
+
+  it('stops trying when the server says that the user is banned', async () => {
+    useFakeTimers()
+    let answer: Answer = { status: 0 }
+    await open('/', ({ path }) => (path === '/user' ? answer : { status: 0 }), 'valid')
+    await waitFor(() => expect(sentTo('/user')).toHaveLength(1))
+    answer = banned
+    await wait(RETRY_INTERVAL)
+    expect(await screen.findByText(/Tu sesión ha terminado/)).toBeInTheDocument()
+    await wait(RETRY_INTERVAL * 3)
+    expect(sentTo('/user')).toHaveLength(2)
+  })
+
+  it.each(['/user', '/player'])('sends one request at a time to a slow %s', async (slow) => {
+    useFakeTimers()
+    const answers: ReturnType<typeof pendingAnswer>[] = []
+    const server: Server = ({ path }) => {
+      if (path === slow) {
+        answers.push(pendingAnswer())
+        return answers[answers.length - 1].answer
+      }
+      return path === '/player' ? notFound : undefined
+    }
+    await open('/create-player', server, 'valid')
+    await wait(RETRY_INTERVAL * 3)
+    expect(answers).toHaveLength(1)
+    await answers[0].send({ status: 500 })
+    await wait(RETRY_INTERVAL * 3)
+    expect(answers).toHaveLength(2)
+  })
+})
+
+describe('a change of session', () => {
+  const login = {
+    status: 200,
+    data: { sessionToken: 'second', user: { username: 'Centauri' } }
+  }
+
+  async function logout() {
+    fireEvent.click(await screen.findByText('Logout'))
+    await waitFor(() => expect(window.location.pathname).toBe('/login'))
+  }
+
+  async function changeUser() {
+    await logout()
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    await screen.findByRole('button', AVATAR)
+  }
+
+  it.each<[string, string, Answer]>([
+    ['the user', '/user', user],
+    ['a banned user', '/user', banned],
+    ['a deleted user', '/user', deleted],
+    ['an expired session', '/user', unauthorized],
+    ['a temporary error', '/user', { status: 500 }],
+    ['the player', '/player', player],
+    ['a user without player', '/player', notFound]
+  ])('ignores an old answer with %s', async (_name, oldPath, oldAnswer) => {
+    useFakeTimers()
+    const { answer, send } = pendingAnswer()
+    const secondPlayer = pendingAnswer()
+    await open(
+      '/settings',
+      ({ path, token }) => {
+        if (path === '/user/session') {
+          return login
+        }
+        if (token === 'first' && path === oldPath) {
+          return answer
+        }
+        return path === '/player' ? secondPlayer.answer : undefined
+      },
+      'first'
+    )
+    await waitFor(() => expect(sentTo(oldPath)).not.toHaveLength(0))
+    await changeUser()
+    await send(oldAnswer)
+    await wait(RETRY_INTERVAL * 2)
+    expect(storedToken()).toBe('second')
+    expect(window.location.pathname).toBe('/')
+    await expectUser('Centauri')
+
+    // the player of the new session decides where to go
+    await secondPlayer.send(notFound)
+    await waitFor(() => expect(window.location.pathname).toBe('/create-player'))
+  })
+
+  it('does not restore the user after a logout', async () => {
+    const { answer, send } = pendingAnswer()
+    await open('/settings', ({ path }) => (path === '/user' ? answer : undefined), 'first')
+    await logout()
+    await send(user)
+    // the header shows the user of the context as soon as there is a session
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    await waitFor(() => expect(sentTo('/user/session')).toHaveLength(1))
+    expect(screen.queryByRole('button', AVATAR)).not.toBeInTheDocument()
+    expect(storedToken()).toBe('')
+  })
+
+  it('stops the attempts of the previous session', async () => {
+    useFakeTimers()
+    await open(
+      '/settings',
+      ({ path }) => (path === '/user/session' ? login : path === '/user' ? { status: 0 } : player),
+      'first'
+    )
+    await waitFor(() => expect(sentTo('/user')).toHaveLength(1))
+    await changeUser()
+    await wait(RETRY_INTERVAL * 3)
+    expect(sentTo('/user')).toHaveLength(1)
+  })
 })
 
 it('goes from create player to login without a session', async () => {

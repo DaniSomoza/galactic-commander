@@ -329,6 +329,28 @@ describe('process new player creation Task', () => {
     expect(newPrincipalPlanet!.ownerId).toBeNull()
   })
 
+  it('creates one player when two orders of the same user were accepted', async () => {
+    const race = await raceRepository.findRaceByName(pirates.name)
+    const username = 'impatient_username'
+    const newTask: ITask<NewPlayerTaskType> = {
+      type: NEW_PLAYER_TASK_TYPE,
+      data: { username, email: 'impatient@example.com', raceId: race!._id.toString() },
+      status: PENDING_TASK_STATUS,
+      isCancellable: false,
+      executeTaskAt: null,
+      processedAt: null,
+      processingDuration: null,
+      history: [],
+      errorDetails: null
+    }
+    const tasks = await getTaskModel<NewPlayerTaskType>().create([newTask, newTask])
+    await processTasks(tasks, await engineRepository.getState())
+
+    expect(await PlayerModel.countDocuments({ 'user.username': username })).toBe(1)
+    const stored = await getTaskModel().find({ 'data.username': username }).sort({ _id: 1 })
+    expect(stored.map(({ status }) => status)).toEqual([PROCESSED_TASK_STATUS, ERROR_TASK_STATUS])
+  })
+
   it('task error if player already exists', async () => {
     const state = await engineRepository.getState()
 

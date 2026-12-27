@@ -23,11 +23,6 @@ import { useAuthorization } from '../../store/AuthorizationContext'
 import ConnectionError from '../../components/connection-error/ConnectionError'
 import usePlayerStatus from '../../hooks/usePlayerStatus'
 import useTaskTracking from '../../hooks/useTaskTracking'
-import { getErrorStatus } from '../../utils/apiErrors'
-
-// The player exists some seconds after the order, when the engine processes it. The order can come
-// from this page before a reload, so check it also while the form is shown.
-const PENDING_PLAYER_INTERVAL = 2_000
 
 function CreatePlayerPage() {
   const { races } = useGameInfo()
@@ -38,7 +33,7 @@ function CreatePlayerPage() {
   const { sessionToken } = useAuthorization()
   const { player, createNewPlayer, createPlayerTaskId } = usePlayer()
   const { status, retry } = usePlayerStatus()
-  const [creation, setCreation] = useState<'ORDERED' | 'FAILED'>()
+  const [creation, setCreation] = useState<'SENDING' | 'FAILED'>()
 
   const navigate = useNavigate()
 
@@ -54,33 +49,26 @@ function CreatePlayerPage() {
     }
   }, [sessionToken, navigate])
 
-  useEffect(() => {
-    if (status === 'MISSING') {
-      const timer = setInterval(retry, PENDING_PLAYER_INTERVAL)
-      return () => clearInterval(timer)
-    }
-  }, [status, retry])
-
   async function create(raceName: string) {
-    setCreation('ORDERED')
+    setCreation('SENDING')
     try {
       await createNewPlayer(raceName)
-    } catch (error) {
-      // a conflict means that the player was already ordered
-      if (getErrorStatus(error) !== 409) {
-        setCreation('FAILED')
-      }
+      setCreation(undefined)
+    } catch {
+      // The player can exist or be already ordered (a conflict, or an answer that was lost).
+      await retry()
+      setCreation('FAILED')
     }
   }
 
-  const { isTaskProcessed, isTaskError, stopTaskPolling } = useTaskTracking(createPlayerTaskId)
+  const { isTaskProcessed, isTaskError } = useTaskTracking(createPlayerTaskId)
 
+  // Load the player also after an error: another order of the same user can have created it.
   useEffect(() => {
-    if (isTaskProcessed) {
-      stopTaskPolling()
-      navigate(GAME_DASHBOARD_PATH)
+    if (isTaskProcessed || isTaskError) {
+      retry()
     }
-  }, [isTaskProcessed, stopTaskPolling, navigate])
+  }, [isTaskProcessed, isTaskError, retry])
 
   if (status === 'ERROR') {
     return (
@@ -94,8 +82,9 @@ function CreatePlayerPage() {
     return <Loader isLoading />
   }
 
-  const hasFailed = isTaskError || creation === 'FAILED'
-  const isLoading = !hasFailed && (!!creation || !!createPlayerTaskId)
+  const isOrdered = !!createPlayerTaskId && !isTaskError
+  const isLoading = creation === 'SENDING' || isOrdered
+  const hasFailed = !isLoading && (isTaskError || creation === 'FAILED')
 
   return (
     <Container component="main" maxWidth="xs" disableGutters>

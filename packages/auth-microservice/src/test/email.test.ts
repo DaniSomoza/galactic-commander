@@ -54,3 +54,36 @@ it('uses the configured server and sender, also without an account', async () =>
   })
   expect(sendMail.mock.calls[0][0].from).toBe('noreply@example.org')
 })
+
+describe('the log of an email', () => {
+  const log = jest.fn()
+
+  beforeEach(() => {
+    log.mockReset()
+    jest.spyOn(console, 'log').mockImplementation(log)
+    jest.spyOn(console, 'error').mockImplementation(log)
+    configure({ EMAIL_USERNAME: 'game@example.org', EMAIL_PASSWORD: 'secret' })
+  })
+
+  it('identifies the account of a failed email, without private data', async () => {
+    sendMail.mockRejectedValue(
+      Object.assign(new Error('550 player@example.org rejected'), {
+        code: 'EENVELOPE',
+        responseCode: 550,
+        response: '550 player@example.org rejected',
+        rejected: ['player@example.org']
+      })
+    )
+    // the registration does not wait for the email, so it must never reject
+    await expect(sendEmail('player@example.org', 'player', link)).resolves.toBeUndefined()
+    expect(log.mock.calls).toEqual([
+      ['Activation email NOT sent. User: player. Error: EENVELOPE. SMTP answer: 550']
+    ])
+  })
+
+  it('says that an email was sent, without private data', async () => {
+    sendMail.mockResolvedValue({ response: '250 OK player@example.org' })
+    await sendEmail('player@example.org', 'player', link)
+    expect(log.mock.calls).toEqual([['Activation email sent. User: player']])
+  })
+})

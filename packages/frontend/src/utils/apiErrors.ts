@@ -11,9 +11,27 @@ function getErrorBody(error: unknown) {
   return axios.isAxiosError<Partial<bodyErrorResponse>>(error) ? error.response?.data : undefined
 }
 
-// A 404 of a proxy is not enough to say that the user has no player.
+// A proxy can answer 403 or 404 during a deployment. Only the error of our API is an answer.
+function isApiError(error: unknown, status: number, message: string) {
+  return getErrorStatus(error) === status && getErrorBody(error)?.error === message
+}
+
 export function isPlayerNotFound(error: unknown) {
-  return getErrorStatus(error) === 404 && getErrorBody(error)?.error === 'player not found'
+  return isApiError(error, 404, 'player not found')
+}
+
+// The last order to create the player, if there is no player yet.
+export function getCreatePlayerTaskId(error: unknown): string | undefined {
+  return isPlayerNotFound(error) ? getErrorBody(error)?.details?.taskId : undefined
+}
+
+// The token is valid, but its user cannot play any more.
+export function isUserRejected(error: unknown) {
+  return (
+    isApiError(error, 403, 'user banned') ||
+    isApiError(error, 403, 'user not activated') ||
+    isApiError(error, 404, 'user not found')
+  )
 }
 
 const AUTH_ERRORS: Record<string, string> = {

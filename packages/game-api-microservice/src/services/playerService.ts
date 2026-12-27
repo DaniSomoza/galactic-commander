@@ -9,7 +9,7 @@ import BadRequestError from 'auth-microservice/dist/errors/BadRequestError'
 import ConflictError from 'auth-microservice/dist/errors/ConflictError'
 
 import { PlayerData, createPlayerResponseType, getPlayerResponseType } from '../types/Player'
-import { NEW_PLAYER_TASK_TYPE } from '../types/Task'
+import { ERROR_TASK_STATUS, NEW_PLAYER_TASK_TYPE } from '../types/Task'
 import cleanTaskFields from '../utils/cleanTaskFields'
 import cleanPlayerFields from '../utils/cleanPlayerFields'
 
@@ -64,7 +64,11 @@ async function getPlayer(username: string): Promise<getPlayerResponseType> {
 
   if (!player) {
     // TODO: create enum or const for the errors NO_PLAYER_FOUND_ERROR
-    throw new NotFoundError('player not found', { username })
+    // the pending order of the player, or the last failed one, to track it after a page reload
+    const task =
+      (await taskRepository.findNewPlayerTaskByUsername(username)) ??
+      (await taskRepository.findNewPlayerTaskByUsername(username, ERROR_TASK_STATUS))
+    throw new NotFoundError('player not found', { username, taskId: task?._id.toString() })
   }
 
   // TODO: add future pending tasks to tack them in the frontend

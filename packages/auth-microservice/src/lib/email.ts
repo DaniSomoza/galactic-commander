@@ -26,15 +26,18 @@ async function sendEmail(userEmail: string, username: string, activationLink: st
     html: ` <b>Hi, please ${username} activate your account using this link: </b> <a href="${activationLink}">Activate Account</a>`
   }
 
-  return transporter.sendMail(email, (error, info) => {
+  try {
+    await transporter.sendMail(email)
+    console.log(`Activation email sent. User: ${username}`)
+  } catch (error) {
+    // Only the username and the codes: the other fields can have the email of the player.
+    const { code, responseCode } = error as { code?: string; responseCode?: number }
+    console.error(
+      `Activation email NOT sent. User: ${username}. Error: ${code}. SMTP answer: ${responseCode ?? 'none'}`
+    )
+  } finally {
     transporter.close()
-
-    if (error) {
-      return console.log('sendEmail error: ', error)
-    }
-
-    console.log('sendEmail success: ' + info.response)
-  })
+  }
 }
 
 export { sendEmail }
