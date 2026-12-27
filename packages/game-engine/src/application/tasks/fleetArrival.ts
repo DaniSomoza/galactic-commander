@@ -5,6 +5,7 @@ import scheduleFlight from './scheduleFlight'
 import getFleetDuration from '../../domain/fleets/getFleetDuration'
 import localMission from '../../domain/fleets/localMission'
 import staysAtDestination from '../../domain/fleets/staysAtDestination'
+import staysOnPlanet from '../../domain/fleets/staysOnPlanet'
 import { station } from './fleetStation'
 import type { BattleResult } from '../../domain/combat/resolveBattle'
 import getAmountOfTroops from '../../domain/fleets/getAmountOfTroops'
@@ -132,11 +133,7 @@ export async function settleArrival(arrival: Arrival, second: number, battle?: B
       await toPlanet.save()
     }
   }
-  if (
-    fleet.isReturning ||
-    staysAtDestination(fleet.fleetType) ||
-    fromPlanet._id.equals(toPlanet._id)
-  ) {
+  if (staysOnPlanet(fleet)) {
     if (fleet.isReturning) {
       addTaskResult(task, { outcome: 'RETURNED' })
     } else if (staysAtDestination(fleet.fleetType)) {

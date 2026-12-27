@@ -4,6 +4,7 @@ import survivorsBySource from '../../domain/combat/survivorsBySource'
 import GameEngineError from '../../domain/errors/GameEngineError'
 import getFleetResourceCapacity from '../../domain/fleets/getFleetResourceCapacity'
 import staysAtDestination from '../../domain/fleets/staysAtDestination'
+import staysOnPlanet from '../../domain/fleets/staysOnPlanet'
 import shareLoot from '../../domain/fleets/shareLoot'
 import boardShips from '../../domain/fleets/boardShips'
 import hasBonus from '../../domain/shared/hasBonus'
@@ -66,6 +67,7 @@ export async function settlePlanetBattle(battle: PlanetBattle) {
     unloadTransport(arrival, planet)
   }
   const loot = takeLoot(battle, planet)
+  // After the loot: the captured ships do not add cargo space to it.
   await deliverCaptures(battle, planet)
   await planet.save()
   const claims = await settleMissions(battle)
@@ -147,8 +149,9 @@ async function applyCasualties({ trigger, second, sides, result }: PlanetBattle)
   return planet
 }
 
-// The owner of the planet keeps the captured ships there. The others take them in a fleet, preferably
-// one that leaves. The fighters without a carrier stay on the planet, to not slow down the fleet.
+// The owner of the planet keeps the captured ships there. The others take them in their fleets, first
+// in the ones that leave. The fighters use the free places of all of them, and the rest stay on the
+// planet, to not slow down any fleet.
 async function deliverCaptures({ sides, result, second }: PlanetBattle, planet: IPlanetDocument) {
   const capturesByPlayerId = new Map<string, Arrival['fleet']['units']>()
   for (const { player, unit, amount } of result.captures) {
@@ -164,21 +167,36 @@ async function deliverCaptures({ sides, result, second }: PlanetBattle, planet: 
       await addSurface(planet, playerId, captured, second)
       continue
     }
-    const fleets = sides.fleets
-      .map(({ fleet }) => fleet)
-      .filter((fleet) => fleet.playerId === playerId && !fleet.isFinished)
-    const fleet = fleets.find(({ isStationed }) => !isStationed) ?? fleets[0]
-    if (!fleet) {
+    const fleets = findFleetsToBoard(sides.fleets, playerId)
+    if (!fleets.length) {
       await stationShips(planet, playerId, captured, second)
       continue
     }
-    const { aboard, left } = boardShips(fleet.units, captured)
-    fleet.units = aboard
-    await addSurface(planet, playerId, left, second)
-    if (fleet.isStationed) {
-      await fleet.save()
+    let remaining = captured
+    for (const fleet of fleets) {
+      if (!remaining.length) {
+        break
+      }
+      const { aboard, left } = boardShips(fleet.units, remaining)
+      fleet.units = aboard
+      remaining = left
+      // The fleets that have just arrived are saved when their missions are settled.
+      if (fleet.isStationed) {
+        await fleet.save()
+      }
     }
+    await addSurface(planet, playerId, remaining, second)
   }
+}
+
+// The surviving fleets of the player: first the ones that return to another planet.
+function findFleetsToBoard(fleets: PlanetBattle['sides']['fleets'], playerId: string) {
+  const survivors = fleets
+    .map(({ fleet }) => fleet)
+    .filter((fleet) => fleet.playerId === playerId && !fleet.isFinished)
+  const leaving = survivors.filter((fleet) => !staysOnPlanet(fleet))
+  const staying = survivors.filter(staysOnPlanet)
+  return [...leaving, ...staying]
 }
 
 function countLosses(original: Arrival['fleet']['units'], survivors: Arrival['fleet']['units']) {

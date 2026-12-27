@@ -2,8 +2,13 @@ import { Types } from 'mongoose'
 
 import boardShips from '../domain/fleets/boardShips'
 import calculateCurrentPlayerEnergy from '../domain/units/calculateCurrentPlayerEnergy'
+import { INDEPENDENT_GARRISON_RACE } from '../domain/units/independentGarrison'
 import isCapturedShip from '../domain/units/isCapturedShip'
 import isValidUnitAmount from '../domain/units/isValidUnitAmount'
+import mergeUnits from '../domain/fleets/mergeUnits'
+import prepareForces from '../application/engine/prepareForces'
+import { stationShips } from '../application/tasks/fleetStation'
+import { FleetTypes } from '../domain/types/IFleet'
 import AllianceModel from '../infrastructure/mongodb/models/AllianceModel'
 import FleetModel from '../infrastructure/mongodb/models/FleetModel'
 import PlanetModel from '../infrastructure/mongodb/models/PlanetModel'
@@ -47,7 +52,8 @@ async function createUnits() {
     ...testRaceSpaceshipUnit,
     name: CARRIER,
     subtype: 'CARRIER' as const,
-    stats: { ...testRaceSpaceshipUnit.stats, starFighterCapacity: 2 }
+    // it destroys nothing, so the captures come from the other ships
+    stats: { ...testRaceSpaceshipUnit.stats, attack: 0, starFighterCapacity: 2 }
   }
   await UnitModel.create([frigate, fighter, carrier])
 }
@@ -80,7 +86,7 @@ async function setCapture(playerId: Types.ObjectId, bonus: number) {
           type: 'Race',
           sourceName: 'race',
           sourceId: 'race',
-          bonus: { FLEET_CAPTURE_BONUS: bonus }
+          bonus: { FLEET_CAPTURE_BONUS: bonus, MAX_FLEETS_ALLOWED_BONUS: 4 }
         }
       ]
     }
@@ -269,6 +275,285 @@ it('the captured ships are the ones of another race', () => {
   expect(isCapturedShip(human, 'HUMANS_RACE_NAME')).toBe(false)
   // an independent garrison, a troop and a ship of a special planet
   expect(isCapturedShip(human, undefined)).toBe(false)
+  expect(isCapturedShip(human, INDEPENDENT_GARRISON_RACE)).toBe(false)
   expect(isCapturedShip({ ...human, type: 'TROOP' }, 'PIRATES_RACE_NAME')).toBe(false)
   expect(isCapturedShip({ type: 'SPACESHIP' }, 'PIRATES_RACE_NAME')).toBe(false)
+})
+
+describe('delivery to several fleets of the player', () => {
+  type Order = { units: Amounts; type?: FleetTypes; isReturning?: boolean; isLocal?: boolean }
+
+  const cruisers = { unitName: ship, amount: 5 }
+
+  async function station(
+    { toPlanet, state }: FleetTestContext,
+    playerId: Types.ObjectId,
+    fleet: Amounts
+  ) {
+    const units = await UnitModel.find()
+    const ships = fleet.map(({ unitName, amount }) => ({
+      unit: units.find(({ name }) => name === unitName)!,
+      amount
+    }))
+    await stationShips(toPlanet, String(playerId), ships, state.lastProcessedTime)
+  }
+
+  // Sends all the fleets and makes them arrive in the same second.
+  async function sendTogether(context: FleetTestContext, orders: Order[]) {
+    const { player, fromPlanet, toPlanet, state } = context
+    const units = orders.filter(({ isLocal }) => !isLocal).flatMap((order) => order.units)
+    const garrison = mergeUnits(
+      units.map(({ unitName, amount }) => ({ unit: { name: unitName }, amount }))
+    )
+    await addUnitsToPlanet(
+      player,
+      fromPlanet,
+      garrison.map(({ unit, amount }) => ({ unitName: unit.name, amount }))
+    )
+    for (const { units, type = 'ATTACK_FLEET_TYPE', isReturning = false, isLocal } of orders) {
+      const origin = isLocal ? { ...context, fromPlanet: toPlanet } : context
+      await processTestTasks([await createStartFleetTestTask(origin, units, type)], state)
+      const flight = await FleetModel.findOne({ isFinished: false, isStationed: false })
+        .sort({ _id: -1 })
+        .orFail()
+      await flight.updateOne({ isReturning })
+    }
+    const flights = await FleetModel.find({ isFinished: false, isStationed: false })
+    expect(flights).toHaveLength(orders.length)
+    const arriveAt = Math.max(...flights.map((flight) => flight.arriveAt))
+    await FleetModel.updateMany({ isFinished: false, isStationed: false }, { arriveAt })
+    await getTaskModel().updateMany({ status: 'PENDING' }, { executeTaskAt: arriveAt })
+    await processPending(context)
+    expect(await getTaskModel().countDocuments({ status: 'ERROR' })).toBe(0)
+  }
+
+  // Everything that the player has in the database around the attacked planet.
+  async function findDelivery(playerId: Types.ObjectId, planetId: Types.ObjectId) {
+    const id = String(playerId)
+    const fleets = await fleetRepository.findFleetsByPlayerId(id)
+    const orbits = fleets.filter(({ isStationed }) => isStationed)
+    return {
+      returning: fleets.filter(({ isReturning }) => isReturning).map(({ units }) => amounts(units)),
+      orbit: orbits.map(({ units }) => amounts(units)),
+      surface: await getSurface(id, planetId)
+    }
+  }
+
+  async function prepareCapture(garrison: Amounts) {
+    const context = await prepare()
+    await setCapture(context.player._id, 100)
+    await addUnitsToPlanet(context.owner, context.toPlanet, garrison)
+    return context
+  }
+
+  it('the fighters use the carriers in orbit', async () => {
+    const context = await prepareCapture([{ unitName: ENEMY_FIGHTER, amount: 10 }])
+    await station(context, context.player._id, [{ unitName: CARRIER, amount: 5 }])
+    await sendTogether(context, [{ units: [cruisers] }])
+    expect(await findDelivery(context.player._id, context.toPlanet._id)).toEqual({
+      returning: [{ [ship]: 5 }],
+      orbit: [{ [CARRIER]: 5, [ENEMY_FIGHTER]: 10 }],
+      surface: {}
+    })
+  })
+
+  it('the fighters use the carriers of another attack', async () => {
+    const context = await prepareCapture([{ unitName: ENEMY_FIGHTER, amount: 10 }])
+    await sendTogether(context, [
+      { units: [cruisers] },
+      { units: [{ unitName: CARRIER, amount: 5 }] }
+    ])
+    expect(await findDelivery(context.player._id, context.toPlanet._id)).toEqual({
+      returning: [{ [ship]: 5 }, { [CARRIER]: 5, [ENEMY_FIGHTER]: 10 }],
+      orbit: [],
+      surface: {}
+    })
+  })
+
+  it('only the fighters without a place in any fleet stay on the surface', async () => {
+    const context = await prepareCapture([{ unitName: ENEMY_FIGHTER, amount: 10 }])
+    await station(context, context.player._id, [
+      { unitName: CARRIER, amount: 2 },
+      { unitName: ENEMY_FIGHTER, amount: 1 }
+    ])
+    await sendTogether(context, [{ units: [cruisers, { unitName: CARRIER, amount: 1 }] }])
+    expect(await findDelivery(context.player._id, context.toPlanet._id)).toEqual({
+      returning: [{ [ship]: 5, [CARRIER]: 1, [ENEMY_FIGHTER]: 2 }],
+      orbit: [{ [CARRIER]: 2, [ENEMY_FIGHTER]: 4 }],
+      surface: { [ENEMY_FIGHTER]: 5 }
+    })
+  })
+
+  const attackOrder: Order = { units: [cruisers] }
+  const stayingOrders: [string, Order][] = [
+    ['a deployment', { units: [cruisers], type: 'DEPLOY_FLEET_TYPE' }],
+    ['a fleet that completes its return', { units: [cruisers], isReturning: true }],
+    ['a mission to the same planet', { units: [cruisers], isLocal: true }]
+  ]
+
+  it.each(
+    stayingOrders.flatMap(([name, order]) => [
+      { name, first: 'the attack', orders: [attackOrder, order] },
+      { name, first: 'the other', orders: [order, attackOrder] }
+    ])
+  )('the attack has priority over $name, when $first is first', async ({ orders }) => {
+    const context = await prepareCapture([{ unitName: ENEMY_SHIP, amount: 10 }])
+    if (orders.some(({ isLocal }) => isLocal)) {
+      await station(context, context.player._id, [cruisers])
+    }
+    await sendTogether(context, orders)
+    expect(await findDelivery(context.player._id, context.toPlanet._id)).toEqual({
+      returning: [{ [ship]: 5, [ENEMY_SHIP]: 10 }],
+      orbit: [{ [ship]: 5 }],
+      surface: {}
+    })
+  })
+
+  it('a captured carrier takes fighters captured in the same battle', async () => {
+    const context = await prepareCapture([
+      { unitName: CARRIER, amount: 2 },
+      { unitName: ENEMY_FIGHTER, amount: 5 }
+    ])
+    await sendTogether(context, [{ units: [cruisers] }])
+    expect(await findDelivery(context.player._id, context.toPlanet._id)).toEqual({
+      returning: [{ [ship]: 5, [CARRIER]: 2, [ENEMY_FIGHTER]: 4 }],
+      orbit: [],
+      surface: { [ENEMY_FIGHTER]: 1 }
+    })
+  })
+
+  it('the allies do not get the captured ships', async () => {
+    const context = await prepareCapture([{ unitName: ENEMY_FIGHTER, amount: 10 }])
+    const { player, toPlanet } = context
+    const ally = await PlayerModel.create({
+      ...player.toObject(),
+      _id: undefined,
+      user: { username: 'ally', email: 'ally@example.org' }
+    })
+    await AllianceModel.create({
+      name: 'Allies',
+      founder: String(player._id),
+      members: [String(player._id), String(ally._id)]
+    })
+    await station(context, ally._id, [{ unitName: CARRIER, amount: 5 }])
+    await sendTogether(context, [{ units: [cruisers] }])
+    expect(await findDelivery(player._id, toPlanet._id)).toEqual({
+      returning: [{ [ship]: 5 }],
+      orbit: [],
+      surface: { [ENEMY_FIGHTER]: 10 }
+    })
+    expect(await findDelivery(ally._id, toPlanet._id)).toEqual({
+      returning: [],
+      orbit: [{ [CARRIER]: 5 }],
+      surface: {}
+    })
+  })
+
+  it('a new colony keeps the captured ships', async () => {
+    const context = await prepare()
+    const { player, toPlanet } = context
+    await setCapture(player._id, 100)
+    toPlanet.ownerId = null
+    await toPlanet.save()
+    const units = await UnitModel.find({ name: [ENEMY_SHIP, ENEMY_FIGHTER] })
+    await playerUnitsRepository.insertIndependentUnits([
+      {
+        planet: toPlanet._id,
+        stationedAt: 1,
+        units: units.map(({ _id }) => ({ unit: _id, amount: 3 }))
+      }
+    ])
+    const troop = { unitName: testRaceTroopUnit.name, amount: 10 }
+    await sendTogether(context, [{ units: [cruisers, troop], type: 'COLONIZE_FLEET_TYPE' }])
+    expect((await PlanetModel.findById(toPlanet._id))!.ownerId).toBe(String(player._id))
+    expect(await findDelivery(player._id, toPlanet._id)).toEqual({
+      returning: [],
+      orbit: [],
+      surface: { [ship]: 5, [troop.unitName]: 10, [ENEMY_SHIP]: 3, [ENEMY_FIGHTER]: 3 }
+    })
+  })
+
+  it.each([
+    { amount: 3, orbit: [{ [ship]: 3, [ENEMY_FIGHTER]: 3 }], fighters: 2 },
+    // only fighters: no empty fleet stays in orbit
+    { amount: 0, orbit: [], fighters: 5 }
+  ])('without fleets, $amount captured carriers wait in orbit', async (expected) => {
+    const context = await prepare()
+    const { owner, toPlanet } = context
+    const ally = await PlayerModel.create({
+      ...owner.toObject(),
+      _id: undefined,
+      user: { username: 'ally', email: 'ally@example.org' }
+    })
+    await AllianceModel.create({
+      name: 'Allies',
+      founder: String(owner._id),
+      members: [String(owner._id), String(ally._id)]
+    })
+    await setCapture(ally._id, 100)
+    await UnitModel.updateOne(
+      { name: testRaceTroopUnit.name },
+      { 'stats.attack': 1e5, 'stats.health': 1e5 }
+    )
+    // the troops can destroy cruisers, so here they are the carriers
+    await UnitModel.updateOne(
+      { name: ship },
+      { 'stats.attack': 0, 'stats.health': 1, 'stats.starFighterCapacity': 1 }
+    )
+    const troops = { unitName: testRaceTroopUnit.name, amount: 20 }
+    await addUnitsToPlanet(ally, toPlanet, [troops])
+    const fleet = [
+      { unitName: ship, amount: expected.amount },
+      { unitName: ENEMY_FIGHTER, amount: 5 }
+    ].filter(({ amount }) => amount > 0)
+    await sendTogether(context, [{ units: fleet }])
+    expect(await findDelivery(ally._id, toPlanet._id)).toEqual({
+      returning: [],
+      orbit: expected.orbit,
+      surface: { [troops.unitName]: 20, [ENEMY_FIGHTER]: expected.fighters }
+    })
+  })
+})
+
+it('the captured ships add no cargo space to the loot, but can carry later', async () => {
+  const context = await prepare()
+  const { player, owner, fromPlanet, toPlanet } = context
+  await setCapture(player._id, 100)
+  await UnitModel.updateOne({ name: ENEMY_SHIP }, { 'stats.cargo': 50_000 })
+  await PlanetModel.updateMany(
+    { _id: { $in: [fromPlanet._id, toPlanet._id] } },
+    { resources: 100_000 }
+  )
+  await addUnitsToPlanet(owner, toPlanet, [{ unitName: ENEMY_SHIP, amount: 1 }])
+  await attack(context, [{ unitName: ship, amount: 5 }])
+  const [back] = await fleetRepository.findFleetsByPlayerId(String(player._id))
+  expect(back.resources).toBe(5 * testRaceSpaceshipUnit.stats.cargo)
+  expect(amounts(back.units)).toEqual({ [ship]: 5, [ENEMY_SHIP]: 1 })
+
+  await processPending(context)
+  const cargo = [{ unitName: ENEMY_SHIP, amount: 1 }]
+  await processTestTasks(
+    [await createStartFleetTestTask(context, cargo, 'DEPLOY_FLEET_TYPE', 50_000)],
+    context.state
+  )
+  const [flight] = await fleetRepository.findFleetsByPlayerId(String(player._id))
+  expect(flight.resources).toBe(50_000)
+  expect(amounts(flight.units)).toEqual({ [ENEMY_SHIP]: 1 })
+})
+
+it('a battle marks the ships of another race of a player, not the ones of a garrison', async () => {
+  const { player, toPlanet, state } = await prepare()
+  const race = { ...player.toObject().race, name: 'PIRATES_RACE_NAME' }
+  const units = [{ unit: (await UnitModel.findOne({ name: ENEMY_SHIP }))!, amount: 1 }]
+  const presence = {
+    stationed: [
+      { player: null, units },
+      { player: { ...player.toObject(), race }, units }
+    ],
+    orbit: [],
+    orbitPlayers: new Map(),
+    sideByPlayerId: new Map()
+  } as unknown as Parameters<typeof prepareForces>[3]
+  const { forces } = prepareForces([], toPlanet, state.lastProcessedTime, presence)
+  expect(forces.map((force) => force.units[0].unit.captured)).toEqual([false, true])
 })

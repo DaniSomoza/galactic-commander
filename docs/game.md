@@ -275,6 +275,9 @@ For example, two winning attack fleets with 100 and 300 cargo space share 200
 resources by taking 50 and 150. If the planet holds 600, they take 100 and 300
 and leave 200. See [battle settlement](battles.md#attack-and-loot).
 
+Captured ships do not help to carry the loot of their own battle. They return with the attack fleet, and the captured
+fighters use the free hangars of all your fleets there. See [ship capture](battles.md#ship-capture).
+
 ## Colonization
 
 Choose **Colonize** in **Send fleet** on an explored planet. The dialog shows the used and

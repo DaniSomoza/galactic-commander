@@ -258,12 +258,32 @@ the special planets have no race. A player sees the mark on the ones that none o
 exploration reports do not mark them, because that would reveal which planets the other player has. The ships captured
 in a battle are always listed in its report.
 
-The ships go to the player this way:
+The mark is never shown for an independent garrison, in exploration or battle reports. It has no race to compare with.
 
-- The owner of the planet keeps them there.
-- The others take them in their fleet: one that leaves, or the one in orbit. The fighters without a free place in the
-  carriers stay on the planet, to not slow down the fleet.
-- A player without a fleet left gets them in orbit.
+### Delivery of the captured ships
+
+The owner of the planet keeps all the captured ships on the surface. Any other player gets them this way:
+
+1. Take the surviving fleets of the player in the battle. First the ones that return to another planet, then the ones
+   that stay: deployments, conquests, fleets that complete their return, missions to the same planet and the orbit.
+   Each group keeps the order of the battle.
+2. The first fleet takes all the ships that are not fighters.
+3. The fighters use the free hangars of all those fleets, in the same order. The captured carriers count too.
+4. The fighters without a place stay on the surface, to not slow down any fleet. From there they can fly on their own
+   with a new order.
+5. Without any fleet left, the ships wait in orbit with the fighters that they can carry. The other fighters stay on
+   the surface.
+
+- The units that the fleets already had do not move between them, and allies never get the ships.
+- The result of a colonization is not known yet, so its fleet counts as one that returns. If it succeeds, everything in
+  it lands with the captured ships. Another attack of the same player in that second still returns with what it carries.
+
+### Capture and loot
+
+The ships are delivered **after the loot**, so they add no cargo space to it. For example, a planet has 100,000
+resources, the surviving attackers have 5,000 of free space and the captured cargo ships could carry 50,000: the loot is
+5,000. The captured carriers can take captured fighters, but they do not change the fit of the survivors, which is
+already done. From the next mission on, the ships work as any other.
 
 ## Applying the result
 

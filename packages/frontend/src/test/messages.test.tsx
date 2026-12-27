@@ -123,6 +123,24 @@ describe('exploration report', () => {
     expect(screen.getAllByText('???')).toHaveLength(2)
   })
 
+  it.each([
+    ['of a player of another race', 'HUMANS_RACE_NAME', 1],
+    ['of a player of the same race', 'PIRATES_RACE_NAME', 0],
+    ['of an independent garrison', 'INDEPENDENT_GARRISON', 0]
+  ])('marks the captured ships %s', (_, raceName, marks) => {
+    const { data } = createTestMessage('1', false, { withUnits: true })
+
+    render(
+      <TranslationsProvider>
+        <ExplorationReport
+          report={{ ...data, units: data.units.map((units) => ({ ...units, raceName })) }}
+        />
+      </TranslationsProvider>
+    )
+
+    expect(screen.queryAllByLabelText('Nave capturada')).toHaveLength(marks)
+  })
+
   it('shows the empty planet info', () => {
     const message = createTestMessage('1', false)
 

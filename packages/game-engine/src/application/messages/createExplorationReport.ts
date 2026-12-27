@@ -1,4 +1,6 @@
-import independentGarrison from '../../domain/units/independentGarrison'
+import independentGarrison, {
+  INDEPENDENT_GARRISON_RACE
+} from '../../domain/units/independentGarrison'
 import MessageModel, { IMessageDocument } from '../../infrastructure/mongodb/models/MessageModel'
 import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
 import { FlightPlayer } from '../../infrastructure/mongodb/repositories/playerRepository'
@@ -64,7 +66,7 @@ function createExplorationReport({
         orbit: playerUnits.orbit,
         playerId: playerUnits.player?._id.toString() ?? independentGarrison(index),
         username: playerUnits.player?.user.username ?? independentGarrison(index),
-        raceName: playerUnits.player?.race?.name ?? 'INDEPENDENT_GARRISON',
+        raceName: playerUnits.player?.race?.name ?? INDEPENDENT_GARRISON_RACE,
         units: presentUnits
           .filter(isVisibleUnit)
           .map(({ unit, amount }) => ({ unit: toPlainUnit(unit), amount })),
