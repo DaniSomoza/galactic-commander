@@ -22,21 +22,10 @@ export function getTaskTitle({ type, details }: TaskLogEntryType, translate: Tra
 
 // A short text that says what the task is about.
 export function getTaskSubject({ details }: TaskLogEntryType, translate: Translate): string {
-  const {
-    fleetType,
-    isReturning,
-    fromPlanet,
-    toPlanet,
-    units = [],
-    researches = [],
-    planet,
-    alliance
-  } = details
+  const { fleetType, units = [], researches = [], planet, alliance } = details
 
-  // both legs of a flight show the planet of its mission
-  const target = isReturning ? fromPlanet : toPlanet
-  if (fleetType && target) {
-    return `${translate(fleetType)} · ${formatCoordinatesLabel(target.coordinates)}`
+  if (fleetType) {
+    return translate(fleetType)
   }
   if (units.length > 0) {
     return units.map(({ unit, amount }) => `${amount} × ${translate(unit.name)}`).join(', ')

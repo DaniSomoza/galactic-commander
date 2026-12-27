@@ -156,6 +156,31 @@ export type TaskFlight = Pick<StartFleetTaskData, 'fromPlanetId' | 'toPlanetId' 
     isRecalled?: boolean
   }
 
+// What a processed task achieved. The status only says if the engine could run it: a lost battle is
+// a processed task. Like the flight, it is only a record for the task log.
+export type TaskResult = {
+  outcome?:
+    | 'EXPLORED'
+    | 'STATIONED'
+    | 'DELIVERED'
+    | 'COLONIZED'
+    | 'CONQUEST_STARTED'
+    | 'RETURNED'
+    | 'DESTROYED'
+    | 'MISSION_FAILED'
+  // why the mission failed, or why the survivors could not return
+  reason?: string
+  battle?: 'WON' | 'LOST' | 'DRAW'
+  reportId?: string
+  explorationMessageId?: string
+  losses?: { unitName: string; amount: number }[]
+  loot?: number
+  delivered?: number
+  refund?: number
+  // level of the research
+  level?: number
+}
+
 type HistoryStatusItem = {
   taskStatus: TaskStatus
   updatedAt: number
@@ -173,6 +198,7 @@ export interface ITask<Type extends TaskType> {
   // Only for the task log. Never used to authorize or to process the task.
   playerId?: string
   flight?: TaskFlight
+  result?: TaskResult
   errorCode?: import('../errors/GameEngineError').GameErrorCode | null
   isCancellable: boolean
   status: TaskStatus

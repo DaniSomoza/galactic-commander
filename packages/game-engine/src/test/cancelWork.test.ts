@@ -110,6 +110,7 @@ describe('cancel research', () => {
     const [order] = await run([cancel()], start + DURATION / 2)
 
     expect((await reload(order))!.status).toBe('PROCESSED')
+    expect((await reload(order))!.result).toEqual({ refund: 450, level: 1 })
     expect((await reload(finish))!.status).toBe('CANCELLED')
     expect(await stock(fromPlanet._id)).toBe(STOCK - COST + 450)
     const { researches } = (await PlayerModel.findById(playerId))!

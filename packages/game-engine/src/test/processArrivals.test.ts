@@ -102,6 +102,15 @@ test('one battle includes deployment, passive defense and a probe, even on repla
   await processTestTasks(tasks, state)
   const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
   expect(reports).toHaveLength(2)
+  // the log separates the battle from the status and from the fate of each fleet
+  const reportId = (reports[0].data as BattleReference).reportId
+  const lost = { status: 'PROCESSED', result: { battle: 'DRAW', reportId, outcome: 'DESTROYED' } }
+  const done = await getTaskModel().find({ _id: { $in: tasks.map(({ _id }) => _id) } })
+  expect(done.filter(({ result }) => result?.battle)).toMatchObject([lost, lost])
+  expect(done.find(({ result }) => !result?.battle)).toMatchObject({
+    status: 'PROCESSED',
+    result: { outcome: 'EXPLORED', explorationMessageId: expect.any(String) }
+  })
   expect(reports[0].data).toEqual(reports[1].data)
   const report = await readReport(reports[0].data)
   await expectConservedUnits(id, report, player.user.username, 4)
@@ -671,6 +680,8 @@ test.each([
     if (amount === 1) {
       expect(back).toBeNull()
     } else {
+      const attack = await getTaskModel().findOne({ 'result.battle': 'WON' })
+      expect(attack?.result).toMatchObject({ loot, losses: [{ amount: 2 }] })
       expect(back).toMatchObject({ units: [{ amount: 1 }], resources: 1000 })
     }
     expect((await PlanetModel.findById(toPlanet._id))?.resources).toBe(stock)

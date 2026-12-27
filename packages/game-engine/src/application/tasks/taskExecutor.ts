@@ -44,7 +44,8 @@ export default async function executeTask<T extends TaskType>(
       processedAt: second,
       processingDuration: Date.now() - started,
       errorCode: error?.code ?? null,
-      errorDetails: error?.message ?? null
+      errorDetails: error?.message ?? null,
+      result: error ? undefined : task.result
     })
     if (!updated) {
       throw new TaskAlreadyProcessedError()

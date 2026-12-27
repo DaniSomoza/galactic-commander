@@ -1,3 +1,4 @@
+import addTaskResult from './addTaskResult'
 import { nextResearch } from './continueQueue'
 import { IPoint } from '../../domain/types/IPoint'
 import { FinishResearchTaskType } from '../../domain/types/ITask'
@@ -39,6 +40,8 @@ async function processFinishResearchTask(
   const isFirstLevel = !playerResearch
 
   const newLevel = isFirstLevel ? 1 : playerResearch.level + 1
+
+  addTaskResult(task, { level: newLevel })
 
   // upgrade player researches
   if (isFirstLevel) {

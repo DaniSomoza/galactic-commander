@@ -213,6 +213,8 @@ describe('starting a conquest', () => {
       isFinished: false
     })
     expect(await battles()).toBe(0)
+    const landing = await Task.findOne({ type: 'FINISH_FLEET_UNITS_TASK' })
+    expect(landing?.result).toEqual({ outcome: 'CONQUEST_STARTED' })
     expect(await news(ctx.conqueror._id)).toEqual(['STARTED'])
     expect(await news(ctx.owner._id)).toEqual(['STARTED'])
   })

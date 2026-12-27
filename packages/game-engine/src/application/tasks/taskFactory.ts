@@ -4,11 +4,16 @@ import {
   PENDING_TASK_STATUS,
   TaskData,
   TaskFlight,
+  TaskResult,
   TaskType
 } from '../../domain/types/ITask'
 import { validateTask } from '../../domain/tasks/taskValidation'
 
-export type ParentTask = { _id: { toString(): string }; correlationId?: string }
+export type ParentTask = {
+  _id: { toString(): string }
+  correlationId?: string
+  result?: TaskResult
+}
 
 export function createTask<T extends TaskType>(input: {
   type: T

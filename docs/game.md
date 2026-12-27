@@ -591,13 +591,18 @@ Messages can be read and deleted. The frontend shows the unread count in the nav
 
 The Logs section lists the tasks of the player, 20 per page: every order and every end of a research,
 build or flight. The last executed tasks go first. The player can filter by status (completed, failed,
-cancelled or pending) and by day. For the pending tasks, the day is the planned one and the next
+cancelled or pending), by type (fleets, researches, builds, planets or alliance) and by day. For the pending tasks, the day is the planned one and the next
 task goes first.
 
 Each task shows its status, its dates and the reason if it failed. It also shows the planets, units,
 researches, cargo, cost and duration when it has them. A flight shows the units and the cargo it had
 when it departed, even if it lost them later. A planet that the player has not explored only shows
 its coordinates. The end of a conquest is never listed.
+
+The **result** is separate from the status. The status only tells if the order could be executed, so a lost battle is a
+completed task. A flight shows if it explored, delivered, colonized, started a conquest, returned or
+was destroyed, and the battle with its losses and loot. It has a link to the battle or exploration report
+while the player keeps that message. Each task has an identifier that can be copied to report a problem.
 
 ## Battle simulator
 

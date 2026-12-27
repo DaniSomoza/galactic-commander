@@ -25,6 +25,24 @@ function cleanTaskLogFields({ task, details }: Entry, documents: Documents): Tas
     return { name, imgUrl, coordinates }
   }
 
+  function findUnits(references: TaskLogReferences['units']) {
+    return references?.flatMap(({ unitId, unitName, amount }) => {
+      const unit = units.find(({ _id, name }) => _id.toString() === unitId || name === unitName)
+      // the requirements are not relevant in the log
+      return unit
+        ? [
+            {
+              unit: cleanUnitFields({ ...unit.toObject(), requirements: { researches: [] } }),
+              amount
+            }
+          ]
+        : []
+    })
+  }
+
+  const { outcome, reason, battle, reportId, explorationMessageId } = task.result ?? {}
+  const { losses, loot, delivered, refund, level } = task.result ?? {}
+
   return {
     taskId: task._id.toString(),
     type: task.type,
@@ -46,24 +64,25 @@ function cleanTaskLogFields({ task, details }: Entry, documents: Documents): Tas
       resourceCost: details.resourceCost,
       duration: details.duration,
       alliance: details.alliance,
-      units: details.units?.flatMap(({ unitId, unitName, amount }) => {
-        const unit = units.find(({ _id, name }) => _id.toString() === unitId || name === unitName)
-        // the requirements are not relevant in the log
-        return unit
-          ? [
-              {
-                unit: cleanUnitFields({ ...unit.toObject(), requirements: { researches: [] } }),
-                amount
-              }
-            ]
-          : []
-      }),
+      units: findUnits(details.units),
       researches: details.researches?.flatMap(({ researchId, researchName }) => {
         const research = player.race.researches.find(
           ({ _id, name }) => _id.toString() === researchId || name === researchName
         )
         return research ? [cleanResearchFields(research)] : []
       })
+    },
+    result: {
+      outcome,
+      reason,
+      battle,
+      reportId,
+      explorationMessageId,
+      losses: findUnits(losses),
+      loot,
+      delivered,
+      refund,
+      level
     }
   }
 }

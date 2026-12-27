@@ -8,7 +8,7 @@ import { checkSessionToken, getJWTFromAuthHeader } from 'auth-microservice/dist/
 
 import taskService from '../services/taskService'
 import taskLogService from '../services/taskLogService'
-import { taskLogStatuses, TaskLogQuery } from '../types/TaskLog'
+import { taskLogCategories, taskLogStatuses, TaskLogQuery } from '../types/TaskLog'
 
 const getTaskValidationSchema = Joi.object<{ taskId: string }>({
   taskId: Joi.string().hex().length(24).required()
@@ -40,6 +40,7 @@ const getTasksValidationSchema = Joi.object<TaskLogQuery>({
   status: Joi.string()
     .valid(...taskLogStatuses)
     .default('FINISHED'),
+  category: Joi.string().valid(...taskLogCategories),
   from: date,
   to: date.when('from', { is: Joi.exist(), then: Joi.number().min(Joi.ref('from')) }),
   page: Joi.number().integer().min(1).max(100_000).default(1)

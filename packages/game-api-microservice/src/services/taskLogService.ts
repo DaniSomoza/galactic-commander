@@ -3,14 +3,20 @@ import {
   ERROR_TASK_STATUS,
   PENDING_TASK_STATUS,
   PROCESSED_TASK_STATUS,
-  TaskStatus
+  TaskStatus,
+  TaskType
 } from 'game-engine/dist/domain/types/ITask'
 import { ITaskDocument } from 'game-engine/dist/infrastructure/mongodb/models/TaskModel'
 import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import unitRepository from 'game-engine/dist/infrastructure/mongodb/repositories/unitRepository'
 
-import { getTasksResponseType, TaskLogQuery, TaskLogStatus } from '../types/TaskLog'
+import {
+  getTasksResponseType,
+  TaskLogCategory,
+  TaskLogQuery,
+  TaskLogStatus
+} from '../types/TaskLog'
 import cleanTaskLogFields from '../utils/cleanTaskLogFields'
 import getTaskLogDetails from '../utils/getTaskLogDetails'
 import findPlayer from './findPlayer'
@@ -25,11 +31,36 @@ const STATUSES: Record<TaskLogStatus, TaskStatus[]> = {
   PENDING: [PENDING_TASK_STATUS]
 }
 
+const TYPES: Record<TaskLogCategory, TaskType[]> = {
+  FLEET: [
+    'START_FLEET_UNITS_TASK',
+    'FINISH_FLEET_UNITS_TASK',
+    'RECALL_FLEET_TASK',
+    'STOP_EXPLORATION_TASK',
+    'CONTINUE_EXPLORATION_TASK'
+  ],
+  RESEARCH: [
+    'START_RESEARCH_TASK',
+    'FINISH_RESEARCH_TASK',
+    'CANCEL_RESEARCH_TASK',
+    'UPDATE_RESEARCH_QUEUE'
+  ],
+  BUILD: [
+    'START_BUILD_UNITS_TASK_TYPE',
+    'FINISH_BUILD_UNITS_TASK',
+    'CANCEL_BUILD_UNITS_TASK',
+    'UPDATE_BUILD_UNITS_QUEUE'
+  ],
+  PLANET: ['ABANDON_PLANET_TASK'],
+  ALLIANCE: ['ALLIANCE_TASK']
+}
+
 // Only tasks of the player. The end of a conquest has no owner, so it is never listed: not even
 // its beneficiary can see that task.
 async function getTasks({
   username,
   status,
+  category,
   from,
   to,
   page
@@ -38,7 +69,7 @@ async function getTasks({
   const playerId = player._id.toString()
   const { tasks, total } = await taskRepository.findPlayerTasks(
     playerId,
-    { statuses: STATUSES[status], from, to },
+    { statuses: STATUSES[status], types: category && TYPES[category], from, to },
     { skip: (page - 1) * TASKS_PER_PAGE, limit: TASKS_PER_PAGE }
   )
 
@@ -54,9 +85,10 @@ async function getTasks({
     )
   )
   const units = entries.flatMap(({ details }) => details.units ?? [])
+  const losses = entries.flatMap(({ task }) => task.result?.losses ?? [])
   const catalog = await unitRepository.findUnitsByIdOrName(
     unique(units.map(({ unitId }) => unitId)),
-    unique(units.map(({ unitName }) => unitName))
+    unique([...units, ...losses].map(({ unitName }) => unitName))
   )
 
   return {

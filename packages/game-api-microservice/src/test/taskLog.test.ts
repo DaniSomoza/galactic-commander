@@ -4,7 +4,13 @@ import mongoose from 'mongoose'
 import createStartResearchTask from 'game-engine/dist/application/tasks/factories/createStartResearchTask'
 import { createTask } from 'game-engine/dist/application/tasks/taskFactory'
 import PIRATE_FLEET_ATTACK_RESEARCH from 'game-engine/dist/assets/researches/pirates/pirate-fleet-attack-research'
-import { ITask, TaskFlight, TaskStatus, TaskType } from 'game-engine/dist/domain/types/ITask'
+import {
+  ITask,
+  TaskFlight,
+  TaskResult,
+  TaskStatus,
+  TaskType
+} from 'game-engine/dist/domain/types/ITask'
 import PlanetModel from 'game-engine/dist/infrastructure/mongodb/models/PlanetModel'
 import getTaskModel from 'game-engine/dist/infrastructure/mongodb/models/TaskModel'
 import UnitModel from 'game-engine/dist/infrastructure/mongodb/models/UnitModel'
@@ -70,6 +76,8 @@ it('returns the last executed tasks first, by pages, and the pending ones apart'
   expect((await read('?page=2')).tasks.map((task) => task.processedAt)).toEqual([2000, 1000])
 
   expect((await read('?status=ERROR')).total).toBe(10)
+  expect((await read('?category=RESEARCH')).total).toBe(22)
+  expect((await read('?category=FLEET')).total).toBe(0)
   expect((await read('?status=PENDING')).tasks.map((task) => task.executeTaskAt)).toEqual([
     80_000, 90_000
   ])
@@ -102,6 +110,30 @@ it('shows what a flight carried without revealing an unexplored planet', async (
   expect(body).not.toContain('SECRET_PLANET')
   expect(body).not.toContain(playerId)
   expect(body).not.toContain(flight.toPlanetId)
+})
+
+it('separates what the action achieved from the status of the task', async () => {
+  const { playerId, flight, unit } = await setup()
+  const task = createTask({
+    type: 'FINISH_FLEET_UNITS_TASK',
+    data: { fleetId: String(new mongoose.Types.ObjectId()) },
+    playerId,
+    flight
+  })
+  const reportId = String(new mongoose.Types.ObjectId())
+  const result: TaskResult = {
+    battle: 'LOST',
+    outcome: 'DESTROYED',
+    reportId,
+    losses: [{ unitName: unit.name, amount: 3 }]
+  }
+  await save({ ...task, result }, 'PROCESSED', 1000)
+  const { tasks } = await read()
+  expect(tasks[0]).toMatchObject({
+    status: 'PROCESSED',
+    errorDetails: null,
+    result: { ...result, losses: [{ unit: { name: unit.name }, amount: 3 }] }
+  })
 })
 
 it('describes researches, builds, queues and the work that an order cancels', async () => {
@@ -202,6 +234,8 @@ it('rejects requests without a session or a player and invalid filters', async (
   expect((await request('', stranger)).statusCode).toBe(StatusCodes.NOT_FOUND)
   const queries = [
     '?status=ALL',
+    '?category=ALL',
+    '?category[$ne]=FLEET',
     '?status[$ne]=PENDING',
     '?page=0',
     '?page=1.5',

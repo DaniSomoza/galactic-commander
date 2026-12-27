@@ -1,5 +1,6 @@
 import isValidFleetUnits from '../../domain/fleets/isValidFleetUnits'
 import isValidDeposit from '../../domain/fleets/isValidDeposit'
+import addTaskResult from './addTaskResult'
 import scheduleFlight from './scheduleFlight'
 import getFleetDuration from '../../domain/fleets/getFleetDuration'
 import localMission from '../../domain/fleets/localMission'
@@ -88,17 +89,24 @@ export function loadArrival(
 
 export type Arrival = ReturnType<typeof loadArrival>
 
-export function unloadTransport(fleet: IFleetDocument, planet: IPlanetDocument) {
+export function unloadTransport(
+  { task, fleet }: Pick<Arrival, 'task' | 'fleet'>,
+  planet: IPlanetDocument
+) {
   if (fleet.fleetType === 'TRANSPORT_FLEET_TYPE' && !fleet.isReturning) {
     const amount = Math.min(fleet.deposit!, fleet.resources)
     planet.resources += amount
     fleet.resources -= amount
+    if (!fleet.isFinished) {
+      addTaskResult(task, { outcome: 'DELIVERED', delivered: amount })
+    }
   }
 }
 
 export async function settleArrival(arrival: Arrival, second: number, battle?: BattleResult) {
   const { task, fleet, fromPlanet } = arrival
   if (fleet.isFinished) {
+    addTaskResult(task, { outcome: 'DESTROYED' })
     await fleet.save()
     return
   }
@@ -120,7 +128,7 @@ export async function settleArrival(arrival: Arrival, second: number, battle?: B
     player = current
   }
   if (!battle) {
-    unloadTransport(fleet, toPlanet)
+    unloadTransport(arrival, toPlanet)
     if (toPlanet.isModified('resources')) {
       await toPlanet.save()
     }
@@ -130,6 +138,11 @@ export async function settleArrival(arrival: Arrival, second: number, battle?: B
     staysAtDestination(fleet.fleetType) ||
     fromPlanet._id.equals(toPlanet._id)
   ) {
+    if (fleet.isReturning) {
+      addTaskResult(task, { outcome: 'RETURNED' })
+    } else if (staysAtDestination(fleet.fleetType)) {
+      addTaskResult(task, { outcome: 'STATIONED' })
+    }
     return station(fleet, toPlanet, player, second)
   }
 
@@ -146,8 +159,10 @@ export async function settleArrival(arrival: Arrival, second: number, battle?: B
         { $addToSet: { 'planets.colonies': toPlanet._id } }
       )
       await station(fleet, toPlanet, player, second)
+      addTaskResult(task, { outcome: 'COLONIZED' })
       return player.user.username
     }
+    addTaskResult(task, { outcome: 'MISSION_FAILED', reason: failure })
   }
 
   const duration = battle
@@ -156,9 +171,11 @@ export async function settleArrival(arrival: Arrival, second: number, battle?: B
   const executeTaskAt =
     duration === null ? null : tryCompletionTime(second, Math.max(1000, duration))
   if (fleet.fleetType === 'EXPLORE_FLEET_TYPE') {
-    await recordExploration({ fleet, player, fromPlanet, toPlanet, second })
+    const report = await recordExploration({ fleet, player, fromPlanet, toPlanet, second })
+    addTaskResult(task, { outcome: 'EXPLORED', explorationMessageId: String(report._id) })
   }
   if (executeTaskAt === null) {
+    addTaskResult(task, { reason: FLEET_ERRORS.RETURN_STRANDED })
     const message = await createFleetErrorMessage(task, FLEET_ERRORS.RETURN_STRANDED, second, fleet)
     await message?.save()
     return station(fleet, toPlanet, player, second)
@@ -254,5 +271,5 @@ async function recordExploration({
   }
 
   await toPlanet.save()
-  await explorationReport.save()
+  return explorationReport.save()
 }

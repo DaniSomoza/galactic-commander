@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import Alert from '@mui/material/Alert'
-import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Pagination from '@mui/material/Pagination'
@@ -14,33 +13,45 @@ import RefreshIcon from '@mui/icons-material/Refresh'
 
 import {
   getTasksResponseType,
+  taskLogCategories,
+  TaskLogCategory,
   TaskLogStatus,
   taskLogStatuses
 } from 'game-api-microservice/src/types/TaskLog'
 
 import Loader from '../../components/loader/Loader'
-import TaskLogDetails from '../../components/task-log/TaskLogDetails'
-import TaskLogList from '../../components/task-log/TaskLogList'
+import TaskLogEntry from '../../components/task-log/TaskLogEntry'
 import { getTasks } from '../../endpoints/game/taskEndpoints'
 import { useTranslations } from '../../store/TranslationContext'
 
-// status and days that the player selects. The days are in the time zone of the browser.
-type View = { status: TaskLogStatus; from: string; to: string; page: number }
+// Filters that the player selects. The days are in the time zone of the browser.
+type View = {
+  status: TaskLogStatus
+  category: TaskLogCategory | ''
+  from: string
+  to: string
+  page: number
+}
 
 // the calendar icon of the browser is black without it
-const DATE_SX = { colorScheme: (theme: Theme) => theme.palette.mode }
+const DATE_SX = { minWidth: 146, colorScheme: (theme: Theme) => theme.palette.mode }
 
 const toTime = (day: string, time: string) =>
   day ? new Date(`${day}T${time}`).getTime() : undefined
 
 function GameTasksPage() {
   const { translate } = useTranslations()
-  const [view, setView] = useState<View>({ status: 'FINISHED', from: '', to: '', page: 1 })
+  const [view, setView] = useState<View>({
+    status: 'FINISHED',
+    category: '',
+    from: '',
+    to: '',
+    page: 1
+  })
   const [log, setLog] = useState<getTasksResponseType>()
   const [hasError, setHasError] = useState(false)
-  const [selectedTaskId, setSelectedTaskId] = useState<string>()
 
-  const { status, from, to, page } = view
+  const { status, category, from, to, page } = view
   const isRangeInvalid = !!from && !!to && to < from
 
   useEffect(() => {
@@ -49,7 +60,13 @@ function GameTasksPage() {
     }
     // A response older than the last request is ignored.
     let isCurrent = true
-    getTasks({ status, from: toTime(from, '00:00:00'), to: toTime(to, '23:59:59.999'), page })
+    getTasks({
+      status,
+      category: category || undefined,
+      from: toTime(from, '00:00:00'),
+      to: toTime(to, '23:59:59.999'),
+      page
+    })
       .then(({ data }) => {
         if (isCurrent) {
           setHasError(false)
@@ -66,30 +83,43 @@ function GameTasksPage() {
       isCurrent = false
     }
     // a new view with the same values reloads the tasks
-  }, [view, status, from, to, page, isRangeInvalid])
+  }, [view, status, category, from, to, page, isRangeInvalid])
 
   function changeFilter(changes: Partial<View>) {
-    setSelectedTaskId(undefined)
     setView({ ...view, page: 1, ...changes })
   }
-
-  const selectedTask = log?.tasks.find(({ taskId }) => taskId === selectedTaskId)
 
   return (
     <Stack sx={{ gap: 1 }}>
       <Paper variant="outlined" sx={{ padding: 1.5 }}>
-        <Stack direction="row" sx={{ gap: 1.5, alignItems: 'flex-start' }}>
+        <Stack direction="row" sx={{ gap: 1, alignItems: 'flex-start' }}>
           <TextField
             select
             size="small"
             label={translate('TASK_LOG_FILTER_STATUS')}
             value={status}
             onChange={(event) => changeFilter({ status: event.target.value as TaskLogStatus })}
-            sx={{ minWidth: 170 }}
+            sx={{ minWidth: 134 }}
           >
             {taskLogStatuses.map((status) => (
               <MenuItem key={status} value={status}>
                 {translate(`TASK_LOG_FILTER_${status}`)}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            size="small"
+            label={translate('TASK_LOG_FILTER_CATEGORY')}
+            value={category}
+            onChange={(event) => changeFilter({ category: event.target.value as View['category'] })}
+            sx={{ minWidth: 120 }}
+            slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+          >
+            <MenuItem value="">{translate('TASK_LOG_CATEGORY_ALL')}</MenuItem>
+            {taskLogCategories.map((category) => (
+              <MenuItem key={category} value={category}>
+                {translate(`TASK_LOG_CATEGORY_${category}`)}
               </MenuItem>
             ))}
           </TextField>
@@ -113,7 +143,6 @@ function GameTasksPage() {
             slotProps={{ inputLabel: { shrink: true } }}
             sx={DATE_SX}
           />
-          <Box sx={{ flexGrow: 1 }} />
           <Tooltip title={translate('TASK_LOG_REFRESH')}>
             <IconButton
               aria-label={translate('TASK_LOG_REFRESH')}
@@ -129,48 +158,23 @@ function GameTasksPage() {
 
       {!log && !hasError && <Loader isLoading />}
 
-      {log && (
-        <Stack direction="row" sx={{ gap: 1, alignItems: 'flex-start' }}>
-          <Paper variant="outlined" sx={{ width: 260, flexShrink: 0 }}>
-            {log.tasks.length > 0 ? (
-              <Box sx={{ maxHeight: '70vh', overflow: 'auto' }}>
-                <TaskLogList
-                  tasks={log.tasks}
-                  selectedTaskId={selectedTaskId}
-                  onSelect={setSelectedTaskId}
-                />
-              </Box>
-            ) : (
-              <Typography
-                variant="body2"
-                color="textSecondary"
-                sx={{ textAlign: 'center', padding: 2 }}
-              >
-                {translate('TASK_LOG_EMPTY')}
-              </Typography>
-            )}
-            {log.pages > 1 && (
-              <Pagination
-                size="small"
-                siblingCount={0}
-                page={page}
-                count={log.pages}
-                onChange={(_event, page) => changeFilter({ page })}
-                sx={{ padding: 1, '& ul': { justifyContent: 'center', flexWrap: 'nowrap' } }}
-              />
-            )}
-          </Paper>
+      {log?.tasks.map((task) => (
+        <TaskLogEntry key={task.taskId} task={task} />
+      ))}
 
-          <Paper variant="outlined" sx={{ flexGrow: 1, minWidth: 0, padding: 2 }}>
-            {selectedTask ? (
-              <TaskLogDetails task={selectedTask} />
-            ) : (
-              <Typography variant="body2" color="textSecondary" sx={{ textAlign: 'center' }}>
-                {translate('TASK_LOG_SELECT')}
-              </Typography>
-            )}
-          </Paper>
-        </Stack>
+      {log?.tasks.length === 0 && (
+        <Typography variant="body2" color="textSecondary" sx={{ textAlign: 'center', padding: 2 }}>
+          {translate('TASK_LOG_EMPTY')}
+        </Typography>
+      )}
+
+      {!!log && log.pages > 1 && (
+        <Pagination
+          page={page}
+          count={log.pages}
+          onChange={(_event, page) => setView({ ...view, page })}
+          sx={{ alignSelf: 'center' }}
+        />
       )}
     </Stack>
   )

@@ -36,6 +36,7 @@ it('keeps a copy of both legs of a flight and lists them for its player', async 
   expect(arrival.data).toEqual({ fleetId: expect.any(String) })
 
   await processTestTasks([arrival], state)
+  expect((await tasks.findById(arrival._id).orFail()).result!.outcome).toBe('EXPLORED')
   const back = await tasks.findOne({ parentTaskId: String(arrival._id) }).orFail()
   expect(back).toMatchObject({
     playerId,
@@ -48,6 +49,7 @@ it('keeps a copy of both legs of a flight and lists them for its player', async 
   })
   // landing empties the fleet, but not the log
   await processTestTasks([back], state)
+  expect((await tasks.findById(back._id).orFail()).result).toEqual({ outcome: 'RETURNED' })
   expect((await FleetModel.findOne({ taskId: String(back._id) }))?.units ?? []).toHaveLength(0)
   const log = await taskRepository.findPlayerTasks(
     playerId,
@@ -59,4 +61,7 @@ it('keeps a copy of both legs of a flight and lists them for its player', async 
     [back, arrival, start].map(({ _id }) => String(_id))
   )
   expect(log.tasks[0].flight!.units).toEqual([probe])
+  const range = { skip: 0, limit: 10 }
+  const filter = { statuses: ['PROCESSED' as const], types: ['START_FLEET_UNITS_TASK' as const] }
+  expect((await taskRepository.findPlayerTasks(playerId, filter, range)).total).toBe(1)
 })

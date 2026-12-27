@@ -1,3 +1,4 @@
+import addTaskResult from './addTaskResult'
 import planResearch from '../../domain/research/planResearch'
 import { createTask } from './taskFactory'
 import {
@@ -56,6 +57,8 @@ async function processStartResearchTask(
   }
 
   player.researches.activeResearch = activeResearch
+
+  addTaskResult(task, { level })
 
   // sequential saves: the task is processed in a transaction (see processTasks)
   await newTask.save()

@@ -74,13 +74,14 @@ type ProcessedTaskUpdate = {
   errorDetails: string | null
   processedAt: number
   processingDuration: number
+  result?: ITask<TaskType>['result']
 }
 
 // Stores the result of a task only if it is still pending (a task is never processed twice).
 // Returns false if the task was already processed or cancelled.
 async function updatePendingTaskStatus(
   taskId: mongoose.Types.ObjectId,
-  { status, errorDetails, errorCode, processedAt, processingDuration }: ProcessedTaskUpdate
+  { status, errorDetails, errorCode, processedAt, processingDuration, result }: ProcessedTaskUpdate
 ) {
   const taskModel = getTaskModel<TaskType>()
   const { matchedCount } = await taskModel
@@ -93,7 +94,8 @@ async function updatePendingTaskStatus(
           errorCode,
           processedAt,
           processingDuration,
-          isCancellable: false
+          isCancellable: false,
+          ...(result ? { result } : {})
         },
         $push: { history: { taskStatus: status, updatedAt: new Date().getTime() } }
       }
@@ -151,12 +153,17 @@ function hasPendingQueueWork(playerId: string) {
   })
 }
 
-type PlayerTasksFilter = { statuses: TaskStatus[]; from?: number; to?: number }
+type PlayerTasksFilter = {
+  statuses: TaskStatus[]
+  types?: TaskType[]
+  from?: number
+  to?: number
+}
 
 // The last executed tasks go first. The pending ones have no execution yet: the next goes first.
 async function findPlayerTasks(
   playerId: string,
-  { statuses, from, to }: PlayerTasksFilter,
+  { statuses, types, from, to }: PlayerTasksFilter,
   { skip, limit }: { skip: number; limit: number }
 ) {
   const isPending = statuses.includes(PENDING_TASK_STATUS)
@@ -165,6 +172,7 @@ async function findPlayerTasks(
   const filter = {
     playerId,
     status: { $in: statuses },
+    ...(types ? { type: { $in: types } } : {}),
     ...(from === undefined && to === undefined
       ? {}
       : {

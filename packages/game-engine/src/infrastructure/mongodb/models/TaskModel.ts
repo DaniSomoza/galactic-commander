@@ -13,6 +13,7 @@ const TaskSchema: Schema = new Schema(
     parentTaskId: String,
     playerId: String,
     flight: Schema.Types.Mixed,
+    result: Schema.Types.Mixed,
     errorCode: String,
     data: { type: Schema.Types.Mixed, required: true },
     isCancellable: { type: Boolean, required: true },
