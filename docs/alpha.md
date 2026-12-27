@@ -54,13 +54,13 @@ which ones enter.
 | **A failing task can stop the whole game** | An unexpected error in one task is retried forever and delays all the later ones. See [tech debt](tech-debt.md#high-priority-correctness-and-robustness)                                      | Before inviting anyone       |
 | **Login and register errors**              | Both pages lack error handling and translations (`TODO` in the code). A wrong password shows nothing useful                                                                                   | Any time, small              |
 | **Forgotten password**                     | There is no way to recover an account. For a few friends the owner could do it by hand                                                                                                        | Any time                     |
-| **See and cancel scheduled orders**        | Fleets can be scheduled, but the player cannot see or cancel the pending orders. The Tasks page is a placeholder                                                                              | After 2, same pattern        |
+| **Cancel scheduled orders**                | Fleets can be scheduled, and the player sees the pending orders in [Logs](game.md#logs), but cannot cancel them                                                                               | After 2, same pattern        |
 
 ### Recommended to test the dynamics properly
 
 | Candidate                                 | What happens today                                                                                                                                                  | Suggested moment |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| **Empty sections**                        | Resources, Specials, Tasks, Ranking and Settings are in the menu without content, and the dashboard shows an empty box. Hide them or implement them                 | Before inviting  |
+| **Empty sections**                        | Resources, Specials, Ranking and Settings are in the menu without content, and the dashboard shows an empty box. Hide them or implement them                        | Before inviting  |
 | **Ranking**                               | Points are stored for researches, units and battles, but only the alliance roster uses them. Testers cannot compare themselves                                      | After 6          |
 | **Bonuses without effect**                | `STEALTH_FLEETS_BONUS` (ghosts), `INTERGALACTIC_TRAVEL_BONUS` and the intergalactic threshold of each race are not used either. Implement them or stop showing them | With 8           |
 | **Failure messages of researches/builds** | When a queued or scheduled research or build is rejected, the player is not told. Fleets do send a message                                                          | With 1           |

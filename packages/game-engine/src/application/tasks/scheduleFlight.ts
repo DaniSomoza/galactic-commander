@@ -29,6 +29,18 @@ export default async function scheduleFlight(
       type: FINISH_FLEET_TASK_TYPE,
       data: { fleetId: String(fleet._id) },
       parent,
+      playerId: flight.playerId,
+      flight: {
+        fromPlanetId: String(flight.fromPlanet._id),
+        toPlanetId: String(flight.toPlanet._id),
+        fleetType: flight.fleetType,
+        units: flight.units.map(({ unit, amount }) => ({ unitName: unit.name, amount })),
+        resources: flight.resources,
+        deposit: flight.deposit,
+        isAutomatic: flight.isAutomatic,
+        isReturning: flight.isReturning,
+        isRecalled: flight.isRecalled
+      },
       isCancellable: true,
       executeTaskAt: flight.arriveAt
     })

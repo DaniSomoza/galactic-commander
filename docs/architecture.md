@@ -34,6 +34,10 @@ and `errorDetails` (its message). Tasks created by `application/tasks/taskFactor
 `schemaVersion` (validated before dispatch), a `correlationId` shared by a whole chain and the
 `parentTaskId` of the task that created them (legacy tasks may not have these fields).
 
+Two fields are only for the task log: `playerId` and, in arrivals, `flight`, a copy of the units,
+planets and cargo of the leg. The fleet document changes later, so it cannot be used for the log.
+The engine never reads these fields to process or authorize a task.
+
 Each deployment runs one game with its own database. Each cycle acquires the engine lock (see
 [Consistency](#consistency-locks-and-transactions)). Pure decisions and payload contracts live in `domain`.
 `application` coordinates cycles, transactions and task chains. `infrastructure` provides
@@ -367,6 +371,9 @@ unreadMessages }`...
   include the conqueror, their alliance and the end time (`findConquests`).
 - `GET /planets?tab=&page=` returns `{ planets, total, pages }`. The query always filters by the
   `exploredBy` of the session player (indexed), so the total does not reveal unexplored planets.
+- `GET /tasks?status=&from=&to=&page=` returns `{ tasks, total, pages }`, the task log. The query
+  always filters by the `playerId` of the session player (indexed). `getTaskLogDetails` picks what
+  each type of task can show and `cleanTaskLogFields` never returns the raw `data` or internal ids.
 
 ## Frontend
 

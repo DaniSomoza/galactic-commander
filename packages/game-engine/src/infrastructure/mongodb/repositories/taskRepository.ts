@@ -151,7 +151,47 @@ function hasPendingQueueWork(playerId: string) {
   })
 }
 
+type PlayerTasksFilter = { statuses: TaskStatus[]; from?: number; to?: number }
+
+// The last executed tasks go first. The pending ones have no execution yet: the next goes first.
+async function findPlayerTasks(
+  playerId: string,
+  { statuses, from, to }: PlayerTasksFilter,
+  { skip, limit }: { skip: number; limit: number }
+) {
+  const isPending = statuses.includes(PENDING_TASK_STATUS)
+  const date = isPending ? 'executeTaskAt' : 'processedAt'
+  const direction = isPending ? 1 : -1
+  const filter = {
+    playerId,
+    status: { $in: statuses },
+    ...(from === undefined && to === undefined
+      ? {}
+      : {
+          [date]: {
+            ...(from === undefined ? {} : { $gte: from }),
+            ...(to === undefined ? {} : { $lte: to })
+          }
+        })
+  }
+  const tasks = await getTaskModel<TaskType>()
+    .find(filter)
+    .sort({ [date]: direction, _id: direction })
+    .skip(skip)
+    .limit(limit)
+    .exec()
+  return { tasks, total: await getTaskModel().countDocuments(filter).exec() }
+}
+
+async function findPlayerTasksByIds(playerId: string, taskIds: string[]) {
+  return getTaskModel<TaskType>()
+    .find({ _id: { $in: taskIds }, playerId })
+    .exec()
+}
+
 const taskRepository = {
+  findPlayerTasks,
+  findPlayerTasksByIds,
   saveTask,
   hasPendingQueueWork,
   findTaskById,

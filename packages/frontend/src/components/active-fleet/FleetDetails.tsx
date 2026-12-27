@@ -42,9 +42,10 @@ function FleetDetails({ units, invisibleUnits = 0, details }: FleetDetailsProps)
           flexWrap: 'wrap'
         }}
       >
-        {units.map(({ unit, amount }) => (
+        {units.map(({ unit, amount }, index) => (
           <UnitCard
-            key={unit.name}
+            // a build queue can repeat a unit
+            key={`${unit.name}-${index}`}
             unit={unit}
             amount={amount}
             height={120}

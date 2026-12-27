@@ -11,6 +11,8 @@ const TaskSchema: Schema = new Schema(
     correlationId: String,
     fromQueue: Boolean,
     parentTaskId: String,
+    playerId: String,
+    flight: Schema.Types.Mixed,
     errorCode: String,
     data: { type: Schema.Types.Mixed, required: true },
     isCancellable: { type: Boolean, required: true },
@@ -33,10 +35,13 @@ const TaskSchema: Schema = new Schema(
   }
 )
 
-TaskSchema.index({ correlationId: 1 }, { sparse: true })
+TaskSchema.index({ correlationId: 1 })
 // pending tasks of the engine loop (taskRepository.getPendingTasks and getPendingTasksByType)
 TaskSchema.index({ status: 1, executeTaskAt: 1 })
 TaskSchema.index({ status: 1, type: 1, executeTaskAt: 1 })
+
+// task log of a player (taskRepository.findPlayerTasks)
+TaskSchema.index({ playerId: 1, status: 1, processedAt: -1 })
 
 export interface ITaskDocument extends ITask<TaskType>, Document {
   _id: Types.ObjectId

@@ -19,6 +19,10 @@ async function findHeroes(unitIds: string[]) {
   return UnitModel.find({ _id: { $in: unitIds }, isHero: true }).exec()
 }
 
+async function findUnitsByIdOrName(unitIds: string[], names: string[]) {
+  return UnitModel.find({ $or: [{ _id: { $in: unitIds } }, { name: { $in: names } }] }).exec()
+}
+
 async function insertUnits(units: IUnit[]) {
   return UnitModel.insertMany(units)
 }
@@ -26,6 +30,7 @@ async function insertUnits(units: IUnit[]) {
 const unitRepository = {
   findUnits,
   findHeroes,
+  findUnitsByIdOrName,
   insertUnits,
   findUnitById,
   findUnitByName

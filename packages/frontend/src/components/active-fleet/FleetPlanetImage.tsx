@@ -12,8 +12,8 @@ import Image from '../image/Image'
 
 const DEFAULT_SIZE = 52
 
-type FleetPlanetImageProps = {
-  planet: PlanetType
+export type FleetPlanetImageProps = {
+  planet: Pick<PlanetType, 'name' | 'imgUrl' | 'coordinates'>
   size?: number
 }
 

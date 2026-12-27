@@ -152,7 +152,7 @@ the player (new task types to activate and to restore them).
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Messages inbox, exploration reports, fleet error messages                                     | ✅                                                |
 | Schedule tasks                                                                                | 🟡 fleets only (researches and units: UI pending) |
-| Player tasks section (see and cancel scheduled orders)                                        | ⬜ placeholder page                               |
+| Player tasks section ([Logs](game.md#logs)): see the tasks, cancel scheduled orders           | 🟡 cancel pending                                 |
 | Planets section                                                                               | ✅ [rules](game.md#planets-section)               |
 | Dashboard, resources, specials and settings pages                                             | ⬜ placeholder pages                              |
 | Login and register: errors and translations                                                   | ⬜                                                |

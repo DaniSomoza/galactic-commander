@@ -147,6 +147,15 @@ export interface TaskPayloads {
 export type TaskType = keyof TaskPayloads
 export type TaskData<T extends TaskType> = TaskPayloads[T]
 
+// Copy of a flight when it starts. The fleet changes later (losses, or an orbit that departs again),
+// so the task log of the player needs it. The engine never reads it.
+export type TaskFlight = Pick<StartFleetTaskData, 'fromPlanetId' | 'toPlanetId' | 'fleetType'> &
+  Pick<StartFleetTaskData, 'resources' | 'deposit' | 'isAutomatic'> & {
+    units: { unitName: string; amount: number }[]
+    isReturning: boolean
+    isRecalled?: boolean
+  }
+
 type HistoryStatusItem = {
   taskStatus: TaskStatus
   updatedAt: number
@@ -161,6 +170,9 @@ export interface ITask<Type extends TaskType> {
   correlationId?: string
   fromQueue?: boolean
   parentTaskId?: string | null
+  // Only for the task log. Never used to authorize or to process the task.
+  playerId?: string
+  flight?: TaskFlight
   errorCode?: import('../errors/GameEngineError').GameErrorCode | null
   isCancellable: boolean
   status: TaskStatus
