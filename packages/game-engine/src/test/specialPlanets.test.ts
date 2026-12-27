@@ -96,9 +96,9 @@ describe('the content of the special planets', () => {
   })
 
   it('only gives bonuses from heroes, and the database saves them', () => {
-    for (const { isHero, isCapturable, bonus } of units) {
+    for (const { type, isHero, isOrganic, isCapturable, bonus } of units) {
       expect(Object.keys(bonus).length > 0).toBe(isHero)
-      expect(isCapturable).toBe(false)
+      expect(isCapturable).toBe(type === 'SPACESHIP' && !isHero && !isOrganic)
       expect(Object.keys(bonus).filter((key) => !(key in BonusSchema))).toEqual([])
     }
   })

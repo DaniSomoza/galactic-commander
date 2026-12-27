@@ -1,9 +1,9 @@
 import { Types } from 'mongoose'
 
-import units from '../assets/units/units'
 import boardShips from '../domain/fleets/boardShips'
 import calculateCurrentPlayerEnergy from '../domain/units/calculateCurrentPlayerEnergy'
-import { createCapturedUnit, getCapturedName } from '../domain/units/capturedUnits'
+import isCapturedShip from '../domain/units/isCapturedShip'
+import isValidUnitAmount from '../domain/units/isValidUnitAmount'
 import AllianceModel from '../infrastructure/mongodb/models/AllianceModel'
 import FleetModel from '../infrastructure/mongodb/models/FleetModel'
 import PlanetModel from '../infrastructure/mongodb/models/PlanetModel'
@@ -33,6 +33,7 @@ async function createUnits() {
   const frigate = {
     ...testRaceSpaceshipUnit,
     name: ENEMY_SHIP,
+    raceName: 'HUMANS_RACE_NAME',
     subtype: 'FRIGATE' as const,
     stats: enemyStats
   }
@@ -48,12 +49,7 @@ async function createUnits() {
     subtype: 'CARRIER' as const,
     stats: { ...testRaceSpaceshipUnit.stats, starFighterCapacity: 2 }
   }
-  await UnitModel.create([
-    frigate,
-    fighter,
-    carrier,
-    ...[frigate, fighter].map((unit) => createCapturedUnit(unit))
-  ])
+  await UnitModel.create([frigate, fighter, carrier])
 }
 
 async function prepare() {
@@ -118,7 +114,7 @@ async function getSurface(playerId: unknown, planetId: unknown) {
   return amounts(surface?.units)
 }
 
-it('the attacker brings the captured ships home, and they use no energy', async () => {
+it('the attacker brings the captured ships home, and they use energy', async () => {
   const context = await prepare()
   const { player, owner, fromPlanet, toPlanet } = context
   await setCapture(player._id, 20)
@@ -127,39 +123,54 @@ it('the attacker brings the captured ships home, and they use no energy', async 
 
   const [back] = await fleetRepository.findFleetsByPlayerId(String(player._id))
   expect(back.isReturning).toBe(true)
-  const fleet = { [ship]: 5, [getCapturedName(ENEMY_SHIP)]: 2 }
+  const fleet = { [ship]: 5, [ENEMY_SHIP]: 2 }
   expect(amounts(back.units)).toEqual(fleet)
   expect(await getSurface(owner._id, toPlanet._id)).toEqual({})
 
   await processPending(context)
   expect(await getSurface(player._id, fromPlanet._id)).toEqual(fleet)
   const surfaces = await playerUnitsRepository.findPlayerUnits(String(player._id))
-  const withoutBuilds = { ...player.toObject(), planets: { ...player.planets, colonies: [] } }
-  expect(calculateCurrentPlayerEnergy(withoutBuilds, surfaces, [])).toBe(
-    5 * testRaceSpaceshipUnit.energyCost
+  expect(calculateCurrentPlayerEnergy(player, surfaces, [])).toBe(
+    7 * testRaceSpaceshipUnit.energyCost
   )
 
   // the captured ships obey orders as any other ship
-  const captured = [{ unitName: getCapturedName(ENEMY_SHIP), amount: 2 }]
+  const captured = [{ unitName: ENEMY_SHIP, amount: 2 }]
   await processTestTasks(
     [await createStartFleetTestTask(context, captured, 'DEPLOY_FLEET_TYPE')],
     context.state
   )
   const flight = await FleetModel.findOne({ isFinished: false }).populate('units.unit')
-  expect(amounts(flight!.units)).toEqual({ [getCapturedName(ENEMY_SHIP)]: 2 })
+  expect(amounts(flight!.units)).toEqual({ [ENEMY_SHIP]: 2 })
 })
 
-it('a captured ship cannot be captured again', async () => {
+it('captures without free energy, but then no ship can be built', async () => {
+  const context = await prepare()
+  const { player, owner, toPlanet } = context
+  await UnitModel.updateOne({ name: ENEMY_SHIP }, { energyCost: 1e6 })
+  await setCapture(player._id, 100)
+  await addUnitsToPlanet(owner, toPlanet, [{ unitName: ENEMY_SHIP, amount: 3 }])
+  await attack(context, [{ unitName: ship, amount: 5 }])
+  const fleets = await fleetRepository.findFleetsByPlayerId(String(player._id))
+  expect(amounts(fleets[0].units)).toEqual({ [ship]: 5, [ENEMY_SHIP]: 3 })
+  expect(isValidUnitAmount(testRaceSpaceshipUnit, 1, player, [], [])).toBe(true)
+  expect(isValidUnitAmount(testRaceSpaceshipUnit, 1, player, [], fleets)).toBe(false)
+})
+
+it('a ship of another race can be captured again, and joins the same ships of its new owner', async () => {
   const context = await prepare()
   const { player, owner, toPlanet } = context
   await setCapture(player._id, 100)
-  await addUnitsToPlanet(owner, toPlanet, [
-    { unitName: ENEMY_SHIP, amount: 3 },
-    { unitName: getCapturedName(ENEMY_SHIP), amount: 7 }
+  // the owner is a pirate too, with a human ship
+  await addUnitsToPlanet(owner, toPlanet, [{ unitName: ENEMY_SHIP, amount: 3 }])
+  await attack(context, [
+    { unitName: ship, amount: 5 },
+    { unitName: ENEMY_SHIP, amount: 1 }
   ])
-  await attack(context, [{ unitName: ship, amount: 5 }])
   const [back] = await fleetRepository.findFleetsByPlayerId(String(player._id))
-  expect(amounts(back.units)).toEqual({ [ship]: 5, [getCapturedName(ENEMY_SHIP)]: 3 })
+  const { [ENEMY_SHIP]: captured } = amounts(back.units)
+  expect(captured).toBeGreaterThanOrEqual(3)
+  expect(back.units).toHaveLength(2)
 })
 
 it('the fighters without a carrier stay on the planet', async () => {
@@ -172,9 +183,9 @@ it('the fighters without a carrier stay on the planet', async () => {
     { unitName: CARRIER, amount: 2 }
   ])
   const [back] = await fleetRepository.findFleetsByPlayerId(String(player._id))
-  expect(amounts(back.units)[getCapturedName(ENEMY_FIGHTER)]).toBe(4)
+  expect(amounts(back.units)[ENEMY_FIGHTER]).toBe(4)
   expect(await getSurface(player._id, toPlanet._id)).toEqual({
-    [getCapturedName(ENEMY_FIGHTER)]: 6
+    [ENEMY_FIGHTER]: 6
   })
 })
 
@@ -186,7 +197,7 @@ it('the owner of the planet keeps the ships that captures when defending', async
   await attack(context, [{ unitName: ENEMY_SHIP, amount: 4 }])
   expect(await getSurface(owner._id, toPlanet._id)).toEqual({
     [testRaceDefenseUnit.name]: 5,
-    [getCapturedName(ENEMY_SHIP)]: 2
+    [ENEMY_SHIP]: 2
   })
   expect(await FleetModel.countDocuments({ isFinished: false })).toBe(0)
 })
@@ -210,12 +221,11 @@ it('the ships wait in orbit when the capturer has no fleet left', async () => {
     { name: testRaceTroopUnit.name },
     { 'stats.attack': 1e5, 'stats.health': 1e5 }
   )
-  await UnitModel.create(createCapturedUnit(testRaceSpaceshipUnit))
   await UnitModel.updateOne({ name: ship }, { 'stats.attack': 1, 'stats.health': 1 })
   await addUnitsToPlanet(ally, toPlanet, [{ unitName: testRaceTroopUnit.name, amount: 20 }])
   await attack(context, [{ unitName: ship, amount: 3 }])
   const [orbit] = await fleetRepository.findOrbit(String(toPlanet._id), String(ally._id))
-  expect(amounts(orbit.units)).toEqual({ [getCapturedName(ship)]: 3 })
+  expect(amounts(orbit.units)).toEqual({ [ship]: 3 })
   expect(await PlayerUnitsModel.countDocuments({ player: ally._id })).toBe(1)
   expect((await PlanetModel.findById(toPlanet._id))!.ownerId).toBe(String(owner._id))
 })
@@ -253,15 +263,12 @@ it('a captured carrier can take captured fighters', () => {
   expect(amounts(left)).toEqual({ [ENEMY_FIGHTER]: 2 })
 })
 
-it('every capturable ship of the game has a captured version', () => {
-  const captured = units.filter(({ name }) => name.startsWith('CAPTURED_'))
-  const capturable = units.filter(({ isCapturable }) => isCapturable)
-  expect(captured.map(({ name }) => name)).toEqual(
-    capturable.map(({ name }) => getCapturedName(name))
-  )
-  for (const unit of captured) {
-    expect(unit).toMatchObject({ energyCost: 0, isCapturable: false, isHero: false, bonus: {} })
-    // the units with a race can be built
-    expect(unit.raceName).toBeUndefined()
-  }
+it('the captured ships are the ones of another race', () => {
+  const human = { type: 'SPACESHIP', raceName: 'HUMANS_RACE_NAME' } as const
+  expect(isCapturedShip(human, 'PIRATES_RACE_NAME')).toBe(true)
+  expect(isCapturedShip(human, 'HUMANS_RACE_NAME')).toBe(false)
+  // an independent garrison, a troop and a ship of a special planet
+  expect(isCapturedShip(human, undefined)).toBe(false)
+  expect(isCapturedShip({ ...human, type: 'TROOP' }, 'PIRATES_RACE_NAME')).toBe(false)
+  expect(isCapturedShip({ type: 'SPACESHIP' }, 'PIRATES_RACE_NAME')).toBe(false)
 })

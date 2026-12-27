@@ -1,8 +1,11 @@
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
+import { PlayerType } from 'game-api-microservice/src/types/Player'
 import { TaskLogUnitsType } from 'game-api-microservice/src/types/TaskLog'
+import { UnitType } from 'game-api-microservice/src/types/Unit'
 
+import isPlayerCapturedShip from '../../utils/isPlayerCapturedShip'
 import UnitCard from '../unit-card/UnitCard'
 import UnknownUnitCard from '../unit-card/UnknownUnitCard'
 
@@ -13,13 +16,15 @@ export type FleetDetail = {
 }
 
 type FleetDetailsProps = {
-  units: TaskLogUnitsType[]
+  units: (TaskLogUnitsType & { unit: Partial<Pick<UnitType, 'raceName' | 'isSpecial'>> })[]
+  // the owner, to mark the captured ships
+  player?: PlayerType
   invisibleUnits?: number
   details: FleetDetail[]
 }
 
 // The expanded view of a fleet: its data and a card for each kind of unit.
-function FleetDetails({ units, invisibleUnits = 0, details }: FleetDetailsProps) {
+function FleetDetails({ units, player, invisibleUnits = 0, details }: FleetDetailsProps) {
   return (
     <Stack sx={{ gap: 1.5 }}>
       <Stack direction={'row'} component="dl" sx={{ gap: 3, flexWrap: 'wrap', margin: 0 }}>
@@ -51,6 +56,7 @@ function FleetDetails({ units, invisibleUnits = 0, details }: FleetDetailsProps)
             height={120}
             width={120}
             isAvailable
+            isCaptured={!!player && isPlayerCapturedShip(unit, player)}
           />
         ))}
         {Array.from({ length: invisibleUnits }).map((_, index) => (

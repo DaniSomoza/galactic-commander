@@ -54,6 +54,7 @@ export default function cleanBattleReportFields({
             piercing,
             invisible,
             capturable,
+            captured,
             shieldRecovery,
             recovery,
             regeneration
@@ -79,6 +80,7 @@ export default function cleanBattleReportFields({
               piercing,
               invisible,
               capturable,
+              captured,
               shieldRecovery,
               recovery,
               regeneration

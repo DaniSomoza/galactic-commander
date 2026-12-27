@@ -1,7 +1,5 @@
-import { getOriginalName } from 'game-engine/src/domain/units/capturedUnits'
-
 function getImage(item: string) {
-  return images[getOriginalName(item)] || placeholder
+  return images[item] || placeholder
 }
 
 export default getImage

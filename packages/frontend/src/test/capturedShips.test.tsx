@@ -1,35 +1,39 @@
 import { render, screen } from '@testing-library/react'
 
-import UnitCard from '../components/unit-card/UnitCard'
+import { PlayerType } from 'game-api-microservice/src/types/Player'
+
+import FleetDetails from '../components/active-fleet/FleetDetails'
 import { TranslationsProvider } from '../store/TranslationContext'
-import getImage from '../utils/getImage'
 
-const name = 'SPACESHIP_PIRATE_CRUISER_NAME'
-const mark = 'Nave capturada: no usa energía y no se puede volver a capturar'
+// a pirate who owns Kuat, the planet of the star destroyers
+const player = {
+  race: { name: 'PIRATES_RACE_NAME' },
+  planets: { colonies: [{ units: [] }, { units: [{ name: 'SPACESHIP_STAR_DESTROYER_NAME' }] }] }
+} as unknown as PlayerType
 
-function renderCard(unitName: string) {
+function isMarked(name: string, origin: { raceName?: string; isSpecial?: boolean }) {
   render(
     <TranslationsProvider>
-      <UnitCard
-        unit={{ name: unitName, type: 'SPACESHIP', isHero: false }}
-        amount={3}
-        isAvailable
+      <FleetDetails
+        units={[{ unit: { name, type: 'SPACESHIP', isHero: false, ...origin }, amount: 3 }]}
+        player={player}
+        details={[]}
       />
     </TranslationsProvider>
   )
+  return screen.queryByLabelText('Nave capturada') !== null
 }
 
-it('a captured ship has the name and image of the original one, with a mark', () => {
-  renderCard('CAPTURED_' + name)
-
-  expect(screen.getByAltText('Crucero espacial Pirata (capturada)')).toBeInTheDocument()
-  expect(screen.getAllByLabelText(mark).length).toBeGreaterThan(0)
-  expect(getImage('CAPTURED_' + name)).toBe(getImage(name))
-})
-
-it('the other ships have no mark', () => {
-  renderCard(name)
-
-  expect(screen.getByAltText('Crucero espacial Pirata')).toBeInTheDocument()
-  expect(screen.queryByLabelText(mark)).not.toBeInTheDocument()
+it.each([
+  [
+    'of another race',
+    true,
+    'SPACESHIP_HUMAN_IMPERIAL_FRIGATE_NAME',
+    { raceName: 'HUMANS_RACE_NAME' }
+  ],
+  ['of its own race', false, 'SPACESHIP_PIRATE_CRUISER_NAME', { raceName: 'PIRATES_RACE_NAME' }],
+  ['of a foreign special planet', true, 'SPACESHIP_AURORA_NAME', { isSpecial: true }],
+  ['of its special planet', false, 'SPACESHIP_STAR_DESTROYER_NAME', { isSpecial: true }]
+])('a ship %s is marked as captured: %s', (_, marked, name, origin) => {
+  expect(isMarked(name, origin)).toBe(marked)
 })

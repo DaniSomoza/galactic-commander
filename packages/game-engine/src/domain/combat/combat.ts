@@ -15,6 +15,8 @@ export type CombatUnit = {
   piercing: boolean
   invisible: boolean
   capturable: boolean
+  // the player who fights with it took it from another race
+  captured?: boolean
 }
 export type Force = {
   player: string

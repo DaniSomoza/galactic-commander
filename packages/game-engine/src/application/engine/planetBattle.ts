@@ -6,14 +6,12 @@ import getFleetResourceCapacity from '../../domain/fleets/getFleetResourceCapaci
 import staysAtDestination from '../../domain/fleets/staysAtDestination'
 import shareLoot from '../../domain/fleets/shareLoot'
 import boardShips from '../../domain/fleets/boardShips'
-import { getCapturedName } from '../../domain/units/capturedUnits'
 import hasBonus from '../../domain/shared/hasBonus'
 import MessageModel from '../../infrastructure/mongodb/models/MessageModel'
 import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
 import PointModel from '../../infrastructure/mongodb/models/PointModel'
 import { IUnitDocument } from '../../infrastructure/mongodb/models/UnitModel'
 import { battleArchive } from '../../infrastructure/mongodb/repositories/battleReportRepository'
-import unitRepository from '../../infrastructure/mongodb/repositories/unitRepository'
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
 import addTaskResult from '../tasks/addTaskResult'
 import { Arrival, settleArrival, unloadTransport } from '../tasks/fleetArrival'
@@ -152,21 +150,13 @@ async function applyCasualties({ trigger, second, sides, result }: PlanetBattle)
 // The owner of the planet keeps the captured ships there. The others take them in a fleet, preferably
 // one that leaves. The fighters without a carrier stay on the planet, to not slow down the fleet.
 async function deliverCaptures({ sides, result, second }: PlanetBattle, planet: IPlanetDocument) {
-  if (!result.captures.length) {
-    return
-  }
-  const units = await unitRepository.findUnitsByIdOrName(
-    [],
-    result.captures.map(({ unit }) => getCapturedName(unit))
-  )
   const capturesByPlayerId = new Map<string, Arrival['fleet']['units']>()
-  for (const { player, unit: name, amount } of result.captures) {
-    const unit = units.find((unit) => unit.name === getCapturedName(name))
-    const playerId = sides.playerIdByName.get(player)
-    if (unit && playerId) {
-      const captured = capturesByPlayerId.get(playerId) ?? []
-      capturesByPlayerId.set(playerId, [...captured, { unit, amount }])
-    }
+  for (const { player, unit, amount } of result.captures) {
+    // Only players have the bonus, never the independent garrisons.
+    const playerId = sides.playerIdByName.get(player)!
+    const captured = capturesByPlayerId.get(playerId) ?? []
+    captured.push({ unit: sides.catalog.get(unit)!, amount })
+    capturesByPlayerId.set(playerId, captured)
   }
 
   for (const [playerId, captured] of capturesByPlayerId) {

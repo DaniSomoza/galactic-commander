@@ -13,6 +13,7 @@ import RocketLaunchIcon from '@mui/icons-material/RocketLaunch'
 import { FleetType } from 'game-api-microservice/src/types/Fleets'
 import isPlanetCoordinates from 'game-engine/src/domain/planets/isPlanetCoordinates'
 
+import { usePlayer } from '../../store/PlayerContext'
 import { useTranslations } from '../../store/TranslationContext'
 import useCountdown from '../../hooks/useCountdown'
 import waitTaskToFinish from '../../utils/waitTaskToFinish'
@@ -37,6 +38,7 @@ type FleetProps = {
 // A flight of the player: route, countdown and, when expanded, its units and cargo.
 function ActiveFleet({ fleet, onFinishFleet, onError }: FleetProps) {
   const { translate } = useTranslations()
+  const { player } = usePlayer()
   const { taskId } = fleet
 
   const fleetCountdown = useCountdown(fleet.arriveAt)
@@ -108,7 +110,7 @@ function ActiveFleet({ fleet, onFinishFleet, onError }: FleetProps) {
         <Divider />
 
         <AccordionDetails sx={compactDetailsSx}>
-          <FleetDetails units={fleet.units} details={details} />
+          <FleetDetails units={fleet.units} player={player} details={details} />
         </AccordionDetails>
       </Accordion>
       {/* Outside the summary, which is a button. Every flight keeps the space to align the list. */}

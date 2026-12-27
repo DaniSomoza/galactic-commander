@@ -41,6 +41,7 @@ import getFleetResourceCapacity from 'game-engine/src/domain/fleets/getFleetReso
 import getFleetTroopsCapacity from 'game-engine/src/domain/fleets/getFleetTroopsCapacity'
 import getAmountOfTroops from 'game-engine/src/domain/fleets/getAmountOfTroops'
 import { useTranslations } from '../../store/TranslationContext'
+import isPlayerCapturedShip from '../../utils/isPlayerCapturedShip'
 import { usePlayerResources } from '../../store/PlayerResourcesContext'
 import { useFleet } from '../../store/FleetContext'
 import label from '../../utils/formatPlanetCoordinates'
@@ -460,6 +461,7 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
                           key={unit.name}
                           unit={unit}
                           amount={amount}
+                          isCaptured={isPlayerCapturedShip(unit, player)}
                           selected={probeOnly ? probe === unit.name : unit.name in amounts}
                           disabled={sending}
                           onClick={() => {
@@ -484,6 +486,7 @@ export default function SendFleetDialog({ player, target, initialOrigin, onClose
                       <FleetSelection
                         chosen={chosen}
                         amounts={amounts}
+                        player={player}
                         disabled={sending}
                         onRemove={toggle}
                         onAmount={(name, value) => setAmounts({ ...amounts, [name]: value })}

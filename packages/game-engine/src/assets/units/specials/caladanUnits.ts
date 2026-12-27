@@ -63,7 +63,7 @@ const ornithopter: IUnit = {
   isHero: false,
   isInvisible: false,
   isOrganic: false,
-  isCapturable: false,
+  isCapturable: true,
   isKamikaze: false,
   isAirborne: false,
   isSpecial: true,

@@ -9,6 +9,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 
 import { FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
+import { PlayerType } from 'game-api-microservice/src/types/Player'
 
 import { useTranslations } from '../../store/TranslationContext'
 import FleetPlanetImage from '../active-fleet/FleetPlanetImage'
@@ -19,6 +20,8 @@ type PlanetUnitsCardProps = {
   planet: PlanetType
   isOrbit: boolean
   units: FleetUnitsType[]
+  // the owner, to mark the captured ships
+  player?: PlayerType
   invisibleUnits?: number
   details: FleetDetail[]
   // units of other players: allied (success) or hostile (error), with the owner in a tooltip
@@ -35,6 +38,7 @@ function PlanetUnitsCard({
   planet,
   isOrbit,
   units,
+  player,
   invisibleUnits,
   details,
   color,
@@ -90,7 +94,12 @@ function PlanetUnitsCard({
       <Collapse in={isExpanded} unmountOnExit>
         <Divider />
         <Box sx={{ padding: 1.5, paddingTop: 1 }}>
-          <FleetDetails units={units} invisibleUnits={invisibleUnits} details={details} />
+          <FleetDetails
+            units={units}
+            player={player}
+            invisibleUnits={invisibleUnits}
+            details={details}
+          />
         </Box>
       </Collapse>
     </Paper>

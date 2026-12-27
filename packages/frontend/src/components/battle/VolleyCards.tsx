@@ -39,7 +39,7 @@ function Portrait({ group, amount }: { group: Group; amount: number }) {
           {group.player}
         </Typography>
         <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-          <CapturedIcon unitName={group.unit.name} /> {t(group.unit.name)}
+          {group.unit.captured && <CapturedIcon />} {t(group.unit.name)}
         </Typography>
         <Typography variant="caption">{t('SIM_' + group.unit.role)}</Typography>
       </Box>

@@ -4,7 +4,6 @@ import CapturedIcon from '../captured-icon/CapturedIcon'
 import ImpactLog from './ImpactLog'
 import { Button, Box, Chip, Paper, Stack, Typography } from '@mui/material'
 import type { PublicBattleReport } from 'game-engine/src/domain/combat/resolveBattle'
-import { getCapturedName } from 'game-engine/src/domain/units/capturedUnits'
 import { useTranslations } from '../../store/TranslationContext'
 
 export default function BattleSummary({
@@ -133,8 +132,7 @@ export default function BattleSummary({
                 <Typography variant="subtitle2">{t('SIM_CAPTURED')}</Typography>
                 {captured.map(({ unit, amount }) => (
                   <Typography key={unit} variant="body2">
-                    <CapturedIcon unitName={getCapturedName(unit)} /> {t(unit)} ×{' '}
-                    {amount.toLocaleString()}
+                    <CapturedIcon /> {t(unit)} × {amount.toLocaleString()}
                   </Typography>
                 ))}
               </Box>
@@ -162,7 +160,7 @@ export default function BattleSummary({
                 />
                 <Box sx={{ flex: '1 1 180px' }}>
                   <Typography>
-                    <CapturedIcon unitName={s.unit.name} /> {t(s.unit.name)}
+                    {s.unit.captured && <CapturedIcon />} {t(s.unit.name)}
                   </Typography>
                   {s.surface !== undefined && (
                     <Typography variant="caption">
