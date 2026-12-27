@@ -1,6 +1,6 @@
 import type { TaskPayloads } from 'game-engine/dist/domain/types/ITask'
-import { FleetTypes, FleetUnitsType } from './Fleets'
-import { UnitTypes } from './Unit'
+import { FleetTypes } from './Fleets'
+import { UnitType, UnitTypes } from './Unit'
 
 export const PENDING_TASK_STATUS = 'PENDING'
 export const PROCESSED_TASK_STATUS = 'PROCESSED'
@@ -65,11 +65,14 @@ export type FinishBuildUnitsTaskData = {
 
 export const START_FLEET_TASK_TYPE = 'START_FLEET_UNITS_TASK'
 export type StartFleetTaskType = typeof START_FLEET_TASK_TYPE
+// The order can name a unit that the player has not discovered: never its stats, cost or bonus
+type OrderUnits = { unit: Pick<UnitType, 'name'>; amount: number }[]
+
 export type StartFleetTaskData = {
   playerId: string
   fromPlanetId: string
   toPlanetId: string
-  units: FleetUnitsType[]
+  units: OrderUnits
   resources: number
   fleetType: FleetTypes
   deposit?: number
@@ -109,25 +112,27 @@ export type TaskTypesTypes =
 
 export type TaskData<T extends TaskTypesTypes> = T extends 'ALLIANCE_TASK'
   ? { action: string }
-  : T extends QueueTask | CancelTask | AbandonPlanetTaskType | ContinueExplorationTaskType
+  : T extends QueueTask | CancelTask | AbandonPlanetTaskType
     ? TaskPayloads[T]
-    : T extends NewPlayerTaskType
-      ? NewPlayerTaskData
-      : T extends StartResearchTaskType
-        ? StartResearchTaskData
-        : T extends FinishResearchTaskType
-          ? FinishResearchTaskData
-          : T extends StartBuildUnitsTaskType
-            ? StartBuildUnitsTaskData
-            : T extends FinishBuildUnitsTaskType
-              ? FinishBuildUnitsTaskData
-              : T extends StartFleetTaskType
-                ? StartFleetTaskData
-                : T extends FinishFleetTaskType
-                  ? FinishFleetTaskData
-                  : T extends FinishConquestTaskType
-                    ? TaskPayloads[T]
-                    : never
+    : T extends ContinueExplorationTaskType
+      ? Omit<TaskPayloads[T], 'units'> & { units: OrderUnits }
+      : T extends NewPlayerTaskType
+        ? NewPlayerTaskData
+        : T extends StartResearchTaskType
+          ? StartResearchTaskData
+          : T extends FinishResearchTaskType
+            ? FinishResearchTaskData
+            : T extends StartBuildUnitsTaskType
+              ? StartBuildUnitsTaskData
+              : T extends FinishBuildUnitsTaskType
+                ? FinishBuildUnitsTaskData
+                : T extends StartFleetTaskType
+                  ? StartFleetTaskData
+                  : T extends FinishFleetTaskType
+                    ? FinishFleetTaskData
+                    : T extends FinishConquestTaskType
+                      ? TaskPayloads[T]
+                      : never
 
 export type HistoryStatusItemType = {
   taskStatus: TaskStatus

@@ -47,7 +47,7 @@ type FleetFitOptions = {
   original?: Fleet['units']
 }
 
-// The caller commits stock after all adjustments on this planet.
+// The caller commits stock after all adjustments on this planet. Returns the units that landed.
 export async function applyFleetFit(
   fleet: Fleet,
   planet: Planet,
@@ -68,6 +68,7 @@ export async function applyFleetFit(
     fleet.isFinished = true
     fleet.isStationed = false
   }
+  return fit.excess
 }
 
 export async function station(

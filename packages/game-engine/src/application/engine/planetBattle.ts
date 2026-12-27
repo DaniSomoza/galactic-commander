@@ -12,6 +12,7 @@ import PointModel from '../../infrastructure/mongodb/models/PointModel'
 import { IUnitDocument } from '../../infrastructure/mongodb/models/UnitModel'
 import { battleArchive } from '../../infrastructure/mongodb/repositories/battleReportRepository'
 import planetRepository from '../../infrastructure/mongodb/repositories/planetRepository'
+import addTaskResult from '../tasks/addTaskResult'
 import { Arrival, settleArrival, unloadTransport } from '../tasks/fleetArrival'
 import { applyFleetFit } from '../tasks/fleetStation'
 import prepareForces, { BattleForces } from './prepareForces'
@@ -60,14 +61,24 @@ export function resolvePlanetBattle(
 export async function settlePlanetBattle(battle: PlanetBattle) {
   const { inbound } = battle.sides
   const planet = await applyCasualties(battle)
-  for (const { fleet } of inbound) {
-    unloadTransport(fleet, planet)
+  for (const arrival of inbound) {
+    unloadTransport(arrival, planet)
   }
   const loot = takeLoot(battle, planet)
   await planet.save()
   const claims = await settleMissions(battle)
   await awardPoints(battle)
-  await deliverReports(battle, loot, claims)
+  const { reportId } = await deliverReports(battle, loot, claims)
+  recordOutcome(battle, reportId)
+}
+
+// For the task log of each player: how its fleet did in the battle.
+function recordOutcome({ sides, result }: PlanetBattle, reportId: string) {
+  for (const { task, fleet, player } of sides.inbound) {
+    const side = sides.sideByPlayerId.get(fleet.playerId) ?? player.user.username
+    const outcome = result.winner === side ? 'WON' : 'LOST'
+    addTaskResult(task, { reportId, battle: result.winner === null ? 'DRAW' : outcome })
+  }
 }
 
 // Everybody alive at the end of the battle, including those who go home afterwards.
@@ -109,17 +120,36 @@ async function applyCasualties({ trigger, second, sides, result }: PlanetBattle)
   // Fit each manifest separately before any deposits, loot or merging.
   for (const { fleet, player, source } of sides.fleets) {
     const original = fleet.units
-    fleet.units = survivors(original, source)
+    const alive = survivors(original, source)
+    fleet.units = alive
     const wasStationed = fleet.isStationed
     const endsHere = fleet.isReturning || staysAtDestination(fleet.fleetType)
     const staysInOrbit = wasStationed || (endsHere && trigger.planet.ownerId !== fleet.playerId)
     const mode = staysInOrbit ? 'orbit' : 'flight'
-    await applyFleetFit(fleet, planet, { player, second, mode, original })
+    const landed = await applyFleetFit(fleet, planet, { player, second, mode, original })
+    const arrival = sides.inbound.find((inbound) => inbound.fleet === fleet)
+    if (arrival) {
+      addTaskResult(arrival.task, {
+        losses: countLosses(original, alive),
+        landed: landed.map(({ unit, amount }) => ({ unitName: unit.name, amount }))
+      })
+      // a finished fleet can have survivors: all of them landed
+      if (fleet.isFinished) {
+        addTaskResult(arrival.task, { fate: alive.length ? 'LANDED' : 'DESTROYED' })
+      }
+    }
     if (wasStationed) {
       await fleet.save()
     }
   }
   return planet
+}
+
+function countLosses(original: Arrival['fleet']['units'], survivors: Arrival['fleet']['units']) {
+  return original.flatMap(({ unit, amount }) => {
+    const alive = survivors.find((survivor) => survivor.unit.name === unit.name)?.amount ?? 0
+    return alive < amount ? [{ unitName: unit.name, amount: amount - alive }] : []
+  })
 }
 
 // Only sender-specific messages carry the individual shares.
@@ -138,7 +168,8 @@ function takeLoot({ sides, result }: PlanetBattle, planet: IPlanetDocument): Loo
   })
   const shares = shareLoot(planet.resources, freeCapacity)
   const byPlayerId: Loot['byPlayerId'] = new Map()
-  for (const [index, { fleet, fromPlanet }] of winners.entries()) {
+  for (const [index, { task, fleet, fromPlanet }] of winners.entries()) {
+    addTaskResult(task, { loot: shares[index] })
     fleet.resources += shares[index]
     const entries = byPlayerId.get(fleet.playerId) ?? []
     entries.push({ origin: fromPlanet.name, resources: shares[index] })
@@ -208,4 +239,5 @@ async function deliverReports(battle: PlanetBattle, loot: Loot, claims: string[]
       createdAt: second
     }).save()
   }
+  return data
 }

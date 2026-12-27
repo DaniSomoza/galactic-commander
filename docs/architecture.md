@@ -34,6 +34,12 @@ and `errorDetails` (its message). Tasks created by `application/tasks/taskFactor
 `schemaVersion` (validated before dispatch), a `correlationId` shared by a whole chain and the
 `parentTaskId` of the task that created them (legacy tasks may not have these fields).
 
+Three fields are only for the task log: `playerId`; in arrivals, `flight`, a copy of the units,
+planets and cargo of the leg; and `result`, what a processed task achieved (outcome, battle, losses, loot, refund,
+level). In a departure `result.departed` is what `planFleet` allowed to leave, and `data` is still the order. In a battle,
+`losses`, `landed` and `fate` come from the survivors before `fitFleet`: `isFinished` only says that the fleet does not exist any more, and its units can be alive on the surface. Handlers fill `result` with `addTaskResult` and it is saved with the status. No handler reads them. The fleet document changes later, so it cannot be used for the log.
+The engine never reads these fields to process or authorize a task.
+
 Each deployment runs one game with its own database. Each cycle acquires the engine lock (see
 [Consistency](#consistency-locks-and-transactions)). Pure decisions and payload contracts live in `domain`.
 `application` coordinates cycles, transactions and task chains. `infrastructure` provides
@@ -367,6 +373,10 @@ unreadMessages }`...
   include the conqueror, their alliance and the end time (`findConquests`).
 - `GET /planets?tab=&page=` returns `{ planets, total, pages }`. The query always filters by the
   `exploredBy` of the session player (indexed), so the total does not reveal unexplored planets.
+- `GET /tasks?status=&category=&from=&to=&page=` returns `{ tasks, total, pages }`, the task log. The query
+  always filters by the `playerId` of the session player (indexed). `getTaskLogDetails` picks what
+  each type of task can show and `cleanTaskLogFields` never returns the raw `data` or internal ids.
+  Units only have name, type and hero mark. An order can name a unit that the player has not discovered, so `cleanTaskFields` only returns its name.
 
 ## Frontend
 

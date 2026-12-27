@@ -1,8 +1,19 @@
 import { randomUUID } from 'node:crypto'
-import { ITask, PENDING_TASK_STATUS, TaskData, TaskType } from '../../domain/types/ITask'
+import {
+  ITask,
+  PENDING_TASK_STATUS,
+  TaskData,
+  TaskFlight,
+  TaskResult,
+  TaskType
+} from '../../domain/types/ITask'
 import { validateTask } from '../../domain/tasks/taskValidation'
 
-export type ParentTask = { _id: { toString(): string }; correlationId?: string }
+export type ParentTask = {
+  _id: { toString(): string }
+  correlationId?: string
+  result?: TaskResult
+}
 
 export function createTask<T extends TaskType>(input: {
   type: T
@@ -10,12 +21,17 @@ export function createTask<T extends TaskType>(input: {
   executeTaskAt?: number | null
   isCancellable?: boolean
   parent?: ParentTask
+  flight?: TaskFlight
+  // Only for the types without a player in their data
+  playerId?: string
 }): ITask<T> {
-  const { type, data, executeTaskAt = null, isCancellable = false, parent } = input
+  const { type, data, executeTaskAt = null, isCancellable = false, parent, flight } = input
   const parentTaskId = parent?._id.toString() ?? null
   const task: ITask<T> = {
     type,
     data,
+    playerId: input.playerId ?? ('playerId' in data ? data.playerId : undefined),
+    flight,
     executeTaskAt,
     isCancellable,
     schemaVersion: 1,

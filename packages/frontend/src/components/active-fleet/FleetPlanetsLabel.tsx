@@ -1,12 +1,10 @@
 import Stack from '@mui/material/Stack'
 import ArrowRightAltRoundedIcon from '@mui/icons-material/ArrowRightAltRounded'
-import type { PlanetType } from 'game-api-microservice/src/types/Planet'
-
-import FleetPlanetImage from './FleetPlanetImage'
+import FleetPlanetImage, { FleetPlanetImageProps } from './FleetPlanetImage'
 
 type Props = {
-  fromPlanet: PlanetType
-  toPlanet: PlanetType
+  fromPlanet: FleetPlanetImageProps['planet']
+  toPlanet: FleetPlanetImageProps['planet']
   // a return is shown from home to the target, with the arrow pointing back home
   isReturning?: boolean
   size?: number

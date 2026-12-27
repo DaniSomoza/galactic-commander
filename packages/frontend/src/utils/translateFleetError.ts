@@ -2,9 +2,9 @@ import type { FleetErrorMessageDataType } from 'game-api-microservice/src/types/
 import formatCoordinatesLabel from './formatPlanetCoordinates'
 import FLEET_ERRORS from 'game-engine/src/domain/errors/fleetErrors'
 
-type Translate = (tag: string, ...args: (string | number)[]) => string
+export type Translate = (tag: string, ...args: (string | number)[]) => string
 
-const FLEET_ERROR_TRANSLATIONS: Record<string, string> = {
+export const FLEET_ERROR_TRANSLATIONS: Record<string, string> = {
   [FLEET_ERRORS.RETURN_STRANDED]: 'FLEET_ERROR_RETURN_STRANDED',
   [FLEET_ERRORS.NO_PLANETS_TO_EXPLORE]: 'FLEET_ERROR_NO_PLANETS_TO_EXPLORE',
   [FLEET_ERRORS.INVALID_FLEET_SPEED]: 'FLEET_ERROR_INVALID_FLEET_SPEED',

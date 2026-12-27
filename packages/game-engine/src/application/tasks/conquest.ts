@@ -20,6 +20,7 @@ import planetRepository from '../../infrastructure/mongodb/repositories/planetRe
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
 import createConquestMessage from '../messages/createConquestMessage'
 import createFleetErrorMessage, { FailedFleet } from '../messages/createFleetErrorMessage'
+import addTaskResult from './addTaskResult'
 import { createTask, ParentTask } from './taskFactory'
 import { HeroDeparture } from './removePlanetHeroes'
 import transferPlanet from './transferPlanet'
@@ -202,10 +203,12 @@ export async function startConquests(
     activeSides.push(context.sideOf(playerId))
     beneficiaries.add(playerId)
     const conquest = await scheduleConquest(planet, landing, second)
+    addTaskResult(landing.task, { outcome: 'CONQUEST_STARTED' })
     await notify(planet, conquest, context, second, { status: 'STARTED' })
   }
   for (const { landing, error } of denied) {
     if (!beneficiaries.has(landing.fleet.playerId)) {
+      addTaskResult(landing.task, { outcome: 'MISSION_FAILED', reason: error })
       const message = await createFleetErrorMessage(landing.task, error, second, landing.fleet)
       await message?.save()
     }

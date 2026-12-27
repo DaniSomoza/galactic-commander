@@ -26,7 +26,7 @@ should be its own pull request (propose it first). Remove the item when it is fi
   reconcile the current leg atomically, notify the owner and test that a retry
   cannot duplicate units, loot or deposits. Unexpected transaction failures already
   retry pending work and need no replacement task.
-- **Reloading the page loses the player.** `AuthorizationProvider` sets the token of the API client in
+- **Reloading the page loses the player** ([plan](alpha/10-session-and-registration.md)). `AuthorizationProvider` sets the token of the API client in
   an effect that runs after the effects of the game page. After a reload, the first requests have
   no token, return 401 and send the player to the create player page.
 - **`yarn start:frontend` fails.** `GameAlliancePage` imports a value from `game-engine/dist`, which is
@@ -58,8 +58,7 @@ should be its own pull request (propose it first). Remove the item when it is fi
 - **Big components with duplicated JSX** (e.g. the galaxy/sector/system selectors of
   `GameGalaxiesPage`). Some texts are written in English instead of using a translation key.
 - Missing features in the UI: scheduling researches and unit builds (the "Schedule" buttons are
-  stubs), the tasks page (pending/scheduled tasks), ranking, resources and specials
-  pages.
+  stubs), cancelling scheduled orders, ranking, resources and specials pages.
 
 ## Tooling and infrastructure
 

@@ -13,6 +13,7 @@ import calculateCancelRefund from '../../domain/resources/calculateCancelRefund'
 import { buildUnitsType } from '../../domain/units/buildQueues'
 import playerRepository from '../../infrastructure/mongodb/repositories/playerRepository'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
+import addTaskResult from './addTaskResult'
 import type { TaskHandler } from './taskRegistry'
 import { nextBuild, nextResearch } from './continueQueue'
 
@@ -47,11 +48,13 @@ export const cancelResearch: TaskHandler<typeof CANCEL_RESEARCH_TASK_TYPE> = asy
   if (!isCancelled) {
     throw new GameEngineError('INVALID_ACTIVE_RESEARCH')
   }
-  planet.resources += calculateCancelRefund({
+  const refund = calculateCancelRefund({
     resourceCost: finishTask.data.researchResourceCost,
     duration: finishTask.data.researchDuration,
     remainingTime: active.executeTaskAt - second
   })
+  planet.resources += refund
+  addTaskResult(task, { refund, level: active.level })
   player.researches.activeResearch = undefined
   const next = nextResearch(player, second, task)
   await player.save()
@@ -90,11 +93,13 @@ export const cancelBuildUnits: TaskHandler<typeof CANCEL_BUILD_UNITS_TASK_TYPE> 
   if (!isCancelled) {
     throw new GameEngineError('INVALID_ACTIVE_BUILD')
   }
-  planet.resources += calculateCancelRefund({
+  const refund = calculateCancelRefund({
     resourceCost: active.resourceCost,
     duration: finishTask.data.build.duration,
     remainingTime: active.executeTaskAt - second
   })
+  planet.resources += refund
+  addTaskResult(task, { refund })
   planet.unitBuild[buildUnitsType[unitType]].activeBuild = undefined
   const next = nextBuild(player, planet, unitType, second, task)
   await planet.save()

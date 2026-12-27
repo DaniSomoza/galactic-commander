@@ -147,6 +147,49 @@ export interface TaskPayloads {
 export type TaskType = keyof TaskPayloads
 export type TaskData<T extends TaskType> = TaskPayloads[T]
 
+type TaskUnits = { unitName: string; amount: number }[]
+
+// Copy of a flight when it starts. The fleet changes later (losses, or an orbit that departs again),
+// so the task log of the player needs it. The engine never reads it.
+export type TaskFlight = Pick<StartFleetTaskData, 'fromPlanetId' | 'toPlanetId' | 'fleetType'> &
+  Pick<StartFleetTaskData, 'resources' | 'deposit' | 'isAutomatic'> & {
+    units: TaskUnits
+    isReturning: boolean
+    isRecalled?: boolean
+  }
+
+// What a processed task achieved. The status only says if the engine could run it: a lost battle is
+// a processed task. Like the flight, it is only a record for the task log.
+export type TaskResult = {
+  outcome?:
+    | 'EXPLORED'
+    | 'STATIONED'
+    | 'DELIVERED'
+    | 'COLONIZED'
+    | 'CONQUEST_STARTED'
+    | 'RETURNED'
+    | 'MISSION_FAILED'
+  // why the mission failed, or why the survivors could not return
+  reason?: string
+  battle?: 'WON' | 'LOST' | 'DRAW'
+  reportId?: string
+  explorationMessageId?: string
+  losses?: TaskUnits
+  // How the fleet ended in the battle, if it no longer exists. It is not the outcome: the mission
+  // can succeed thanks to an ally. LANDED: the survivors had no ship and are on the surface.
+  fate?: 'DESTROYED' | 'LANDED'
+  // survivors of the battle without a place in the fleet: they are on the surface
+  landed?: TaskUnits
+  // What left in a departure. It can be less than the order after a battle, or without a bonus of
+  // cargo, and more cargo if a whole orbit leaves.
+  departed?: { units: TaskUnits; resources: number }
+  loot?: number
+  delivered?: number
+  refund?: number
+  // level of the research
+  level?: number
+}
+
 type HistoryStatusItem = {
   taskStatus: TaskStatus
   updatedAt: number
@@ -161,6 +204,10 @@ export interface ITask<Type extends TaskType> {
   correlationId?: string
   fromQueue?: boolean
   parentTaskId?: string | null
+  // Only for the task log. Never used to authorize or to process the task.
+  playerId?: string
+  flight?: TaskFlight
+  result?: TaskResult
   errorCode?: import('../errors/GameEngineError').GameErrorCode | null
   isCancellable: boolean
   status: TaskStatus
