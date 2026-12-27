@@ -16,7 +16,8 @@ yarn build
 - **Frontend dev server**: `yarn start:frontend` (Vite, uses the `VITE_*` variables of `.env`),
   with the backend running in Docker.
 - **User activation** needs an email account (`EMAIL_USERNAME`, `EMAIL_PASSWORD`: a Gmail address
-  and an [app password](https://myaccount.google.com/apppasswords)). Without email, activate the
+  and an [app password](https://myaccount.google.com/apppasswords)). `EMAIL_HOST`, `EMAIL_PORT` and `EMAIL_FROM` set
+  another SMTP server, or a local mail catcher without account. Without email, activate the
   user in the database:
 
   ```bash

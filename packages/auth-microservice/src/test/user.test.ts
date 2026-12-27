@@ -240,6 +240,16 @@ describe('users', () => {
       expect(response.body).not.toContain(ACTIVE_USER.email)
     })
 
+    it('returns a validation error without an activationCode', async () => {
+      const response = await testServer.server.inject({
+        method: 'POST',
+        url: '/user/activate',
+        body: {}
+      })
+
+      expect(response.statusCode).toEqual(StatusCodes.BAD_REQUEST)
+    })
+
     it('returns a not found error if the activationCode is invalid', async () => {
       // activate user
       const response = await testServer.server.inject({
@@ -432,6 +442,25 @@ describe('users', () => {
 
       // the token is not included in the error
       expect(response.body).not.toContain(invalidJwtToken)
+    })
+
+    it('returns unauthorized error if the token has expired', async () => {
+      const previousExpiration = process.env.JWT_EXPIRATION_TIME
+      process.env.JWT_EXPIRATION_TIME = '-1s'
+      const expiredToken = createJWT(ACTIVE_USER)
+      if (previousExpiration === undefined) {
+        delete process.env.JWT_EXPIRATION_TIME
+      } else {
+        process.env.JWT_EXPIRATION_TIME = previousExpiration
+      }
+
+      const response = await testServer.server.inject({
+        method: 'GET',
+        url: '/user',
+        headers: { authorization: `Bearer ${expiredToken}` }
+      })
+
+      expect(response.statusCode).toEqual(StatusCodes.UNAUTHORIZED)
     })
 
     it('returns a not found error if the user not exist', async () => {

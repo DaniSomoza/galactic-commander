@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate } from 'react-router'
+import Alert from '@mui/material/Alert'
 import Container from '@mui/material/Container'
 import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
@@ -11,27 +12,38 @@ import Button from '@mui/material/Button'
 
 import { GAME_DASHBOARD_PATH, REGISTER_PATH } from '../../routes/routes'
 import { useAuthorization } from '../../store/AuthorizationContext'
+import { useTranslations } from '../../store/TranslationContext'
+import { getAuthErrorKey } from '../../utils/apiErrors'
 
 function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
-  const navigate = useNavigate()
-  const { login } = useAuthorization()
+  const [error, setError] = useState<string>()
+  const [isSending, setIsSending] = useState(false)
+
+  const { translate } = useTranslations()
+  const { login, sessionToken, isSessionRejected } = useAuthorization()
 
   const handleSubmitLogin: React.FormEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault()
 
-    await login(email, password)
+    setError(undefined)
+    setIsSending(true)
 
-    navigate(GAME_DASHBOARD_PATH)
+    try {
+      await login(email, password)
+    } catch (error) {
+      setError(getAuthErrorKey(error))
+      setIsSending(false)
+    }
   }
 
-  // TODO: Add form validations
-  // TODO: Add unhappy paths (login call fails...)
+  if (sessionToken) {
+    return <Navigate to={GAME_DASHBOARD_PATH} replace />
+  }
 
-  // TODO: Add login translations!
-  // TODO: Add refresh token flow?
+  const notice = isSessionRejected ? 'AUTH_SESSION_CLOSED' : undefined
 
   return (
     <Container component="main" maxWidth="xs" disableGutters>
@@ -48,10 +60,16 @@ function LoginPage() {
             }}
           >
             <Typography component="h1" variant="h5">
-              Sign in
+              {translate('AUTH_LOGIN_TITLE')}
             </Typography>
 
             <Box component="form" noValidate onSubmit={handleSubmitLogin} sx={{ mt: 3 }}>
+              {(error || notice) && (
+                <Alert severity={error ? 'error' : 'info'} sx={{ mb: 2 }}>
+                  {translate(error ?? notice!)}
+                </Alert>
+              )}
+
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12 }}>
                   <TextField
@@ -60,8 +78,9 @@ function LoginPage() {
                     required
                     fullWidth
                     id="email"
-                    label="Email"
+                    label={translate('AUTH_EMAIL')}
                     name="email"
+                    type="email"
                     autoComplete="email"
                     autoFocus
                   />
@@ -70,11 +89,11 @@ function LoginPage() {
                 <Grid size={{ xs: 12 }}>
                   <TextField
                     id="password"
-                    label="Password"
+                    label={translate('AUTH_PASSWORD')}
                     value={password}
                     name="password"
                     type="password"
-                    autoComplete="new-password"
+                    autoComplete="current-password"
                     required
                     fullWidth
                     onChange={(e) => setPassword(e.target.value)}
@@ -82,8 +101,14 @@ function LoginPage() {
                 </Grid>
               </Grid>
 
-              <Button type="submit" fullWidth variant="contained" sx={{ mt: 3, mb: 2 }}>
-                Login
+              <Button
+                type="submit"
+                fullWidth
+                variant="contained"
+                disabled={isSending}
+                sx={{ mt: 3, mb: 2 }}
+              >
+                {translate('AUTH_LOGIN_BUTTON')}
               </Button>
 
               <Grid
@@ -94,9 +119,9 @@ function LoginPage() {
               >
                 <Grid>
                   <Typography>
-                    Don't have an account?{' '}
+                    {translate('AUTH_NO_ACCOUNT')}{' '}
                     <Link href={REGISTER_PATH} variant="body2">
-                      Sign up
+                      {translate('AUTH_GO_TO_REGISTER')}
                     </Link>
                   </Typography>
                 </Grid>

@@ -26,9 +26,6 @@ should be its own pull request (propose it first). Remove the item when it is fi
   reconcile the current leg atomically, notify the owner and test that a retry
   cannot duplicate units, loot or deposits. Unexpected transaction failures already
   retry pending work and need no replacement task.
-- **Reloading the page loses the player** ([plan](alpha/10-session-and-registration.md)). `AuthorizationProvider` sets the token of the API client in
-  an effect that runs after the effects of the game page. After a reload, the first requests have
-  no token, return 401 and send the player to the create player page.
 - **`yarn start:frontend` fails.** `GameAlliancePage` imports a value from `game-engine/dist`, which is
   CommonJS, and the Vite dev server cannot load it. The production build works.
 - **Measure database cost.** Profile query counts and transaction latency for production,
@@ -71,9 +68,8 @@ should be its own pull request (propose it first). Remove the item when it is fi
 - The base `tsconfig.json` is the generated default with everything commented; consider
   `noUncheckedIndexedAccess` and `noImplicitReturns`.
 - Each service Dockerfile builds the whole monorepo (4 full builds).
-- The email transport is hardcoded to Gmail SMTP (`lib/email.ts`) and send errors are only
-  logged. Make the SMTP host/port configurable and use a local SMTP catcher (Mailpit) in
-  development.
+- Email errors are only logged, so a user who does not get the activation email cannot ask for another one. Add a
+  local SMTP catcher (Mailpit) to `docker-compose.yml` for development.
 
 ## Game rules not implemented (known gaps)
 

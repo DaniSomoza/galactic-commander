@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Alert from '@mui/material/Alert'
 import Container from '@mui/material/Container'
 import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
@@ -10,28 +11,35 @@ import Button from '@mui/material/Button'
 
 import { registerUser } from '../../endpoints/auth/authEndpoints'
 import { LOGIN_PATH } from '../../routes/routes'
+import { useTranslations } from '../../store/TranslationContext'
+import { getAuthErrorKey } from '../../utils/apiErrors'
 
 function RegisterPage() {
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
+  const [error, setError] = useState<string>()
+  const [isSending, setIsSending] = useState(false)
+
+  const { translate } = useTranslations()
+
   const [showCheckYourEmail, setShowCheckYourEmail] = useState(false)
 
   const handleSubmitRegister: React.FormEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault()
 
-    await registerUser(username, email, password)
+    setError(undefined)
+    setIsSending(true)
 
-    setShowCheckYourEmail(true)
+    try {
+      await registerUser(username, email, password)
+      setShowCheckYourEmail(true)
+    } catch (error) {
+      setError(getAuthErrorKey(error))
+    }
+    setIsSending(false)
   }
-
-  // TODO: Add form validations
-  // TODO: Add unhappy paths (register call fails...)
-
-  // TODO: Create a polling in Check your email and redirect to login
-
-  // TODO: Add translations!
 
   return (
     <Container component="main" maxWidth="xs" disableGutters>
@@ -49,21 +57,28 @@ function RegisterPage() {
               }}
             >
               <Typography component="h1" variant="h5">
-                Sign up
+                {translate('AUTH_REGISTER_TITLE')}
               </Typography>
 
               <Box component="form" noValidate onSubmit={handleSubmitRegister} sx={{ mt: 3 }}>
+                {error && (
+                  <Alert severity="error" sx={{ mb: 2 }}>
+                    {translate(error)}
+                  </Alert>
+                )}
+
                 <Grid container spacing={2}>
                   <Grid size={{ xs: 12 }}>
                     <TextField
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      autoComplete="given-name"
+                      autoComplete="username"
                       name="userName"
                       required
                       fullWidth
                       id="userName"
-                      label="Username"
+                      label={translate('AUTH_USERNAME')}
+                      helperText={translate('AUTH_USERNAME_HELP')}
                       autoFocus
                     />
                   </Grid>
@@ -74,15 +89,17 @@ function RegisterPage() {
                       required
                       fullWidth
                       id="email"
-                      label="Email"
+                      label={translate('AUTH_EMAIL')}
                       name="email"
+                      type="email"
                       autoComplete="email"
                     />
                   </Grid>
                   <Grid size={{ xs: 12 }}>
                     <TextField
                       id="password"
-                      label="Password"
+                      label={translate('AUTH_PASSWORD')}
+                      helperText={translate('AUTH_PASSWORD_HELP')}
                       value={password}
                       name="password"
                       type="password"
@@ -93,8 +110,14 @@ function RegisterPage() {
                     />
                   </Grid>
                 </Grid>
-                <Button type="submit" fullWidth variant="contained" sx={{ mt: 3, mb: 2 }}>
-                  Register
+                <Button
+                  type="submit"
+                  fullWidth
+                  variant="contained"
+                  disabled={isSending}
+                  sx={{ mt: 3, mb: 2 }}
+                >
+                  {translate('AUTH_REGISTER_BUTTON')}
                 </Button>
                 <Grid
                   container
@@ -104,9 +127,9 @@ function RegisterPage() {
                 >
                   <Grid>
                     <Typography>
-                      Already have an account?{' '}
+                      {translate('AUTH_HAS_ACCOUNT')}{' '}
                       <Link href={LOGIN_PATH} variant="body2">
-                        Sign in
+                        {translate('AUTH_GO_TO_LOGIN')}
                       </Link>
                     </Typography>
                   </Grid>
@@ -121,14 +144,10 @@ function RegisterPage() {
               }}
             >
               <Typography component="h1" variant="h5" gutterBottom>
-                Check your email!
+                {translate('AUTH_CHECK_EMAIL_TITLE')}
               </Typography>
 
-              <Typography>
-                Thank you for registering! Please check your email inbox (and spam folder) and click
-                on the activation link in the email to complete your registration and activate your
-                account.
-              </Typography>
+              <Typography>{translate('AUTH_CHECK_EMAIL')}</Typography>
             </Box>
           )}
         </Paper>

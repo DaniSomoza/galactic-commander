@@ -14,7 +14,7 @@ const initialContext = {
   selectedPlanet: undefined,
   selectPlanet: () => {},
   loadPlayer: () => Promise.resolve({ player: {} as PlayerType }),
-  createNewPlayer: () => {},
+  createNewPlayer: () => Promise.resolve(),
   isPlayerLoading: true,
   createPlayerTaskId: '',
   units: [],
@@ -27,7 +27,7 @@ type playerContextValue = {
   selectedPlanet?: PlanetType
   selectPlanet: (coordinates: string) => void
   loadPlayer: () => Promise<{ player: PlayerType } | undefined>
-  createNewPlayer: (raceName: string) => void
+  createNewPlayer: (raceName: string) => Promise<void>
   isPlayerLoading: boolean
   createPlayerTaskId?: string
   units: UnitType[]

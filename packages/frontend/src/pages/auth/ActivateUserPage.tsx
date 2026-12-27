@@ -1,53 +1,57 @@
-import { useEffect } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import Alert from '@mui/material/Alert'
+import Button from '@mui/material/Button'
 import Container from '@mui/material/Container'
-import CircularProgress from '@mui/material/CircularProgress'
-import Typography from '@mui/material/Typography'
-import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
 
 import { activateUser } from '../../endpoints/auth/authEndpoints'
-import { LOGIN_PATH, REGISTER_PATH } from '../../routes/routes'
+import Loader from '../../components/loader/Loader'
+import { LOGIN_PATH } from '../../routes/routes'
+import { useTranslations } from '../../store/TranslationContext'
+import { getAuthErrorKey } from '../../utils/apiErrors'
+
+const ACTIVATED = 'AUTH_ACTIVATED'
+const CONNECTION_ERROR = 'AUTH_ERROR_CONNECTION'
 
 function ActivateUserPage() {
   const [queryParams] = useSearchParams()
-  const navigate = useNavigate()
+  const activationCode = queryParams.get('activationCode')
+  const { translate } = useTranslations()
+  const [result, setResult] = useState<string | undefined>(
+    activationCode ? undefined : 'AUTH_ERROR_ACTIVATION_CODE'
+  )
 
-  // TODO: show a "Account Activated!" snackbar and a show it in the notification
+  const activate = useCallback(async () => {
+    if (activationCode) {
+      try {
+        await activateUser(activationCode)
+        setResult(ACTIVATED)
+      } catch (error) {
+        setResult(getAuthErrorKey(error))
+      }
+    }
+  }, [activationCode])
 
   useEffect(() => {
-    const userActivation = async () => {
-      const activationCode = queryParams.get('activationCode')
-
-      if (activationCode) {
-        try {
-          await activateUser(activationCode)
-          navigate(LOGIN_PATH)
-          return
-        } catch {
-          navigate(REGISTER_PATH)
-          return
-        }
-      }
-
-      navigate(LOGIN_PATH)
-    }
-
-    userActivation()
-  }, [queryParams, navigate])
+    activate()
+  }, [activate])
 
   return (
     <Container component="main" maxWidth="xs" disableGutters>
-      <Box
-        component="section"
-        sx={{
-          marginTop: 4,
-          textAlign: 'center'
-        }}
-      >
-        <CircularProgress />
-
-        <Typography>Activating your account...</Typography>
-      </Box>
+      {result ? (
+        <Stack sx={{ marginTop: 4, gap: 2 }}>
+          <Alert severity={result === ACTIVATED ? 'success' : 'error'}>{translate(result)}</Alert>
+          {result === CONNECTION_ERROR && (
+            <Button variant="contained" onClick={activate}>
+              {translate('CONNECTION_ERROR_RETRY')}
+            </Button>
+          )}
+          <Button href={LOGIN_PATH}>{translate('AUTH_GO_TO_LOGIN')}</Button>
+        </Stack>
+      ) : (
+        <Loader isLoading loadingText={translate('AUTH_ACTIVATING')} />
+      )}
     </Container>
   )
 }

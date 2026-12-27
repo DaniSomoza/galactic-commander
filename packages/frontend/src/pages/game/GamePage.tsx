@@ -7,7 +7,7 @@ import Skeleton from '@mui/material/Skeleton'
 
 import { useAuthorization } from '../../store/AuthorizationContext'
 import { GameInfoProvider } from '../../store/GameInfoContext'
-import { PlayerProvider, usePlayer } from '../../store/PlayerContext'
+import { PlayerProvider } from '../../store/PlayerContext'
 import { ResearchProvider } from '../../store/ResearchContext'
 import { PlayerResourcesProvider } from '../../store/PlayerResourcesContext'
 import { GAME_CREATE_PLAYER_PATH, LOGIN_PATH } from '../../routes/routes'
@@ -24,13 +24,15 @@ import ActiveUnitsBuild from '../../components/active-units-build/ActiveUnitsBui
 import DefensesLabel from '../../components/defenses-label/DefensesLabel'
 import { FleetProvider } from '../../store/FleetContext'
 import { MessagesProvider } from '../../store/MessagesContext'
+import ConnectionError from '../../components/connection-error/ConnectionError'
+import usePlayerStatus from '../../hooks/usePlayerStatus'
 import FleetsOverview from '../../components/fleets-overview/FleetsOverview'
 
 function GamePage() {
-  const { logout, sessionToken } = useAuthorization()
+  const { sessionToken } = useAuthorization()
   const navigate = useNavigate()
 
-  const { loadPlayer } = usePlayer()
+  const { status, retry } = usePlayerStatus()
 
   const {
     activeBuildTroopsCountdown,
@@ -43,24 +45,15 @@ function GamePage() {
 
   useEffect(() => {
     if (!sessionToken) {
-      logout()
       navigate(LOGIN_PATH)
     }
-  }, [sessionToken, logout, navigate])
+  }, [sessionToken, navigate])
 
   useEffect(() => {
-    async function checkPlayer() {
-      try {
-        await loadPlayer()
-      } catch {
-        navigate(GAME_CREATE_PLAYER_PATH)
-      }
+    if (sessionToken && status === 'MISSING') {
+      navigate(GAME_CREATE_PLAYER_PATH)
     }
-
-    if (sessionToken) {
-      checkPlayer()
-    }
-  }, [loadPlayer, sessionToken, navigate])
+  }, [sessionToken, status, navigate])
 
   const drawerWidth = 210
 
@@ -83,6 +76,8 @@ function GamePage() {
           }}
         >
           <Stack direction="column" spacing={2}>
+            {status === 'ERROR' && <ConnectionError onRetry={retry} />}
+
             <Stack
               direction="row"
               spacing={2}

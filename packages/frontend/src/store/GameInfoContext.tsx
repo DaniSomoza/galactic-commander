@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { RaceType } from 'game-api-microservice/src/types/Race'
 
 import { getGameInfo } from '../endpoints/game/gameEndpoints'
+import { RETRY_INTERVAL } from '../hooks/usePlayerStatus'
 
 const initialContext = {
   races: []
@@ -33,15 +34,26 @@ function GameInfoProvider({ children }: GameInfoProviderProps) {
   const [races, setRaces] = useState<RaceType[]>([])
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>
+    let isMounted = true
+
     async function loadGameInfo() {
-      const { data: gameInfo } = await getGameInfo()
-
-      const { races } = gameInfo
-
-      setRaces(races)
+      try {
+        const { data: gameInfo } = await getGameInfo()
+        setRaces(gameInfo.races)
+      } catch {
+        if (isMounted) {
+          timer = setTimeout(loadGameInfo, RETRY_INTERVAL)
+        }
+      }
     }
 
     loadGameInfo()
+
+    return () => {
+      isMounted = false
+      clearTimeout(timer)
+    }
   }, [])
 
   const value = {
