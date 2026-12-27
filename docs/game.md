@@ -591,7 +591,7 @@ Messages can be read and deleted. The frontend shows the unread count in the nav
 
 The Ranking section orders all the players by their total points, 20 per page, with their race, their alliance and the
 points of researches, builds and battles. Points are never lost. In a tie, the player who reached the score first goes
-first, and then by name. The ranking is updated every minute.
+first, and then by name. An open page is updated every minute, and a new score can take up to two minutes to appear.
 
 ## Logs
 

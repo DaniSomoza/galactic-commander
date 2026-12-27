@@ -19,6 +19,7 @@ beforeEach(async () => {
   await PointModel.deleteMany({})
 })
 afterEach(() => {
+  mongoose.set('debug', false)
   jest.restoreAllMocks()
 })
 
@@ -154,4 +155,34 @@ it('shares the ranking for a minute, but not an error', async () => {
   expect(response.json()).toMatchObject({ position: null, ownPage: null, total: 1 })
   now += 60_000
   expect((await getRanking()).total).toBe(2)
+})
+
+it('gives each player their own position with the same ranking', async () => {
+  const { player } = await getTestPlayer()
+  const rival = await addPlayer('rival')
+  await addPoints(rival, 100)
+  const read = jest.spyOn(rankingRepository, 'getRanking')
+  const own = (await request()).json()
+  const other = (await request('', getTestAuthHeader('rival', 'rival@example.org'))).json()
+  expect(own).toMatchObject({ position: 2, ownPage: 1 })
+  expect(own.players[1].username).toBe(player.user.username)
+  expect(other).toEqual({ ...own, position: 1 })
+  expect(read).toHaveBeenCalledTimes(1)
+})
+
+it('needs a player, also when the ranking is saved', async () => {
+  await getRanking()
+  const response = await request('', getTestAuthHeader('nobody', 'nobody@example.org'))
+  expect(response.statusCode).toBe(404)
+  expect(response.json()).toMatchObject({ error: 'invalid player' })
+})
+
+it('only checks that the player exists when the ranking is saved', async () => {
+  await getRanking()
+  const queries: string[] = []
+  mongoose.set('debug', (collection: string, method: string) => {
+    queries.push(`${collection}.${method}`)
+  })
+  await getRanking('?page=2')
+  expect(queries).toEqual(['players.findOne'])
 })

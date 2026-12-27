@@ -1,8 +1,9 @@
 import { RankingPlayer } from 'game-engine/dist/domain/types/IRanking'
+import playerRepository from 'game-engine/dist/infrastructure/mongodb/repositories/playerRepository'
 import rankingRepository from 'game-engine/dist/infrastructure/mongodb/repositories/rankingRepository'
+import NotFoundError from 'auth-microservice/dist/errors/NotFoundError'
 
 import { getRankingResponseType, RankingQuery } from '../types/Ranking'
-import findPlayer from './findPlayer'
 
 export const RANKING_PLAYERS_PER_PAGE = 20
 
@@ -26,9 +27,12 @@ async function getRanking({
   username,
   page
 }: RankingQuery & { username: string }): Promise<getRankingResponseType> {
-  const player = await findPlayer(username)
+  // A new player can be missing in the shared ranking, so it does not tell who exists.
+  if (!(await playerRepository.existsByUsername(username))) {
+    throw new NotFoundError('invalid player', { username })
+  }
   const ranking = await loadRanking()
-  const index = ranking.findIndex(({ username }) => username === player.user.username)
+  const index = ranking.findIndex((entry) => entry.username === username)
   const first = (page - 1) * RANKING_PLAYERS_PER_PAGE
 
   return {

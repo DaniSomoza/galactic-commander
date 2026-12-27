@@ -37,6 +37,9 @@ export async function connectToTestDatabase() {
   // the MongoDB driver loads the os module with a dynamic import(), not supported by the Jest
   // sandbox (CommonJS) without --experimental-vm-modules: we provide it explicitly
   await mongoose.connect(mongoUri, { runtimeAdapters: { os } })
+  // Mongoose stops the queries when the last heartbeat is too old for Date.now(). The tests move the
+  // clock, so it must not use the heartbeats.
+  mongoose.connection.getClient().removeAllListeners('serverHeartbeatSucceeded')
   await mongoose.connection.syncIndexes()
 }
 

@@ -211,7 +211,7 @@
   "PLANETS_EMPTY_ENEMY": "You do not know any enemy planet",
   "PLANETS_EMPTY_NEUTRAL": "You do not know any neutral planet. Send probes to explore",
   "PLANETS_EMPTY_SPECIAL": "You have not discovered any special planet yet",
-  "RANKING_ERROR": "The ranking could not be loaded",
+  "RANKING_OUTDATED": "This is the last ranking received. The points and positions may be out of date.",
   "RANKING_EMPTY": "There are no players on this page",
   "RANKING_POSITION": "Your position: {0} of {1}",
   "RANKING_GO_TO_POSITION": "Go to my position",
