@@ -374,6 +374,18 @@ describe('starting a conquest', () => {
     await arrive(ctx)
     const { conquests } = await readTarget(ctx)
     expect(conquests).toMatchObject([{ playerId: String(ctx.conqueror._id) }])
+    // the log tells both things: the mission succeeded without its fleet
+    const landing = await Task.findOne({
+      playerId: String(ctx.conqueror._id),
+      flight: { $ne: null }
+    })
+    expect(landing?.result).toMatchObject({
+      battle: 'DRAW',
+      outcome: 'CONQUEST_STARTED',
+      fate: 'DESTROYED',
+      losses: [probes()],
+      landed: []
+    })
   })
 
   it('starts after winning a battle of the same second', async () => {

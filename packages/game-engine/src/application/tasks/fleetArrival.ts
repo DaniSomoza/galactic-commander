@@ -106,7 +106,6 @@ export function unloadTransport(
 export async function settleArrival(arrival: Arrival, second: number, battle?: BattleResult) {
   const { task, fleet, fromPlanet } = arrival
   if (fleet.isFinished) {
-    addTaskResult(task, { outcome: 'DESTROYED' })
     await fleet.save()
     return
   }

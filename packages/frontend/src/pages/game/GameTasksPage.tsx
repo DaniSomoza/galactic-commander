@@ -68,10 +68,17 @@ function GameTasksPage() {
       page
     })
       .then(({ data }) => {
-        if (isCurrent) {
-          setHasError(false)
-          setLog(data)
+        if (!isCurrent) {
+          return
         }
+        // Tasks can leave the list since the last request. Each new request asks for a smaller page.
+        const lastPage = Math.max(1, data.pages)
+        if (page > lastPage) {
+          setView({ ...view, page: lastPage })
+          return
+        }
+        setHasError(false)
+        setLog(data)
       })
       .catch(() => {
         if (isCurrent) {

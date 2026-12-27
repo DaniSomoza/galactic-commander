@@ -23,6 +23,13 @@ Implemented together with this document. The rules for players are in [Logs](../
 - `flight` is a copy of what departed, and `result` is what the task achieved: the outcome, the battle, the losses,
   the loot, the deposit, the refund or the level. The engine saves `result` together with the status, in the same
   transaction, so there is no result without its effects.
+- A departure shows what left (`result.departed`). If it is not equal to the order, it shows both. Pending and failed departures
+  show the order.
+- `outcome` is about the mission and `fate` about the fleet: `DESTROYED` without survivors, or `LANDED` if all of them are on the surface
+  without a ship. They are independent, because an ally can complete the mission of a destroyed fleet.
+  `landed` are the survivors that did not fit in the fleet.
+- The API returns only the name, type and hero mark of each unit. The name already contains the other two, so an order
+  with a unit that the player has not discovered reveals nothing new.
 - Reports are not copied. The task has the id of the report, and the inbox still decides who can read it.
   If the player deletes the message, the link disappears.
 - Names and images of units and planets come from the current catalog. If a unit is
@@ -34,6 +41,11 @@ Implemented together with this document. The rules for players are in [Logs](../
 - The end of a conquest is not listed, because it belongs to several players. Its result is in the inbox.
 - Tasks are never deleted. See the open decisions.
 
+- `landed` is only about battles. A deployment without a battle can also leave units on the surface, and the log
+  only says that it was deployed.
+- `POST /fleet/*` checks the seats of the order with the real units. By trying amounts, a player could deduce how many troops a ship
+  that they have not discovered can carry. It is a rule of the request, not of the log.
+
 ## Acceptance criteria
 
 - [x] Finished tasks first, newest first, 20 per page. Pending tasks apart, next one first.
@@ -42,6 +54,9 @@ Implemented together with this document. The rules for players are in [Logs](../
 - [x] Translated reason of a failure, in English and Spanish.
 - [x] Links to battle and exploration reports. Copy button for the identifier.
 - [x] A lost battle appears as completed, with its result.
+- [x] A fleet with survivors is never shown as destroyed. Losses, landed units and fleet add up to what was sent.
+- [x] A departure shows what left, and the order if it was different.
+- [x] If the current page disappears after a refresh, the list goes to the last one and keeps the filters.
 - [x] An unexplored planet shows only its coordinates. No data of other players.
 
 ## Tests

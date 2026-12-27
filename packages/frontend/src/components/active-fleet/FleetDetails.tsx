@@ -1,7 +1,7 @@
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
-import { FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
+import { TaskLogUnitsType } from 'game-api-microservice/src/types/TaskLog'
 
 import UnitCard from '../unit-card/UnitCard'
 import UnknownUnitCard from '../unit-card/UnknownUnitCard'
@@ -13,7 +13,7 @@ export type FleetDetail = {
 }
 
 type FleetDetailsProps = {
-  units: FleetUnitsType[]
+  units: TaskLogUnitsType[]
   invisibleUnits?: number
   details: FleetDetail[]
 }

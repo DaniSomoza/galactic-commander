@@ -85,10 +85,13 @@ async function getTasks({
     )
   )
   const units = entries.flatMap(({ details }) => details.units ?? [])
-  const losses = entries.flatMap(({ task }) => task.result?.losses ?? [])
+  const results = entries.flatMap(({ task: { result } }) => [
+    ...(result?.losses ?? []),
+    ...(result?.landed ?? [])
+  ])
   const catalog = await unitRepository.findUnitsByIdOrName(
     unique(units.map(({ unitId }) => unitId)),
-    unique([...units, ...losses].map(({ unitName }) => unitName))
+    unique([...units, ...results].map(({ unitName }) => unitName))
   )
 
   return {

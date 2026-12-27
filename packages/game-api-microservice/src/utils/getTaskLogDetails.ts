@@ -4,7 +4,7 @@ import { TaskLogDetailsType } from '../types/TaskLog'
 
 type SharedDetails = Omit<
   TaskLogDetailsType,
-  'planet' | 'fromPlanet' | 'toPlanet' | 'units' | 'researches'
+  'planet' | 'fromPlanet' | 'toPlanet' | 'units' | 'requested' | 'researches'
 >
 
 // The details of a task with references instead of planets, units and researches

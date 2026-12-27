@@ -5,8 +5,6 @@ import { IUnitDocument } from 'game-engine/dist/infrastructure/mongodb/models/Un
 
 import { TaskLogEntryType } from '../types/TaskLog'
 import cleanPlanetFields from './cleanPlanetFields'
-import cleanResearchFields from './cleanResearchFields'
-import cleanUnitFields from './cleanUnitFields'
 import { TaskLogReferences } from './getTaskLogDetails'
 
 type Entry = { task: ITaskDocument; details: TaskLogReferences }
@@ -14,7 +12,7 @@ type Documents = { player: IPlayerDocument; planets: IPlanetDocument[]; units: I
 
 // A planet that the player has not explored only shows its coordinates.
 function cleanTaskLogFields({ task, details }: Entry, documents: Documents): TaskLogEntryType {
-  const { player, planets, units } = documents
+  const { player, planets, units: catalog } = documents
 
   function findPlanet(planetId?: string) {
     const planet = planets.find(({ _id }) => _id.toString() === planetId)
@@ -27,21 +25,20 @@ function cleanTaskLogFields({ task, details }: Entry, documents: Documents): Tas
 
   function findUnits(references: TaskLogReferences['units']) {
     return references?.flatMap(({ unitId, unitName, amount }) => {
-      const unit = units.find(({ _id, name }) => _id.toString() === unitId || name === unitName)
-      // the requirements are not relevant in the log
+      const unit = catalog.find(({ _id, name }) => _id.toString() === unitId || name === unitName)
       return unit
-        ? [
-            {
-              unit: cleanUnitFields({ ...unit.toObject(), requirements: { researches: [] } }),
-              amount
-            }
-          ]
+        ? [{ unit: { name: unit.name, type: unit.type, isHero: unit.isHero }, amount }]
         : []
     })
   }
 
   const { outcome, reason, battle, reportId, explorationMessageId } = task.result ?? {}
-  const { losses, loot, delivered, refund, level } = task.result ?? {}
+  const { departed, fate, losses, landed, loot, delivered, refund, level } = task.result ?? {}
+
+  // a departure can take less or more than its order
+  const departure = departed ?? details
+  const isUnitsChanged = !!departed && !hasSameUnits(details.units, departed.units)
+  const isCargoChanged = !!departed && details.resources !== departed.resources
 
   return {
     taskId: task._id.toString(),
@@ -59,17 +56,24 @@ function cleanTaskLogFields({ task, details }: Entry, documents: Documents): Tas
       isReturning: details.isReturning,
       isRecalled: details.isRecalled,
       isAutomatic: details.isAutomatic,
-      resources: details.resources,
+      resources: departure.resources,
       deposit: details.deposit,
       resourceCost: details.resourceCost,
       duration: details.duration,
       alliance: details.alliance,
-      units: findUnits(details.units),
+      units: findUnits(departure.units),
+      requested:
+        isUnitsChanged || isCargoChanged
+          ? {
+              units: isUnitsChanged ? findUnits(details.units) : undefined,
+              resources: isCargoChanged ? details.resources : undefined
+            }
+          : undefined,
       researches: details.researches?.flatMap(({ researchId, researchName }) => {
         const research = player.race.researches.find(
           ({ _id, name }) => _id.toString() === researchId || name === researchName
         )
-        return research ? [cleanResearchFields(research)] : []
+        return research ? [{ name: research.name }] : []
       })
     },
     result: {
@@ -78,7 +82,9 @@ function cleanTaskLogFields({ task, details }: Entry, documents: Documents): Tas
       battle,
       reportId,
       explorationMessageId,
+      fate,
       losses: findUnits(losses),
+      landed: findUnits(landed),
       loot,
       delivered,
       refund,
@@ -88,3 +94,14 @@ function cleanTaskLogFields({ task, details }: Entry, documents: Documents): Tas
 }
 
 export default cleanTaskLogFields
+
+type Units = NonNullable<TaskLogReferences['units']>
+
+function hasSameUnits(requested: Units = [], departed: Units) {
+  return (
+    requested.length === departed.length &&
+    departed.every(({ unitName, amount }) =>
+      requested.some((order) => order.unitName === unitName && order.amount === amount)
+    )
+  )
+}

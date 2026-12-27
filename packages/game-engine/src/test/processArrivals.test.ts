@@ -104,9 +104,14 @@ test('one battle includes deployment, passive defense and a probe, even on repla
   expect(reports).toHaveLength(2)
   // the log separates the battle from the status and from the fate of each fleet
   const reportId = (reports[0].data as BattleReference).reportId
-  const lost = { status: 'PROCESSED', result: { battle: 'DRAW', reportId, outcome: 'DESTROYED' } }
+  const lost = { status: 'PROCESSED', result: { battle: 'DRAW', reportId } }
   const done = await getTaskModel().find({ _id: { $in: tasks.map(({ _id }) => _id) } })
   expect(done.filter(({ result }) => result?.battle)).toMatchObject([lost, lost])
+  // the ships are lost, but the troop of the colonizer is alive on the surface
+  expect(done.map(({ result }) => result?.fate).sort()).toEqual(['DESTROYED', 'LANDED', undefined])
+  expect(done.find(({ result }) => result?.fate === 'LANDED')).toMatchObject({
+    result: { losses: [ship], landed: [troop] }
+  })
   expect(done.find(({ result }) => !result?.battle)).toMatchObject({
     status: 'PROCESSED',
     result: { outcome: 'EXPLORED', explorationMessageId: expect.any(String) }

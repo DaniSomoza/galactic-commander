@@ -21,7 +21,7 @@ type UnitCardProps = {
   showNameLabel?: boolean
   disableBorder?: boolean
   isAvailable: boolean
-  unit: UnitType
+  unit: Pick<UnitType, 'name' | 'type' | 'isHero'>
   amount: number
   height?: number
   width?: number
