@@ -239,7 +239,8 @@ describe('the fate of a fleet in a battle', () => {
       [defenses(1), troops(1)],
       [
         [ships(1), weak],
-        [troops(1), { 'stats.health': testRaceTroopUnit.stats.attack, 'stats.shield': 0 }]
+        // a troop needs two shots, so the result does not depend on the seed of the battle
+        [troops(1), { 'stats.health': testRaceTroopUnit.stats.attack * 2, 'stats.shield': 0 }]
       ]
     )
     expect(result.fate).toBe('LANDED')
