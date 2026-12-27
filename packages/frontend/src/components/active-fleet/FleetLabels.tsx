@@ -7,7 +7,7 @@ import GroupIcon from '@mui/icons-material/Group'
 import RocketIcon from '@mui/icons-material/Rocket'
 import FortIcon from '@mui/icons-material/Fort'
 
-import { FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
+import { TaskLogUnitsType } from 'game-api-microservice/src/types/TaskLog'
 
 import { useTranslations } from '../../store/TranslationContext'
 
@@ -41,14 +41,14 @@ export function FleetTypeLabel({ fleetType, color, tooltip = '' }: FleetTypeLabe
 }
 
 type AmountOfUnitsLabelProps = {
-  fleetUnits: FleetUnitsType[]
+  fleetUnits: TaskLogUnitsType[]
   // units the player cannot detect: they can be ships or troops
   invisibleUnits?: number
 }
 
 // Ships and troops of a fleet (and defenses, only when there are any).
 export function AmountOfUnitsLabel({ fleetUnits, invisibleUnits = 0 }: AmountOfUnitsLabelProps) {
-  function amountOf(type: FleetUnitsType['unit']['type']) {
+  function amountOf(type: TaskLogUnitsType['unit']['type']) {
     return fleetUnits.reduce(
       (total, { unit, amount }) => total + (unit.type === type ? amount : 0),
       0

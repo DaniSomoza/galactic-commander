@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { TaskLogEntryType } from 'game-api-microservice/src/types/TaskLog'
 import { gameErrors } from 'game-engine/src/domain/errors/GameEngineError'
 import { vi } from 'vitest'
@@ -88,7 +88,7 @@ it('shows a lost battle as a completed task, with its report, losses and id', as
   const { units } = flight.details
   const lost = {
     ...flight,
-    result: { battle: 'LOST', outcome: 'DESTROYED', reportId: 'r1', loot: 0, losses: units }
+    result: { battle: 'LOST', fate: 'DESTROYED', reportId: 'r1', loot: 0, losses: units }
   } as TaskLogEntryType
   getTasks.mockResolvedValue(answer([lost]))
   open()
@@ -192,4 +192,132 @@ it('translates every rejection that a player can cause', () => {
     'UNKNOWN_TASK',
     'UNSUPPORTED_TASK_VERSION'
   ])
+})
+
+it('shows the survivors without a ship apart from the units lost', async () => {
+  const { units } = flight.details
+  const landed = [{ unit: { name: 'TROOP_PIRATE_CADET_NAME', type: 'TROOP' }, amount: 80 }]
+  const result = { battle: 'LOST', fate: 'LANDED', losses: units, landed }
+  getTasks.mockResolvedValue(answer([{ ...flight, result } as TaskLogEntryType]))
+  open()
+  expect(await screen.findByText('En la superficie')).toBeInTheDocument()
+  expect(screen.queryByText('Destruida')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByText('Llegada de flota'))
+  expect(screen.getByRole('region', { name: 'Unidades perdidas' })).toHaveTextContent('7')
+  expect(screen.getByRole('region', { name: /Supervivientes/ })).toHaveTextContent('80')
+})
+
+it('shows what was requested when something else left', async () => {
+  const unit = flight.details.units![0].unit
+  const requested = { units: [{ unit, amount: 100 }], resources: 11_500 }
+  const departure = {
+    ...flight,
+    type: 'START_FLEET_UNITS_TASK',
+    details: { ...flight.details, requested }
+  } as TaskLogEntryType
+  getTasks.mockResolvedValue(answer([departure]))
+  open()
+  fireEvent.click(await screen.findByText('Salida de flota'))
+  expect(screen.getByText('Recursos a bordo').nextSibling).toHaveTextContent(/1.?234/)
+  expect(screen.getByText('Recursos solicitados').nextSibling).toHaveTextContent(/11.?500/)
+  expect(screen.getByText('Unidades solicitadas').nextSibling).toHaveTextContent(/^100 × /)
+})
+
+describe('when the number of pages changes', () => {
+  // the answer of the API for a number of pages, also for a page that does not exist
+  const serve = (pages: number) =>
+    getTasks.mockImplementation(async ({ page }: { page: number }) => ({
+      ...answer(page <= pages ? [{ ...flight, taskId: `page ${page}` }] : [], pages)
+    }))
+  const pagesAsked = () => getTasks.mock.calls.map(([query]) => query.page)
+  const refresh = () => fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
+  const isCurrent = (page: number) =>
+    waitFor(() =>
+      expect(screen.getByRole('button', { name: `page ${page}` })).toHaveAttribute(
+        'aria-current',
+        'page'
+      )
+    )
+
+  async function openPage(page: number, pages: number) {
+    serve(pages)
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: `Go to page ${page}` }))
+    await isCurrent(page)
+    getTasks.mockClear()
+  }
+  // wait for a possible loop of requests
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+
+  it('goes to the last page that exists and keeps the filters', async () => {
+    await openPage(5, 5)
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-12-02' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Go to page 5' }))
+    await isCurrent(5)
+    getTasks.mockClear()
+    serve(3)
+    refresh()
+    await isCurrent(3)
+    await settle()
+    expect(pagesAsked()).toEqual([5, 3])
+    const from = new Date(2026, 11, 2).getTime()
+    expect(getTasks).toHaveBeenLastCalledWith({ status: 'FINISHED', from, page: 3 })
+  })
+
+  it('shows the only page left', async () => {
+    await openPage(2, 2)
+    serve(1)
+    refresh()
+    await waitFor(() => expect(screen.queryByRole('navigation')).not.toBeInTheDocument())
+    await settle()
+    expect(pagesAsked()).toEqual([2, 1])
+    expect(screen.getByText('Llegada de flota')).toBeInTheDocument()
+    expect(screen.queryByText('No hay tareas')).not.toBeInTheDocument()
+  })
+
+  it('goes back to the first page of an empty list', async () => {
+    await openPage(2, 2)
+    serve(0)
+    refresh()
+    expect(await screen.findByText('No hay tareas')).toBeInTheDocument()
+    await settle()
+    expect(pagesAsked()).toEqual([2, 1])
+  })
+
+  it('stays in a page that still exists', async () => {
+    await openPage(2, 3)
+    serve(2)
+    refresh()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /page 3/ })).not.toBeInTheDocument()
+    )
+    await settle()
+    expect(pagesAsked()).toEqual([2])
+    await isCurrent(2)
+  })
+
+  it('shows the error of the second request', async () => {
+    await openPage(2, 2)
+    getTasks.mockResolvedValueOnce(answer([], 1)).mockRejectedValueOnce(new Error('network'))
+    refresh()
+    expect(await screen.findByText('No se han podido cargar las tareas')).toBeInTheDocument()
+    await settle()
+    expect(pagesAsked()).toEqual([2, 1])
+  })
+
+  it('ignores an old answer after changing the filters', async () => {
+    await openPage(2, 2)
+    let answerOld: (data: unknown) => void = () => undefined
+    getTasks.mockReturnValueOnce(new Promise((resolve) => (answerOld = resolve)))
+    refresh()
+    serve(1)
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Estado' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Pendientes' }))
+    await waitFor(() => expect(screen.queryByRole('navigation')).not.toBeInTheDocument())
+    answerOld(answer([], 0))
+    await settle()
+    expect(pagesAsked()).toEqual([2, 1])
+    expect(getTasks).toHaveBeenLastCalledWith({ status: 'PENDING', page: 1 })
+    expect(screen.getByText('Llegada de flota')).toBeInTheDocument()
+  })
 })

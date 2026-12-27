@@ -147,11 +147,13 @@ export interface TaskPayloads {
 export type TaskType = keyof TaskPayloads
 export type TaskData<T extends TaskType> = TaskPayloads[T]
 
+type TaskUnits = { unitName: string; amount: number }[]
+
 // Copy of a flight when it starts. The fleet changes later (losses, or an orbit that departs again),
 // so the task log of the player needs it. The engine never reads it.
 export type TaskFlight = Pick<StartFleetTaskData, 'fromPlanetId' | 'toPlanetId' | 'fleetType'> &
   Pick<StartFleetTaskData, 'resources' | 'deposit' | 'isAutomatic'> & {
-    units: { unitName: string; amount: number }[]
+    units: TaskUnits
     isReturning: boolean
     isRecalled?: boolean
   }
@@ -166,14 +168,21 @@ export type TaskResult = {
     | 'COLONIZED'
     | 'CONQUEST_STARTED'
     | 'RETURNED'
-    | 'DESTROYED'
     | 'MISSION_FAILED'
   // why the mission failed, or why the survivors could not return
   reason?: string
   battle?: 'WON' | 'LOST' | 'DRAW'
   reportId?: string
   explorationMessageId?: string
-  losses?: { unitName: string; amount: number }[]
+  losses?: TaskUnits
+  // How the fleet ended in the battle, if it no longer exists. It is not the outcome: the mission
+  // can succeed thanks to an ally. LANDED: the survivors had no ship and are on the surface.
+  fate?: 'DESTROYED' | 'LANDED'
+  // survivors of the battle without a place in the fleet: they are on the surface
+  landed?: TaskUnits
+  // What left in a departure. It can be less than the order after a battle, or without a bonus of
+  // cargo, and more cargo if a whole orbit leaves.
+  departed?: { units: TaskUnits; resources: number }
   loot?: number
   delivered?: number
   refund?: number

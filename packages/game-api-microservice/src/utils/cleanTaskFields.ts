@@ -41,6 +41,11 @@ function cleanTaskDataFields(taskData: ITaskDocument['data']): TaskType<TaskType
   if ('command' in taskData) {
     return { action: taskData.command.action }
   }
+  // StartFleetTaskType or ContinueExplorationTaskType
+  if ('units' in taskData) {
+    const units = taskData.units.map(({ unit, amount }) => ({ unit: { name: unit.name }, amount }))
+    return { ...taskData, units }
+  }
   if ('queue' in taskData) {
     return taskData
   }

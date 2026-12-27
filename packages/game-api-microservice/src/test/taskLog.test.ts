@@ -104,8 +104,12 @@ it('shows what a flight carried without revealing an unexplored planet', async (
     fromPlanet: { name: home.name },
     toPlanet: { name: '', imgUrl: '/planets/unexplored_planet.jpeg' },
     fleetType: 'EXPLORE_FLEET_TYPE',
-    units: [{ unit: { name: unit.name, requirements: { researches: [] } }, amount: 3 }]
+    units: [{ unit: { name: unit.name }, amount: 3 }]
   })
+  // only what the log draws
+  expect(tasks[0].details.units).toEqual([
+    { unit: { name: unit.name, type: 'SPACESHIP', isHero: unit.isHero }, amount: 3 }
+  ])
   const body = JSON.stringify(tasks)
   expect(body).not.toContain('SECRET_PLANET')
   expect(body).not.toContain(playerId)
@@ -123,17 +127,68 @@ it('separates what the action achieved from the status of the task', async () =>
   const reportId = String(new mongoose.Types.ObjectId())
   const result: TaskResult = {
     battle: 'LOST',
-    outcome: 'DESTROYED',
+    fate: 'DESTROYED',
     reportId,
-    losses: [{ unitName: unit.name, amount: 3 }]
+    losses: [{ unitName: unit.name, amount: 3 }],
+    landed: [{ unitName: unit.name, amount: 1 }]
   }
   await save({ ...task, result }, 'PROCESSED', 1000)
   const { tasks } = await read()
   expect(tasks[0]).toMatchObject({
     status: 'PROCESSED',
     errorDetails: null,
-    result: { ...result, losses: [{ unit: { name: unit.name }, amount: 3 }] }
+    result: {
+      ...result,
+      losses: [{ unit: { name: unit.name }, amount: 3 }],
+      landed: [{ unit: { name: unit.name }, amount: 1 }]
+    }
   })
+})
+
+it('shows what left in a departure, and what was requested only if it is different', async () => {
+  const { playerId, home, hidden, unit } = await setup()
+  const order = createTask({
+    type: 'START_FLEET_UNITS_TASK',
+    data: {
+      playerId,
+      fromPlanetId: String(home._id),
+      toPlanetId: String(hidden._id),
+      units: [{ unit: unit.toObject(), amount: 100 }],
+      resources: 11_500,
+      fleetType: 'DEPLOY_FLEET_TYPE'
+    }
+  })
+  const depart = (amount: number, resources: number) => ({
+    ...order,
+    result: { departed: { units: [{ unitName: unit.name, amount }], resources } }
+  })
+  await save(depart(100, 11_500), 'PROCESSED', 5000)
+  await save(depart(60, 10_000), 'PROCESSED', 4000)
+  await save(depart(100, 10_000), 'PROCESSED', 3000)
+  await save(order, 'ERROR', 2000)
+  // processed before the log had this data
+  await save(order, 'PROCESSED', 1000)
+  await save({ ...order, executeTaskAt: 90_000 }, 'PENDING')
+
+  const ordered = { units: [{ unit: { name: unit.name }, amount: 100 }], resources: 11_500 }
+  const { tasks } = await read()
+  const details = tasks.map(({ details }) => details)
+  expect(details[0]).toMatchObject(ordered)
+  expect(details[1]).toMatchObject({
+    units: [{ amount: 60 }],
+    resources: 10_000,
+    requested: ordered
+  })
+  expect(details[2]).toMatchObject({ units: [{ amount: 100 }], resources: 10_000 })
+  expect(details[2].requested).toEqual({ resources: 11_500 })
+  expect(details[3]).toMatchObject(ordered)
+  expect(details[4]).toMatchObject(ordered)
+  for (const index of [0, 3, 4]) {
+    expect(details[index]).not.toHaveProperty('requested')
+  }
+  const [pending] = (await read('?status=PENDING')).tasks
+  expect(pending.details).toMatchObject(ordered)
+  expect(pending.details).not.toHaveProperty('requested')
 })
 
 it('describes researches, builds, queues and the work that an order cancels', async () => {
@@ -183,7 +238,7 @@ it('describes researches, builds, queues and the work that an order cancels', as
   )
   const { tasks } = await read()
   expect(tasks[0].details).toEqual({ alliance: { action: 'create', target: 'Wolves' } })
-  expect(tasks[1].details.researches).toMatchObject([{ name: research.name }])
+  expect(tasks[1].details.researches).toEqual([{ name: research.name }])
   const expected = {
     planet: { name: home.name },
     units: [{ unit: { name: unit.name }, amount: 2 }],

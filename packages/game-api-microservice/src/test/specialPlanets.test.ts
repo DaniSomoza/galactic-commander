@@ -10,6 +10,7 @@ import {
   AVAILABLE_PLANET_TEST_1,
   PRINCIPAL_PLANET_TEST_1
 } from 'game-engine/dist/test/mocks/planetMocks'
+import { testRaceSpaceshipUnit } from 'game-engine/dist/test/mocks/unitMocks'
 
 import { testServer } from './helpers/testServer'
 import { getTestAuthHeader, getTestPlayer } from './helpers/testData'
@@ -112,4 +113,58 @@ describe('build', () => {
     expect((await build(fremen.name)).statusCode).toBe(StatusCodes.CONFLICT)
     expect(await buildOrders()).toBe(0)
   })
+})
+
+// The API accepts any unit, because it can be available when the order is executed. The answers
+// repeat what the player wrote and nothing that they do not know.
+it('never describes a special unit through the fleet orders', async () => {
+  await addArrakis({ isExplored: false })
+  const response = await call('POST', '/fleet/deploy', {
+    fromPlanetCoordinates: home,
+    toPlanetCoordinates: arrakis,
+    fleetUnits: [
+      { unitName: testRaceSpaceshipUnit.name, amount: 1 },
+      { unitName: fremen.name, amount: 1 }
+    ],
+    resources: 0
+  })
+  expect(response.statusCode).toBe(StatusCodes.CREATED)
+  const { task } = response.json()
+  const unknown = { unit: { name: fremen.name }, amount: 1 }
+  expect(task.data.units[1]).toEqual(unknown)
+
+  const readTask = () => call('GET', `/task?taskId=${task.taskId}`)
+  const readLog = (query: string) => call('GET', '/tasks' + query)
+  const logged = { unit: { name: fremen.name, type: fremen.type, isHero: false }, amount: 1 }
+  const check = async (query: string) => {
+    expect((await readTask()).json().task.data.units[1]).toEqual(unknown)
+    const [entry] = (await readLog(query)).json().tasks
+    expect(entry.details.units[1]).toEqual(logged)
+    expect(entry.details.toPlanet).toMatchObject({ name: '', coordinates: arrakis })
+  }
+  await check('?status=PENDING')
+  await getTaskModel().updateOne({ _id: task.taskId }, { status: 'ERROR', processedAt: 1000 })
+  await check('?status=ERROR')
+
+  const stranger = { authorization: getTestAuthHeader('stranger', 'stranger@test.com') }
+  const url = `/task?taskId=${task.taskId}`
+  const foreign = await testServer.server.inject({ method: 'GET', url, headers: stranger })
+  expect(foreign.statusCode).toBe(StatusCodes.NOT_FOUND)
+})
+
+it('keeps the special units in the log after losing their planet', async () => {
+  await addArrakis({ isOwned: true })
+  const { statusCode } = await call('POST', '/units', {
+    planetCoordinates: arrakis,
+    unitName: fremen.name,
+    amount: 2
+  })
+  expect(statusCode).toBe(StatusCodes.CREATED)
+  await getTaskModel().updateMany({}, { status: 'PROCESSED', processedAt: 1000 })
+  await PlanetModel.updateOne({ coordinates: arrakis }, { ownerId: null })
+  await PlayerModel.updateMany({}, { 'planets.colonies': [] })
+  const [entry] = (await call('GET', '/tasks')).json().tasks
+  expect(entry.details.units).toEqual([
+    { unit: { name: fremen.name, type: 'TROOP', isHero: false }, amount: 2 }
+  ])
 })

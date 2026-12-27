@@ -120,16 +120,24 @@ async function applyCasualties({ trigger, second, sides, result }: PlanetBattle)
   // Fit each manifest separately before any deposits, loot or merging.
   for (const { fleet, player, source } of sides.fleets) {
     const original = fleet.units
-    fleet.units = survivors(original, source)
-    const arrival = sides.inbound.find((inbound) => inbound.fleet === fleet)
-    if (arrival) {
-      addTaskResult(arrival.task, { losses: countLosses(original, fleet.units) })
-    }
+    const alive = survivors(original, source)
+    fleet.units = alive
     const wasStationed = fleet.isStationed
     const endsHere = fleet.isReturning || staysAtDestination(fleet.fleetType)
     const staysInOrbit = wasStationed || (endsHere && trigger.planet.ownerId !== fleet.playerId)
     const mode = staysInOrbit ? 'orbit' : 'flight'
-    await applyFleetFit(fleet, planet, { player, second, mode, original })
+    const landed = await applyFleetFit(fleet, planet, { player, second, mode, original })
+    const arrival = sides.inbound.find((inbound) => inbound.fleet === fleet)
+    if (arrival) {
+      addTaskResult(arrival.task, {
+        losses: countLosses(original, alive),
+        landed: landed.map(({ unit, amount }) => ({ unitName: unit.name, amount }))
+      })
+      // a finished fleet can have survivors: all of them landed
+      if (fleet.isFinished) {
+        addTaskResult(arrival.task, { fate: alive.length ? 'LANDED' : 'DESTROYED' })
+      }
+    }
     if (wasStationed) {
       await fleet.save()
     }

@@ -1,9 +1,10 @@
 import { AllianceCommand } from 'game-engine/dist/domain/types/IAlliance'
 import { TaskResult } from 'game-engine/dist/domain/types/ITask'
-import { FleetTypes, FleetUnitsType } from './Fleets'
+import { FleetTypes } from './Fleets'
 import { PlanetType } from './Planet'
 import { ResearchType } from './Research'
 import { TaskStatus, TaskTypesTypes } from './Task'
+import { UnitType } from './Unit'
 
 // FINISHED: every task that is not pending
 export const taskLogStatuses = ['FINISHED', 'PROCESSED', 'ERROR', 'CANCELLED', 'PENDING'] as const
@@ -23,6 +24,13 @@ export type TaskLogQuery = {
 
 export type TaskLogPlanetType = Pick<PlanetType, 'name' | 'imgUrl' | 'coordinates'>
 
+// Only what the log draws. An order can name a unit that the player has not discovered, so the log
+// never has its stats, cost or bonus.
+export type TaskLogUnitsType = {
+  unit: Pick<UnitType, 'name' | 'type' | 'isHero'>
+  amount: number
+}
+
 // What a task did or will do. Each type of task only has some of the fields.
 export type TaskLogDetailsType = {
   planet?: TaskLogPlanetType
@@ -37,8 +45,10 @@ export type TaskLogDetailsType = {
   resources?: number
   deposit?: number
 
-  units?: FleetUnitsType[]
-  researches?: ResearchType[]
+  units?: TaskLogUnitsType[]
+  // Only in a departure that was not equal to its order: what the player had requested
+  requested?: { units?: TaskLogUnitsType[]; resources?: number }
+  researches?: Pick<ResearchType, 'name'>[]
 
   resourceCost?: number
   duration?: number
@@ -47,7 +57,10 @@ export type TaskLogDetailsType = {
 }
 
 // What the action achieved, apart from the status of the task: a lost battle is a processed task.
-export type TaskLogResultType = Omit<TaskResult, 'losses'> & { losses?: FleetUnitsType[] }
+export type TaskLogResultType = Omit<TaskResult, 'losses' | 'landed' | 'departed'> & {
+  losses?: TaskLogUnitsType[]
+  landed?: TaskLogUnitsType[]
+}
 
 export type TaskLogEntryType = {
   taskId: string

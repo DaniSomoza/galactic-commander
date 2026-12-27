@@ -596,12 +596,15 @@ task goes first.
 
 Each task shows its status, its dates and the reason if it failed. It also shows the planets, units,
 researches, cargo, cost and duration when it has them. A flight shows the units and the cargo it had
-when it departed, even if it lost them later. A planet that the player has not explored only shows
+when it departed, even if it lost them later. A departure can take less than its order, for example after a battle in
+the same second. Then it also shows what the player had requested. A pending or failed departure shows its order. A planet that the player has not explored only shows
 its coordinates. The end of a conquest is never listed.
 
 The **result** is separate from the status. The status only tells if the order could be executed, so a lost battle is a
-completed task. A flight shows if it explored, delivered, colonized, started a conquest, returned or
-was destroyed, and the battle with its losses and loot. It has a link to the battle or exploration report
+completed task. A flight shows if it explored, delivered, colonized, started a conquest or returned, and the battle with its
+losses and loot. After a battle it also shows how the fleet ended: **destroyed** if nobody survived, or **on the surface**
+if there were survivors without a place in a ship. A conquest can start even if the fleet that
+ordered it was destroyed, thanks to an ally, so the log shows both things. It has a link to the battle or exploration report
 while the player keeps that message. Each task has an identifier that can be copied to report a problem.
 
 ## Battle simulator

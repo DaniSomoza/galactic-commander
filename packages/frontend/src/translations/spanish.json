@@ -1267,7 +1267,7 @@
   "TASK_LOG_OUTCOME_COLONIZED": "Colonizado",
   "TASK_LOG_OUTCOME_CONQUEST_STARTED": "Conquista iniciada",
   "TASK_LOG_OUTCOME_RETURNED": "En casa",
-  "TASK_LOG_OUTCOME_DESTROYED": "Destruida",
+  "TASK_LOG_FATE_DESTROYED": "Destruida",
   "TASK_LOG_OUTCOME_MISSION_FAILED": "Misión fallida",
   "TASK_LOG_BATTLE_WON": "Victoria",
   "TASK_LOG_BATTLE_LOST": "Derrota",
@@ -1281,5 +1281,9 @@
   "TASK_LOG_LOSSES": "Unidades perdidas",
   "TASK_LOG_ID": "Identificador",
   "TASK_LOG_COPY_ID": "Copiar identificador",
-  "TASK_LOG_ID_COPIED": "Copiado"
+  "TASK_LOG_ID_COPIED": "Copiado",
+  "TASK_LOG_LANDED": "Supervivientes sin sitio en la flota, en la superficie",
+  "TASK_LOG_FATE_LANDED": "En la superficie",
+  "TASK_LOG_REQUESTED_UNITS": "Unidades solicitadas",
+  "TASK_LOG_REQUESTED_CARGO": "Recursos solicitados"
 }

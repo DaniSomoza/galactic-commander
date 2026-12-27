@@ -1,4 +1,4 @@
-import { TaskLogEntryType } from 'game-api-microservice/src/types/TaskLog'
+import { TaskLogEntryType, TaskLogUnitsType } from 'game-api-microservice/src/types/TaskLog'
 
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import type { Translate } from '../../utils/translateFleetError'
@@ -20,6 +20,10 @@ export function getTaskTitle({ type, details }: TaskLogEntryType, translate: Tra
   return translate(`TASK_LOG_${type}`)
 }
 
+export function getUnitsText(units: TaskLogUnitsType[], translate: Translate): string {
+  return units.map(({ unit, amount }) => `${amount} × ${translate(unit.name)}`).join(', ')
+}
+
 // A short text that says what the task is about.
 export function getTaskSubject({ details }: TaskLogEntryType, translate: Translate): string {
   const { fleetType, units = [], researches = [], planet, alliance } = details
@@ -28,7 +32,7 @@ export function getTaskSubject({ details }: TaskLogEntryType, translate: Transla
     return translate(fleetType)
   }
   if (units.length > 0) {
-    return units.map(({ unit, amount }) => `${amount} × ${translate(unit.name)}`).join(', ')
+    return getUnitsText(units, translate)
   }
   if (researches.length > 0) {
     return researches.map(({ name }) => translate(name)).join(', ')
