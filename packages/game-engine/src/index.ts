@@ -1,5 +1,6 @@
 import engineRepository from './infrastructure/mongodb/repositories/engineRepository'
 import { startMetrics } from './infrastructure/metrics/engineMetrics'
+import { loadOpenSecond } from './infrastructure/metrics/engineStats'
 import { logger, failureContext } from './infrastructure/logging/engineLogger'
 import connectToDatabase, { disconnectFromDatabase } from './infrastructure/mongodb/Database'
 import gameEngine from './application/engine/game-engine'
@@ -18,6 +19,7 @@ async function main() {
   await connectToDatabase()
   await engineRepository.initialize()
 
+  await loadOpenSecond()
   const stopMetrics = startMetrics()
   const engineLoop = startEngineLoop(gameEngine, ONE_SECOND_INTERVAL)
 
@@ -25,7 +27,7 @@ async function main() {
   const shutdown = async () => {
     logger.info({ event: 'stopping' })
     await engineLoop.stop()
-    stopMetrics()
+    await stopMetrics()
     await disconnectFromDatabase()
     process.exit(0)
   }

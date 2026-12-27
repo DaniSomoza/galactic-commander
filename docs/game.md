@@ -607,6 +607,13 @@ if there were survivors without a place in a ship. A conquest can start even if 
 ordered it was destroyed, thanks to an ally, so the log shows both things. It has a link to the battle or exploration report
 while the player keeps that message. Each task has an identifier that can be copied to report a problem.
 
+## Server status
+
+Any player can see if the game works: green, yellow (more than 2 seconds late) or red (more than 30 seconds late, or
+blocked by a task, with the second that it cannot complete). The page also shows how long the engine takes to process the seconds with tasks, and the slowest
+ones with their tasks, battles and units. It never says who fights or where. See
+[how it works](alpha/11-engine-status.md).
+
 ## Battle simulator
 
 Open the battle simulator in the game navigation. Add players to the defending side

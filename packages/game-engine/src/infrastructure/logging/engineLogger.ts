@@ -1,4 +1,5 @@
 import pino from 'pino'
+import { TaskType } from '../../domain/types/ITask'
 import { ITaskDocument } from '../mongodb/models/TaskModel'
 
 // Only emit allowlisted metadata. MongoDB errors may contain queries or credentials.
@@ -11,7 +12,7 @@ export function taskContext(task: ITaskDocument, second: number) {
   const taskId = task._id.toString()
   return {
     taskId,
-    taskType: task.type,
+    taskType: task.type as TaskType,
     correlationId: task.correlationId ?? taskId,
     parentTaskId: task.parentTaskId ?? null,
     simulationSecond: second,

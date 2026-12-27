@@ -2,7 +2,7 @@ import { logger } from '../infrastructure/logging/engineLogger'
 import { createTask } from '../application/tasks/taskFactory'
 import tasks from '../infrastructure/mongodb/repositories/taskRepository'
 import Alliance from '../infrastructure/mongodb/models/AllianceModel'
-import { Types, connection } from 'mongoose'
+import { Types, connection, mongo } from 'mongoose'
 import FLEET_ERRORS from '../domain/errors/fleetErrors'
 import type { PublicBattleReport, BattleReference } from '../domain/combat/resolveBattle'
 import { openBattleReport } from '../infrastructure/mongodb/repositories/battleReportRepository'
@@ -26,6 +26,8 @@ import FleetModel from '../infrastructure/mongodb/models/FleetModel'
 import PointModel from '../infrastructure/mongodb/models/PointModel'
 import UnitModel from '../infrastructure/mongodb/models/UnitModel'
 import MessageModel from '../infrastructure/mongodb/models/MessageModel'
+import EngineHourModel from '../infrastructure/mongodb/models/EngineHourModel'
+import { closeSecondsBefore, saveEngineStats } from '../infrastructure/metrics/engineStats'
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
 
 async function readReport(data: unknown): Promise<PublicBattleReport> {
@@ -102,6 +104,12 @@ test('one battle includes deployment, passive defense and a probe, even on repla
   await processTestTasks(tasks, state)
   const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
   expect(reports).toHaveLength(2)
+  // two ships, a troop and a probe against 40 defenses
+  closeSecondsBefore(Infinity)
+  await saveEngineStats()
+  const hours = await EngineHourModel.find().lean()
+  const fought = hours.flatMap(({ slowest }) => slowest).filter(({ battles }) => battles)
+  expect(fought).toMatchObject([{ battles: 1, battlePlayers: 2, battleUnits: 43 }])
   // the log separates the battle from the status and from the fate of each fleet
   const reportId = (reports[0].data as BattleReference).reportId
   const lost = { status: 'PROCESSED', result: { battle: 'DRAW', reportId } }
@@ -163,6 +171,9 @@ test('rollback preserves the fleet and only surviving ships return after the lan
   const rounds = connection.collection('battlerounds')
   const initialReports = await reports.countDocuments()
   const initialRounds = await rounds.countDocuments()
+  closeSecondsBefore(Infinity)
+  await saveEngineStats()
+  await EngineHourModel.deleteMany({})
   const errors = jest.spyOn(logger, 'error')
   const info = jest.spyOn(logger, 'info')
   const failure = new Error('private@example.org')
@@ -201,7 +212,20 @@ test('rollback preserves the fleet and only surviving ships return after the lan
   expect(await MessageModel.countDocuments()).toBe(0)
   expect(await PointModel.countDocuments({ type: 'Battle', playerId: String(other._id) })).toBe(0)
   expect(await getTaskModel().countDocuments({ status: 'PENDING' })).toBe(1)
+  // the next attempt needs a second transaction
+  const conflict = new mongo.MongoServerError({ message: 'write conflict' })
+  conflict.addErrorLabel('TransientTransactionError')
+  const save = jest.spyOn(MessageModel.prototype, 'save').mockRejectedValueOnce(conflict)
   await processTestTasks(tasks, state)
+  save.mockRestore()
+  // the battle was resolved three times and only one was confirmed
+  closeSecondsBefore(Infinity)
+  await saveEngineStats()
+  const [{ seconds, slowest }] = await EngineHourModel.find().lean()
+  expect(seconds).toBe(1)
+  expect(slowest).toMatchObject([
+    { tasks: 1, battles: 1, battlePlayers: 2, battleUnits: 3, retries: 1, failures: 1 }
+  ])
   expect(await PlanetModel.findById(toPlanet._id)).toMatchObject({ ownerId: null })
   expect(await PointModel.find({ type: 'Battle', playerId: String(other._id) })).toMatchObject([
     { sourceName: testRaceTroopUnit.name, points: testRaceTroopUnit.resourceCost }
