@@ -23,6 +23,8 @@ export async function connectToTestDatabase() {
   // the MongoDB driver loads the os module with a dynamic import(), not supported by the Jest
   // sandbox (CommonJS) without --experimental-vm-modules: we provide it explicitly
   await mongoose.connect(mongoUri, { runtimeAdapters: { os } })
+  // the unique indexes are created in the background: wait for them
+  await UserModel.init()
 }
 
 export async function disconnectToTestDatabase() {

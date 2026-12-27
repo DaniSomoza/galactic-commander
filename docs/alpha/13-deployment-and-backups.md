@@ -78,7 +78,8 @@ How to write a migration is in the [development guide](../development.md#migrati
 - [ ] From another network, only the ports 80 and 443 answer. MongoDB does not.
 - [ ] Requests from other origins are rejected, and the rate limits use the real IP of each player.
 - [ ] Somebody without permission cannot register.
-- [ ] Registration and activation work with a real email ([10](10-session-and-registration.md)).
+- [ ] Registration and activation work with a real email
+      ([checks](10-session-and-registration.md#activation-emails)).
 - [ ] After recreating every container and restarting the server, the data is there and the game continues.
 - [ ] Automatic backups run, old ones are deleted and a failed backup is noticed.
 - [ ] A restore was done from start to end following only the document, and its duration is written.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
+import Alert from '@mui/material/Alert'
 import Container from '@mui/material/Container'
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
@@ -12,12 +13,15 @@ import Select, { SelectChangeEvent } from '@mui/material/Select'
 
 import { RaceType } from 'game-api-microservice/src/types/Race'
 
-import { GAME_DASHBOARD_PATH } from '../../routes/routes'
+import { GAME_DASHBOARD_PATH, LOGIN_PATH } from '../../routes/routes'
 import { GameInfoProvider, useGameInfo } from '../../store/GameInfoContext'
 import { useTranslations } from '../../store/TranslationContext'
 import Stepper from '../../components/stepper/Stepper'
 import Loader from '../../components/loader/Loader'
 import { PlayerProvider, usePlayer } from '../../store/PlayerContext'
+import { useAuthorization } from '../../store/AuthorizationContext'
+import ConnectionError from '../../components/connection-error/ConnectionError'
+import usePlayerStatus from '../../hooks/usePlayerStatus'
 import useTaskTracking from '../../hooks/useTaskTracking'
 
 function CreatePlayerPage() {
@@ -25,7 +29,11 @@ function CreatePlayerPage() {
   const firstAvailableRace = races.find((race) => race.isAvailable)
   const [selectedRace = firstAvailableRace, setSelectedRace] = useState<RaceType>()
 
+  const { translate } = useTranslations()
+  const { sessionToken } = useAuthorization()
   const { player, createNewPlayer, createPlayerTaskId } = usePlayer()
+  const { status, retry } = usePlayerStatus()
+  const [creation, setCreation] = useState<'SENDING' | 'FAILED'>()
 
   const navigate = useNavigate()
 
@@ -35,20 +43,48 @@ function CreatePlayerPage() {
     }
   }, [player, navigate])
 
-  const { isTaskProcessed, stopTaskPolling } = useTaskTracking(createPlayerTaskId)
-
   useEffect(() => {
-    if (isTaskProcessed) {
-      stopTaskPolling()
-      navigate(GAME_DASHBOARD_PATH)
+    if (!sessionToken) {
+      navigate(LOGIN_PATH)
     }
-  }, [isTaskProcessed, stopTaskPolling, navigate])
+  }, [sessionToken, navigate])
 
-  if (!selectedRace) {
+  async function create(raceName: string) {
+    setCreation('SENDING')
+    try {
+      await createNewPlayer(raceName)
+      setCreation(undefined)
+    } catch {
+      // The player can exist or be already ordered (a conflict, or an answer that was lost).
+      await retry()
+      setCreation('FAILED')
+    }
+  }
+
+  const { isTaskProcessed, isTaskError } = useTaskTracking(createPlayerTaskId)
+
+  // Load the player also after an error: another order of the same user can have created it.
+  useEffect(() => {
+    if (isTaskProcessed || isTaskError) {
+      retry()
+    }
+  }, [isTaskProcessed, isTaskError, retry])
+
+  if (status === 'ERROR') {
+    return (
+      <Container component="main" maxWidth="xs" sx={{ marginTop: 4 }} disableGutters>
+        <ConnectionError onRetry={retry} />
+      </Container>
+    )
+  }
+
+  if (!selectedRace || status !== 'MISSING') {
     return <Loader isLoading />
   }
 
-  const isLoading = !!createPlayerTaskId
+  const isOrdered = !!createPlayerTaskId && !isTaskError
+  const isLoading = creation === 'SENDING' || isOrdered
+  const hasFailed = !isLoading && (isTaskError || creation === 'FAILED')
 
   return (
     <Container component="main" maxWidth="xs" disableGutters>
@@ -58,6 +94,8 @@ function CreatePlayerPage() {
           marginTop: 4
         }}
       >
+        {hasFailed && <Alert severity="error">{translate('CREATE_PLAYER_ERROR')}</Alert>}
+
         <Paper variant="outlined">
           {!isLoading ? (
             <Stepper
@@ -71,14 +109,11 @@ function CreatePlayerPage() {
                 {
                   label: 'Confirm',
                   content: (
-                    <ConfirmAndCreatePlayerStep
-                      selectedRace={selectedRace}
-                      createPlayer={createNewPlayer}
-                    />
+                    <ConfirmAndCreatePlayerStep selectedRace={selectedRace} createPlayer={create} />
                   )
                 }
               ]}
-              onFinish={() => createNewPlayer(selectedRace.name)}
+              onFinish={() => create(selectedRace.name)}
             />
           ) : (
             <Loader isLoading loadingText="Creating new player..." />

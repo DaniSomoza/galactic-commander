@@ -41,7 +41,7 @@ async function createUser(request: FastifyRequest, response: FastifyReply) {
 }
 
 const activationCodeSchema = Joi.object<activateUserData>({
-  activationCode: Joi.string()
+  activationCode: Joi.string().required()
 })
 
 async function activateUser(request: FastifyRequest, response: FastifyReply) {

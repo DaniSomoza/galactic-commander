@@ -8,13 +8,14 @@ import { UnitType } from 'game-api-microservice/src/types/Unit'
 import formatCoordinatesLabel from '../utils/formatPlanetCoordinates'
 import { useAuthorization } from './AuthorizationContext'
 import { createPlayer, getPlayer } from '../endpoints/game/playerEndpoints'
+import { getCreatePlayerTaskId, isPlayerNotFound } from '../utils/apiErrors'
 
 const initialContext = {
   player: undefined,
   selectedPlanet: undefined,
   selectPlanet: () => {},
   loadPlayer: () => Promise.resolve({ player: {} as PlayerType }),
-  createNewPlayer: () => {},
+  createNewPlayer: () => Promise.resolve(),
   isPlayerLoading: true,
   createPlayerTaskId: '',
   units: [],
@@ -27,7 +28,7 @@ type playerContextValue = {
   selectedPlanet?: PlanetType
   selectPlanet: (coordinates: string) => void
   loadPlayer: () => Promise<{ player: PlayerType } | undefined>
-  createNewPlayer: (raceName: string) => void
+  createNewPlayer: (raceName: string) => Promise<void>
   isPlayerLoading: boolean
   createPlayerTaskId?: string
   units: UnitType[]
@@ -70,7 +71,13 @@ function PlayerProvider({ children }: PlayerProviderProps) {
 
   const loadPlayer = useCallback(async () => {
     if (sessionToken) {
-      const response = await getPlayer()
+      const response = await getPlayer().catch((error) => {
+        // without a player, the server says if it was already ordered (e.g. before a reload)
+        if (isPlayerNotFound(error)) {
+          setCreatePlayerTaskId(getCreatePlayerTaskId(error))
+        }
+        throw error
+      })
       const { player } = response.data
 
       setPendingQueueWork(response.data.pendingQueueWork)

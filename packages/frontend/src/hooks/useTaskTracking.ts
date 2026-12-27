@@ -1,66 +1,58 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   TaskType,
   TaskTypesTypes,
   ERROR_TASK_STATUS,
   PENDING_TASK_STATUS,
-  PROCESSED_TASK_STATUS,
-  CANCELLED_TASK_STATUS
+  PROCESSED_TASK_STATUS
 } from 'game-api-microservice/src/types/Task'
 
-import usePolling from './usePolling'
-import { getTask as getTaskEndpoint } from '../endpoints/game/taskEndpoints'
+import { getTask } from '../endpoints/game/taskEndpoints'
 
-function useTaskTracking(taskId?: string, customIntervalTime = 1_000) {
-  const [task, setTask] = useState<TaskType<TaskTypesTypes>>()
-
-  const getTask = useCallback(async (taskId: string): Promise<TaskType<TaskTypesTypes>> => {
-    const response = await getTaskEndpoint(taskId)
-    const { task } = response.data
-
-    setTask(task)
-
-    return task
-  }, [])
-
-  const trackTask = useCallback(async () => {
-    if (taskId) {
-      getTask(taskId)
-    }
-  }, [getTask, taskId])
-
-  const stopTaskPolling = usePolling(trackTask, customIntervalTime)
-
-  const isTaskPending = task?.status === PENDING_TASK_STATUS
-  const isTaskProcessed = task?.status === PROCESSED_TASK_STATUS
-  const isTaskError = task?.status === ERROR_TASK_STATUS
-  const isTaskCancelled = task?.status === CANCELLED_TASK_STATUS
+// Asks for a task until it is not pending. A temporary error does not stop it.
+function useTaskTracking(taskId?: string, intervalTime = 1_000) {
+  const [lastTask, setLastTask] = useState<TaskType<TaskTypesTypes>>()
 
   useEffect(() => {
-    async function checkStopTaskPolling() {
-      if (taskId) {
-        const task = await getTask(taskId)
-        const isTaskPending = task?.status === PENDING_TASK_STATUS
-        if (!isTaskPending) {
-          stopTaskPolling()
+    if (!taskId) {
+      return
+    }
+    let timer: ReturnType<typeof setTimeout>
+    let isTracking = true
+
+    async function checkTask(taskId: string) {
+      try {
+        const { task } = (await getTask(taskId)).data
+        if (!isTracking) {
+          return
         }
+        setLastTask(task)
+        if (task.status !== PENDING_TASK_STATUS) {
+          return
+        }
+      } catch {
+        // temporary error, ask again
+      }
+      if (isTracking) {
+        timer = setTimeout(() => checkTask(taskId), intervalTime)
       }
     }
 
-    if (!isTaskPending) {
-      checkStopTaskPolling()
+    checkTask(taskId)
+
+    return () => {
+      isTracking = false
+      clearTimeout(timer)
     }
-  }, [taskId, getTask, stopTaskPolling, isTaskPending])
+  }, [taskId, intervalTime])
+
+  // the result of a previous task is not the one of this task
+  const task = lastTask?.taskId === taskId ? lastTask : undefined
 
   return {
-    task,
-    getTask,
-    stopTaskPolling,
-    isTaskPending,
-    isTaskProcessed,
-    isTaskError,
-    isTaskCancelled
+    isTaskProcessed: task?.status === PROCESSED_TASK_STATUS,
+    isTaskError: task?.status === ERROR_TASK_STATUS
   }
 }
 

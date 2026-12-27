@@ -125,6 +125,7 @@ async function saveTask<T extends TaskType>(task: ITask<T>) {
   return new Task(task).save()
 }
 
+// The last one with this status.
 async function findNewPlayerTaskByUsername(
   username: string,
   status: TaskStatus = PENDING_TASK_STATUS
@@ -134,7 +135,9 @@ async function findNewPlayerTaskByUsername(
     type: NEW_PLAYER_TASK_TYPE,
     'data.username': username,
     status
-  }).exec()
+  })
+    .sort({ _id: -1 })
+    .exec()
 }
 
 async function findTaskById<Type extends TaskType>(taskId: mongoose.Types.ObjectId) {

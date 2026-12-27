@@ -1,9 +1,14 @@
 import axios, { AxiosInstance, AxiosRequestConfig } from 'axios'
 
+import { SESSION_TOKEN_STORAGE_KEY } from '../constants'
+import { getErrorStatus } from '../utils/apiErrors'
+
 const NETWORK_TIMEOUT = 10_000 // 10 seconds timeout
 
 class Api {
   axiosInstance: AxiosInstance
+  // called when the server rejects the current session (expired or invalid token)
+  onSessionRejected?: () => void
 
   constructor() {
     this.axiosInstance = axios.create({
@@ -14,11 +19,30 @@ class Api {
         }
       }
     })
+
+    // The first requests of a reloaded page are sent before any React effect sets the token.
+    this.setSessionToken(localStorage.getItem(SESSION_TOKEN_STORAGE_KEY) ?? '')
+
+    this.axiosInstance.interceptors.response.use(undefined, (error) => {
+      // An old response must not close a newer session.
+      const sentHeader = axios.isAxiosError(error) && error.config?.headers.get('Authorization')
+      if (getErrorStatus(error) === 401 && sentHeader && sentHeader === this.authHeader) {
+        this.onSessionRejected?.()
+      }
+      return Promise.reject(error)
+    })
+  }
+
+  private get authHeader() {
+    return this.axiosInstance.defaults.headers.common['Authorization']
   }
 
   setSessionToken(sessionToken: string) {
-    const authHeader = `Bearer ${sessionToken}`
-    this.axiosInstance.defaults.headers.common['Authorization'] = authHeader
+    if (sessionToken) {
+      this.axiosInstance.defaults.headers.common['Authorization'] = `Bearer ${sessionToken}`
+    } else {
+      delete this.axiosInstance.defaults.headers.common['Authorization']
+    }
   }
 
   get<R>(endpoint: string, config?: AxiosRequestConfig) {

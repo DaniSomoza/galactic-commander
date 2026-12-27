@@ -27,6 +27,33 @@ function Header() {
 
         <ServerTimeLabel />
 
+        <Tooltip title={translate('HEADER_SELECT_LANGUAGE_TOOLTIP')} arrow>
+          <IconButton
+            onClick={() =>
+              setLanguage((language) => (language === 'spanish' ? 'english' : 'spanish'))
+            }
+            size="medium"
+            aria-label={translate('HEADER_SELECT_LANGUAGE_TOOLTIP')}
+            color="inherit"
+          >
+            {language === 'spanish' ? (
+              <img
+                height={'24px'}
+                width={'24px'}
+                src="/languages/es.svg"
+                alt="Icono del idioma español"
+              />
+            ) : (
+              <img
+                height={'24px'}
+                width={'24px'}
+                src="/languages/en.svg"
+                alt="English language icon"
+              />
+            )}
+          </IconButton>
+        </Tooltip>
+
         {sessionToken && (
           <Stack
             spacing={1}
@@ -56,33 +83,6 @@ function Header() {
                 <Badge badgeContent={4} color="info">
                   <MailIcon fontSize="small" />
                 </Badge>
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title={translate('HEADER_SELECT_LANGUAGE_TOOLTIP')} arrow>
-              <IconButton
-                onClick={() =>
-                  setLanguage((language) => (language === 'spanish' ? 'english' : 'spanish'))
-                }
-                size="medium"
-                aria-label={translate('HEADER_SELECT_LANGUAGE_TOOLTIP')}
-                color="inherit"
-              >
-                {language === 'spanish' ? (
-                  <img
-                    height={'24px'}
-                    width={'24px'}
-                    src="/languages/es.svg"
-                    alt="Icono del idioma español"
-                  />
-                ) : (
-                  <img
-                    height={'24px'}
-                    width={'24px'}
-                    src="/languages/en.svg"
-                    alt="English language icon"
-                  />
-                )}
               </IconButton>
             </Tooltip>
 
