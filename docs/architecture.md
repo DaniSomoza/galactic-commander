@@ -320,22 +320,23 @@ the task) and must be checked against the database.
 
 ## Data model (MongoDB, Mongoose)
 
-| Model           | Collection      | Notes                                                                                                    |
-| --------------- | --------------- | -------------------------------------------------------------------------------------------------------- |
-| `EngineState`   | engine          | `lastProcessedTime`, `processingLockId`, `processingLockExpiresAt`                                       |
-| `Planet`        | planets         | coordinates, owner, resources, build lines (`unitBuild`), `exploredBy`, active `conquests`               |
-| `Player`        | players         | unique `user.username`, race (ref), planets (refs), perks, researches (+ active, queue)                  |
-| `Race`          | races           | game content (refs to researches and units)                                                              |
-| `Research`      | researches      | game content                                                                                             |
-| `Unit`          | units           | game content                                                                                             |
-| `PlayerUnits`   | playerunits     | surface units per player and planet, with `stationedAt`                                                  |
-| `Fleet`         | fleets          | flight or orbit, cargo, `isStationed`, `stationedAt`, return and finish flags                            |
-| `Task`          | tasks           | `data` is `Mixed` (typed by `TaskData<Type>`)                                                            |
-| `Message`       | messages        | player inbox; `data` is `Mixed` (typed by `MessageData<Type>`)                                           |
-| `Point`         | points          | points earned by researches and units                                                                    |
-| `EngineHour`    | engine_hours    | statistics of the engine for each real hour with work: counters, maximums, histogram and slowest seconds |
-| `EngineFailure` | engine_failures | tasks with unexpected exceptions, with their attempts                                                    |
-| `User`          | users (auth db) | auth microservice                                                                                        |
+| Model              | Collection         | Notes                                                                                                    |
+| ------------------ | ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `EngineState`      | engine             | `lastProcessedTime`, `processingLockId`, `processingLockExpiresAt`                                       |
+| `Planet`           | planets            | coordinates, owner, resources, build lines (`unitBuild`), `exploredBy`, active `conquests`               |
+| `Player`           | players            | unique `user.username`, race (ref), planets (refs), perks, researches (+ active, queue)                  |
+| `Race`             | races              | game content (refs to researches and units)                                                              |
+| `Research`         | researches         | game content                                                                                             |
+| `Unit`             | units              | game content                                                                                             |
+| `PlayerUnits`      | playerunits        | surface units per player and planet, with `stationedAt`                                                  |
+| `Fleet`            | fleets             | flight or orbit, cargo, `isStationed`, `stationedAt`, return and finish flags                            |
+| `Task`             | tasks              | `data` is `Mixed` (typed by `TaskData<Type>`)                                                            |
+| `Message`          | messages           | player inbox; `data` is `Mixed` (typed by `MessageData<Type>`)                                           |
+| `Point`            | points             | points earned by researches and units                                                                    |
+| `EngineHour`       | engine_hours       | statistics of the engine for each real hour with work: counters, maximums, histogram and slowest seconds |
+| `EngineOpenSecond` | engine_open_second | the simulation second that the engine has not completed yet                                              |
+| `EngineFailure`    | engine_failures    | tasks with unexpected exceptions, with their attempts                                                    |
+| `User`             | users (auth db)    | auth microservice                                                                                        |
 
 - Indexes are declared in the schemas (`Schema.index`) and created by Mongoose when the services
   start (Task, Fleet, PlayerUnits, Planet, Player, Message).
@@ -412,7 +413,9 @@ docker compose logs --no-log-prefix game-engine | jq -R 'fromjson? | select(.eve
 - `task_processed` and `task_rejected` follow commit. Group rejections by `errorCode`.
   Malformed or unsupported tasks become `ERROR` without invoking either handler.
 - For `task_failed`, inspect `stage`, driver code, task ID and database status before intervening.
-  `attempts` counts handler invocations within this execution, including transaction retries.
+  `attempts` counts handler invocations within this execution, including transaction retries. Arrivals share one
+  transaction, so all the tasks of a batch have the same `attempts`: do not add them. The server status counts each
+  repeated transaction once.
   For `stage: arrival_batch`, each entry identifies an affected task. The underlying
   failure may be shared. Check the cycle ID and simulation second together. A failed
   attempt leaves uncommitted arrivals pending for the next cycle.

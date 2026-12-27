@@ -22,6 +22,11 @@ export type ServerStatusType = {
   failingTasks: FailingTaskType[]
   // work that had to finish and will not finish alone
   blocked: { fleets: number; researches: number; builds: number }
+  // second that the engine cannot complete, with the work of all its attempts
+  blockedSecond: SecondStats | null
+  // The totals are saved by hours, so they start at the beginning of the first one.
+  // The slowest seconds are the ones of the exact last 24 hours.
+  lastDayFrom: number
   lastDay: ServerPeriodType
   total: ServerPeriodType
 }

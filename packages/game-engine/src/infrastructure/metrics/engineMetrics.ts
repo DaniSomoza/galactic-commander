@@ -32,7 +32,7 @@ export function recordTask(
   counters.totalTaskMs += durationMs
   counters.handlerAttempts += attempts
   if (outcome === 'processed' || outcome === 'rejected') {
-    countTask(type, outcome, attempts)
+    countTask(type, outcome)
   }
 }
 

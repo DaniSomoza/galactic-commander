@@ -8,6 +8,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 
 import { ServerPeriodType, ServerStatusType } from 'game-api-microservice/src/types/ServerStatus'
+import { SecondStats } from 'game-engine/src/domain/types/IEngineStats'
 
 import FleetDetails, { FleetDetail } from '../../components/active-fleet/FleetDetails'
 import Loader from '../../components/loader/Loader'
@@ -64,6 +65,11 @@ function ServerStatusPage() {
         <ToggleButton value="lastDay">{translate('SERVER_STATUS_LAST_DAY')}</ToggleButton>
         <ToggleButton value="total">{translate('SERVER_STATUS_TOTAL')}</ToggleButton>
       </ToggleButtonGroup>
+      <Typography variant="body2" color="textSecondary" sx={{ textAlign: 'center' }}>
+        {period === 'lastDay'
+          ? translate('SERVER_STATUS_LAST_DAY_HELP', formatTimestamp(status.lastDayFrom))
+          : translate('SERVER_STATUS_TOTAL_HELP')}
+      </Typography>
       <Performance period={status[period]} />
       <SlowestSeconds period={status[period]} />
     </Stack>
@@ -72,7 +78,7 @@ function ServerStatusPage() {
 
 function CurrentStatus({ status }: { status: ServerStatusType }) {
   const { translate } = useTranslations()
-  const { health, blocked, failingTasks } = status
+  const { health, blocked, blockedSecond, failingTasks } = status
 
   return (
     <Paper variant="outlined" sx={{ padding: 1.5 }}>
@@ -82,7 +88,9 @@ function CurrentStatus({ status }: { status: ServerStatusType }) {
           <Chip
             size="small"
             color={healthColor[health]}
-            label={translate(`SERVER_STATUS_${health}`)}
+            label={translate(
+              failingTasks.length ? 'SERVER_STATUS_BLOCKED' : `SERVER_STATUS_${health}`
+            )}
           />
         </Stack>
 
@@ -111,9 +119,22 @@ function CurrentStatus({ status }: { status: ServerStatusType }) {
             )}
           </Alert>
         ))}
+        {blockedSecond && (
+          <Stack>
+            <Typography variant="body2" color="textSecondary">
+              {translate('SERVER_STATUS_BLOCKED_SECOND')}
+            </Typography>
+            <SecondDetails stats={blockedSecond} />
+          </Stack>
+        )}
         {(blocked.fleets > 0 || blocked.researches > 0 || blocked.builds > 0) && (
           <Alert severity="warning">
-            {translate('SERVER_STATUS_BLOCKED', blocked.fleets, blocked.researches, blocked.builds)}
+            {translate(
+              'SERVER_STATUS_UNFINISHED',
+              blocked.fleets,
+              blocked.researches,
+              blocked.builds
+            )}
           </Alert>
         )}
       </Stack>
@@ -171,46 +192,58 @@ function SlowestSeconds({ period }: { period: ServerPeriodType }) {
   return (
     <Paper variant="outlined" sx={{ padding: 1.5 }}>
       <Typography variant="h6">{translate('SERVER_STATUS_SLOWEST')}</Typography>
-      <Typography variant="body2" color="textSecondary">
-        {translate(period.slowest.length ? 'SERVER_STATUS_SLOWEST_HELP' : 'SERVER_STATUS_EMPTY')}
-      </Typography>
       {period.slowest.map((stats) => (
-        <Stack
-          key={`${stats.second}-${stats.startedAt}`}
-          sx={{ gap: 1, borderTop: 1, borderColor: 'divider', marginTop: 1.5, paddingTop: 1.5 }}
-        >
-          <Typography variant="subtitle2">
-            {formatTimestamp(stats.second)} · {formatMs(stats.durationMs)}
-          </Typography>
-          <Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap' }}>
-            {Object.entries(stats.tasksByType).map(([type, amount]) => (
-              <Chip
-                key={type}
-                size="small"
-                variant="outlined"
-                label={`${formatAmount(amount)} × ${translate(`TASK_LOG_${type}`)}`}
-              />
-            ))}
-          </Stack>
-          <FleetDetails
-            units={[]}
-            details={[
-              { label: translate('SERVER_STATUS_LAG_START'), value: formatLag(stats.lagStartMs) },
-              { label: translate('SERVER_STATUS_LAG_END'), value: formatLag(stats.lagEndMs) },
-              ...[
-                { label: translate('SERVER_STATUS_REJECTED'), amount: stats.rejected },
-                { label: translate('SERVER_STATUS_RETRIES'), amount: stats.retries },
-                { label: translate('SERVER_STATUS_BATTLES'), amount: stats.battles },
-                { label: translate('SERVER_STATUS_BATTLE_PLAYERS'), amount: stats.battlePlayers },
-                { label: translate('SERVER_STATUS_BATTLE_UNITS'), amount: stats.battleUnits }
-              ]
-                .filter(({ amount }) => amount > 0)
-                .map(({ label, amount }) => ({ label, value: formatAmount(amount) }))
-            ]}
-          />
-        </Stack>
+        <SecondDetails key={`${stats.second}-${stats.startedAt}`} stats={stats} />
       ))}
+      {!period.slowest.length && (
+        <Typography variant="body2" color="textSecondary">
+          {translate('SERVER_STATUS_EMPTY')}
+        </Typography>
+      )}
     </Paper>
+  )
+}
+
+function SecondDetails({ stats }: { stats: SecondStats }) {
+  const { translate } = useTranslations()
+
+  return (
+    <Stack sx={{ gap: 1, borderTop: 1, borderColor: 'divider', marginTop: 1.5, paddingTop: 1.5 }}>
+      <Typography variant="subtitle2">
+        {formatTimestamp(stats.second)} · {formatMs(stats.durationMs)}
+      </Typography>
+      <Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap' }}>
+        {Object.entries(stats.tasksByType).map(([type, amount]) => (
+          <Chip
+            key={type}
+            size="small"
+            variant="outlined"
+            label={`${formatAmount(amount)} × ${translate(`TASK_LOG_${type}`)}`}
+          />
+        ))}
+      </Stack>
+      <FleetDetails
+        units={[]}
+        details={[
+          {
+            label: translate('SERVER_STATUS_STARTED_AT'),
+            value: formatTimestamp(stats.startedAt)
+          },
+          { label: translate('SERVER_STATUS_LAG_START'), value: formatLag(stats.lagStartMs) },
+          { label: translate('SERVER_STATUS_LAG_END'), value: formatLag(stats.lagEndMs) },
+          ...[
+            { label: translate('SERVER_STATUS_REJECTED'), amount: stats.rejected },
+            { label: translate('SERVER_STATUS_RETRIES'), amount: stats.retries },
+            { label: translate('SERVER_STATUS_FAILURES'), amount: stats.failures },
+            { label: translate('SERVER_STATUS_BATTLES'), amount: stats.battles },
+            { label: translate('SERVER_STATUS_BATTLE_PLAYERS'), amount: stats.battlePlayers },
+            { label: translate('SERVER_STATUS_BATTLE_UNITS'), amount: stats.battleUnits }
+          ]
+            .filter(({ amount }) => amount > 0)
+            .map(({ label, amount }) => ({ label, value: formatAmount(amount) }))
+        ]}
+      />
+    </Stack>
   )
 }
 

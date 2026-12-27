@@ -19,7 +19,7 @@ let now = 1_800_000_000_000
 
 beforeEach(async () => {
   // each test starts without the cache of the previous one
-  now += HOUR * 1_000
+  now = (Math.floor(now / HOUR) + 1_000) * HOUR
   jest.spyOn(Date, 'now').mockImplementation(() => now)
   await setClock(now)
 })
@@ -63,9 +63,10 @@ const failure = (_id: string, attempts: number, lastFailedAt = now): IEngineFail
   lastFailedAt
 })
 
-const second = (durationMs: number): SecondStats => ({
+const second = (durationMs: number, endedAt = now): SecondStats => ({
   second: now,
-  startedAt: now,
+  startedAt: endedAt,
+  endedAt,
   durationMs,
   lagStartMs: 0,
   lagEndMs: durationMs,
@@ -73,13 +74,16 @@ const second = (durationMs: number): SecondStats => ({
   tasksByType: { NEW_PLAYER_TASK: 1 },
   rejected: 0,
   retries: 0,
+  failures: 0,
   battles: 0,
   battlePlayers: 0,
   battleUnits: 0
 })
 
-const addHour = (_id: number, durationMs: number) =>
-  engineStatsRepository.addToHour({
+// The hour of the real time when the engine worked on a second.
+const addHour = (time: number, durationMs: number, details = [second(durationMs, time)]) => {
+  const _id = Math.floor(time / HOUR) * HOUR
+  return engineStatsRepository.addToHour({
     _id,
     processed: 3,
     rejected: 1,
@@ -91,8 +95,9 @@ const addHour = (_id: number, durationMs: number) =>
     longest: { value: durationMs, second: _id },
     maxLag: { value: durationMs, second: _id },
     mostTasks: { value: 4, second: _id },
-    slowest: [second(durationMs)]
+    slowest: details
   })
+}
 
 it('needs a session', async () => {
   expect((await request()).statusCode).toBe(401)
@@ -120,7 +125,9 @@ it('is right without any data', async () => {
     pendingTasks: 0,
     overdueTasks: 0,
     failingTasks: [],
+    blockedSecond: null,
     blocked: { fleets: 0, researches: 0, builds: 0 },
+    lastDayFrom: now - 24 * HOUR,
     lastDay: empty,
     total: empty
   })
@@ -240,7 +247,7 @@ it('separates the last day from the whole game', async () => {
   await addHour(now - HOUR, 4)
   const { lastDay, total } = await getStatus()
   expect(lastDay).toMatchObject({ processed: 3, seconds: 1, meanMs: 4, p95Ms: 4 })
-  expect(lastDay.slowest).toEqual([second(4)])
+  expect(lastDay.slowest).toEqual([second(4, now - HOUR)])
   expect(total).toMatchObject({
     processed: 6,
     rejected: 2,
@@ -248,6 +255,63 @@ it('separates the last day from the whole game', async () => {
     longest: { value: 900, second: now - 48 * HOUR }
   })
   expect(total.slowest.map(({ durationMs }) => durationMs)).toEqual([900, 4])
+})
+
+describe('the last 24 hours', () => {
+  const MINUTE = 60_000
+
+  it.each([0, 30, 59])('are right %i minutes after the start of an hour', async (minutes) => {
+    const hour = now
+    now += minutes * MINUTE
+    await setClock(now)
+    const inside = now - 24 * HOUR + 15 * MINUTE
+    const outside = now - 24 * HOUR - MINUTE
+    await addHour(inside, 700)
+    await addHour(outside, 900)
+    const { lastDayFrom, lastDay, total } = await getStatus()
+
+    // the details are exact, also when both seconds are in the same hour
+    expect(lastDay.slowest).toEqual([second(700, inside)])
+    // the totals have the whole first hour
+    expect(lastDayFrom).toBe(hour - 24 * HOUR)
+    expect(lastDay.seconds).toBe(minutes === 0 ? 1 : 2)
+    expect(total).toMatchObject({ seconds: 2, longest: { value: 900 } })
+    expect(total.slowest).toHaveLength(2)
+  })
+
+  it('uses the time of the work, not the simulation second', async () => {
+    const old = { ...second(800), second: now - 72 * HOUR, lagEndMs: 72 * HOUR }
+    await addHour(now, 800, [old])
+    expect((await getStatus()).lastDay.slowest).toEqual([old])
+  })
+
+  it('uses the same period for the tasks with exceptions', async () => {
+    now += 30 * MINUTE
+    await setClock(now)
+    await EngineFailureModel.insertMany([
+      failure('a', 1, now - 24 * HOUR - 10 * MINUTE),
+      failure('b', 1, now - 25 * HOUR)
+    ])
+    const { lastDay, total } = await getStatus()
+    expect([lastDay.failedTasks, total.failedTasks]).toEqual([1, 2])
+  })
+})
+
+it('shows the blocked second until the engine completes it', async () => {
+  const blocked = { ...second(90), failures: 5 }
+  await engineStatsRepository.saveOpenSecond(blocked)
+  await setClock(blocked.second - 1_000)
+  expect((await getStatus()).blockedSecond).toEqual(blocked)
+
+  now += 5_000
+  await setClock(now)
+  expect((await getStatus()).blockedSecond).toBeNull()
+
+  // an open second without exceptions is normal
+  now += 5_000
+  await engineStatsRepository.saveOpenSecond(second(90))
+  await setClock(now)
+  expect((await getStatus()).blockedSecond).toBeNull()
 })
 
 it('shares the answer for some seconds, but not an error', async () => {

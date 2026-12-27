@@ -10,6 +10,7 @@ import AllianceModel from 'game-engine/dist/infrastructure/mongodb/models/Allian
 import EngineState from 'game-engine/dist/infrastructure/mongodb/models/EngineState'
 import EngineHourModel from 'game-engine/dist/infrastructure/mongodb/models/EngineHourModel'
 import EngineFailureModel from 'game-engine/dist/infrastructure/mongodb/models/EngineFailureModel'
+import EngineOpenSecondModel from 'game-engine/dist/infrastructure/mongodb/models/EngineOpenSecondModel'
 import ENGINE_MOCK from 'game-engine/dist/test/mocks/engineMock'
 import researches from 'game-engine/dist/assets/researches/researches'
 import races from 'game-engine/dist/assets/races/races'
@@ -121,6 +122,7 @@ export async function restoreTestDatabase() {
   await EngineState.deleteMany({})
   await EngineHourModel.deleteMany({})
   await EngineFailureModel.deleteMany({})
+  await EngineOpenSecondModel.deleteMany({})
   await RaceModel.deleteMany({})
   await ResearchModel.deleteMany({})
   await PlanetModel.deleteMany({})

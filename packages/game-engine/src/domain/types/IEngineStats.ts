@@ -4,21 +4,27 @@ import { TaskType } from './ITask'
 // so $max keeps the highest value.
 export type EngineRecord = { value: number; second: number }
 
-// Real work of one simulation second with tasks. The same second can be processed more than once:
-// an order without date runs in the last processed second.
+// Real work of one simulation second with tasks. The engine can need several batches and attempts to
+// complete it: an order without date runs in the last processed second, and an unexpected exception
+// repeats the tasks that were not confirmed. All of them are added here.
 export type SecondStats = {
   second: number
+  // real time of the first and the last work
   startedAt: number
+  endedAt: number
+  // time spent working, without the waits between cycles
   durationMs: number
-  // real time minus the simulation second
+  // real time minus the simulation second, at the first and the last work. It only grows
   lagStartMs: number
   lagEndMs: number
-  // processed and rejected tasks
+  // processed and rejected tasks. A task without commit is not here
   tasks: number
   tasksByType: Partial<Record<TaskType, number>>
   rejected: number
-  // extra attempts of the transactions
+  // times that MongoDB repeated a transaction, whatever the number of its tasks
   retries: number
+  // attempts of the second that ended with an unexpected exception
+  failures: number
   battles: number
   // players and units that fought in those battles
   battlePlayers: number

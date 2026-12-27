@@ -37,6 +37,8 @@ and 4,000 ms when it ends. Second 10,011 can take 20 ms and still have almost 4,
   clock every second, so an old clock means that it is stopped, blocked or slow. A stopped engine does not need to
   write anything.
 - **Pending and overdue tasks**: a task is overdue when it should have run more than 2 seconds ago.
+- **Blocked second**: the second that the engine cannot complete because a task throws. It shows its failed attempts,
+  the time spent in all of them, its lag and the tasks that are already completed.
 - **Tasks that fail repeatedly**: pending tasks with 3 or more unexpected exceptions. A task that recovers leaves
   the list.
 - **Work that did not finish on time**: fleets in flight, researches and builds that had to end before the last
@@ -45,20 +47,47 @@ and 4,000 ms when it ends. Second 10,011 can take 20 ms and still have almost 4,
 
 ### Performance
 
-`processTasks.ts` measures each second with tasks. `engineStats.ts` keeps the values in memory and saves them every
-minute, when the engine stops and after a cycle with an error. It is outside the transactions of the game: a crash
-loses at most the last minute, and a failure while saving is only logged.
+The unit is the **simulation second**, with all its batches and attempts. The engine can need several: an order without
+date runs in the last processed second, a cycle has a limit of batches, and an exception repeats the tasks that were not
+confirmed.
 
-| Collection        | What it stores                                                                           | Retention                  |
-| ----------------- | ---------------------------------------------------------------------------------------- | -------------------------- |
-| `engine_hours`    | One document for each real hour with work: counters, maximums and histogram of durations | Whole game                 |
-| `engine_hours`    | Inside it, the details of the 20 slowest seconds of the hour                             | 30 days                    |
-| `engine_failures` | One document for each task with an unexpected exception: class of the error and attempts | Whole game, it is very few |
+`engineStats.ts` keeps one **open second** in memory and adds to it:
+
+- the time spent working, also in the attempts that fail. The waits between cycles do not count;
+- the tasks and battles, only after their commit. What was rolled back is not there, so nothing is counted twice;
+- the lag when its first work started and when the last one ended;
+- **repeated transactions**: times that MongoDB repeated a transaction. One transaction with 500 arrivals that is
+  repeated once is 1, not 500. The production of resources counts too;
+- **failed attempts**: times that an unexpected exception stopped the second. The next cycle tries it again.
+
+The second is closed when the clock of the engine passes it, at the end of a cycle, as it cannot have more tasks. Only then it is
+one sample of the histogram, the maximums and the slowest seconds, in the real hour when its last work ended.
+
+The values are saved every minute, when the engine stops and after a cycle with an error. It is outside the
+transactions of the game: a crash loses at most the last minute, and a failure while saving is only logged.
+
+| Collection           | What it stores                                                                           | Retention                  |
+| -------------------- | ---------------------------------------------------------------------------------------- | -------------------------- |
+| `engine_hours`       | One document for each real hour with work: counters, maximums and histogram of durations | Whole game                 |
+| `engine_hours`       | Inside it, the details of the 20 slowest seconds of the hour                             | 30 days                    |
+| `engine_open_second` | One document with the open second, to show a blocked one and to continue after a restart | Until the second is closed |
+| `engine_failures`    | One document for each task with an unexpected exception: class of the error and attempts | Whole game, it is very few |
 
 - The histogram has fixed ranges: 10, 25, 50, 100, 250, 500, 1,000, 2,500 and 5,000 ms. The mean and the maximums
   are exact. p95 and p99 are the upper limit of their range, and the page says that they are approximate.
 - The second of a detail leads to its tasks: it is their `processedAt`.
 - A task with several exceptions is counted once, with its attempts.
+- **Last 24 hours**: the totals have whole hours, so they start at the beginning of the first one and can have almost
+  25 hours. The page shows the exact start. The slowest seconds are exact: they use the real time when their work
+  ended, not the simulation second, as an engine that recovers works today on old seconds.
+- **Whole game**: the totals and maximums are complete, but there are only details of the last 30 days.
+
+Known limits:
+
+- Each engine has its own open second. With several replicas, a second whose batches are done by different ones is
+  counted once by each. The deployment has one engine. Sharing it would need a write for each second.
+- If MongoDB confirms a task but its answer is lost, the engine finds the task already processed and does not count it.
+- Only 20 details are kept for each hour. In the first hour of the last 24, some can be older than the limit.
 
 ### Page
 
@@ -74,7 +103,8 @@ shows its type, id and the class of the exception, never its message or its data
 
 - [x] With the engine stopped for a minute, the page shows the lag growing. After the start, it returns to zero.
 - [x] A second that is slow on purpose appears with its duration, tasks by type and time.
-- [x] A task that always throws appears as failing repeatedly, with its attempts.
+- [x] A task that always throws appears as failing repeatedly, with its attempts, and with the second that it blocks.
+- [x] A second with several batches, attempts or restarts is only one second, with all its time and tasks.
 - [x] A fleet without arrival and a research without finish task are detected.
 - [x] The history is still there after restarting the engine.
 - [x] A day without players adds no details, only summaries of hours with work.
@@ -83,7 +113,8 @@ shows its type, id and the class of the exception, never its message or its data
 ## Tests
 
 Engine: duration and lag with a controlled clock, catch-up of several seconds, histogram and percentiles, limit of
-details, restart, failure while saving and retried tasks counted once. API: each abnormal state,
+details, restart, failure while saving, seconds with several batches, exceptions before and after confirmed tasks, and
+repeated transactions. API: each abnormal state, the limits of the last 24 hours,
 empty database and no private data. Frontend: three states, and server that does not answer.
 
 Seeing a blocked task does not unblock it. In 0.0.1 it is [solved by hand](14-server-maintenance.md#by-hand-during-001).

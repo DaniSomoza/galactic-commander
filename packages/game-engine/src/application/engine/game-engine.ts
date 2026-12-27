@@ -1,5 +1,5 @@
 import { recordCycle } from '../../infrastructure/metrics/engineMetrics'
-import { saveEngineStats } from '../../infrastructure/metrics/engineStats'
+import { closeSecondsBefore, saveEngineStats } from '../../infrastructure/metrics/engineStats'
 import { logger, failureContext } from '../../infrastructure/logging/engineLogger'
 import { randomUUID } from 'crypto'
 
@@ -47,6 +47,7 @@ async function gameEngine() {
           throw new Error('Processing lock lost')
         }
         recordCycle('cycles')
+        closeSecondsBefore(currentSecond)
         const stats = {
           event: 'cycle_finished',
           selected,

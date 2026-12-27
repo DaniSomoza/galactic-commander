@@ -4,6 +4,7 @@ import getServerHealth, {
   NORMAL_LAG,
   REPEATED_FAILURES
 } from 'game-engine/dist/domain/engine/getServerHealth'
+import getStartOfHour from 'game-engine/dist/domain/engine/getStartOfHour'
 import summarizeEngineHours from 'game-engine/dist/domain/engine/summarizeEngineHours'
 import getSecond from 'game-engine/dist/domain/shared/getSecond'
 import engineRepository from 'game-engine/dist/infrastructure/mongodb/repositories/engineRepository'
@@ -46,6 +47,7 @@ async function readServerStatus(checkedAt: number): Promise<ServerStatusType> {
     pendingTasks: await engineStatsRepository.countPendingTasks(),
     overdueTasks: await engineStatsRepository.countOverdueTasks(second - NORMAL_LAG),
     failingTasks,
+    blockedSecond: await findBlockedSecond(lastProcessedTime),
     blocked: await engineStatsRepository.countBlockedWork(lastProcessedTime),
     ...(await getPeriods(checkedAt - DAY))
   }
@@ -69,16 +71,24 @@ async function findFailingTasks(): Promise<FailingTaskType[]> {
     }))
 }
 
+// The saved second can be one that the engine completed in the last minute.
+async function findBlockedSecond(lastProcessedTime: number) {
+  const openSecond = await engineStatsRepository.findOpenSecond()
+  const isBlocked = openSecond && openSecond.failures > 0 && openSecond.second >= lastProcessedTime
+  return isBlocked ? openSecond : null
+}
+
 async function getPeriods(yesterday: number) {
   const hours = await engineStatsRepository.findHours()
+  const lastDayFrom = getStartOfHour(yesterday)
 
   const getPeriod = async (from: number): Promise<ServerPeriodType> => ({
-    ...summarizeEngineHours(hours.filter(({ _id }) => _id >= from)),
-    failedTasks: await engineStatsRepository.countFailures(from),
+    ...summarizeEngineHours(hours.filter(({ _id }) => _id >= getStartOfHour(from))),
+    failedTasks: await engineStatsRepository.countFailures(getStartOfHour(from)),
     slowest: await engineStatsRepository.findSlowestSeconds(from, SLOWEST_SECONDS)
   })
 
-  return { lastDay: await getPeriod(yesterday), total: await getPeriod(0) }
+  return { lastDayFrom, lastDay: await getPeriod(yesterday), total: await getPeriod(0) }
 }
 
 const serverStatusService = {

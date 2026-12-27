@@ -1,4 +1,7 @@
+import { mongo } from 'mongoose'
+
 import gameEngine from '../application/engine/game-engine'
+import processTasks from '../application/engine/processTasks'
 import { TASK_HANDLER } from '../application/tasks/taskRegistry'
 import { createTask } from '../application/tasks/taskFactory'
 import {
@@ -9,13 +12,28 @@ import {
 import getServerHealth from '../domain/engine/getServerHealth'
 import summarizeEngineHours from '../domain/engine/summarizeEngineHours'
 import GameEngineError from '../domain/errors/GameEngineError'
-import { NEW_PLAYER_TASK_TYPE, NewPlayerTaskType } from '../domain/types/ITask'
-import { measureSecond, saveEngineStats } from '../infrastructure/metrics/engineStats'
+import {
+  FINISH_FLEET_TASK_TYPE,
+  NEW_PLAYER_TASK_TYPE,
+  NewPlayerTaskType,
+  START_RESEARCH_TASK_TYPE
+} from '../domain/types/ITask'
+import {
+  closeSecondsBefore,
+  countBattle,
+  countRetries,
+  countTask,
+  loadOpenSecond,
+  measureSecond,
+  saveEngineStats
+} from '../infrastructure/metrics/engineStats'
 import { startMetrics } from '../infrastructure/metrics/engineMetrics'
 import EngineFailureModel from '../infrastructure/mongodb/models/EngineFailureModel'
 import EngineHourModel from '../infrastructure/mongodb/models/EngineHourModel'
+import EngineOpenSecondModel from '../infrastructure/mongodb/models/EngineOpenSecondModel'
 import EngineState from '../infrastructure/mongodb/models/EngineState'
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
+import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
 import engineStatsRepository, {
   SLOWEST_PER_HOUR
 } from '../infrastructure/mongodb/repositories/engineStatsRepository'
@@ -25,18 +43,20 @@ const HOUR = 3_600_000
 const START = 500_000 * HOUR
 
 const originalHandler = TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler
+const originalResearchHandler = TASK_HANDLER[START_RESEARCH_TASK_TYPE].handler
 let now = START
 
 beforeEach(async () => {
   now = START
   jest.spyOn(Date, 'now').mockImplementation(() => now)
-  await saveEngineStats()
+  await completeAndSave()
   await EngineHourModel.deleteMany({})
   await EngineFailureModel.deleteMany({})
   await EngineState.updateOne({ _id: 'engine' }, { lastProcessedTime: START })
 })
 afterEach(() => {
   TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = originalHandler
+  TASK_HANDLER[START_RESEARCH_TASK_TYPE].handler = originalResearchHandler
   jest.restoreAllMocks()
 })
 
@@ -55,6 +75,19 @@ function takeTime(durationMs: number, startedAt = now) {
   }
 }
 
+// Like the next cycle without tasks and the next periodic save.
+async function completeAndSave() {
+  closeSecondsBefore(Infinity)
+  await saveEngineStats()
+}
+
+// MongoDB repeats the transaction after this error.
+function transientError() {
+  const error = new mongo.MongoServerError({ message: 'write conflict' })
+  error.addErrorLabel('TransientTransactionError')
+  return error
+}
+
 const getHours = () => EngineHourModel.find().sort({ _id: 1 }).lean()
 
 describe('the measures of a second', () => {
@@ -66,7 +99,7 @@ describe('the measures of a second', () => {
     await gameEngine()
     takeTime(20)
     await gameEngine()
-    await saveEngineStats()
+    await completeAndSave()
 
     const [hour] = await getHours()
     expect(hour.slowest).toMatchObject([
@@ -94,7 +127,7 @@ describe('the measures of a second', () => {
       return []
     }
     await gameEngine()
-    await saveEngineStats()
+    await completeAndSave()
     const [hour] = await getHours()
     expect(hour).toMatchObject({ processed: 1, rejected: 1, failedCycles: 0 })
     expect(hour.mostTasks).toEqual({ value: 2, second: START })
@@ -102,6 +135,7 @@ describe('the measures of a second', () => {
       {
         second: START,
         startedAt: START,
+        endedAt: START,
         durationMs: 0,
         lagStartMs: 0,
         lagEndMs: 0,
@@ -109,6 +143,7 @@ describe('the measures of a second', () => {
         tasksByType: { NEW_PLAYER_TASK: 2 },
         rejected: 1,
         retries: 0,
+        failures: 0,
         battles: 0,
         battlePlayers: 0,
         battleUnits: 0
@@ -121,8 +156,198 @@ describe('the measures of a second', () => {
 
   it('stores nothing when there are no tasks', async () => {
     await gameEngine()
-    await saveEngineStats()
+    await completeAndSave()
     expect(await getHours()).toEqual([])
+  })
+})
+
+describe('a second with several batches', () => {
+  it('adds the batches of different cycles, without the wait between them', async () => {
+    await addTask(START)
+    takeTime(600)
+    await gameEngine()
+    // a periodic save in the middle does not divide the second
+    await saveEngineStats()
+    expect((await getHours()).flatMap(({ slowest }) => slowest ?? [])).toEqual([])
+
+    now += 300
+    const data = { playerId: 'a'.repeat(24), researchId: 'b'.repeat(24) }
+    await getTaskModel().create(
+      createTask({ type: START_RESEARCH_TASK_TYPE, data, executeTaskAt: START })
+    )
+    TASK_HANDLER[START_RESEARCH_TASK_TYPE].handler = async () => {
+      now = START + 1_500
+      return []
+    }
+    await gameEngine()
+
+    // the next cycle closes the second, although it has no tasks
+    now = START + 2_000
+    await gameEngine()
+    await saveEngineStats()
+    const [hour, ...others] = await getHours()
+    expect(others).toEqual([])
+    expect(hour).toMatchObject({
+      processed: 2,
+      seconds: 1,
+      totalMs: 1_200,
+      slowSeconds: 1,
+      histogram: { [getDurationRange(1_200)]: 1 },
+      longest: { value: 1_200, second: START },
+      maxLag: { value: 1_500, second: START },
+      mostTasks: { value: 2, second: START }
+    })
+    expect(Object.keys(hour.histogram)).toHaveLength(1)
+    expect(hour.slowest).toMatchObject([
+      {
+        second: START,
+        startedAt: START,
+        endedAt: START + 1_500,
+        durationMs: 1_200,
+        lagStartMs: 0,
+        lagEndMs: 1_500,
+        tasks: 2,
+        tasksByType: { NEW_PLAYER_TASK: 1, START_RESEARCH_TASK: 1 }
+      }
+    ])
+    expect(await EngineOpenSecondModel.countDocuments()).toBe(0)
+  })
+
+  it('counts two seconds of the same call separately', async () => {
+    const tasks = [await addTask(START + 1_000), await addTask(START + 2_000)]
+    now = START + 2_000
+    takeTime(5)
+    await processTasks(tasks, { lastProcessedTime: START })
+    await completeAndSave()
+    const [hour] = await getHours()
+    expect(hour).toMatchObject({ processed: 2, seconds: 2, mostTasks: { value: 1 } })
+  })
+
+  it('saves the second in the hour when its work ended', async () => {
+    await addTask(START + HOUR - 1_000)
+    now = START + HOUR - 1_000
+    takeTime(3_000)
+    await gameEngine()
+    await completeAndSave()
+    const hours = await getHours()
+    expect(hours.map(({ _id, seconds }) => [_id, seconds])).toEqual([[START + HOUR, 1]])
+  })
+
+  it('continues with the open second after a restart', async () => {
+    await addTask(START)
+    takeTime(700)
+    await gameEngine()
+    await startMetrics()()
+    const saved = (await engineStatsRepository.findOpenSecond())!
+    expect(saved).toMatchObject({ second: START, durationMs: 700, tasks: 1 })
+
+    // the memory of the new process is empty
+    await completeAndSave()
+    await EngineHourModel.deleteMany({})
+    await engineStatsRepository.saveOpenSecond(saved)
+    await loadOpenSecond()
+    expect(await engineStatsRepository.findOpenSecond()).toBeNull()
+
+    await addTask(START)
+    takeTime(700)
+    await gameEngine()
+    await completeAndSave()
+    const [hour] = await getHours()
+    expect(hour).toMatchObject({ seconds: 1, totalMs: 1_400, slowSeconds: 1 })
+    expect(hour.mostTasks).toEqual({ value: 2, second: START })
+  })
+
+  it('gives the totals of a second with a large battle and a repeated transaction', async () => {
+    const work = (tasks: number, durationMs: number, count = () => {}) =>
+      measureSecond(START, async () => {
+        now += durationMs
+        for (let i = 0; i < tasks; i++) {
+          countTask(FINISH_FLEET_TASK_TYPE, 'processed')
+        }
+        count()
+      })
+    await work(200, 1_500)
+    await work(300, 2_500, () => {
+      countBattle(20, 200_000)
+      countRetries(1)
+    })
+    await completeAndSave()
+    const [hour] = await getHours()
+    expect(hour).toMatchObject({
+      processed: 500,
+      seconds: 1,
+      slowSeconds: 1,
+      longest: { value: 4_000, second: START },
+      maxLag: { value: 4_000, second: START },
+      mostTasks: { value: 500, second: START }
+    })
+    expect(hour.slowest).toMatchObject([
+      {
+        durationMs: 4_000,
+        lagStartMs: 0,
+        lagEndMs: 4_000,
+        tasksByType: { FINISH_FLEET_UNITS_TASK: 500 },
+        battles: 1,
+        battlePlayers: 20,
+        battleUnits: 200_000,
+        retries: 1
+      }
+    ])
+  })
+})
+
+describe('the transactions that MongoDB repeats', () => {
+  async function getSecond() {
+    await completeAndSave()
+    const [hour] = await getHours()
+    expect(hour.slowest).toHaveLength(1)
+    return hour.slowest[0]
+  }
+
+  it.each([0, 1])('counts %i repetitions of a single task', async (retries) => {
+    await addTask(START)
+    let attempts = 0
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = async () => {
+      if (attempts++ < retries) {
+        throw transientError()
+      }
+      return []
+    }
+    await gameEngine()
+    expect(await getSecond()).toMatchObject({ tasks: 1, retries, failures: 0 })
+  })
+
+  // Arrivals without a fleet are rejected inside the transaction that all of them share.
+  async function addArrivals(amount: number) {
+    for (let i = 0; i < amount; i++) {
+      const data = { fleetId: 'f'.repeat(24) }
+      await getTaskModel().create(
+        createTask({ type: FINISH_FLEET_TASK_TYPE, data, executeTaskAt: START })
+      )
+    }
+  }
+
+  it.each([0, 1, 2])('counts %i repetitions of 5 arrivals once for all', async (retries) => {
+    await addArrivals(5)
+    const read = jest.spyOn(taskRepository, 'findPendingByIds')
+    for (let i = 0; i < retries; i++) {
+      read.mockRejectedValueOnce(transientError())
+    }
+    await gameEngine()
+    expect(await getSecond()).toMatchObject({ tasks: 5, rejected: 5, retries, failures: 0 })
+  })
+
+  it('separates the repetitions from the attempts of the next cycles', async () => {
+    await addArrivals(5)
+    jest
+      .spyOn(taskRepository, 'findPendingByIds')
+      .mockRejectedValueOnce(transientError())
+      .mockRejectedValueOnce(transientError())
+      .mockRejectedValueOnce(new Error('unavailable'))
+    await gameEngine()
+    await gameEngine()
+    expect(await getSecond()).toMatchObject({ tasks: 5, retries: 2, failures: 1 })
+    expect(await EngineFailureModel.find().lean()).toHaveLength(5)
   })
 })
 
@@ -136,6 +361,7 @@ describe('the storage', () => {
     now = START + 1_000
     takeTime(30)
     await gameEngine()
+    closeSecondsBefore(Infinity)
     await startMetrics()()
 
     const hours = await getHours()
@@ -157,7 +383,7 @@ describe('the storage', () => {
       takeTime(1)
       await gameEngine()
     }
-    await saveEngineStats()
+    await completeAndSave()
     expect((await getHours()).map(({ _id }) => _id)).toEqual([
       START,
       START + HOUR,
@@ -167,16 +393,16 @@ describe('the storage', () => {
 
   it('keeps only the slowest seconds of each hour, also when it saves several times', async () => {
     const measure = (durationMs: number) =>
-      measureSecond(START, async () => {
+      measureSecond(START + durationMs * 1_000, async () => {
         now += durationMs
       })
     for (let duration = 1; duration <= SLOWEST_PER_HOUR + 5; duration++) {
       await measure(duration)
       if (duration % 10 === 0) {
-        await saveEngineStats()
+        await completeAndSave()
       }
     }
-    await saveEngineStats()
+    await completeAndSave()
     const [hour] = await getHours()
     expect(hour.seconds).toBe(SLOWEST_PER_HOUR + 5)
     expect(hour.slowest).toHaveLength(SLOWEST_PER_HOUR)
@@ -185,6 +411,9 @@ describe('the storage', () => {
     const slowest = await engineStatsRepository.findSlowestSeconds(START, 3)
     expect(slowest.map(({ durationMs }) => durationMs)).toEqual([25, 24, 23])
     expect(await engineStatsRepository.findSlowestSeconds(START + HOUR, 3)).toEqual([])
+    // the last ones, although all of them are in the same hour
+    const last = await engineStatsRepository.findSlowestSeconds(slowest[1].endedAt, 9)
+    expect(last.map(({ durationMs }) => durationMs)).toEqual([25, 24])
   })
 
   it('deletes the details after 30 days and keeps the totals', async () => {
@@ -192,11 +421,11 @@ describe('the storage', () => {
     await measure()
     now += 30 * 24 * HOUR
     await measure()
-    await saveEngineStats()
+    await completeAndSave()
     expect(await engineStatsRepository.findSlowestSeconds(0, 9)).toHaveLength(2)
     now += HOUR
     await measure()
-    await saveEngineStats()
+    await completeAndSave()
     const hours = await getHours()
     expect(hours.map(({ seconds, slowest }) => [seconds, slowest?.length])).toEqual([
       [1, undefined],
@@ -210,6 +439,7 @@ describe('the storage', () => {
     takeTime(1)
     const task = await addTask(START)
     await gameEngine()
+    closeSecondsBefore(Infinity)
     await expect(saveEngineStats()).resolves.toBeUndefined()
     expect(await getTaskModel().findById(task._id)).toMatchObject({ status: 'PROCESSED' })
   })
@@ -243,9 +473,99 @@ describe('the tasks with exceptions', () => {
 
     takeTime(1)
     await gameEngine()
-    await saveEngineStats()
+    await completeAndSave()
     const [hour] = await getHours()
     expect(hour).toMatchObject({ processed: 1, rejected: 0, failedCycles: 4, seconds: 1 })
+  })
+})
+
+describe('a second with exceptions', () => {
+  // Runs one step in each call of the handler: its duration, and if it throws.
+  function setSteps(steps: { ms: number; fails?: boolean }[]) {
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = async () => {
+      const step = steps.shift()!
+      now += step.ms
+      if (step.fails) {
+        throw new TypeError('secret')
+      }
+      return []
+    }
+  }
+
+  async function expectTotals(expected: object) {
+    now += 1_000
+    await gameEngine()
+    await saveEngineStats()
+    const [hour] = await getHours()
+    expect(hour.processed).toBe(await getTaskModel().countDocuments({ status: 'PROCESSED' }))
+    expect(hour.seconds).toBe(1)
+    expect(hour.slowest).toMatchObject([expected])
+    return hour
+  }
+
+  it('keeps the work confirmed before the exception', async () => {
+    await addTask(START)
+    await addTask(START)
+    setSteps([{ ms: 4_000 }, { ms: 0, fails: true }, { ms: 10 }])
+    await gameEngine()
+    await gameEngine()
+    const hour = await expectTotals({
+      durationMs: 4_010,
+      tasks: 2,
+      tasksByType: { NEW_PLAYER_TASK: 2 },
+      failures: 1,
+      retries: 0
+    })
+    expect(hour).toMatchObject({ slowSeconds: 1, mostTasks: { value: 2, second: START } })
+  })
+
+  it('adds the time of every failed attempt, also without confirmed tasks', async () => {
+    await addTask(START)
+    await addTask(START)
+    await addTask(START)
+    setSteps([
+      { ms: 100, fails: true },
+      { ms: 200 },
+      { ms: 300 },
+      { ms: 400, fails: true },
+      { ms: 500, fails: true },
+      { ms: 600 }
+    ])
+    for (let cycle = 0; cycle < 4; cycle++) {
+      await gameEngine()
+      // the waits are not work
+      now += 50
+    }
+    await expectTotals({ durationMs: 2_100, tasks: 3, failures: 3 })
+  })
+
+  it('shows a blocked second before it is completed, without counting it', async () => {
+    await addTask(START)
+    await addTask(START)
+    setSteps([{ ms: 40 }, ...Array.from({ length: 5 }, () => ({ ms: 10, fails: true }))])
+    for (let cycle = 0; cycle < 5; cycle++) {
+      await gameEngine()
+    }
+    // each failed cycle saves it
+    expect(await engineStatsRepository.findOpenSecond()).toMatchObject({
+      second: START,
+      tasks: 1,
+      durationMs: 90,
+      lagEndMs: 90,
+      failures: 5
+    })
+    const [hour] = await getHours()
+    expect(hour).toMatchObject({ processed: 1, failedCycles: 5 })
+    expect(hour.seconds).toBe(0)
+  })
+
+  it('does not stop the game when the open second cannot be saved', async () => {
+    jest.spyOn(engineStatsRepository, 'saveOpenSecond').mockRejectedValue(new Error('down'))
+    const task = await addTask(START)
+    setSteps([{ ms: 1, fails: true }, { ms: 1 }])
+    await gameEngine()
+    await gameEngine()
+    expect(await getTaskModel().findById(task._id)).toMatchObject({ status: 'PROCESSED' })
   })
 })
 
