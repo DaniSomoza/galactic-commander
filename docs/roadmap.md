@@ -159,7 +159,7 @@ the player (new task types to activate and to restore them).
 | Snackbars / notifications                                                                     | 🟡 local snackbars in the galaxy page             |
 | [Incoming fleets](battles.md#incoming-fleets-and-visibility) for owners and stationed players | ✅                                                |
 | Battle reports                                                                                | ✅                                                |
-| Points / ranking section                                                                      | ⬜ [alpha](alpha/12-ranking.md)                   |
+| Points / ranking section                                                                      | ✅ [alpha](alpha/12-ranking.md)                   |
 | Favorite planets                                                                              | ⬜                                                |
 | In game chat between players ❓                                                               | ⬜                                                |
 | Game alerts (news, maintenance...)                                                            | ⬜                                                |

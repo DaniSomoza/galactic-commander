@@ -14,7 +14,7 @@ How to read the feature documents:
 ## Where we are
 
 - **Done:** all the rules of the game, five playable races, special planets, battles, alliances and the inbox.
-- **Missing to launch:** the server with its backups and the review of the scoring.
+- **Missing to launch:** the server with its backups.
 - **Not needed to launch:** see [During the alpha](#during-the-alpha).
 
 ## Missing to launch, in order
@@ -25,7 +25,7 @@ How to read the feature documents:
 | 10  | ✅ [Session, registration and login](alpha/10-session-and-registration.md) | Small  | Nothing else can be tested comfortably in a real server before this. The check with a real email is part of 13               |
 | 13  | [Deployment, updates and backups](alpha/13-deployment-and-backups.md)      | Large  | It has the most unknowns (server, domain, email). Doing it early leaves time to rehearse, and the next ones are tested on it |
 | 11  | ✅ [Engine diagnostics and server status](alpha/11-engine-status.md)       | Medium | It needs a server running for days to be useful. It must collect data before the players arrive                              |
-| 12  | [Individual ranking](alpha/12-ranking.md): scoring review and API          | Small  | Independent. It must be right before the first real point                                                                    |
+| 12  | ✅ [Individual ranking](alpha/12-ranking.md)                               | Small  | Independent. It must be right before the first real point                                                                    |
 
 The number is the one of the document, not the order. One pull request for each feature. 13 can be divided: first the
 server, then the closed registration, then backups and rehearsals.
@@ -37,7 +37,7 @@ flowchart LR
     F13 --> F11[11 Engine status ✅]
     F13 --> R[Rehearsal]
     F11 --> R
-    F12[12 Scoring and ranking API] --> R
+    F12[12 Ranking ✅] --> R
     R --> A[Alpha 0.0.1]
 ```
 
@@ -46,7 +46,6 @@ flowchart LR
 They do not block the start:
 
 - better design of the pages of login, registration and create player, whose texts are not all translated;
-- the page of the individual ranking;
 - final images of the units;
 - visual fixes;
 - balance changes from the experience of the players, always with a [migration](development.md#migrations).
@@ -66,7 +65,7 @@ They do not block the start:
 | Candidate                             | What happens today                                                                                                                        |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | **Fleets blocked after an error**     | If an arrival is rejected, its fleet stays in flight and uses a slot. The diagnostics will detect it. The owner needs a way to recover it |
-| **Empty sections**                    | Resources, Specials, Ranking and Settings are in the menu without content, and the dashboard shows an empty box. Hide them                |
+| **Empty sections**                    | Resources, Specials and Settings are in the menu without content, and the dashboard shows an empty box. Hide them                         |
 | **"Schedule" buttons without effect** | They appear for researches and units but do nothing. Hide them or connect them to the API, which already accepts a date                   |
 | **Way to send feedback**              | There is none. An external channel is enough for a few friends                                                                            |
 
@@ -87,7 +86,7 @@ deep space. They stay in the [roadmap](roadmap.md).
 
 **Code**
 
-- [ ] Features 10 to 13 (of 12, scoring and API) merged, with their acceptance criteria checked.
+- [ ] Features 10 to 13 merged, with their acceptance criteria checked.
 - [ ] Every candidate "before the first external player" is done or rejected by the owner.
 - [ ] Tests and linter green in `main`. The three Dependabot alerts reviewed.
 - [ ] Version `0.0.1` in the packages and a git tag. Images built from that tag.

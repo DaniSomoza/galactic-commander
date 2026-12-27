@@ -182,7 +182,7 @@ Units are built on a planet and belong to the race (or are special units):
   a queue. Building costs `resourceCost × amount` and takes
   `buildBaseTime × amount` reduced by the building bonuses.
 - Units with a bonus give it to the player multiplied by the amount of units built (e.g. heroes).
-- Finished researches and units give **points** to the player (`Point` model, not shown yet).
+- Finished researches and units give **points** to the player (`Point` model), see the [ranking](#ranking).
 
 ## Cancelling researches and builds
 
@@ -587,6 +587,12 @@ The player inbox (`Message` model) contains:
 
 Messages can be read and deleted. The frontend shows the unread count in the navigation bar.
 
+## Ranking
+
+The Ranking section orders all the players by their total points, 20 per page, with their race, their alliance and the
+points of researches, builds and battles. Points are never lost. In a tie, the player who reached the score first goes
+first, and then by name. An open page is updated every minute, and a new score can take up to two minutes to appear.
+
 ## Logs
 
 The Logs section lists the tasks of the player, 20 per page: every order and every end of a research,
@@ -633,5 +639,5 @@ does not delete real battle messages. See the [implementation notes](combat-impl
 ## Not implemented yet
 
 Activatable specials,
-ranking/points page, the scheduling UI for researches and units, and the content of the races
+the scheduling UI for researches and units, and the content of the races
 other than pirates. See the [roadmap](roadmap.md).

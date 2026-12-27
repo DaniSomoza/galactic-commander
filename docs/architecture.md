@@ -376,6 +376,8 @@ unreadMessages }`...
   include the conqueror, their alliance and the end time (`findConquests`).
 - `GET /planets?tab=&page=` returns `{ planets, total, pages }`. The query always filters by the
   `exploredBy` of the session player (indexed), so the total does not reveal unexplored planets.
+- `GET /ranking?page=` returns `{ players, position, ownPage, total, pages }`, the [ranking](alpha/12-ranking.md). All the
+  requests share the same ranking for a minute, and only check that the player exists.
 - `GET /server-status` returns `{ status }`, the [server status](alpha/11-engine-status.md). Every player
   sees the same totals, without names, planets or data of the tasks.
 - `GET /tasks?status=&category=&from=&to=&page=` returns `{ tasks, total, pages }`, the task log. The query
