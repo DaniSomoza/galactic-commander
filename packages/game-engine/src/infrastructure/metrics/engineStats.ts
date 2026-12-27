@@ -7,6 +7,7 @@ import {
   SecondStats
 } from '../../domain/types/IEngineStats'
 import { TaskType } from '../../domain/types/ITask'
+import runInTransaction from '../mongodb/runInTransaction'
 import { failureContext, logger } from '../logging/engineLogger'
 import engineStatsRepository, {
   SLOWEST_PER_HOUR
@@ -17,6 +18,8 @@ import engineStatsRepository, {
 
 const SLOW_SECOND = 1_000
 const DETAILS_RETENTION = 30 * 24 * HOUR
+// if the storage fails for a long time, the oldest values are discarded
+const MAX_UNSAVED = 60
 
 let hours = new Map<number, IEngineHour>()
 let failures = new Map<string, IEngineFailure>()
@@ -24,7 +27,10 @@ let failures = new Map<string, IEngineFailure>()
 // it can still have more batches or attempts.
 let current: SecondStats | undefined
 let isOpenSecondSaved = false
-let lastSave = Promise.resolve()
+// Values of the saves that failed, to try them again.
+let unsaved: { hours: Map<number, IEngineHour>; failures: Map<string, IEngineFailure> }[] = []
+let runningSave = Promise.resolve()
+let waitingSave: Promise<void> | undefined
 
 function getHour(time = Date.now()): IEngineHour {
   const _id = getStartOfHour(time)
@@ -153,45 +159,59 @@ function addSecond(stats: SecondStats) {
     .slice(0, SLOWEST_PER_HOUR)
 }
 
-// One save at a time, so an old open second never replaces a newer one.
+// One save at a time, so an old open second never replaces a newer one. The calls that arrive while one
+// is running share the next one.
 export function saveEngineStats() {
-  lastSave = lastSave.then(save)
-  return lastSave
+  waitingSave ??= runningSave.then(() => {
+    waitingSave = undefined
+    runningSave = save()
+    return runningSave
+  })
+  return waitingSave
 }
 
 async function save() {
   const openSecond = structuredClone(current)
-  const pendingHours = [...hours.values()]
-  const pendingFailures = [...failures.values()]
-  hours = new Map()
-  failures = new Map()
+  if (hours.size || failures.size) {
+    unsaved = [...unsaved, { hours, failures }].slice(-MAX_UNSAVED)
+    hours = new Map()
+    failures = new Map()
+  }
+  if (!openSecond && !isOpenSecondSaved && !unsaved.length) {
+    return
+  }
   try {
-    // The open second is not in its hour yet. It is saved apart to show a blocked second, and to
-    // continue with it after a restart.
-    if (openSecond) {
-      isOpenSecondSaved = true
-      await engineStatsRepository.saveOpenSecond(openSecond)
-    } else if (isOpenSecondSaved) {
-      await engineStatsRepository.takeOpenSecond()
-      isOpenSecondSaved = false
-    }
-    for (const hour of pendingHours) {
-      await engineStatsRepository.addToHour(hour)
-      await engineStatsRepository.deleteDetails(hour._id - DETAILS_RETENTION)
-    }
-    for (const failure of pendingFailures) {
-      await engineStatsRepository.addFailure(failure)
-    }
+    // All or nothing: a second leaves the open document only when its hour has it. After a crash or an
+    // error, MongoDB has the values of the previous save, so nothing is lost or counted twice.
+    await runInTransaction(async () => {
+      for (const { hours, failures } of unsaved) {
+        for (const hour of hours.values()) {
+          await engineStatsRepository.addToHour(hour)
+        }
+        for (const failure of failures.values()) {
+          await engineStatsRepository.addFailure(failure)
+        }
+      }
+      if (openSecond) {
+        await engineStatsRepository.saveOpenSecond(openSecond)
+      } else {
+        await engineStatsRepository.deleteOpenSecond()
+      }
+    })
+    unsaved = []
+    isOpenSecondSaved = !!openSecond
+    await engineStatsRepository.deleteDetails(getStartOfHour(Date.now()) - DETAILS_RETENTION)
   } catch (error) {
-    // not saved again: some of them could be counted twice
     logger.error({ event: 'engine_stats_failed', ...failureContext(error) })
   }
 }
 
-// When the engine starts, it continues with the second that the previous process left open.
+// When the engine starts, it continues with the second that the previous process left open. The saved
+// one stays until the next save replaces it, because this process can stop before.
 export async function loadOpenSecond() {
   try {
-    current = (await engineStatsRepository.takeOpenSecond()) ?? undefined
+    current = (await engineStatsRepository.findOpenSecond()) ?? undefined
+    isOpenSecondSaved = !!current
   } catch (error) {
     logger.error({ event: 'engine_stats_failed', ...failureContext(error) })
   }

@@ -79,10 +79,8 @@ async function findOpenSecond() {
   return document?.stats ?? null
 }
 
-// Finds and deletes it, so only one engine continues with it.
-async function takeOpenSecond() {
-  const document = await EngineOpenSecondModel.findByIdAndDelete(openSecondId).lean().exec()
-  return document?.stats ?? null
+async function deleteOpenSecond() {
+  await EngineOpenSecondModel.deleteOne({ _id: openSecondId }).exec()
 }
 
 function findHours() {
@@ -159,7 +157,7 @@ const engineStatsRepository = {
   deleteDetails,
   saveOpenSecond,
   findOpenSecond,
-  takeOpenSecond,
+  deleteOpenSecond,
   findHours,
   findSlowestSeconds,
   countFailures,

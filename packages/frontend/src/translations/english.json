@@ -1226,8 +1226,8 @@
   "SERVER_STATUS_BLOCKED": "Blocked",
   "SERVER_STATUS_UNFINISHED": "Work that did not finish on time: {0} fleets, {1} researches and {2} builds",
   "SERVER_STATUS_BLOCKED_SECOND": "Second that the engine cannot complete, with the work of all its attempts",
-  "SERVER_STATUS_LAST_DAY_HELP": "The totals count whole hours, from {0}. The slowest seconds are from the exact last 24 hours",
-  "SERVER_STATUS_TOTAL_HELP": "The totals are from the whole game. The details of the slowest seconds are only kept for 30 days",
+  "SERVER_STATUS_LAST_DAY_HELP": "The totals include whole hours from {0}. The slowest seconds are the ones recorded in the last 24 hours. The 20 slowest of each hour are kept for 30 days",
+  "SERVER_STATUS_TOTAL_HELP": "The totals and maximums are from the whole game. The 20 slowest seconds of each hour are kept for 30 days",
   "SERVER_STATUS_STARTED_AT": "Processed at",
   "SERVER_STATUS_FAILURES": "Failed attempts",
 

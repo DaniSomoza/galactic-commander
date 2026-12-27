@@ -1226,8 +1226,8 @@
   "SERVER_STATUS_BLOCKED": "Bloqueado",
   "SERVER_STATUS_UNFINISHED": "Trabajos que no terminaron a su hora: {0} flotas, {1} investigaciones y {2} construcciones",
   "SERVER_STATUS_BLOCKED_SECOND": "Segundo que el motor no consigue completar, con el trabajo de todos sus intentos",
-  "SERVER_STATUS_LAST_DAY_HELP": "Los totales cuentan horas completas, desde el {0}. Los segundos más lentos son de las últimas 24 horas exactas",
-  "SERVER_STATUS_TOTAL_HELP": "Los totales son de toda la partida. Los detalles de los segundos más lentos solo se guardan 30 días",
+  "SERVER_STATUS_LAST_DAY_HELP": "Los totales incluyen horas completas desde el {0}. Los segundos más lentos son los registrados durante las últimas 24 horas. Se conservan los 20 más lentos de cada hora durante 30 días",
+  "SERVER_STATUS_TOTAL_HELP": "Los totales y los máximos son de toda la partida. Se conservan los 20 segundos más lentos de cada hora durante 30 días",
   "SERVER_STATUS_STARTED_AT": "Procesado el",
   "SERVER_STATUS_FAILURES": "Intentos fallidos",
 

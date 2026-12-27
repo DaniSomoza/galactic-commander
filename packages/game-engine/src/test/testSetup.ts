@@ -13,6 +13,7 @@ import PlanetModel from '../infrastructure/mongodb/models/PlanetModel'
 import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
 import AllianceModel from '../infrastructure/mongodb/models/AllianceModel'
+import { saveEngineStats } from '../infrastructure/metrics/engineStats'
 import EngineState from '../infrastructure/mongodb/models/EngineState'
 import EngineHourModel from '../infrastructure/mongodb/models/EngineHourModel'
 import EngineFailureModel from '../infrastructure/mongodb/models/EngineFailureModel'
@@ -37,6 +38,9 @@ export async function connectToTestDatabase() {
   })
   const mongoUri = mongoTestDB.getUri()
   await mongoose.connect(mongoUri, { runtimeAdapters: { os } })
+  // Mongoose stops the queries when the last heartbeat is too old for Date.now(). The tests move the
+  // clock, so it must not use the heartbeats.
+  mongoose.connection.getClient().removeAllListeners('serverHeartbeatSucceeded')
   // create the collections and indexes before the tests (they can not be created in parallel
   // with a transaction)
   await mongoose.connection.syncIndexes()
@@ -118,6 +122,8 @@ export async function mockTestGameDatabase() {
 export async function restoreTestDatabase() {
   await AllianceModel.deleteMany({})
   await EngineState.deleteMany({})
+  // a failed cycle does not wait for its save
+  await saveEngineStats()
   await EngineHourModel.deleteMany({})
   await EngineFailureModel.deleteMany({})
   await EngineOpenSecondModel.deleteMany({})

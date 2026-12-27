@@ -23,7 +23,6 @@ import {
   countBattle,
   countRetries,
   countTask,
-  loadOpenSecond,
   measureSecond,
   saveEngineStats
 } from '../infrastructure/metrics/engineStats'
@@ -33,6 +32,7 @@ import EngineHourModel from '../infrastructure/mongodb/models/EngineHourModel'
 import EngineOpenSecondModel from '../infrastructure/mongodb/models/EngineOpenSecondModel'
 import EngineState from '../infrastructure/mongodb/models/EngineState'
 import getTaskModel from '../infrastructure/mongodb/models/TaskModel'
+import runInTransaction from '../infrastructure/mongodb/runInTransaction'
 import taskRepository from '../infrastructure/mongodb/repositories/taskRepository'
 import engineStatsRepository, {
   SLOWEST_PER_HOUR
@@ -233,30 +233,6 @@ describe('a second with several batches', () => {
     expect(hours.map(({ _id, seconds }) => [_id, seconds])).toEqual([[START + HOUR, 1]])
   })
 
-  it('continues with the open second after a restart', async () => {
-    await addTask(START)
-    takeTime(700)
-    await gameEngine()
-    await startMetrics()()
-    const saved = (await engineStatsRepository.findOpenSecond())!
-    expect(saved).toMatchObject({ second: START, durationMs: 700, tasks: 1 })
-
-    // the memory of the new process is empty
-    await completeAndSave()
-    await EngineHourModel.deleteMany({})
-    await engineStatsRepository.saveOpenSecond(saved)
-    await loadOpenSecond()
-    expect(await engineStatsRepository.findOpenSecond()).toBeNull()
-
-    await addTask(START)
-    takeTime(700)
-    await gameEngine()
-    await completeAndSave()
-    const [hour] = await getHours()
-    expect(hour).toMatchObject({ seconds: 1, totalMs: 1_400, slowSeconds: 1 })
-    expect(hour.mostTasks).toEqual({ value: 2, second: START })
-  })
-
   it('gives the totals of a second with a large battle and a repeated transaction', async () => {
     const work = (tasks: number, durationMs: number, count = () => {}) =>
       measureSecond(START, async () => {
@@ -416,6 +392,23 @@ describe('the storage', () => {
     expect(last.map(({ durationMs }) => durationMs)).toEqual([25, 24])
   })
 
+  // Accepted for the alpha: keeping every second would need much more storage.
+  it('can miss a second of the first partial hour, but its totals have it', async () => {
+    const measure = (durationMs: number) =>
+      measureSecond(now, async () => {
+        now += durationMs
+      })
+    for (let i = 0; i < SLOWEST_PER_HOUR; i++) {
+      await measure(5_000)
+    }
+    now = START + HOUR / 2
+    await measure(4_000)
+    await completeAndSave()
+    expect(await engineStatsRepository.findSlowestSeconds(START + HOUR / 2, 10)).toEqual([])
+    const [hour] = await getHours()
+    expect(hour).toMatchObject({ seconds: 21, slowSeconds: 21, totalMs: 104_000 })
+  })
+
   it('deletes the details after 30 days and keeps the totals', async () => {
     const measure = () => measureSecond(now, async () => {})
     await measure()
@@ -455,7 +448,8 @@ describe('the tasks with exceptions', () => {
       now = START + attempt * 1_000
       await gameEngine()
     }
-    // saved in each failed cycle, without waiting for the next minute
+    // saved after each failed cycle, without waiting for the next minute
+    await saveEngineStats()
     expect(await EngineFailureModel.find().lean()).toEqual([
       {
         _id: task._id.toString(),
@@ -546,7 +540,7 @@ describe('a second with exceptions', () => {
     for (let cycle = 0; cycle < 5; cycle++) {
       await gameEngine()
     }
-    // each failed cycle saves it
+    await saveEngineStats()
     expect(await engineStatsRepository.findOpenSecond()).toMatchObject({
       second: START,
       tasks: 1,
@@ -566,6 +560,195 @@ describe('a second with exceptions', () => {
     await gameEngine()
     await gameEngine()
     expect(await getTaskModel().findById(task._id)).toMatchObject({ status: 'PROCESSED' })
+  })
+})
+
+describe('the restarts', () => {
+  // A new process has its own memory, and only shares the database with the previous one.
+  async function startProcess() {
+    let engine!: typeof import('../infrastructure/metrics/engineStats')
+    jest.isolateModules(() => {
+      jest.doMock('../infrastructure/mongodb/repositories/engineStatsRepository', () => ({
+        __esModule: true,
+        default: engineStatsRepository,
+        SLOWEST_PER_HOUR
+      }))
+      jest.doMock('../infrastructure/mongodb/runInTransaction', () => ({
+        __esModule: true,
+        default: runInTransaction
+      }))
+      engine = jest.requireActual('../infrastructure/metrics/engineStats')
+    })
+    await engine.loadOpenSecond()
+    return engine
+  }
+  type Engine = Awaited<ReturnType<typeof startProcess>>
+
+  // Like a cycle that fails after confirming some tasks.
+  async function failAttempt(engine: Engine, durationMs: number, count = () => {}) {
+    const attempt = engine.measureSecond(START, async () => {
+      now += durationMs
+      count()
+      throw new Error('test')
+    })
+    await expect(attempt).rejects.toThrow('test')
+  }
+
+  async function finish(engine: Engine, durationMs: number) {
+    await engine.measureSecond(START, async () => {
+      now += durationMs
+      engine.countTask(NEW_PLAYER_TASK_TYPE, 'processed')
+    })
+    engine.closeSecondsBefore(Infinity)
+  }
+
+  it.each([1, 2, 5])('keeps the saved work after %i restarts without saving', async (restarts) => {
+    let engine = await startProcess()
+    await failAttempt(engine, 4_000)
+    await engine.saveEngineStats()
+
+    for (let i = 0; i < restarts; i++) {
+      engine = await startProcess()
+      // only the work that was not saved is lost
+      await failAttempt(engine, 300)
+    }
+    engine = await startProcess()
+    await finish(engine, 10)
+    await engine.saveEngineStats()
+
+    const [hour] = await getHours()
+    expect(hour).toMatchObject({ seconds: 1, totalMs: 4_010, longest: { value: 4_010 } })
+    expect(await engineStatsRepository.findOpenSecond()).toBeNull()
+  })
+
+  it('adds the attempts of several processes, with their tasks and battles', async () => {
+    let engine = await startProcess()
+    await failAttempt(engine, 1_000, () => {
+      engine.countTask(NEW_PLAYER_TASK_TYPE, 'processed')
+      engine.countTask(FINISH_FLEET_TASK_TYPE, 'rejected')
+      engine.countBattle(20, 200_000)
+      engine.countRetries(2)
+    })
+    await engine.saveEngineStats()
+    for (let i = 0; i < 3; i++) {
+      engine = await startProcess()
+      await failAttempt(engine, 1_000)
+      await engine.saveEngineStats()
+      // the wait is not work, but it is lag
+      now += 500
+    }
+    engine = await startProcess()
+    await finish(engine, 10)
+    await engine.saveEngineStats()
+
+    const [hour] = await getHours()
+    expect(hour).toMatchObject({ processed: 2, rejected: 1, seconds: 1 })
+    expect(hour.slowest).toEqual([
+      {
+        second: START,
+        startedAt: START,
+        endedAt: START + 5_510,
+        durationMs: 4_010,
+        lagStartMs: 0,
+        lagEndMs: 5_510,
+        tasks: 3,
+        tasksByType: { NEW_PLAYER_TASK: 2, FINISH_FLEET_UNITS_TASK: 1 },
+        rejected: 1,
+        retries: 2,
+        failures: 4,
+        battles: 1,
+        battlePlayers: 20,
+        battleUnits: 200_000
+      }
+    ])
+  })
+
+  it('does not count a completed second again', async () => {
+    let engine = await startProcess()
+    await failAttempt(engine, 100)
+    await engine.saveEngineStats()
+    engine = await startProcess()
+    await finish(engine, 10)
+    // the next second is already open when the previous one is saved
+    await engine.measureSecond(START + 1_000, async () => {
+      now += 20
+    })
+    await engine.saveEngineStats()
+    expect(await getHours()).toMatchObject([{ seconds: 1, totalMs: 110 }])
+    expect(await engineStatsRepository.findOpenSecond()).toMatchObject({ second: START + 1_000 })
+
+    for (let i = 0; i < 2; i++) {
+      engine = await startProcess()
+      engine.closeSecondsBefore(Infinity)
+      await engine.saveEngineStats()
+    }
+    expect(await getHours()).toMatchObject([{ seconds: 2, totalMs: 130 }])
+  })
+
+  // The hour is already updated when the save stops, but not the open second.
+  it.each(['crash', 'error'])('saves all or nothing after a %s', async (reason) => {
+    let engine = await startProcess()
+    await failAttempt(engine, 100)
+    await engine.saveEngineStats()
+    const [saved] = await getHours()
+
+    await finish(engine, 10)
+    const remove = jest
+      .spyOn(engineStatsRepository, 'deleteOpenSecond')
+      .mockRejectedValueOnce(new Error('down'))
+    await engine.saveEngineStats()
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(await getHours()).toEqual([saved])
+    expect(await engineStatsRepository.findOpenSecond()).toMatchObject({ durationMs: 100 })
+
+    if (reason === 'crash') {
+      engine = await startProcess()
+      await finish(engine, 10)
+    }
+    // an error is saved again, without counting it twice
+    await engine.saveEngineStats()
+    await engine.saveEngineStats()
+    expect(await getHours()).toMatchObject([{ processed: 1, seconds: 1, totalMs: 110 }])
+    expect(await engineStatsRepository.findOpenSecond()).toBeNull()
+  })
+
+  it('saves everything when it stops during a periodic save', async () => {
+    const engine = await startProcess()
+    await failAttempt(engine, 100)
+    let continueSave = () => {}
+    const save = engineStatsRepository.saveOpenSecond
+    jest.spyOn(engineStatsRepository, 'saveOpenSecond').mockImplementationOnce(async (stats) => {
+      await new Promise<void>((resolve) => (continueSave = resolve))
+      return save(stats)
+    })
+    const periodic = engine.saveEngineStats()
+    while (!jest.mocked(engineStatsRepository.saveOpenSecond).mock.calls.length) {
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+    await failAttempt(engine, 200)
+    const stop = engine.saveEngineStats()
+    continueSave()
+    await Promise.all([periodic, stop])
+    expect(await engineStatsRepository.findOpenSecond()).toMatchObject({
+      durationMs: 300,
+      failures: 2
+    })
+  })
+
+  it('does not wait for a slow save to continue the game', async () => {
+    let continueSave = () => {}
+    jest
+      .spyOn(engineStatsRepository, 'saveOpenSecond')
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (continueSave = resolve)))
+    const task = await addTask(START)
+    TASK_HANDLER[NEW_PLAYER_TASK_TYPE].handler = async () => {
+      throw new Error('test')
+    }
+    await gameEngine()
+    takeTime(1)
+    await gameEngine()
+    expect(await getTaskModel().findById(task._id)).toMatchObject({ status: 'PROCESSED' })
+    continueSave()
   })
 })
 

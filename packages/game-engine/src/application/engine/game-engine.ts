@@ -89,8 +89,8 @@ async function gameEngine() {
     await engineRepository
       .releaseProcessingLock(lockId)
       .catch((error) => log.error({ event: 'release_failed', ...failureContext(error) }))
-    // the owner must see at once a task that blocks the engine
-    await saveEngineStats()
+    // The owner must see at once a task that blocks the engine. The next cycle does not wait for it.
+    void saveEngineStats()
   }
 }
 

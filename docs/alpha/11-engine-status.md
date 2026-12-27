@@ -63,8 +63,17 @@ confirmed.
 The second is closed when the clock of the engine passes it, at the end of a cycle, as it cannot have more tasks. Only then it is
 one sample of the histogram, the maximums and the slowest seconds, in the real hour when its last work ended.
 
-The values are saved every minute, when the engine stops and after a cycle with an error. It is outside the
-transactions of the game: a crash loses at most the last minute, and a failure while saving is only logged.
+The values are saved every minute, when the engine stops and after a cycle with an error, never for each task or
+second. It is outside the transactions of the game, and the engine does not wait for the save of a failed cycle.
+
+Each save is one small transaction of its own with the hours, the exceptions and the open second. A completed second
+leaves `engine_open_second` in the same transaction that adds it to its hour, so:
+
+- a crash loses at most the work that was not saved yet. What was already saved stays, also after several restarts
+  without a save in the middle, because the start reads the open second and does not delete it;
+- a completed second is never in both places, so a restart does not count it twice;
+- a save that fails changes nothing and is only logged. Its values stay in memory and the next save tries them again. If
+  60 saves fail in a row, the oldest values are discarded.
 
 | Collection           | What it stores                                                                           | Retention                  |
 | -------------------- | ---------------------------------------------------------------------------------------- | -------------------------- |
@@ -78,16 +87,20 @@ transactions of the game: a crash loses at most the last minute, and a failure w
 - The second of a detail leads to its tasks: it is their `processedAt`.
 - A task with several exceptions is counted once, with its attempts.
 - **Last 24 hours**: the totals have whole hours, so they start at the beginning of the first one and can have almost
-  25 hours. The page shows the exact start. The slowest seconds are exact: they use the real time when their work
-  ended, not the simulation second, as an engine that recovers works today on old seconds.
-- **Whole game**: the totals and maximums are complete, but there are only details of the last 30 days.
+  25 hours. The page shows the exact start. The slowest seconds are filtered one by one by the real time when their
+  work ended, not by the simulation second, as an engine that recovers works today on old seconds.
+- **Whole game**: the totals and maximums are kept for the whole game, but there are only details of the last 30 days.
 
-Known limits:
+Known limits, accepted for the alpha:
 
-- Each engine has its own open second. With several replicas, a second whose batches are done by different ones is
-  counted once by each. The deployment has one engine. Sharing it would need a write for each second.
+- Only the 20 slowest seconds of each hour are kept. In the first hour of the last 24, slower seconds from before the
+  limit can take the place of one that is inside, and it is not shown. The totals and the maximums do have it.
+- Each engine has its own open second. The deployment has one engine. With several, a second can be counted more than
+  once. See the [technical debt](../tech-debt.md).
 - If MongoDB confirms a task but its answer is lost, the engine finds the task already processed and does not count it.
-- Only 20 details are kept for each hour. In the first hour of the last 24, some can be older than the limit.
+- If the connection is lost exactly while a save is confirmed and does not return for two minutes, the save is repeated
+  and its values can be counted twice.
+- If the open second cannot be read when the engine starts, it starts a new one.
 
 ### Page
 
@@ -114,7 +127,7 @@ shows its type, id and the class of the exception, never its message or its data
 
 Engine: duration and lag with a controlled clock, catch-up of several seconds, histogram and percentiles, limit of
 details, restart, failure while saving, seconds with several batches, exceptions before and after confirmed tasks, and
-repeated transactions. API: each abnormal state, the limits of the last 24 hours,
+repeated transactions, several restarts, and a crash or an error in the middle of a save. API: each abnormal state, the limits of the last 24 hours,
 empty database and no private data. Frontend: three states, and server that does not answer.
 
 Seeing a blocked task does not unblock it. In 0.0.1 it is [solved by hand](14-server-maintenance.md#by-hand-during-001).
