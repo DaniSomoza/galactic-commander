@@ -1,4 +1,5 @@
 import { effective, targets, type Force } from './combat'
+import captureShips from './captureShips'
 import { applyVolley } from './groupDamage'
 import regenerateGroup from './regenerateGroup'
 import type { IPlanetCoordinates } from '../types/IPlanet'
@@ -33,6 +34,8 @@ export type PublicBattleResult = {
   stacks: PublicStack[]
   rounds: Round[]
   awards: { player: string; unit: string; quantity: number; points: number }[]
+  // ships that change sides: the name is the one of the destroyed ship
+  captures: { player: string; unit: string; amount: number }[]
   winner: string | null
   reason: 'victory' | 'mutual' | 'limit' | 'stalemate'
 }
@@ -147,7 +150,8 @@ export default function resolveBattle(forces: Force[], seed: number, record?: Re
   for (const stack of stacks) {
     distribute(stack, draw)
   }
-  return { players, stacks, ...outcome }
+  const captures = captureShips({ players, stacks, ...outcome })
+  return { players, stacks, ...outcome, captures }
 }
 
 function canTarget(attacker: Stack, target: Stack) {

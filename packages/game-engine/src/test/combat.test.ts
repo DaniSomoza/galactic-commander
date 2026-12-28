@@ -23,6 +23,7 @@ function army(player: string, role: Role, values: Partial<CombatUnit> = {}, amou
           organic: false,
           piercing: false,
           invisible: false,
+          capturable: false,
           cost: 50,
           ...values
         }
@@ -459,5 +460,67 @@ describe('organic regeneration', () => {
     const report = { planet: '', observers: [], claims: [], result }
     const [round] = cleanBattleReportFields(report).result.rounds
     expect(round.regeneration).toEqual(result.rounds[0].regeneration)
+  })
+})
+
+describe('capture of ships', () => {
+  const winner = (bonus: number, side = 'pirates') => ({
+    ...army('pirate', 'ship', { name: 'Corsair', attack: 1e6, health: 1e6 }, 100),
+    side,
+    bonuses: [{ FLEET_CAPTURE_BONUS: bonus }]
+  })
+  const victims = (values: Partial<CombatUnit> = {}, amount = 10) =>
+    army('victim', 'ship', { name: 'Frigate', attack: 0, capturable: true, ...values }, amount)
+
+  it.each([
+    [20, 10, 2],
+    // the bonuses of the race and the heroes add up
+    [50, 10, 5],
+    // rounded down
+    [20, 9, 1],
+    [20, 4, 0],
+    [0, 10, 0],
+    [150, 10, 10]
+  ])('with %i%% of bonus and %i destroyed ships, it captures %i', (bonus, amount, captured) => {
+    const { captures } = resolveBattle([winner(bonus), victims({}, amount)], 1)
+    expect(captures).toEqual(
+      captured ? [{ player: 'pirate', unit: 'Frigate', amount: captured }] : []
+    )
+  })
+
+  it('never captures a unit that is not capturable', () => {
+    expect(resolveBattle([winner(100), victims({ capturable: false })], 1).captures).toEqual([])
+  })
+
+  it('needs to win the battle or the orbit', () => {
+    // the enemy troops resist on the surface: a draw, but nothing else remains in orbit
+    const draw = resolveBattle([winner(20), victims(), army('victim', 'troop')], 1)
+    expect(draw).toMatchObject({ winner: null, captures: [{ amount: 2 }] })
+
+    const loser = { ...victims(), bonuses: [{ FLEET_CAPTURE_BONUS: 100 }] }
+    loser.units[0].unit.attack = 1e6
+    loser.units[0].unit.health = 1e9
+    const enemy = army('strong', 'ship', { attack: 1e9, health: 1e9, capturable: true }, 50)
+    const lost = resolveBattle([loser, enemy], 1)
+    expect(lost).toMatchObject({ winner: 'strong', captures: [] })
+
+    // both sides have ships left
+    const even = resolveBattle(
+      [
+        { ...winner(100), units: army('pirate', 'ship', { attack: 2e4, health: 1e6 }).units },
+        victims({ health: 1e4 }, 1000)
+      ],
+      1
+    )
+    expect(even).toMatchObject({ winner: null, captures: [] })
+    expect(even.awards).toHaveLength(1)
+  })
+
+  it('counts only the ships destroyed by the player with the bonus', () => {
+    const ally = { ...winner(0), player: 'ally' }
+    const { awards, captures } = resolveBattle([winner(100), ally, victims({}, 100)], 1)
+    const destroyed = awards.find(({ player }) => player === 'pirate')?.quantity ?? 0
+    expect(captures.reduce((sum, { amount }) => sum + amount, 0)).toBe(destroyed)
+    expect(captures.every(({ player }) => player === 'pirate')).toBe(true)
   })
 })

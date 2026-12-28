@@ -63,7 +63,7 @@ const birdOfPrey: IUnit = {
   isHero: false,
   isInvisible: true,
   isOrganic: false,
-  isCapturable: false,
+  isCapturable: true,
   isKamikaze: false,
   isAirborne: false,
   isSpecial: true,

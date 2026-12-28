@@ -5,6 +5,7 @@ import { findAllianceNames } from '../../infrastructure/mongodb/repositories/all
 import { combatUnit, Force } from '../../domain/combat/combat'
 import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
 import { IUnitDocument } from '../../infrastructure/mongodb/models/UnitModel'
+import isCapturedShip from '../../domain/units/isCapturedShip'
 import independentGarrison from '../../domain/units/independentGarrison'
 import playerUnitsRepository from '../../infrastructure/mongodb/repositories/playerUnitsRepository'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
@@ -16,7 +17,7 @@ export const observing = ({ fleet }: Arrival) =>
 
 type Participant = {
   source: string
-  player: Pick<Arrival['player'], 'user' | '_id' | 'perks'> | null
+  player: Pick<Arrival['player'], 'user' | '_id' | 'perks' | 'race'> | null
   units: Arrival['fleet']['units']
   surface: boolean
   npcIndex: number
@@ -89,7 +90,8 @@ export default function prepareForces(
         continue
       }
       catalog.set(unit.name, unit)
-      combatants.push({ unit: combatUnit(unit), amount })
+      const captured = isCapturedShip(unit, player?.race?.name)
+      combatants.push({ unit: { ...combatUnit(unit), captured }, amount })
     }
     if (!combatants.length) {
       return

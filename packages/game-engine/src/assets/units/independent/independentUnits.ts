@@ -9,7 +9,7 @@ const base = {
   isHero: false,
   isInvisible: false,
   isOrganic: false,
-  isCapturable: true,
+  isCapturable: false,
   isKamikaze: false,
   isAirborne: false,
   isSpecial: false,

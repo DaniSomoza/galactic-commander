@@ -3,6 +3,7 @@ import Tooltip from '@mui/material/Tooltip'
 
 import isMobileFighter from 'game-engine/src/domain/fleets/isMobileFighter'
 
+import { usePlayer } from '../../store/PlayerContext'
 import { useTranslations } from '../../store/TranslationContext'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import formatNumber from '../../utils/formatNumber'
@@ -18,6 +19,7 @@ type DeployedUnitsProps = {
 // Units of the player on a foreign planet: a fleet in orbit or units left on the surface.
 function DeployedUnits({ deployment, onMove }: DeployedUnitsProps) {
   const { translate } = useTranslations()
+  const { player } = usePlayer()
   const { planet, units, cargo } = deployment
   const isOrbit = cargo !== undefined
   const address = formatCoordinatesLabel(planet.coordinates)
@@ -35,6 +37,7 @@ function DeployedUnits({ deployment, onMove }: DeployedUnitsProps) {
       planet={planet}
       isOrbit={isOrbit}
       units={units}
+      player={player}
       details={details}
       action={
         <Tooltip title={canMove ? '' : translate('FLEET_MOVE_NEEDS_SHIPS')} arrow>

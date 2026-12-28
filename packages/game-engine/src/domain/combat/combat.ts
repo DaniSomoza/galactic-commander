@@ -14,6 +14,9 @@ export type CombatUnit = {
   organic: boolean
   piercing: boolean
   invisible: boolean
+  capturable: boolean
+  // the player who fights with it took it from another race
+  captured?: boolean
 }
 export type Force = {
   player: string
@@ -55,6 +58,7 @@ export function combatUnit(
     | 'isAirborne'
     | 'hasShieldPiercing'
     | 'isInvisible'
+    | 'isCapturable'
   >
 ): CombatUnit {
   const role = combatRole(unit)
@@ -68,7 +72,8 @@ export function combatUnit(
     organic: !!unit.isOrganic,
     airborne: !!unit.isAirborne,
     piercing: !!unit.hasShieldPiercing,
-    invisible: !!unit.isInvisible
+    invisible: !!unit.isInvisible,
+    capturable: !!unit.isCapturable
   }
 }
 

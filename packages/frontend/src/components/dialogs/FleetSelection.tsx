@@ -2,18 +2,28 @@ import FleetMaxButton from './FleetMaxButton'
 import validFleetAmount from '../../utils/validFleetAmount'
 import { Stack, TextField, Typography, ButtonBase } from '@mui/material'
 import type { FleetUnitsType } from 'game-api-microservice/src/types/Fleets'
+import type { PlayerType } from 'game-api-microservice/src/types/Player'
+import isPlayerCapturedShip from '../../utils/isPlayerCapturedShip'
 import UnitCard from '../unit-card/UnitCard'
 import { useTranslations } from '../../store/TranslationContext'
 
 type Props = {
   chosen: FleetUnitsType[]
   amounts: Record<string, string>
+  player: PlayerType
   disabled: boolean
   onRemove: (name: string) => void
   onAmount: (name: string, value: string) => void
 }
 
-export default function FleetSelection({ chosen, amounts, disabled, onRemove, onAmount }: Props) {
+export default function FleetSelection({
+  chosen,
+  amounts,
+  player,
+  disabled,
+  onRemove,
+  onAmount
+}: Props) {
   const { translate: t } = useTranslations()
   return (
     <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap' }}>
@@ -42,6 +52,7 @@ export default function FleetSelection({ chosen, amounts, disabled, onRemove, on
                 height={140}
                 width={140}
                 isAvailable={valid}
+                isCaptured={isPlayerCapturedShip(unit, player)}
               />
             </ButtonBase>
             <TextField

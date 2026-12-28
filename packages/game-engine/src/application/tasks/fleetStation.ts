@@ -1,6 +1,6 @@
 import fitFleet from '../../domain/fleets/fitFleet'
 import mergeUnits from '../../domain/fleets/mergeUnits'
-import { IFleetDocument } from '../../infrastructure/mongodb/models/FleetModel'
+import FleetModel, { IFleetDocument } from '../../infrastructure/mongodb/models/FleetModel'
 import PlayerUnitsModel from '../../infrastructure/mongodb/models/PlayerUnitsModel'
 import { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
 import fleetRepository from '../../infrastructure/mongodb/repositories/fleetRepository'
@@ -10,7 +10,12 @@ import { FlightPlayer } from '../../infrastructure/mongodb/repositories/playerRe
 type Fleet = IFleetDocument
 type Planet = IPlanetDocument
 
-async function addSurface(planet: Planet, playerId: string, units: Fleet['units'], since: number) {
+export async function addSurface(
+  planet: Planet,
+  playerId: string,
+  units: Fleet['units'],
+  since: number
+) {
   if (!units.length) {
     return
   }
@@ -100,4 +105,28 @@ export async function station(
   }
   await target.save()
   await planet.save()
+}
+
+// Leaves ships that are already on the planet in orbit, without a flight.
+export async function stationShips(
+  planet: Planet,
+  playerId: string,
+  ships: Fleet['units'],
+  second: number,
+  player: FlightPlayer | null = null,
+  stationedAt = second
+) {
+  const fleet = new FleetModel({
+    playerId,
+    units: ships,
+    resources: 0,
+    fromPlanet: planet,
+    toPlanet: planet,
+    startedAt: second,
+    arriveAt: second,
+    duration: 0,
+    stationedAt,
+    fleetType: 'DEPLOY_FLEET_TYPE'
+  })
+  await station(fleet, planet, player, second)
 }

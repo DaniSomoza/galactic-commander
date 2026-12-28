@@ -1,5 +1,6 @@
 import getImage from '../../utils/getImage'
 import { useState } from 'react'
+import CapturedIcon from '../captured-icon/CapturedIcon'
 import ImpactLog from './ImpactLog'
 import { Button, Box, Chip, Paper, Stack, Typography } from '@mui/material'
 import type { PublicBattleReport } from 'game-engine/src/domain/combat/resolveBattle'
@@ -15,7 +16,7 @@ export default function BattleSummary({
   const [selected, setSelected] = useState<{ result: PublicBattleReport['result']; turn: number }>()
   const active = selected?.result === report.result ? selected.turn : undefined
   const { translate: t } = useTranslations()
-  const { players, stacks, rounds, winner, reason, awards } = report.result
+  const { players, stacks, rounds, winner, reason, awards, captures } = report.result
   const hasRevivedShips = rounds.some((r) => r.regeneration.some(({ revived }) => revived))
   return (
     <Stack spacing={2} aria-live="polite" sx={{ overflowWrap: 'anywhere' }}>
@@ -63,6 +64,7 @@ export default function BattleSummary({
           KILLS: sum('kills'),
           POINTS: sum('points')
         }
+        const captured = captures.filter((c) => c.player === p.player)
         const credit = awards.filter((a) => a.player === p.player)
         return (
           <Paper variant="outlined" key={p.player} sx={{ p: 2 }}>
@@ -125,6 +127,16 @@ export default function BattleSummary({
                 ))}
               </Box>
             )}
+            {captured.length > 0 && (
+              <Box sx={{ border: 1, borderColor: 'warning.main', borderRadius: 1, p: 1.5, mb: 2 }}>
+                <Typography variant="subtitle2">{t('SIM_CAPTURED')}</Typography>
+                {captured.map(({ unit, amount }) => (
+                  <Typography key={unit} variant="body2">
+                    <CapturedIcon /> {t(unit)} × {amount.toLocaleString()}
+                  </Typography>
+                ))}
+              </Box>
+            )}
             <Typography variant="subtitle2">{t('SIM_OWN')}</Typography>
             {units.map((s, i) => (
               <Box
@@ -147,7 +159,9 @@ export default function BattleSummary({
                   sx={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 1 }}
                 />
                 <Box sx={{ flex: '1 1 180px' }}>
-                  <Typography>{t(s.unit.name)}</Typography>
+                  <Typography>
+                    {s.unit.captured && <CapturedIcon />} {t(s.unit.name)}
+                  </Typography>
                   {s.surface !== undefined && (
                     <Typography variant="caption">
                       {t('SURFACE')} {s.surface} · {t('ORBIT')} {s.orbit}

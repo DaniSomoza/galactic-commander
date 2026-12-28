@@ -13,6 +13,7 @@ import { UnitType } from 'game-api-microservice/src/types/Unit'
 
 import { useTranslations } from '../../store/TranslationContext'
 import getImage from '../../utils/getImage'
+import CapturedIcon from '../captured-icon/CapturedIcon'
 import Image from '../image/Image'
 import formatNumber from '../../utils/formatNumber'
 import fitFontSize from '../../utils/fitFontSize'
@@ -21,6 +22,7 @@ type UnitCardProps = {
   showNameLabel?: boolean
   disableBorder?: boolean
   isAvailable: boolean
+  isCaptured?: boolean
   unit: Pick<UnitType, 'name' | 'type' | 'isHero'>
   amount: number
   height?: number
@@ -41,6 +43,7 @@ function UnitCard({
   showNameLabel = true,
   disableBorder = false,
   isAvailable,
+  isCaptured = false,
   unit,
   amount,
   height = DEFAULT_HEIGHT,
@@ -51,9 +54,9 @@ function UnitCard({
 
   const UnitIconComponent = unitIcon[unit.type]
 
-  // the name always fits in a single line: the card padding, the label padding and the hero icon
+  // the name always fits in a single line: the card padding, the label padding and the icon
   const unitName = translate(unit.name)
-  const nameWidth = width - 30 - (unit.isHero ? 22 : 0)
+  const nameWidth = width - 30 - (unit.isHero || isCaptured ? 22 : 0)
 
   return (
     <Box sx={{ position: 'relative' }}>
@@ -95,6 +98,7 @@ function UnitCard({
                   }}
                 >
                   {unit.isHero && <StarsIcon fontSize="small" color="info" />}
+                  {isCaptured && <CapturedIcon />}
                   <Typography
                     variant="body1"
                     sx={{

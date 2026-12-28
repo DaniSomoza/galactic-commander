@@ -20,7 +20,7 @@ export default function cleanBattleReportFields({
   claims,
   result
 }: BattleReport): PublicBattleReport {
-  const { winner, reason, players, stacks, rounds, awards } = result
+  const { winner, reason, players, stacks, rounds, awards, captures } = result
   return {
     planet,
     second,
@@ -53,6 +53,8 @@ export default function cleanBattleReportFields({
             organic,
             piercing,
             invisible,
+            capturable,
+            captured,
             shieldRecovery,
             recovery,
             regeneration
@@ -77,6 +79,8 @@ export default function cleanBattleReportFields({
               organic,
               piercing,
               invisible,
+              capturable,
+              captured,
               shieldRecovery,
               recovery,
               regeneration
@@ -112,7 +116,8 @@ export default function cleanBattleReportFields({
         unit,
         quantity,
         points
-      }))
+      })),
+      captures: captures.map(({ player, unit, amount }) => ({ player, unit, amount }))
     }
   }
 }

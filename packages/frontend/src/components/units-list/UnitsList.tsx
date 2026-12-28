@@ -18,6 +18,7 @@ import BuildUnitsDialog from '../../components/dialogs/BuildUnitsDialog'
 import UnitRequirements from '../../components/unit-requirements/UnitRequirements'
 import UnitBonus from '../../components/unit-bonus/UnitBonus'
 import UnitCard from '../../components/unit-card/UnitCard'
+import isPlayerCapturedShip from '../../utils/isPlayerCapturedShip'
 import { useFleet } from '../../store/FleetContext'
 
 type UnitsListProp = {
@@ -44,6 +45,15 @@ function UnitsList({ unitType }: UnitsListProp) {
     return <Loader isLoading />
   }
 
+  // captured, or brought from a special planet: they cannot be built here
+  const otherShips = unitsInThePlanet.filter(
+    ({ unit, amount }) =>
+      unit.type === unitType &&
+      unit.type === 'SPACESHIP' &&
+      amount > 0 &&
+      !units.some(({ name }) => name === unit.name)
+  )
+
   const activeBuildUnits = selectedPlanet.unitBuild[path[unitType]].activeBuild
 
   return (
@@ -55,6 +65,27 @@ function UnitsList({ unitType }: UnitsListProp) {
           marginTop: 1
         }}
       >
+        {otherShips.length > 0 && (
+          <Paper variant="outlined" component="section" sx={{ padding: 1 }}>
+            <Typography component="h2" variant="subtitle1" sx={{ marginBottom: 1 }}>
+              {translate('OTHER_SHIPS_IN_THE_PLANET')}
+            </Typography>
+            <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
+              {otherShips.map(({ unit, amount }) => (
+                <UnitCard
+                  key={unit.name}
+                  unit={unit}
+                  amount={amount}
+                  height={140}
+                  width={140}
+                  isAvailable
+                  isCaptured={isPlayerCapturedShip(unit, player)}
+                />
+              ))}
+            </Stack>
+          </Paper>
+        )}
+
         {units
           .filter((unit) => unit.type === unitType)
           .map((unit) => {

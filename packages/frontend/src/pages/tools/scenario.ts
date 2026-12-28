@@ -53,7 +53,8 @@ const template: CombatUnit = {
   organic: false,
   invisible: false,
   piercing: false,
-  airborne: false
+  airborne: false,
+  capturable: false
 }
 export function customUnit() {
   return { unit: { ...template }, amount: 1, custom: true }

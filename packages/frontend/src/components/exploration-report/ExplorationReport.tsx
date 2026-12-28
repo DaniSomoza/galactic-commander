@@ -8,6 +8,8 @@ import { green, orange } from '@mui/material/colors'
 
 import { ExplorationReportMessageDataType } from 'game-api-microservice/src/types/Message'
 
+import isCapturedShip from 'game-engine/src/domain/units/isCapturedShip'
+
 import { useTranslations } from '../../store/TranslationContext'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import formatTimestamp from '../../utils/formatTimestamp'
@@ -187,6 +189,7 @@ function ExplorationReport({ report }: ExplorationReportProps) {
                   height={120}
                   width={120}
                   isAvailable
+                  isCaptured={isCapturedShip(unit, playerUnits.raceName)}
                 />
               ))}
 

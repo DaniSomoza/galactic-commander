@@ -44,7 +44,7 @@ const pirateCadet: IUnit = {
   isHero: false,
   isInvisible: false,
   isOrganic: false,
-  isCapturable: true,
+  isCapturable: false,
   isKamikaze: false,
   isAirborne: false,
   isSpecial: false,
@@ -92,7 +92,7 @@ const pirateOfficer: IUnit = {
   isHero: false,
   isInvisible: false,
   isOrganic: false,
-  isCapturable: true,
+  isCapturable: false,
   isKamikaze: false,
   isAirborne: false,
   isSpecial: false,
@@ -140,7 +140,7 @@ const pirateCorsair: IUnit = {
   isHero: false,
   isInvisible: false,
   isOrganic: false,
-  isCapturable: true,
+  isCapturable: false,
   isKamikaze: false,
   isAirborne: true,
   isSpecial: false,
@@ -711,7 +711,8 @@ const pirateQueenAnneRevengeHero: IUnit = {
     FLEET_ATTACK_BONUS: 15,
     FLEET_SHIELD_BONUS: 10,
     FLEET_CARGO_BONUS: 20,
-    FLEET_SPEED_BONUS: 25
+    FLEET_SPEED_BONUS: 25,
+    FLEET_CAPTURE_BONUS: 10
   }
 }
 
@@ -818,7 +819,8 @@ const pirateStellarSpectreHero: IUnit = {
   bonus: {
     FLEET_ATTACK_BONUS: 30,
     FLEET_SHIELD_BONUS: 10,
-    FLEET_SPEED_BONUS: 35
+    FLEET_SPEED_BONUS: 35,
+    FLEET_CAPTURE_BONUS: 10
   }
 }
 
@@ -970,7 +972,8 @@ const pirateFancyHero: IUnit = {
 
   bonus: {
     FLEET_ATTACK_BONUS: 10,
-    FLEET_SPEED_BONUS: 10
+    FLEET_SPEED_BONUS: 10,
+    FLEET_CAPTURE_BONUS: 10
   }
 }
 
@@ -1055,7 +1058,7 @@ const pirateLaserCannon: IUnit = {
   isHero: false,
   isInvisible: false,
   isOrganic: false,
-  isCapturable: true,
+  isCapturable: false,
   isKamikaze: false,
   isAirborne: false,
   isSpecial: false,

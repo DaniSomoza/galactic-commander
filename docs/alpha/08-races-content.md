@@ -14,7 +14,8 @@ units and heroes. Most images are pending: they come in another pull request.
 - The humans get +2 fleets, +10% ship shields and more population.
 - The regeneration of the fotox recovers each round a part of the hull lost by the whole group, so ships can come
   back. Any organic ship recovers 10%, and the fotox add another 10%.
-- Stealth fleets and [capturing units](../roadmap.md#capture-units) have their own pull requests. The bonuses of the ghosts and pirates stay.
+- Stealth fleets have their own pull request. The bonus of the ghosts stays.
+- [Capturing ships](../battles.md#ship-capture): 20% for the pirates, and 10% more with each of three heroes, one of each phase.
 
 ## Race selection
 
@@ -38,13 +39,13 @@ Checked in the code on 2026-12-25.
 | Star fighter / cruiser               | ✅     | Can attack troops and be attacked by them. Fighters travel in carriers                                         |
 | Probe                                | ✅     | Explores                                                                                                       |
 | Frigate, destroyer, carrier, station | 🟡     | The same class in battle. Only their stats are different                                                       |
-| Capturable                           | ❌     | Shown in the interface, no effect                                                                              |
+| Capturable                           | ✅     | Only normal ships: [rules](../battles.md#ship-capture)                                                         |
 | Kamikaze                             | ❌     | No effect                                                                                                      |
 | Airborne                             | ✅     | They fire from round 1 when they land. The other troops wait until round 2                                     |
 | Medic                                | ❌     | A name only                                                                                                    |
 | Activatable specials                 | ❌     | Not started                                                                                                    |
 
-Bonuses of a race, research or hero: all of them work except `FLEET_CAPTURE_BONUS`, `STEALTH_FLEETS_BONUS`
+Bonuses of a race, research or hero: all of them work except `STEALTH_FLEETS_BONUS`
 and `INTERGALACTIC_TRAVEL_BONUS`.
 
 ## How the battle affects the design
@@ -175,8 +176,8 @@ early / mid / late game with the same energy.
 | **Fotox**   | –23 / 0 / +23   | –5 / +39 / –42  | +45 / +63 / +66 | –               | –32 / +8 / –54  |
 | **Ghosts**  | +16 / +37 / +60 | 0 / +38 / +28   | +25 / +20 / –63 | +35 / +14 / +33 | –               |
 
-- **Pirates** lose without heroes on purpose, because they cannot capture yet. Their heroes make them strong in the early and
-  mid game. They need the capture for the late game.
+- **Pirates** lose without heroes on purpose, because they live from capturing. Their heroes make them strong in the early and
+  mid game. They need the captured ships for the late game: this check does not include them.
 - **Cyborgs** lose with the same energy and win against everyone with the same **metal**, by 38 to 85. They lose more ships but
   replace them sooner. Doomsday pierces the shields of the ghosts.
 - With heroes, no race wins or loses against all the others in the late game, except the pirates.
@@ -259,17 +260,17 @@ They have no destroyers and no orbital defenses, and Libertalia gives them a bat
 | Corsairs            | Troop          | 89 days  | 125   | 300     | 25     | 4      | 21     | airborne |
 | Pirate Laser Cannon | Ground defense | 2.1 h    | 200   | 140     | 42     | 6      | 75     | –        |
 
-| Hero                 | Kind    | Unlocked | Metal  | Energy | Attack | Shield | Health | Bonus                                                            |
-| -------------------- | ------- | -------- | ------ | ------ | ------ | ------ | ------ | ---------------------------------------------------------------- |
-| Jack Spacerow        | Troop   | 4 days   | 1,125  | 0      | 130    | 50     | 250    | +30% troop attack, +15% troop health, +10% troop shields         |
-| Blackbeard           | Troop   | 24 days  | 2,800  | 0      | 230    | 80     | 750    | +35% troop attack, +25% troop health, +15% troop shields         |
-| Luna Bane            | Troop   | 10 days  | 2,800  | 0      | 200    | 80     | 700    | +35% troop attack, +25% troop health, +15% troop shields         |
-| Henry Every          | Troop   | 4 days   | 1,125  | 0      | 130    | 50     | 250    | +30% troop attack, +15% troop health, +10% troop shields         |
-| The Fancy            | Fighter | 20.6 h   | 1,200  | 300    | 890    | 185    | 2,500  | +10% ship attack, +10% ship speed                                |
-| Libertalia           | Station | 27 days  | 40,000 | 6,000  | 11,000 | 3,100  | 41,000 | +1 fleet, +10% production, sees invisible units                  |
-| Queen Anne's Revenge | Frigate | 27 days  | 20,000 | 5,000  | 6,600  | 1,700  | 22,500 | +15% ship attack, +10% ship shields, +20% cargo, +25% ship speed |
-| Royal Fortune        | Frigate | 70 days  | 30,000 | 8,000  | 18,000 | 4,650  | 61,500 | +30% ship attack, +10% ship shields, +10% cargo, +35% ship speed |
-| The Stellar Spectre  | Frigate | 114 days | 50,000 | 10,000 | 23,000 | 5,900  | 78,000 | +30% ship attack, +10% ship shields, +35% ship speed             |
+| Hero                 | Kind    | Unlocked | Metal  | Energy | Attack | Shield | Health | Bonus                                                                               |
+| -------------------- | ------- | -------- | ------ | ------ | ------ | ------ | ------ | ----------------------------------------------------------------------------------- |
+| Jack Spacerow        | Troop   | 4 days   | 1,125  | 0      | 130    | 50     | 250    | +30% troop attack, +15% troop health, +10% troop shields                            |
+| Blackbeard           | Troop   | 24 days  | 2,800  | 0      | 230    | 80     | 750    | +35% troop attack, +25% troop health, +15% troop shields                            |
+| Luna Bane            | Troop   | 10 days  | 2,800  | 0      | 200    | 80     | 700    | +35% troop attack, +25% troop health, +15% troop shields                            |
+| Henry Every          | Troop   | 4 days   | 1,125  | 0      | 130    | 50     | 250    | +30% troop attack, +15% troop health, +10% troop shields                            |
+| The Fancy            | Fighter | 20.6 h   | 1,200  | 300    | 890    | 185    | 2,500  | +10% ship attack, +10% ship speed, +10% ship capture                                |
+| Libertalia           | Station | 27 days  | 40,000 | 6,000  | 11,000 | 3,100  | 41,000 | +1 fleet, +10% production, sees invisible units                                     |
+| Queen Anne's Revenge | Frigate | 27 days  | 20,000 | 5,000  | 6,600  | 1,700  | 22,500 | +15% ship attack, +10% ship shields, +20% cargo, +25% ship speed, +10% ship capture |
+| Royal Fortune        | Frigate | 70 days  | 30,000 | 8,000  | 18,000 | 4,650  | 61,500 | +30% ship attack, +10% ship shields, +10% cargo, +35% ship speed                    |
+| The Stellar Spectre  | Frigate | 114 days | 50,000 | 10,000 | 23,000 | 5,900  | 78,000 | +30% ship attack, +10% ship shields, +35% ship speed, +10% ship capture             |
 
 ### Cyborgs
 

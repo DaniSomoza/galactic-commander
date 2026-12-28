@@ -8,6 +8,7 @@ type Props = FleetUnitsType & {
   onClick: () => void
   disabled?: boolean
   isAvailable?: boolean
+  isCaptured?: boolean
 }
 export default function FleetUnitTile({
   unit,
@@ -15,7 +16,8 @@ export default function FleetUnitTile({
   selected,
   onClick,
   disabled,
-  isAvailable = amount > 0
+  isAvailable = amount > 0,
+  isCaptured
 }: Props) {
   const { translate } = useTranslations()
   return (
@@ -34,7 +36,14 @@ export default function FleetUnitTile({
         '&.Mui-focusVisible': { outline: '2px solid', outlineOffset: 2 }
       }}
     >
-      <UnitCard unit={unit} amount={amount} height={140} width={140} isAvailable={isAvailable} />
+      <UnitCard
+        unit={unit}
+        amount={amount}
+        height={140}
+        width={140}
+        isAvailable={isAvailable}
+        isCaptured={isCaptured}
+      />
     </ButtonBase>
   )
 }

@@ -174,7 +174,7 @@ Units are built on a planet and belong to the race (or are special units):
 - Spaceship subtypes: `PROBE` (exploration), `STAR_FIGHTER`, `CRUISER`, `FRIGATE`, `DESTROYER`,
   `CARRIER`, `BATTLE_STATION`. Troop subtypes: `INFANTRY`, `MEDIC`.
 - Stats: attack, shield, health, speed, cargo, star fighter capacity and troops capacity.
-- Flags: hero (only one per player), invisible, organic, capturable, kamikaze, airborne, special,
+- Flags: hero (only one per player), invisible, organic, [capturable](battles.md#ship-capture), kamikaze, airborne, special,
   shield piercing.
 - Limits: troops are limited by the **population** and spaceships by the **fleet energy** (both
   grow with researches and bonuses).
@@ -274,6 +274,9 @@ stranded return rules apply.
 For example, two winning attack fleets with 100 and 300 cargo space share 200
 resources by taking 50 and 150. If the planet holds 600, they take 100 and 300
 and leave 200. See [battle settlement](battles.md#attack-and-loot).
+
+Captured ships do not help to carry the loot of their own battle. They return with the attack fleet, and the captured
+fighters use the free hangars of all your fleets there. See [ship capture](battles.md#ship-capture).
 
 ## Colonization
 
