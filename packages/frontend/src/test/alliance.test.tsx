@@ -62,6 +62,7 @@ test('a player already in another alliance can read an invitation but cannot acc
   render(
     <TranslationsProvider>
       <AllianceInvitation
+        onAccepted={vi.fn()}
         message={{
           type: 'ALLIANCE_INVITATION',
           messageId: 'm',
@@ -84,9 +85,11 @@ test('a player already in another alliance can read an invitation but cannot acc
 
 test('accepts a live invitation using only the recipient message reference', async () => {
   vi.mocked(readAlliance).mockResolvedValue(null)
+  const onAccepted = vi.fn()
   render(
     <TranslationsProvider>
       <AllianceInvitation
+        onAccepted={onAccepted}
         message={{
           type: 'ALLIANCE_INVITATION',
           messageId: 'mine',
@@ -108,6 +111,7 @@ test('accepts a live invitation using only the recipient message reference', asy
   fireEvent.click(accept)
   expect(await screen.findByText('Invitación aceptada')).toBeInTheDocument()
   expect(submitAlliance).toHaveBeenCalledWith({ action: 'accept', messageId: 'mine' })
+  expect(onAccepted).toHaveBeenCalledTimes(1)
 })
 
 test('cancelling removal never switches the dialog to disband during exit', async () => {

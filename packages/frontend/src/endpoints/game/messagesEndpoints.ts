@@ -1,48 +1,54 @@
 import type { PublicBattleReport } from 'game-engine/src/domain/combat/resolveBattle'
-import { AxiosResponse } from 'axios'
 
 import {
+  DeleteMessagesData,
+  getMessageResponseType,
   getMessagesResponseType,
-  updateMessagesResponseType
+  MarkMessagesAsReadData,
+  unreadMessagesResponseType
 } from 'game-api-microservice/src/types/Message'
 import {
   MESSAGES_DELETE_PATH,
   BATTLE_REPORTS_PATH,
   MESSAGES_PATH,
-  MESSAGES_READ_PATH
+  MESSAGES_READ_PATH,
+  MESSAGES_UNREAD_PATH
 } from 'game-api-microservice/src/routes/constants'
 
 import Api from '../Api'
 
 const gameBaseEndpoint = import.meta.env.VITE_GAME_SERVICE_ORIGIN
 
-export async function getMessages(): Promise<AxiosResponse<getMessagesResponseType>> {
-  const getMessagesEndpoint = `${gameBaseEndpoint}${MESSAGES_PATH}`
-
-  return await Api.get<getMessagesResponseType>(getMessagesEndpoint)
+export function getUnreadMessages(signal: AbortSignal) {
+  return Api.get<unreadMessagesResponseType>(`${gameBaseEndpoint}${MESSAGES_UNREAD_PATH}`, {
+    signal
+  })
 }
 
-export async function markMessagesAsRead(
-  messageIds: string[]
-): Promise<AxiosResponse<updateMessagesResponseType>> {
-  const markMessagesAsReadEndpoint = `${gameBaseEndpoint}${MESSAGES_READ_PATH}`
+export function getMessages(page: number, signal: AbortSignal) {
+  return Api.get<getMessagesResponseType>(`${gameBaseEndpoint}${MESSAGES_PATH}?page=${page}`, {
+    signal
+  })
+}
 
-  const payload = { messageIds }
+export function getMessage(messageId: string, signal: AbortSignal) {
+  return Api.get<getMessageResponseType>(`${gameBaseEndpoint}${MESSAGES_PATH}/${messageId}`, {
+    signal
+  })
+}
 
-  return await Api.post<updateMessagesResponseType, typeof payload>(
-    markMessagesAsReadEndpoint,
+export function markMessagesAsRead(payload: MarkMessagesAsReadData) {
+  return Api.post<unreadMessagesResponseType, MarkMessagesAsReadData>(
+    `${gameBaseEndpoint}${MESSAGES_READ_PATH}`,
     payload
   )
 }
 
-export async function deleteMessages(
-  messageIds: string[]
-): Promise<AxiosResponse<updateMessagesResponseType>> {
-  const deleteMessagesEndpoint = `${gameBaseEndpoint}${MESSAGES_DELETE_PATH}`
-
-  const payload = { messageIds }
-
-  return await Api.post<updateMessagesResponseType, typeof payload>(deleteMessagesEndpoint, payload)
+export function deleteMessages(messageIds: string[]) {
+  return Api.post<unreadMessagesResponseType, DeleteMessagesData>(
+    `${gameBaseEndpoint}${MESSAGES_DELETE_PATH}`,
+    { messageIds }
+  )
 }
 
 export async function getBattleReport(reportId: string, signal: AbortSignal) {

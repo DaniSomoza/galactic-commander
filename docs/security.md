@@ -55,7 +55,7 @@ Copy the relevant items into the pull request description.
 - [ ] Every endpoint that reads or changes player data requires a valid JWT
       (`getJWTFromAuthHeader` + `checkSessionToken`). Only explicitly public data (e.g. the game
       info: races) is served without session.
-- [ ] The player is loaded from the session user (`findPlayerByUsername(username)`),
+- [ ] The player is loaded from the session user (`findPlayerByUsername(username)`, or `findPlayerId(username)` if only the id is needed),
       never from an id of the request.
 - [ ] Public endpoints that can be abused (login, register, activation...) have a rate limit
       (`config.rateLimit` in the route, see `auth-microservice/src/configuration/rateLimit.ts`).
@@ -141,7 +141,7 @@ Every feature includes tests that try to break it, for example:
 | Planets                  | abandon a planet of another player or the principal one; learn from the error whether a foreign planet is principal; choose when the order runs; duplicate units or stock by repeating it                                                                                                                              |
 | Fleets                   | send units of another player or from a planet without them; send defenses; exceed fleet slots or capacities; break the fleet type rules (explore = one probe, no resources); receive the units back twice; change a fleet in flight, except for recalling an own outbound one or turning off its automatic exploration |
 | Exploration / fog of war | see an unexplored planet, or that it is special; see the resources/units of another player planet outside a report; see invisible units in exploration or transit without detection                                                                                                                                    |
-| Messages                 | read, mark or delete messages of another player                                                                                                                                                                                                                                                                        |
+| Messages                 | read, mark, delete or count messages of another player; choose the player with a parameter; learn if a message of another player exists                                                                                                                                                                                |
 | Ranking                  | see it without a session; find in it an email, an internal id, resources or planets                                                                                                                                                                                                                                    |
 | Server status            | see it without a session; find in it a name, a player id, a planet, the data of a task or the message of an exception                                                                                                                                                                                                  |
 | Tasks                    | read or cancel tasks of another player; list their tasks or a pending conquest in the task log; find the name of an unexplored planet in it; order a fleet with a special unit that is not discovered to read its stats in the answer, `GET /task` or the log; create tasks for another player; schedule in the past   |

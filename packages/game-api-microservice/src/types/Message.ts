@@ -105,13 +105,32 @@ export type MessageType<T extends MessageTypes = MessageTypes> = T extends Messa
   ? BaseMessageType<T>
   : never
 
+export const MESSAGES_PER_PAGE = 20
+
 export type getMessagesResponseType = {
   messages: MessageType[]
+  // of the whole inbox, not only of the page
+  unreadMessages: number
+  total: number
+  pages: number
+  page: number
+}
+
+export type getMessageResponseType = {
+  message: MessageType
+}
+
+export type unreadMessagesResponseType = {
   unreadMessages: number
 }
 
-export type updateMessagesData = {
-  messageIds: string[]
+export type MessagesQuery = {
+  page: number
 }
 
-export type updateMessagesResponseType = getMessagesResponseType
+export type MarkMessagesAsReadData =
+  { messageIds: string[]; all?: undefined } | { all: true; messageIds?: undefined }
+
+export type DeleteMessagesData = {
+  messageIds: string[]
+}

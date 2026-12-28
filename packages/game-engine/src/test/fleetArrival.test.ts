@@ -146,7 +146,9 @@ describe('process finish fleet task', () => {
         )
         expect((await readFlight())?.toObject()).toEqual(before)
         expect(await getTaskModel().countDocuments({ type: FINISH_FLEET_TASK_TYPE })).toBe(1)
-        expect(await messageRepository.findMessagesByPlayerId(fleet.playerId)).toHaveLength(0)
+        expect(
+          await messageRepository.findMessagesByPlayerId(fleet.playerId, { skip: 0, limit: 20 })
+        ).toHaveLength(0)
         expect(
           (await planetRepository.findPlanetById(String(context.toPlanet._id)))?.isExplored
         ).toBe(false)
@@ -218,7 +220,10 @@ describe('process finish fleet task', () => {
       expect([...exploredPlanet!.exploredBy]).toEqual([player._id.toString()])
 
       // exploration report created
-      const messages = await messageRepository.findMessagesByPlayerId(player._id.toString())
+      const messages = await messageRepository.findMessagesByPlayerId(player._id.toString(), {
+        skip: 0,
+        limit: 20
+      })
 
       expect(messages).toHaveLength(1)
 
@@ -273,7 +278,8 @@ describe('process finish fleet task', () => {
       await processTestTasks([finishFleetTask], state)
 
       const [explorationReport] = await messageRepository.findMessagesByPlayerId(
-        player._id.toString()
+        player._id.toString(),
+        { skip: 0, limit: 20 }
       )
 
       const reportData = explorationReport.data as ExplorationReportMessageData
@@ -301,7 +307,10 @@ describe('process finish fleet task', () => {
       expect(JSON.stringify(reportData)).not.toContain(testInvisibleUnit.name)
 
       // the planet owner do not receive the report
-      const ownerMessages = await messageRepository.findMessagesByPlayerId(owner._id.toString())
+      const ownerMessages = await messageRepository.findMessagesByPlayerId(owner._id.toString(), {
+        skip: 0,
+        limit: 20
+      })
       expect(ownerMessages).toHaveLength(0)
     })
 
@@ -332,7 +341,8 @@ describe('process finish fleet task', () => {
       await processTestTasks([finishFleetTask], state)
 
       const [explorationReport] = await messageRepository.findMessagesByPlayerId(
-        player._id.toString()
+        player._id.toString(),
+        { skip: 0, limit: 20 }
       )
 
       const reportData = explorationReport.data as ExplorationReportMessageData
@@ -355,7 +365,8 @@ describe('process finish fleet task', () => {
       await processTestTasks([finishFleetTask], state)
 
       const [explorationReport] = await messageRepository.findMessagesByPlayerId(
-        player._id.toString()
+        player._id.toString(),
+        { skip: 0, limit: 20 }
       )
 
       const reportData = explorationReport.data as ExplorationReportMessageData
@@ -416,7 +427,10 @@ describe('process finish fleet task', () => {
       expect(unitsInThePlanet!.units[0].amount).toBe(2)
 
       // only one exploration report
-      const messages = await messageRepository.findMessagesByPlayerId(player._id.toString())
+      const messages = await messageRepository.findMessagesByPlayerId(player._id.toString(), {
+        skip: 0,
+        limit: 20
+      })
       expect(messages).toHaveLength(1)
     })
   })

@@ -1,17 +1,17 @@
 import { Alert, Stack, Typography, Button } from '@mui/material'
 import type { MessageType } from 'game-api-microservice/src/types/Message'
 import { useTranslations } from '../../store/TranslationContext'
-import { useMessages } from '../../store/MessagesContext'
 import formatTimestamp from '../../utils/formatTimestamp'
 import useAlliance from './useAlliance'
 
 export default function AllianceInvitation({
-  message
+  message,
+  onAccepted
 }: {
   message: MessageType<'ALLIANCE_INVITATION'>
+  onAccepted: () => void
 }) {
   const { translate: t } = useTranslations()
-  const { loadMessages } = useMessages()
   const { alliance, error, send, busy, notice } = useAlliance()
   const { sender, name, accepted, expired, expiresAt } = message.data
   return (
@@ -32,7 +32,7 @@ export default function AllianceInvitation({
           disabled={busy || alliance === undefined}
           onClick={async () => {
             if (await send({ action: 'accept', messageId: message.messageId })) {
-              await loadMessages().catch(() => undefined)
+              onAccepted()
             }
           }}
         >

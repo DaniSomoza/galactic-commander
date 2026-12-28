@@ -369,13 +369,19 @@ the task) and must be checked against the database.
 - `routes/*Routes.ts` → `controllers/*Controller.ts` (Joi validation, JWT with
   `getJWTFromAuthHeader` + `checkSessionToken`, `handleErrorResponse`) → `services/*Service.ts`
   (business validation, task creation) → game-engine repositories.
-- Responses: `{ task }` for created tasks (201), `{ player }`, `{ planets }`, `{ messages,
-unreadMessages }`...
+- Responses: `{ task }` for created tasks (201), `{ player }`, `{ planets }`...
 - Players only see what they are allowed to see: `cleanPlanetFields` hides unexplored planets and
   the resources/build queues of planets of other players. The active conquests of an explored planet
   include the conqueror, their alliance and the end time (`findConquests`).
 - `GET /planets?tab=&page=` returns `{ planets, total, pages }`. The query always filters by the
   `exploredBy` of the session player (indexed), so the total does not reveal unexplored planets.
+- `GET /messages/unread` returns `{ unreadMessages }`, the only periodic request for messages outside the inbox. It needs two
+  small queries: the id of the session player (`findPlayerId`, without its race, units or planets) and an indexed count.
+- `GET /messages?page=` returns `{ messages, unreadMessages, total, pages, page }`: 20 messages, newest first.
+  MongoDB does the pagination with the `playerId, createdAt, _id` index. The counter and the total are of the whole inbox.
+- `GET /messages/:id` returns `{ message }`. The task log uses it to open an exploration report of any page of the inbox.
+- `POST /messages/read` (`{ messageIds }`, or `{ all: true }` for the whole inbox) and `POST /messages/delete`
+  (`{ messageIds }`) only return `{ unreadMessages }`.
 - `GET /ranking?page=` returns `{ players, position, ownPage, total, pages }`, the [ranking](alpha/12-ranking.md). All the
   requests share the same ranking for a minute, and only check that the player exists.
 - `GET /server-status` returns `{ status }`, the [server status](alpha/11-engine-status.md). Every player
@@ -384,6 +390,7 @@ unreadMessages }`...
   always filters by the `playerId` of the session player (indexed). `getTaskLogDetails` picks what
   each type of task can show and `cleanTaskLogFields` never returns the raw `data` or internal ids.
   Units only have name, type and hero mark. An order can name a unit that the player has not discovered, so `cleanTaskFields` only returns its name.
+  The id of a battle or exploration report is only sent while its message is in the inbox of the player.
 
 ## Frontend
 
@@ -392,6 +399,18 @@ unreadMessages }`...
   `ResearchContext`, `buildUnitsContext`, `TranslationContext`...). The player is reloaded with
   `loadPlayer()` after actions and when tasks finish (`waitTaskToStart`, `waitTaskToFinish`
   poll the task endpoint).
+- `MessagesContext` only has the unread messages counter. `GameMessagesPage` has the open page of the inbox. Both use
+  `useVisiblePolling`, which never has two requests at the same time:
+
+  | Situation                    | Requests                              |
+  | ---------------------------- | ------------------------------------- |
+  | Connected, outside the inbox | unread counter every 30 seconds       |
+  | Inside the inbox             | current page every 30 seconds         |
+  | Change of page in the inbox  | the selected page, and then as before |
+  | Hidden browser tab           | none                                  |
+  | The tab is visible again     | an update at once, and then as before |
+  | Session closed               | none                                  |
+
 - `src/endpoints/`: axios calls (`Api.ts` singleton with the session token).
 - `src/components/`: reusable components (cards, dialogs, labels...).
 - Translations: `src/translations/{english,spanish}.json` and `useTranslations().translate(key,

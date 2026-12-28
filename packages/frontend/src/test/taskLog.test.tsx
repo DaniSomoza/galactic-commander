@@ -10,10 +10,11 @@ import translateTaskError from '../utils/translateTaskError'
 const getTasks = vi.hoisted(() => vi.fn())
 vi.mock('../endpoints/game/taskEndpoints', () => ({ getTasks }))
 
-const { messages } = vi.hoisted(() => ({
-  messages: [{ type: 'BATTLE_REPORT_MESSAGE', messageId: 'm1', data: { reportId: 'r1' } }]
+const getMessage = vi.hoisted(() => vi.fn())
+vi.mock('../endpoints/game/messagesEndpoints', () => ({ getMessage }))
+vi.mock('../components/exploration-report/ExplorationReport', () => ({
+  default: ({ report }: { report: { fleetId: string } }) => <p>exploration {report.fleetId}</p>
 }))
-vi.mock('../store/MessagesContext', () => ({ useMessages: () => ({ messages }) }))
 vi.mock('../components/battle/InboxBattleReport', () => ({
   default: ({ reportId }: { reportId: string }) => <p>report {reportId}</p>
 }))
@@ -104,8 +105,32 @@ it('shows a lost battle as a completed task, with its report, losses and id', as
   expect(within(screen.getByRole('dialog')).getByText('report r1')).toBeInTheDocument()
 })
 
+it('only downloads an exploration report when the player opens it', async () => {
+  const explored = { ...flight, result: { explorationMessageId: 'old' } }
+  getTasks.mockResolvedValue(answer([explored]))
+  const message = { type: 'EXPLORATION_REPORT_MESSAGE', data: { fleetId: 'f1' } }
+  getMessage.mockResolvedValueOnce({ data: { message } }).mockRejectedValueOnce(new Error())
+  open()
+  fireEvent.click(await screen.findByText('Llegada de flota'))
+  expect(getMessage).not.toHaveBeenCalled()
+
+  const button = screen.getByRole('button', { name: 'Informe de exploración' })
+  fireEvent.click(button)
+  expect(await screen.findByText('exploration f1')).toBeInTheDocument()
+  expect(getMessage).toHaveBeenCalledWith('old', expect.any(AbortSignal))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  // deleted in another tab
+  fireEvent.click(button)
+  expect(
+    await screen.findByText('No se pudo cargar el informe de exploración.')
+  ).toBeInTheDocument()
+})
+
 it('has no link to a report that the player has deleted', async () => {
-  const gone = { ...flight, result: { reportId: 'deleted', explorationMessageId: 'deleted' } }
+  // the server does not send the id of a deleted message
+  const gone = { ...flight, result: { battle: 'WON' as const } }
   getTasks.mockResolvedValue(answer([gone]))
   open()
   fireEvent.click(await screen.findByText('Llegada de flota'))

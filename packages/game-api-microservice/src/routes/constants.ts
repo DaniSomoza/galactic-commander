@@ -28,6 +28,7 @@ export const INCOMING_FLEETS_PATH = `${FLEET_PATH}/incoming`
 
 export const MESSAGES_PATH = '/messages'
 export const BATTLE_REPORTS_PATH = '/battle-reports'
+export const MESSAGES_UNREAD_PATH = `${MESSAGES_PATH}/unread`
 export const MESSAGES_READ_PATH = `${MESSAGES_PATH}/read`
 export const MESSAGES_DELETE_PATH = `${MESSAGES_PATH}/delete`
 export const ALLIANCE_PATH = '/alliance'

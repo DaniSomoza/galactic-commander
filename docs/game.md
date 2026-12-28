@@ -588,7 +588,13 @@ The player inbox (`Message` model) contains:
   kills, points, survivors, round summaries and any successful claim.
 - `FLEET_ERROR_MESSAGE`: a fleet could not depart or a colonization failed on arrival, with the reason.
 
-Messages can be read and deleted. The frontend shows the unread count in the navigation bar.
+Messages can be read and deleted. The inbox shows 20 messages per page, newest first, with the total of messages and
+pages. The open page is updated every 30 seconds, and a new message never changes the selected page. If the last page
+becomes empty after deleting its messages, the inbox goes to the new last page. The player can mark all the messages as
+read, also the ones of the other pages.
+
+The navigation bar shows the unread messages of the whole inbox, in every section. It is updated every 30 seconds.
+Nothing is updated while the browser tab is hidden, and everything is updated when the player comes back to it.
 
 ## Ranking
 
