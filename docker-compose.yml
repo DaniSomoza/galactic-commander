@@ -37,6 +37,9 @@ services:
     build:
       context: ./
       dockerfile: packages/frontend/Dockerfile
+      args:
+        VITE_AUTH_SERVICE_ORIGIN: ${VITE_AUTH_SERVICE_ORIGIN}
+        VITE_GAME_SERVICE_ORIGIN: ${VITE_GAME_SERVICE_ORIGIN}
     ports:
       - '${FRONTEND_PORT}:80'
 

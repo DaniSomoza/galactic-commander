@@ -3,6 +3,7 @@ import authRoutes from './routes/authRoutes'
 import connectToDatabase from './configuration/Database'
 import getFrontendOrigins from './utils/getFrontendOrigins'
 import { getJWTSecret } from './lib/jwt'
+import stopGracefully from './lib/stopGracefully'
 
 async function main() {
   // fail on startup if the JWT secret is not defined
@@ -21,6 +22,7 @@ async function main() {
   const port = 3_000
   const host = '0.0.0.0'
 
+  stopGracefully(authServer.server)
   authServer.start(host, port)
 }
 

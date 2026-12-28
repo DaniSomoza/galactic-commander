@@ -126,8 +126,9 @@ Local timings vary and do not predict sustained throughput or large battles.
 
 ### Migrations
 
-`migrate-mongo` runs the pending files of `game-engine/src/migrations` when the engine container starts, before
-the engine, and records them in the `changelog` collection. Each file runs once in each database.
+`migrate-mongo` runs the pending files of `game-engine/src/migrations` and records them in the `changelog` collection.
+Each file runs once in each database. In local, it happens when the engine container starts, before the engine. In
+production, it is a [step of the release](deployment.md#update), with the APIs and the engine stopped.
 
 **Before the alpha 0.0.1 starts** there is no data to keep, so do not add migrations. Update assets or model defaults and
 reset the local database. With Docker Compose, stop the stack, remove the project's local `mongo_data`
@@ -153,10 +154,12 @@ A new optional field, a new screen or a new formula need no migration. Rules to 
 - **Pending tasks run with the new code.** Keep their data valid, or update them in the migration.
 - **Never delete a unit, research or planet that something references.**
 - **Indexes.** Mongoose creates the new ones, but never deletes the old ones.
+- **Say if the previous version accepts the result**, in the pull request. There are no backups, so it decides if a
+  [rollback](deployment.md#rollback) is possible.
 - **Test it** with a database that has players, twice in a row, and with an empty one.
 
 Changing costs or durations does not affect the works that have already started: they keep their values. The
-update procedure is in [Deployment](alpha/13-deployment.md#update-with-migrations).
+update procedure is in [Deployment](deployment.md#update).
 
 ### New API endpoint
 
@@ -182,6 +185,18 @@ lines) and use `translate('KEY', ...args)`.
   negative tests that cover them.
 - Keep the commits focused; do not mix refactors of unrelated code with features.
 - The CI (`.github/workflows`) runs the linter and the tests (with coverage) on every pull request.
+
+## Production files
+
+`Dockerfile.prod`, `docker-compose.prod.yml` and `deploy/` are independent of the local environment. The
+[deployment guide](deployment.md) explains them. When you change them, run the
+[two tests](deployment.md#test-it-in-your-computer): `deploy/release.test.sh` and the smoke test.
+
+- A new environment variable needs: `.env.example`, the service in `docker-compose.prod.yml`,
+  `deploy/production.env.example` and the table of the guide. If it is secret, only the services that use it receive it.
+- `.env` never enters a Docker build. The public `VITE_*` variables are build arguments in `docker-compose.yml`, and they are
+  fixed in `Dockerfile.prod`.
+- A new workspace needs its `package.json` and its `dist` in `Dockerfile.prod`.
 
 ## Deployment boundary
 

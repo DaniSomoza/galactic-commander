@@ -1,85 +1,60 @@
 # 13. Deployment and updates
 
-The repository can only run the game locally. The alpha needs a server that friends can reach and whose data survives
-updates and mistakes.
+The alpha needs a server that friends can reach and whose data survives updates and mistakes.
+
+The configuration of production is ready, and the guide to install, update and manage it is
+[docs/deployment.md](../deployment.md). **Nothing is deployed yet**, and the closed registration is missing.
 
 ## Decided
 
-- Production configuration separate from the local one.
-- HTTPS. MongoDB is not reachable from the internet and runs as a replica set.
-- Secrets and configuration in environment variables, never in the repository.
+- One OVH VPS (4 vCores, 8 GB of RAM) with Docker Compose. Nothing depends on OVH.
+- Domain `galactic-commander.com`, with the DNS in Cloudflare and its proxy disabled.
+- MongoDB in the same server, as a replica set with one member. It is not reachable from the internet.
+- HTTPS with Caddy, which also serves the frontend.
+- Production configuration separate from the local one. The secrets are only in the server.
+- GitHub Actions builds the images of each version. The owner installs them by hand with one command.
+- The migrations are a step of each release, with the APIs and the engine stopped.
+- The game opens when the engine has recovered the pending time. If a release fails, it stays closed.
+- There is no permanent test environment. The rehearsals are in local.
 - Registration is controlled: the alpha is closed.
 - The data of the players is kept from the start of the alpha. Changes use the existing migrations.
 
 ## Today
 
-- Each service has a Dockerfile. `docker-compose.yml` is for local use: it publishes the port of MongoDB, has no
-  restart policy, and `.env.example` has a weak `JWT_SECRET` and database password.
-- MongoDB is already a replica set with authentication, on a named volume. The data survives `up --build`.
-- There is no HTTPS, domain or deployment configuration.
-- `VITE_*` variables are fixed when the frontend is **built**. A new domain needs a new build.
-- `FRONTEND_ORIGIN` controls CORS. Its first value is also used in the activation link.
-- `TRUST_PROXY` must be `true` behind a proxy and only there. If not, the rate limits see all the players as one.
 - Anybody can register.
-- The engine image runs `migrate` before it starts. If a migration fails, the engine does not start.
+- The rest is in the [deployment guide](../deployment.md#how-it-works).
 
-## Proposal
-
-### Production
-
-- `docker-compose.prod.yml` with a reverse proxy that gets the certificates (e.g. Caddy). Only the ports 80 and 443
-  are public. Services restart by themselves.
-- A production example of the environment file, without values, and a check that rejects the secrets of
-  `.env.example`.
-- The same version for all the services, as the API and the engine share code.
+## Pending
 
 ### Closed registration
 
-See the open decisions. The check belongs to the auth service. The frontend only shows the message.
+In its own pull request, **before the game is open to the internet**. The check belongs to the auth service. The frontend only
+shows the message.
 
-### Update with migrations
+### First installation
 
-The migrations already work and changing content does **not** require deleting the database:
-
-- The engine stores the tasks and the last processed second. If it is stopped for some minutes, it processes the pending
-  ones in order when it returns. Fleets arrive and builds finish at their planned second.
-- Doing it at night with no activity is more comfortable, but it is not needed to keep the data right.
-
-Procedure:
-
-1. Rehearse the migration in local, with a database that has players.
-2. Tell the players. Stop the APIs and then the engine, so nobody writes during the migration.
-3. Start the engine with the new version. It runs the migrations.
-4. Check the logs and the [server status](11-engine-status.md). Start the APIs and the frontend.
-
-How to write a migration is in the [development guide](../development.md#migrations).
-
-### Rollback
-
-- **Without migrations**, or if they are compatible with the previous version: start the previous images.
-- **With an incompatible migration:** it is not possible. Fix the problem in a newer version.
-- Keep the images of the last versions, with a tag for each one.
+After the closed registration. The steps are in the [guide](../deployment.md), with the
+[list of checks](../deployment.md#pending-in-the-real-server) that need the real server.
 
 ## Acceptance criteria
 
 - [ ] The game works in its domain with HTTPS, and HTTP redirects to it.
-- [ ] From another network, only the ports 80 and 443 answer. MongoDB does not.
+- [ ] From another network, only the ports 80 and 443 answer, and 22 for the owner. MongoDB does not.
 - [ ] Requests from other origins are rejected, and the rate limits use the real IP of each player.
 - [ ] Somebody without permission cannot register.
 - [ ] Registration and activation work with a real email
       ([checks](10-session-and-registration.md#activation-emails)).
 - [ ] After recreating every container and restarting the server, the data is there and the game continues.
-- [ ] An update with a real migration was rehearsed in local.
+- [x] An update with a migration was [rehearsed in local](../deployment.md#rehearsal), also one that fails.
+
+All but the closed registration and the real email passed in local. They are done when they pass in the real server.
 
 ## Tests
 
-Automatic: registration with and without permission, with an invalid or used one, and rejection of weak secrets.
-The rest is a rehearsal by hand, with its date and result written here.
+Automatic: the healthchecks, the rejection of weak secrets, the errors of the release script and the [smoke test](../deployment.md#test-it-in-your-computer) of
+each version. Pending: registration with and without permission, with an invalid or used one.
 
 ## Open decisions
 
-1. Where is it hosted: own server with Docker Compose, or Coolify, which the [roadmap](../roadmap.md#infrastructure)
-   mentions? Which domain? _Recommendation: the simplest one that the owner already manages._
-2. How is the registration controlled? _Recommendation: a list of allowed emails in the configuration. It needs
+1. How is the registration controlled? _Recommendation: a list of allowed emails in the configuration. It needs
    no new screens. Invitation codes are the alternative._
-3. Will there be a test environment? _Recommendation: not a permanent one. Rehearse in local._

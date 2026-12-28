@@ -155,6 +155,31 @@ from the list when fixed.
 | -------- | ------------------------------------------------------------------------------------- |
 | Low      | Sessions last 7 days and can not be revoked (no refresh token / logout on the server) |
 
+## Production server
+
+How each point is covered. The [deployment guide](deployment.md) has the details. Review it in every change of the production
+files.
+
+- [x] **Only 80 and 443 are public.** The other services publish no port, and MongoDB is in a network without internet. No
+      container is privileged or mounts the Docker socket.
+- [x] **HTTPS always**, with HSTS. The administration interface of Caddy is disabled.
+- [x] **Real IP in the rate limits.** Caddy replaces the `X-Forwarded-For` of the client, and `TRUST_PROXY` is only `true`
+      because auth is not reachable without Caddy.
+- [x] **CORS** only accepts `https://DOMAIN`.
+- [x] **Minimum permissions.** auth and the game have different users of MongoDB, and each one only reads and writes its database.
+      Node.js runs without privileges. Each container only receives its own variables.
+- [x] **Secrets** are only in `/etc/galactic/production.env`, for `root`. They are not in Git, in the images, in the Docker
+      build, in the arguments of a build or in GitHub Actions. Missing, empty or short secrets stop the release, and the services
+      reject a short `JWT_SECRET` in production.
+- [x] **Logs** have no tokens, passwords, activation links or bodies. They have IPs, and Docker deletes the old ones.
+- [x] **Published versions do not change**: images by digest, and only from a push of a tag of `main`. A manual run never publishes, and
+      only the job that publishes can write in GitHub.
+- [x] **A failed release leaves the game closed.** The web, the APIs and the engine are stopped, and two migrations cannot run at once.
+- [x] **The tests do not touch the data.** The smoke test only uses and deletes resources with its own name.
+- [ ] **The registration is open.** It must be restricted before opening the game to the internet. Not sharing the address is not a protection.
+- **Accepted risks**: `root` of the server, and anybody in the group `docker`, can read all the secrets. There are no backups. The public
+  repository shows the content of the game, also the special planets.
+
 ## Deployment authorization
 
 Scope surface and orbit queries by player and planet for orders. The engine

@@ -1,3 +1,5 @@
+import healthRoute from 'auth-microservice/dist/routes/healthRoute'
+
 import allianceController from '../controllers/allianceController'
 import getRanking from '../controllers/rankingController'
 import getServerStatus from '../controllers/serverStatusController'
@@ -14,6 +16,7 @@ import fleetRoutes from './FleetRoutes'
 import messageRoutes from './messageRoutes'
 
 const gameApiRoutes: Route[] = [
+  healthRoute,
   { url: ALLIANCE_PATH, method: 'GET', handler: allianceController },
   { url: ALLIANCE_PATH, method: 'POST', handler: allianceController },
   { url: RANKING_PATH, method: 'GET', handler: getRanking },

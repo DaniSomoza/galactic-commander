@@ -14,7 +14,8 @@ How to read the feature documents:
 ## Where we are
 
 - **Done:** all the rules of the game, five playable races, special planets, battles, alliances and the inbox.
-- **Missing to launch:** the server.
+- **Missing to launch:** the server. Its configuration and its [guide](deployment.md) are ready. The closed registration, the
+  installation in the real server and the rehearsals are pending.
 - **Not needed to launch:** see [During the alpha](#during-the-alpha).
 
 ## Missing to launch, in order
@@ -23,7 +24,7 @@ How to read the feature documents:
 | --- | -------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | 9   | ✅ [Task history of the player](alpha/09-task-history.md)                  | Medium | It helps to investigate any problem of the next ones                                                                         |
 | 10  | ✅ [Session, registration and login](alpha/10-session-and-registration.md) | Small  | Nothing else can be tested comfortably in a real server before this. The check with a real email is part of 13               |
-| 13  | [Deployment and updates](alpha/13-deployment.md)                           | Large  | It has the most unknowns (server, domain, email). Doing it early leaves time to rehearse, and the next ones are tested on it |
+| 13  | 🚧 [Deployment and updates](alpha/13-deployment.md)                        | Large  | It has the most unknowns (server, domain, email). Doing it early leaves time to rehearse, and the next ones are tested on it |
 | 11  | ✅ [Engine diagnostics and server status](alpha/11-engine-status.md)       | Medium | It needs a server running for days to be useful. It must collect data before the players arrive                              |
 | 12  | ✅ [Individual ranking](alpha/12-ranking.md)                               | Small  | Independent. It must be right before the first real point                                                                    |
 

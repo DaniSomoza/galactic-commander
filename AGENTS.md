@@ -11,6 +11,7 @@ Read this file first. The details live in [`docs/`](docs/):
 | [docs/tech-debt.md](docs/tech-debt.md)       | before refactoring: known issues and the agreed priorities                 |
 | [docs/roadmap.md](docs/roadmap.md)           | you design a feature: project status and where the game is going           |
 | [docs/alpha.md](docs/alpha.md)               | you implement a feature of the alpha 0.0.1: plan, order and open decisions |
+| [docs/deployment.md](docs/deployment.md)     | you touch the production images, configuration, releases or server         |
 | [docs/security.md](docs/security.md)         | **always**: security checklist of every feature                            |
 
 ## What is this project
@@ -30,6 +31,7 @@ It is a TypeScript monorepo (Yarn 1 workspaces, Node 24 LTS, see `.nvmrc`) with 
 | `packages/frontend`              | React 18 + Vite + MUI SPA (translations in English and Spanish)                                                          |
 
 Each deployment hosts one game. Its services share one MongoDB. `docker-compose.yml` runs everything locally.
+`docker-compose.prod.yml`, `Dockerfile.prod` and `deploy/` are production, and never mix with the local files.
 
 ## The core idea: everything is a task
 

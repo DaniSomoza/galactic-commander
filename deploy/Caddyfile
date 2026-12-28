@@ -1,0 +1,82 @@
+# Web server and only public entry of the production server.
+# DOMAIN is an environment variable of the container, e.g. galactic-commander.com
+{
+	# no administration interface: a change of configuration is a new container
+	admin off
+
+	servers {
+		# HTTP/3 needs the port 443/UDP, and only TCP is published
+		protocols h1 h2
+	}
+}
+
+# The static files and the pages of the React router
+(frontend) {
+	root /srv
+
+	# files of Vite with a hash in their name: they never change. A missing one is a real 404
+	handle /assets/* {
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# route: run in this order
+	handle {
+		route {
+			# Any path that is not a file is a page of the React router. Some pages have the same
+			# name as a folder of images (/units, /researches): a folder is not a file.
+			@folder path */
+			rewrite @folder /index.html
+			try_files {path} /index.html
+
+			# images: their names have no version, so they are only kept for one hour
+			header Cache-Control "public, max-age=3600"
+			# always ask for the page, so the players get a new version at once
+			header /index.html Cache-Control no-cache
+			file_server
+		}
+	}
+}
+
+# Caddy gets and renews the HTTPS certificate, and redirects HTTP to HTTPS
+{$DOMAIN} {
+	encode
+
+	header {
+		# after the first visit, the browser always uses HTTPS
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	# APIs: handle_path removes the prefix. Caddy replaces the X-Forwarded-For sent by the client with
+	# its real IP, so it cannot be forged. /health is only for the healthchecks of the containers.
+	# The answers are private: nobody stores them.
+	handle_path /api/auth/* {
+		respond /health 404
+		header Cache-Control no-store
+		reverse_proxy auth-microservice:3000
+	}
+
+	handle_path /api/game/* {
+		respond /health 404
+		header Cache-Control no-store
+		reverse_proxy game-api-microservice:3000
+	}
+
+	# an unknown API is never the page of the game
+	@unknownApi path /api /api/*
+	handle @unknownApi {
+		respond 404
+	}
+
+	import frontend
+}
+
+# Internal address for the healthcheck of the container
+http://127.0.0.1:8080 {
+	bind 127.0.0.1
+	import frontend
+}

@@ -23,6 +23,7 @@ It is a TypeScript monorepo with four packages:
 - Known issues and technical debt: [docs/tech-debt.md](docs/tech-debt.md)
 - Plan of the first alpha: [docs/alpha.md](docs/alpha.md)
 - Roadmap with the current status and design direction: [docs/roadmap.md](docs/roadmap.md)
+- Production server, from the purchase to the updates: [docs/deployment.md](docs/deployment.md)
 - Security rules and checklist for every feature: [docs/security.md](docs/security.md)
 - Instructions for AI coding agents: [AGENTS.md](AGENTS.md)
 
@@ -106,6 +107,6 @@ The plan, the order and the details of every feature are in [docs/alpha.md](docs
 - [x] [Planets section](docs/game.md#planets-section)
 - [x] [Automatic exploration](docs/game.md#automatic-exploration)
 - [ ] [Content of humans, cyborgs, fotox and ghosts](docs/alpha/08-races-content.md)
-- [ ] Production environment and first release
+- [ ] Production environment and first release. [Prepared](docs/deployment.md), not deployed yet
 
 The status of every area and the ideas for later versions are in [docs/roadmap.md](docs/roadmap.md).
