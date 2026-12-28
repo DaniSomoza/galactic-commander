@@ -1,0 +1,215 @@
+# Production: the whole game in one server. It does not use docker-compose.yml (local environment).
+#
+# Do not run it directly: deploy/compose.sh adds the environment files, and deploy/release.sh updates
+# the version in the right order. The guide is docs/deployment.md.
+#
+# - ${...} comes from /etc/galactic/production.env (secrets) and release.env (images).
+# - Each service only receives the variables that it needs.
+# - Only the service web publishes ports.
+
+# The name does not depend on the folder, so each release updates the same containers
+name: galactic-alpha
+
+# Docker rotates the logs: 30 MB at most for each container
+x-logging: &logging
+  driver: local
+  options:
+    max-size: 10m
+    max-file: '3'
+
+# Common configuration of the containers with Node.js
+x-backend: &backend
+  image: ${BACKEND_IMAGE:?BACKEND_IMAGE is required}
+  restart: unless-stopped
+  logging: *logging
+  # a small first process that sends the signals of Docker to Node.js, also while it starts
+  init: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+services:
+  web:
+    image: ${WEB_IMAGE:?WEB_IMAGE is required}
+    restart: unless-stopped
+    logging: *logging
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    # IPv4 only. With IPv6, Docker could hide the real IP of the players (see the guide)
+    ports:
+      - '0.0.0.0:80:80'
+      - '0.0.0.0:443:443'
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN is required}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [proxy]
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  auth-microservice:
+    <<: *backend
+    command: ['node', 'packages/auth-microservice/dist/index.js']
+    mem_limit: 512m
+    stop_grace_period: 30s
+    environment:
+      MONGO_URI: mongodb://auth_app:${AUTH_MONGO_PASSWORD:?AUTH_MONGO_PASSWORD is required}@mongo:27017/auth?authSource=auth&replicaSet=rs0
+      MONGO_AUTH_DB: auth
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_EXPIRATION_TIME: ${JWT_EXPIRATION_TIME:?JWT_EXPIRATION_TIME is required}
+      # the only origin with CORS, and the start of the activation links
+      FRONTEND_ORIGIN: https://${DOMAIN:?DOMAIN is required}
+      # the service is only reachable through Caddy, which sends the real IP of the player
+      TRUST_PROXY: 'true'
+      EMAIL_HOST: ${EMAIL_HOST:?EMAIL_HOST is required}
+      EMAIL_PORT: ${EMAIL_PORT:?EMAIL_PORT is required}
+      EMAIL_FROM: ${EMAIL_FROM:?EMAIL_FROM is required}
+      EMAIL_USERNAME: ${EMAIL_USERNAME:?EMAIL_USERNAME is required}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD:?EMAIL_PASSWORD is required}
+    networks: [proxy, database]
+    depends_on: &needs-mongo
+      mongo:
+        condition: service_healthy
+    healthcheck: &api-healthcheck
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  game-api-microservice:
+    <<: *backend
+    command: ['node', 'packages/game-api-microservice/dist/index.js']
+    mem_limit: 768m
+    stop_grace_period: 30s
+    environment:
+      MONGO_URI: mongodb://game_app:${GAME_MONGO_PASSWORD:?GAME_MONGO_PASSWORD is required}@mongo:27017/game?authSource=game&replicaSet=rs0
+      MONGO_GAME_DB: game
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      FRONTEND_ORIGIN: https://${DOMAIN:?DOMAIN is required}
+    networks: [proxy, database]
+    depends_on: *needs-mongo
+    healthcheck: *api-healthcheck
+
+  game-engine:
+    <<: *backend
+    command: ['node', 'packages/game-engine/dist/index.js']
+    mem_limit: 1536m
+    # time to finish the current cycle, for example a very large battle
+    stop_grace_period: 120s
+    environment:
+      MONGO_URI: mongodb://game_app:${GAME_MONGO_PASSWORD:?GAME_MONGO_PASSWORD is required}@mongo:27017/game?authSource=game&replicaSet=rs0
+      MONGO_GAME_DB: game
+      ENGINE_LOG_LEVEL: ${ENGINE_LOG_LEVEL:?ENGINE_LOG_LEVEL is required}
+    networks: [database]
+    depends_on: *needs-mongo
+    # the clock of the engine advances
+    healthcheck:
+      test: ['CMD', 'node', 'packages/game-engine/dist/healthcheck.js']
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+      start_interval: 3s
+
+  # Runs the pending migrations and ends. release.sh starts it: "up" does not, because of the profile.
+  migrations:
+    <<: *backend
+    profiles: [migrations]
+    restart: 'no'
+    # the paths of the configuration of migrate-mongo are relative to the package
+    working_dir: /usr/app/packages/game-engine
+    command: ['node', '../../node_modules/migrate-mongo/bin/migrate-mongo.js', 'up']
+    mem_limit: 1536m
+    environment:
+      MONGO_URI: mongodb://game_app:${GAME_MONGO_PASSWORD:?GAME_MONGO_PASSWORD is required}@mongo:27017/game?authSource=game&replicaSet=rs0
+      MONGO_GAME_DB: game
+    networks: [database]
+    depends_on: *needs-mongo
+
+  # A replica set with one member: the engine needs it for its transactions.
+  # The members of a replica set identify each other with a key file, which is created once.
+  # deploy/mongo-init.js starts the replica set and creates the users of the applications.
+  #
+  # Do not use files of the release folder here: its path changes in each version, and MongoDB
+  # would be created again in every update.
+  mongo:
+    image: mongo:7.0.50
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 3g
+    stop_grace_period: 60s
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        keyfile=/data/configdb/keyfile
+        if [ ! -s "$$keyfile" ]; then
+          head -c 756 /dev/urandom | base64 > "$$keyfile.new"
+          mv "$$keyfile.new" "$$keyfile"
+        fi
+        chown mongodb:mongodb "$$keyfile"
+        chmod 400 "$$keyfile"
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile "$$keyfile" \
+          --bind_ip_all --wiredTigerCacheSizeGB 1 --quiet
+    environment:
+      # only used the first time, with an empty volume
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?MONGO_INITDB_ROOT_PASSWORD is required}
+    volumes:
+      - mongo_data:/data/db
+      - mongo_keyfile:/data/configdb
+    networks: [database]
+    # Only reads: the login works, and this is the primary member of rs0, so it accepts writes
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --norc
+        - --eval
+        - |
+          const { MONGO_INITDB_ROOT_USERNAME, MONGO_INITDB_ROOT_PASSWORD } = process.env
+          db.getSiblingDB('admin').auth(MONGO_INITDB_ROOT_USERNAME, MONGO_INITDB_ROOT_PASSWORD)
+          const { setName, isWritablePrimary } = db.hello()
+          quit(setName === 'rs0' && isWritablePrimary ? 0 : 1)
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+      start_interval: 3s
+
+networks:
+  # Caddy and the APIs. It has access to the internet (certificates and emails)
+  proxy:
+  # MongoDB and its clients, without access to the internet
+  database:
+    internal: true
+
+volumes:
+  # External: the guide creates them once. Docker Compose never creates or deletes them, so a mistake
+  # cannot start the game with an empty database.
+  mongo_data:
+    external: true
+    name: galactic_alpha_mongo_data
+  mongo_keyfile:
+    external: true
+    name: galactic_alpha_mongo_keyfile
+  # Certificates of Caddy. If they are lost, it asks for new ones
+  caddy_data:
+    name: galactic_alpha_caddy_data
+  caddy_config:
+    name: galactic_alpha_caddy_config

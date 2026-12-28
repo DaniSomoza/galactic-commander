@@ -25,6 +25,10 @@ lerna-debug.log*
 
 # Local env files
 .env
+*.env
+
+# Files of a release
+galactic-*.tar.gz
 
 # Editor directories and files
 .vscode/*

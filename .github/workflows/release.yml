@@ -1,0 +1,84 @@
+name: Release
+
+# Publishes a version: a tag of a commit of main, for example v0.0.1. See docs/deployment.md.
+# Started by hand, it checks everything and builds the images, but it publishes nothing.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  lint:
+    uses: ./.github/workflows/linter.yml
+
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  images:
+    name: Build, test and publish the images
+    needs: [lint, tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # create the GitHub release
+      packages: write # publish the images
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check that the version is in main
+        if: github.ref_type == 'tag'
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      # The labels link the images with this repository and this commit
+      - name: Build the images
+        run: |
+          for service in backend web; do
+            docker build --file Dockerfile.prod --target "$service" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --label "org.opencontainers.image.version=$GITHUB_REF_NAME" \
+              --tag "galactic-commander-$service" .
+          done
+
+      - name: Install the game with the images
+        run: deploy/smoke-test.sh galactic-commander-backend galactic-commander-web
+
+      # The server uses the digests of release.env, so moving a tag cannot change a version
+      - name: Publish the images and the files of the server
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "$GITHUB_REF_NAME is already published. Create another version"
+            exit 1
+          fi
+
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+          # publishes an image and prints its name with the digest
+          publish() {
+            local name="ghcr.io/danisomoza/galactic-commander-$1"
+            for tag in "$GITHUB_REF_NAME" "$GITHUB_SHA"; do
+              docker tag "galactic-commander-$1" "$name:$tag"
+              docker push --quiet "$name:$tag" > /dev/null || return 1
+            done
+            docker image inspect "$name:$GITHUB_SHA" --format '{{join .RepoDigests "\n"}}' | grep "^$name@"
+          }
+
+          backend=$(publish backend)
+          web=$(publish web)
+
+          deploy/bundle.sh "$GITHUB_REF_NAME" "$backend" "$web"
+          gh release create "$GITHUB_REF_NAME" "galactic-$GITHUB_REF_NAME.tar.gz" \
+            --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes "Commit $GITHUB_SHA. How to install it: docs/deployment.md"

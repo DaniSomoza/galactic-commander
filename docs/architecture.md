@@ -22,7 +22,7 @@
   server. Database `game`.
 - **game-engine**: a Node process (`src/index.ts`) that runs `gameEngine()` every second. It also
   contains the shared game code: models, repositories, types, game formulas and migrations.
-- **frontend**: React 18 + Vite + MUI SPA, served by nginx in Docker
+- **frontend**: React 18 + Vite + MUI SPA, served by nginx in the local Docker and by Caddy in production
   (`packages/frontend/nginx.conf` returns `index.html` for the SPA routes).
 
 ## The task system
@@ -347,10 +347,12 @@ the task) and must be checked against the database.
   start (Task, Fleet, PlayerUnits, Planet, Player, Message).
 - Connection (`infrastructure/mongodb/Database.ts` in the engine, `configuration/Database.ts` in
   the API and the auth service): `MONGO_URI` (e.g. MongoDB Atlas) or
-  the docker-compose MongoDB (`MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_PORT`). The services
+  the docker-compose MongoDB (`MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_PORT`). In production each
+  service has its own `MONGO_URI`, with a user that only reads and writes its database. The services
   exit if the database is not available.
 - Game content (races, researches, units, planets) is created by the migrations in
-  `game-engine/src/migrations` (migrate-mongo, executed when the engine container starts).
+  `game-engine/src/migrations` (migrate-mongo). In local they run when the engine container starts, and in
+  production they are a [step of the release](deployment.md#how-it-works).
   `placeSpecialPlanets` turns random planets into the special ones when the planets are created, and
   `linkSpecialPlanetUnits` sets their `Planet.units` once the units exist.
   The initial garrisons are created with the units. Their `PlayerUnits.player` is `null`.
@@ -421,6 +423,25 @@ the task) and must be checked against the database.
 - Translations: `src/translations/{english,spanish}.json` and `useTranslations().translate(key,
 ...args)` (`{0}`, `{1}` placeholders).
 - Game images: `public/` and `src/utils/getImage.ts` (name → image path, placeholder fallback).
+
+## Production
+
+One server with Docker Compose and five containers. Only `web` is public. See the
+[deployment guide](deployment.md).
+
+- **web**: Caddy serves the frontend and removes `/api/auth` and `/api/game` before sending each request to its
+  service. The frontend uses relative paths, so there is one origin.
+- **auth-microservice, game-api-microservice, game-engine**: the same image with a different command.
+- **mongo**: a replica set with one member.
+
+Health of the services, which Docker checks:
+
+- `GET /health` in the two APIs answers `200` if the database accepts commands, and `503` if not. It has no session
+  or data, and Caddy does not expose it.
+- `game-engine/dist/healthcheck.js` reads the state of the engine: its clock is less than 10 seconds old, or it holds
+  a valid lock because it is processing. It does not need pending tasks. A task that always fails makes it unhealthy.
+
+With `SIGTERM`, the APIs finish their requests and the emails that they are sending, and the engine finishes its current cycle.
 
 ## Diagnosing engine incidents
 

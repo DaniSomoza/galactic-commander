@@ -1,0 +1,54 @@
+# Production images. One build, two final images:
+#
+#   backend  auth-microservice, game-api-microservice, game-engine and the migrations.
+#            It is the same code for all of them, and each container has its own command.
+#   web      Caddy with the static files of the frontend.
+#
+# docker build --file Dockerfile.prod --target backend --tag galactic-commander-backend .
+# docker build --file Dockerfile.prod --target web --tag galactic-commander-web .
+
+# The manifests of the workspaces. The dependencies are installed again only if they change.
+FROM node:24.24.0 AS manifests
+WORKDIR /usr/app
+COPY package.json yarn.lock ./
+COPY packages/auth-microservice/package.json packages/auth-microservice/
+COPY packages/game-api-microservice/package.json packages/game-api-microservice/
+COPY packages/game-engine/package.json packages/game-engine/
+
+# Dependencies to run the backend. The manifest of the frontend is not here, so React, MUI and the
+# others are not installed.
+FROM manifests AS backend-dependencies
+RUN yarn install --frozen-lockfile --production && yarn cache clean
+
+# Compile all the packages
+FROM manifests AS builder
+COPY packages/frontend/package.json packages/frontend/
+# MongoDB in memory is only for the tests
+ENV MONGOMS_DISABLE_POSTINSTALL=1
+RUN yarn install --frozen-lockfile && yarn cache clean
+
+COPY . .
+# The VITE_* values are public, inside the JavaScript of the players: never write a secret here.
+# The paths are relative, so the same image works in any domain.
+RUN VITE_AUTH_SERVICE_ORIGIN=/api/auth VITE_GAME_SERVICE_ORIGIN=/api/game yarn build
+
+# The compiled tests are not needed in production
+RUN rm -rf packages/*/dist/test
+
+FROM node:24.24.0-slim AS backend
+ENV NODE_ENV=production
+WORKDIR /usr/app
+
+# node_modules has links to the packages: the game API uses the compiled code of the other two
+COPY --from=backend-dependencies /usr/app ./
+COPY --from=builder /usr/app/packages/auth-microservice/dist packages/auth-microservice/dist
+COPY --from=builder /usr/app/packages/game-api-microservice/dist packages/game-api-microservice/dist
+COPY --from=builder /usr/app/packages/game-engine/dist packages/game-engine/dist
+COPY packages/game-engine/migrate-mongo-config.js packages/game-engine/
+
+# user without privileges of the official image
+USER node
+
+FROM caddy:2.11.9-alpine AS web
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=builder /usr/app/packages/frontend/dist /srv

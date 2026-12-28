@@ -7,6 +7,10 @@ COPY . .
 
 RUN yarn install --frozen-lockfile
 
+# public variables of the frontend: the .env file is not in the Docker build
+ARG VITE_AUTH_SERVICE_ORIGIN
+ARG VITE_GAME_SERVICE_ORIGIN
+
 RUN yarn build
 
 # Stage 2: Nginx
