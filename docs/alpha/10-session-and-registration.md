@@ -84,7 +84,7 @@ docker-compose logs auth-microservice | grep "Activation email NOT sent"
 
 **Activate an account by hand.** Emails can also get lost after they are sent, so start from what the player says:
 
-1. Check that the person is who they say, by the channel used to invite them. Ask for the username and the email.
+1. Verify control of the registered mailbox through a separate email challenge. A username and email address alone are insufficient. If verification fails, leave the account inactive.
 2. See the account, without its password and code. It must have the same email and `isActivated: false`:
 
    ```bash

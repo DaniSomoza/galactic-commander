@@ -146,7 +146,7 @@ the player (new task types to activate and to restore them).
 | Player tasks section ([Logs](game.md#logs)): see the tasks, cancel scheduled orders           | 🟡 cancel pending                                 |
 | Planets section                                                                               | ✅ [rules](game.md#planets-section)               |
 | Dashboard, resources, specials and settings pages                                             | ⬜ placeholder pages                              |
-| Session, registration and login                                                               | ✅ [alpha](alpha/10-session-and-registration.md)  |
+| Session, open registration, email activation and login                                        | ✅ [alpha](alpha/10-session-and-registration.md)  |
 | Snackbars / notifications                                                                     | 🟡 local snackbars in the galaxy page             |
 | [Incoming fleets](battles.md#incoming-fleets-and-visibility) for owners and stationed players | ✅                                                |
 | Battle reports                                                                                | ✅                                                |

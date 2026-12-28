@@ -6,12 +6,9 @@ OVH VPS and the domain `galactic-commander.com`, but nothing in the code depends
 **Status:** the configuration was tested with Docker in a development computer. It has not been installed in the real
 server yet. See [what is pending](#pending-in-the-real-server).
 
-> [!WARNING]
-> Anybody can register. The alpha is closed, so the restricted registration is a **requirement before opening the game to
-> the internet**, also for the first test with players. It is another pull request, see
-> [the plan](alpha/13-deployment.md#closed-registration). Not sharing the address protects nothing: the certificates are
-> public, and robots find new domains in minutes. To rehearse in the server before that, see
-> [limit the access](#limit-the-access-during-a-rehearsal).
+> [!NOTE]
+> Registration is open. Anyone who reaches the site can sign up and activate their account by email.
+> For a private test, optionally [limit access during the rehearsal](#limit-the-access-during-a-rehearsal).
 
 1. [Contract the server](#1-contract-the-server)
 2. [First access](#2-first-access)
@@ -369,9 +366,6 @@ encoded. In any other URI, encode the password first with
 
 ## 7. First installation
 
-**Wait for the version with the restricted registration.** With an earlier one, first
-[limit the access](#limit-the-access-during-a-rehearsal).
-
 Only this time, create the volumes of the database:
 
 ```bash
@@ -389,7 +383,7 @@ and the web. At the end all the services are `healthy`.
 
 ### Limit the access during a rehearsal
 
-Only to install a version **without** the restricted registration. This rule closes the port 443 to everybody but you. Docker
+Optional for a private rehearsal. This rule closes port 443 to everybody but you. Docker
 does not use the rules of UFW, but it does use `DOCKER-USER`. **Before running `release.sh`**, with your public IP:
 
 ```bash
@@ -410,8 +404,7 @@ sudo iptables -I DOCKER-USER -i "$(ip route show default | awk '{print $5; exit}
   sudo /opt/galactic/current/compose.sh start web
   ```
 
-- At the end of the rehearsal, **stop the web**. When a version with the restricted registration is installed, delete the rule: the same command
-  with `-D` instead of `-I`.
+- To open the site after the rehearsal, remove the temporary rule with the same command using `-D` instead of `-I`.
 
 ### Check it
 
@@ -427,7 +420,6 @@ sudo iptables -I DOCKER-USER -i "$(ip route show default | awk '{print $5; exit}
 4. Choose a race and start a research. **Server status** in the menu is green.
 5. Restart the server with `sudo reboot`. In a few minutes the game returns by itself, with the research. In a rehearsal with
    limited access, stop the web before.
-6. With the restricted registration, an email that is not allowed cannot register. Only then, share the address.
 
 ## 8. Daily administration
 
@@ -893,4 +885,3 @@ These need the server, the domain or GitHub. Nobody has done them yet:
 - [ ] A real activation email arrives, and not to spam. Its link opens the game and activates the account.
 - [ ] The game returns by itself after `sudo reboot`.
 - [ ] Memory, CPU and duration of an update in the VPS, also with a large battle.
-- [ ] The registration is restricted (another pull request) **before opening the alpha**.
