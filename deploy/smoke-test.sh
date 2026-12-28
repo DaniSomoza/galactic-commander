@@ -115,6 +115,15 @@ if "$RELEASE_FOLDER/release.sh"; then
   fail 'weak secrets were accepted'
 fi
 
+echo '==> the variables of the session are ignored'
+for name in COMPOSE_PROJECT_NAME $(sed -n 's/^\([A-Z_]*\)=.*/\1/p' "$GALACTIC_ENV_FILE" "$RELEASE_FOLDER/release.env"); do
+  export "$name=inherited"
+done
+sed '/^EMAIL_HOST=/d' "$GALACTIC_ENV_FILE" > "$WORK_FOLDER/incomplete.env"
+if GALACTIC_ENV_FILE=$WORK_FOLDER/incomplete.env "$RELEASE_FOLDER/compose.sh" config --quiet; then
+  fail 'a variable of the session replaces one that is missing'
+fi
+
 echo '==> first installation'
 for name in JWT_SECRET MONGO_INITDB_ROOT_PASSWORD AUTH_MONGO_PASSWORD GAME_MONGO_PASSWORD; do
   sed -i "s/^$name=.*/$name=$(openssl rand -hex 32)/" "$GALACTIC_ENV_FILE"
@@ -122,6 +131,8 @@ done
 "$RELEASE_FOLDER/release.sh"
 planets=$(count_planets)
 [ "$planets" -gt 0 ] || fail 'there are no planets'
+[ "$(docker inspect --format '{{.Config.Image}}' galactic-smoke-web-1)" = \
+  "$(sed -n 's/^WEB_IMAGE=//p' "$RELEASE_FOLDER/release.env")" ] || fail 'the image is not the one of the release'
 
 echo '==> public addresses'
 check_url 200 / '<div id="root">'

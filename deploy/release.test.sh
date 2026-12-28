@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Checks what release.sh leaves running after an error in each step. It needs no Docker: the commands
-# "docker", "df" and "sleep" are replaced by false ones, which only remember the services that run.
+# "docker" and "df" are replaced by false ones, which only remember the services that run.
 #
 #   deploy/release.test.sh
 
@@ -15,7 +15,8 @@ RELEASE_FOLDER=$WORK_FOLDER/releases/v0.0.2
 export GALACTIC_ENV_FILE=$WORK_FOLDER/production.env
 export PATH=$WORK_FOLDER/bin:$PATH
 # read by the false commands
-export RUNNING=$WORK_FOLDER/running CALLS=$WORK_FOLDER/calls FAIL_IN FREE_GB_AFTER_PULL MIGRATION
+export RUNNING=$WORK_FOLDER/running CALLS=$WORK_FOLDER/calls FAIL_IN FREE_GB_AFTER_PULL MIGRATION \
+  ENGINE
 
 ALL='auth-microservice game-api-microservice game-engine mongo web'
 mkdir -p "$WORK_FOLDER/bin" "$RELEASE_FOLDER" "$RUNNING"
@@ -26,6 +27,8 @@ case $1 in
   info) echo / ;;
   ps) echo "$MIGRATION" ;;
   compose)
+    if env | grep --quiet '=inherited$'; then exit 8; fi
+
     # the arguments after the files of configuration: "stop web", "run --rm -T --no-deps migrations"...
     command=$(sed 's/.*docker-compose.prod.yml //' <<< "$*")
     echo "$command" >> "$CALLS"
@@ -35,6 +38,14 @@ case $1 in
       up*) for service in $services; do touch "$RUNNING/$service"; done ;;
       ps\ --services*) ls "$RUNNING" ;;
       exec*mongo*) cat > /dev/null ;;
+      # ENGINE has the result of each check
+      exec*ready)
+        case $(cut -d ' ' -f "$(grep -c ready "$CALLS")" <<< "$ENGINE") in
+          behind) echo 'The clock of the engine is 9 s behind' && exit 1 ;;
+          slow) sleep 1.5 && exit 1 ;;
+          blocked) sleep 60 ;;
+        esac
+        ;;
     esac
 
     # a service that fails can be already running
@@ -47,11 +58,19 @@ cat > "$WORK_FOLDER/bin/df" << 'EOF'
 #!/usr/bin/env bash
 if grep -q pull "$CALLS"; then echo "$FREE_GB_AFTER_PULL"; else echo 50; fi
 EOF
-printf '#!/usr/bin/env bash\n' > "$WORK_FOLDER/bin/sleep"
+cat > "$WORK_FOLDER/bin/mv" << 'EOF'
+#!/usr/bin/env bash
+[[ -z $FAIL_IN || ! "mv $*" =~ $FAIL_IN ]] || exit 7
+exec /usr/bin/mv "$@"
+EOF
 chmod +x "$WORK_FOLDER"/bin/*
 
 cp "$REPOSITORY"/docker-compose.prod.yml "$REPOSITORY"/deploy/{release.sh,compose.sh,mongo-init.js} \
   "$RELEASE_FOLDER"
+# the same waits, but in seconds instead of minutes
+sed --in-place -e 's/^ENGINE_CHECK_SECONDS=.*/ENGINE_CHECK_SECONDS=1/' \
+  -e 's/^MAX_ENGINE_CHECK_SECONDS=.*/MAX_ENGINE_CHECK_SECONDS=2/' \
+  -e 's/^MAX_ENGINE_WAIT_SECONDS=.*/MAX_ENGINE_WAIT_SECONDS=6/' "$RELEASE_FOLDER/release.sh"
 printf '%s\n' BACKEND_VERSION=v0.0.2 BACKEND_IMAGE=b2 WEB_VERSION=v0.0.2 WEB_IMAGE=w2 \
   > "$RELEASE_FOLDER/release.env"
 
@@ -70,14 +89,15 @@ test_release() {
   : > "$CALLS"
   cp "$RELEASE_FOLDER/compose.sh" "$RELEASE_FOLDER/docker-compose.prod.yml" "$WORK_FOLDER/current"
   sed 's/2$/1/' "$RELEASE_FOLDER/release.env" > "$WORK_FOLDER/current/release.env"
+  [ -z "$FULL_HISTORY" ] || ln -s /dev/full "$WORK_FOLDER/history.log"
 
   "$RELEASE_FOLDER/release.sh" "$2" > "$WORK_FOLDER/output" 2>&1 || code=$?
 
   result="exit $code, $(sed -n 's/^[A-Z]*_IMAGE=//p' "$WORK_FOLDER/current/release.env" | paste -sd ' ')"
-  result+=", history $(wc -l 2> /dev/null < "$WORK_FOLDER/history.log" || echo 0)"
+  result+=", history $([ ! -f "$WORK_FOLDER/history.log" ] || wc -l < "$WORK_FOLDER/history.log")"
   result+=", running: $(cd "$RUNNING" && echo *)"
-  local history=0
-  [ "$3" -ne 0 ] || history=1
+  local history=''
+  [ "$3" -ne 0 ] || [ -n "$FULL_HISTORY" ] || history=1
 
   if [ "$result" != "exit $3, $4, history $history, running: $5" ] ||
     ! grep --quiet "${6:-}" "$WORK_FOLDER/output"; then
@@ -90,7 +110,7 @@ test_release() {
 }
 
 reset() {
-  FAIL_IN='' FREE_GB_AFTER_PULL=50 MIGRATION=''
+  FAIL_IN='' FREE_GB_AFTER_PULL=50 MIGRATION='' ENGINE='' FULL_HISTORY=''
 }
 
 reset
@@ -100,6 +120,22 @@ if grep --quiet --extended-regexp 'stop|engine|microservice' "$CALLS"; then
   echo 'FAILED: the update of the web touches other services'
   exit 1
 fi
+
+# the variables of the session never reach Docker Compose
+(
+  for name in COMPOSE_PROJECT_NAME $(sed -n 's/.*[$]{\([A-Z_]*\):.*/\1/p' "$RELEASE_FOLDER/docker-compose.prod.yml"); do
+    export "$name=inherited"
+  done
+  test_release 'variables of the session' full 0 'b2 w2' "$ALL"
+)
+
+# the version is installed, also if the history fails
+FULL_HISTORY=yes
+test_release 'error in the history' full 0 'b2 w2' "$ALL" 'WARNING: v0.0.2 is installed'
+test_release 'error in the history, only the web' web 0 'b1 w2' "$ALL" 'WARNING: v0.0.2 is installed'
+reset
+FAIL_IN='ps --all'
+test_release 'error showing the services' full 0 'b2 w2' "$ALL" 'WARNING: v0.0.2 is installed'
 
 # before stopping the game, nothing changes
 FAIL_IN=pull
@@ -115,11 +151,9 @@ test_release 'an old migration is still running' full 1 'b1 w1' "$ALL" 'a migrat
 
 # after stopping it, only MongoDB stays
 reset
-for failure in 'exec.*mongosh' 'run.*migrations' 'up.*engine' 'exec.*ready' 'up.*api' 'up.*web$'; do
-  code=7
-  [ "$failure" != 'exec.*ready' ] || code=1
+for failure in 'exec.*mongosh' 'run.*migrations' 'up.*engine' 'up.*api' 'up.*web$' 'mv .*current '; do
   FAIL_IN=$failure
-  test_release "error in: $failure" full "$code" 'b1 w1' mongo 'The game is stopped'
+  test_release "error in: $failure" full 7 'b1 w1' mongo 'The game is stopped'
 done
 FAIL_IN='up.*web$|stop auth-microservice$'
 test_release 'a service cannot be stopped after an error' full 7 'b1 w1' 'auth-microservice mongo' \
@@ -127,3 +161,26 @@ test_release 'a service cannot be stopped after an error' full 7 'b1 w1' 'auth-m
 
 FAIL_IN='up.*web$'
 test_release 'error in the web, only the web' web 7 'b1 w1' "$ALL" 'return to the installed web'
+FAIL_IN='mv .*release.env'
+test_release 'error saving the version, only the web' web 7 'b1 w1' "$ALL" 'return to the installed web'
+
+# the time of the engine: 6 seconds in total, 2 for each check
+reset
+ENGINE='behind blocked ready'
+test_release 'the engine recovers after some checks' full 0 'b2 w2' "$ALL" 'is 9 s behind'
+for ENGINE in 'behind behind behind behind behind behind' 'slow slow slow slow slow slow' 'blocked blocked blocked'; do
+  start=$SECONDS
+  test_release "the engine does not recover: $ENGINE" full 1 'b1 w1' mongo 'pending time in 6 seconds'
+  if [ $((SECONDS - start)) -gt 8 ] || grep --quiet 'up.*api' "$CALLS"; then
+    echo 'FAILED: the wait is too long, or the APIs were started'
+    exit 1
+  fi
+done
+
+# a release that was interrupted while it saved "current"
+reset
+mv "$WORK_FOLDER/current" "$WORK_FOLDER/current.old"
+FAIL_IN='run.*migrations'
+"$RELEASE_FOLDER/release.sh" > /dev/null 2>&1 || true
+[ -f "$WORK_FOLDER/current.old/release.env" ] || (echo 'FAILED: the installed version is lost' && exit 1)
+echo 'ok: the only copy of the installed version stays'

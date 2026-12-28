@@ -60,14 +60,16 @@ GitHub builds the images and the server only downloads them. The server has no s
 ```
 /etc/galactic/production.env     secrets. They stay between versions
 /opt/galactic/releases/v0.0.1/   files of each version
-/opt/galactic/current/           files of the installed version, for the daily commands
-/opt/galactic/history.log        what was installed, and when
+/opt/galactic/current/           files of the installed version, for the daily commands. It says what is installed
+/opt/galactic/history.log        what was installed, and when. Only information
 ```
 
 ### Decisions
 
 - **One backend image.** The API uses the compiled code of the engine and of auth, so the three services always have the
   same version. Each container only changes the command.
+- **The configuration only comes from the two files.** `release.env` decides the images, and `production.env` the rest.
+  `compose.sh` ignores the variables with the same names in your session, which Docker Compose would prefer.
 - **Images by digest.** `release.env` has the digests, not the tags. A version never changes after it is published.
 - **Migrations are a step of the release.** In local, the engine still runs them when it starts. In production they run once,
   with the APIs and the engine stopped, and a failure stops the release.
@@ -603,9 +605,11 @@ sudo "/opt/galactic/releases/$VERSION/release.sh"
 2. Stops the web, the APIs and the engine, in this order. Each one finishes its work: the engine has 120 seconds
    to end its cycle.
 3. Runs the migrations with the new version.
-4. Starts the engine and waits until its clock is at most 5 seconds behind, up to 10 minutes. It shows the delay every 5 seconds.
+4. Starts the engine and waits until its clock is at most 5 seconds behind, up to 10 minutes in
+   total. It checks it every 5 seconds and shows the delay. A check that fails or takes more than 30 seconds is repeated.
 5. Starts the APIs and then the web. Each step waits until the previous one is `healthy`.
-6. Records the version in `current` and in `history.log`. A failed release is not in the history.
+6. Records the version in `current`: from here it is installed. Then it writes it in `history.log`. If only this fails, the game
+   continues and there is a `WARNING`: check the free disk. A failed release is not in the history.
 
 Run it inside `tmux`, which is in Ubuntu. If the connection is lost, the release continues, and `tmux attach` shows it again:
 
@@ -682,6 +686,7 @@ Use `/opt/galactic/releases/VERSION/compose.sh` to see the services of the faile
 
 **The engine did not recover in 10 minutes.** Look at the delays that the script showed:
 
+- `The engine does not answer`: read the logs of the engine and of MongoDB.
 - They went down: there was too much work. What it processed is saved, so run the same `release.sh` again and it continues from there.
 - They did not go down: a task fails without end. Read the logs of the engine, and see
   [how to solve it](alpha/14-server-maintenance.md#by-hand-during-001).
@@ -750,8 +755,8 @@ In the three cases, enter again and follow these steps in order:
      migration first: only if it can continue after a failure, as [the rules](development.md#migrations) ask, run `release.sh` again.
      If not, fix it in a new version.
 
-If the server was turned off just while the version was recorded, `/opt/galactic/current` can be missing. The previous one is in
-`current.old`, and a complete `release.sh` creates it again.
+The version is recorded with two moves of folders. If the server was turned off between them, `/opt/galactic/current` is missing. The
+previous one is in `current.old`, which stays until a complete `release.sh` creates `current` again. This is accepted for the alpha.
 
 ## Problems
 
@@ -833,6 +838,12 @@ rejection of weak secrets (smoke test) were also repeated. The rest of this page
 - [x] The terminal closed during a migration: the migration ended, and then the release stopped the game.
 - [x] `Ctrl+C` while waiting for the engine and during a migration, and `SIGTERM` to the script: the game is stopped.
 - [x] A service that cannot be stopped after an error, only with false commands (`release.test.sh`): the others are stopped and the message says it.
+- [x] Variables with other values in the session, with real Docker Compose: the images, the project and the secrets are the ones of the
+      files, a variable that is missing in the file is an error, and MongoDB creates the two users. The smoke test always checks it.
+- [x] The history cannot be written, in a complete update and in one of only the web: the version is installed and the game continues.
+- [x] MongoDB frozen while waiting for the engine, with a limit reduced to 25 seconds: the release failed after 25 seconds.
+- [x] `current` missing, as after turning off the server between the two moves: a failed release keeps `current.old`, and a good one creates
+      `current`.
 - [x] The smoke test deletes only its resources when it ends, fails or is interrupted. It does not start if they exist or if the game is installed.
 - [x] The rule of the [rehearsal with limited access](#limit-the-access-during-a-rehearsal), with two clients: only one enters by 443, both by 80, and the
       containers can still connect to the internet. The certificate of Let's Encrypt with this rule is not tested.

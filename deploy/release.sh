@@ -20,9 +20,11 @@ SERVICES_FILE=$RELEASE_FOLDER/docker-compose.prod.yml
 MIN_FREE_GB=5
 MAX_WAIT_SECONDS=180
 
-# The same time as in isEngineReady.ts. 120 checks are 10 minutes
+# Wait before each check of the engine. The same time as in isEngineReady.ts
 ENGINE_CHECK_SECONDS=5
-MAX_ENGINE_CHECKS=120
+MAX_ENGINE_CHECK_SECONDS=30
+# Everything together: waits and checks
+MAX_ENGINE_WAIT_SECONDS=600
 
 step='check the configuration'
 
@@ -165,43 +167,52 @@ start() {
 }
 
 # The healthcheck only says that the engine works. The game opens when it has recovered the time that
-# it was stopped
+# it was stopped. It always waits before a check, so a recent clock cannot be of the previous engine
 wait_engine() {
-  local check delay
-  for ((check = 1; check <= MAX_ENGINE_CHECKS; check++)); do
+  local limit=$((SECONDS + MAX_ENGINE_WAIT_SECONDS)) check_seconds delay
+
+  while
+    check_seconds=$((limit - SECONDS - ENGINE_CHECK_SECONDS))
+    [ "$check_seconds" -gt 0 ]
+  do
+    [ "$check_seconds" -le "$MAX_ENGINE_CHECK_SECONDS" ] || check_seconds=$MAX_ENGINE_CHECK_SECONDS
     sleep "$ENGINE_CHECK_SECONDS"
 
-    if delay=$(compose exec -T --env ENGINE_LOG_LEVEL=silent game-engine \
-      node packages/game-engine/dist/healthcheck.js ready); then
+    if delay=$(timeout --kill-after=5 "$check_seconds" "$RELEASE_FOLDER/compose.sh" \
+      exec -T --env ENGINE_LOG_LEVEL=silent game-engine \
+      node packages/game-engine/dist/healthcheck.js ready < /dev/null); then
       return
     fi
 
     echo "${delay:-The engine does not answer}"
   done
 
-  fail "the engine has not recovered the pending time in $((MAX_ENGINE_CHECKS * ENGINE_CHECK_SECONDS)) seconds"
+  fail "the engine has not recovered the pending time in $MAX_ENGINE_WAIT_SECONDS seconds"
 }
 
 prepare_mongo() {
   compose up --detach mongo
 
-  # the script and the passwords do not stay in the container
-  AUTH_MONGO_PASSWORD=$(read_variable AUTH_MONGO_PASSWORD "$ENV_FILE") \
-    GAME_MONGO_PASSWORD=$(read_variable GAME_MONGO_PASSWORD "$ENV_FILE") \
-    compose exec -T --env AUTH_MONGO_PASSWORD --env GAME_MONGO_PASSWORD mongo \
+  # The script and the passwords do not stay in the container. Docker Compose takes the passwords from
+  # production.env
+  compose exec -T --env AUTH_MONGO_PASSWORD --env GAME_MONGO_PASSWORD mongo \
     mongosh --quiet --norc --nodb --file /dev/stdin < "$RELEASE_FOLDER/mongo-init.js"
 
   start mongo
 }
 
-# "current" has the files of the installed version, for the daily commands. The folder is changed at
-# the end and at once, so it never has files of two versions
+# "current" has the files of the installed version, for the daily commands. Its files are prepared in
+# another folder, so it never mixes two versions
 prepare_current() {
-  rm -rf "$CURRENT_FOLDER.new" "$CURRENT_FOLDER.old"
+  rm -rf "$CURRENT_FOLDER.new"
+  # without "current", "current.old" is the only copy of the installed version
+  [ ! -d "$CURRENT_FOLDER" ] || rm -rf "$CURRENT_FOLDER.old"
   mkdir "$CURRENT_FOLDER.new"
   cp "$RELEASE_FOLDER"/{compose.sh,docker-compose.prod.yml,release.env} "$CURRENT_FOLDER.new"
 }
 
+# Two moves are not atomic: if the server turns off between them, "current" does not exist and the
+# previous version is in "current.old". See "An interrupted release" in docs/deployment.md
 save_current() {
   if [ -d "$CURRENT_FOLDER" ]; then
     mv "$CURRENT_FOLDER" "$CURRENT_FOLDER.old"
@@ -209,8 +220,10 @@ save_current() {
   mv "$CURRENT_FOLDER.new" "$CURRENT_FOLDER"
 }
 
+# Only information for the administrator: the installed version is the one of "current"
 save_history() {
-  echo "$(date --utc +%Y-%m-%dT%H:%M:%SZ) $version $MODE" >> "$GALACTIC_FOLDER/history.log"
+  echo "$(date --utc +%Y-%m-%dT%H:%M:%SZ) $version $MODE" >> "$GALACTIC_FOLDER/history.log" ||
+    echo "WARNING: $version is installed, but it could not be written in history.log. Check the free disk" >&2
 }
 
 release_everything() {
@@ -248,7 +261,6 @@ release_everything() {
 
   start_step 'record the installed version'
   save_current
-  save_history
 }
 
 release_web() {
@@ -270,7 +282,6 @@ release_web() {
     grep '^WEB_' "$RELEASE_FOLDER/release.env"
   } > "$CURRENT_FOLDER/release.env.new"
   mv "$CURRENT_FOLDER/release.env.new" "$CURRENT_FOLDER/release.env"
-  save_history
 }
 
 [ "$MODE" = full ] || [ "$MODE" = web ] || fail 'usage: release.sh [web]'
@@ -290,6 +301,8 @@ else
   release_everything
 fi
 
+# The version is installed: from here, an error does not stop the game
 trap - EXIT
+save_history
 echo "Installed: $version ($MODE)"
-show_services
+show_services || echo "WARNING: $version is installed, but the services could not be shown" >&2

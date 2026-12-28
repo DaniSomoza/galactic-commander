@@ -9,8 +9,11 @@ set -euo pipefail
 
 FOLDER=$(cd "$(dirname "$0")" && pwd)
 
-# This variable would have priority over the name of the project in the file
-unset COMPOSE_PROJECT_NAME
+# The variables of the session would have priority over the files. release.test.sh checks that none of
+# docker-compose.prod.yml is missing here
+unset COMPOSE_PROJECT_NAME BACKEND_IMAGE WEB_IMAGE DOMAIN JWT_SECRET JWT_EXPIRATION_TIME \
+  MONGO_INITDB_ROOT_PASSWORD AUTH_MONGO_PASSWORD GAME_MONGO_PASSWORD ENGINE_LOG_LEVEL \
+  EMAIL_HOST EMAIL_PORT EMAIL_FROM EMAIL_USERNAME EMAIL_PASSWORD
 
 exec docker compose \
   --env-file "${GALACTIC_ENV_FILE:-/etc/galactic/production.env}" \
