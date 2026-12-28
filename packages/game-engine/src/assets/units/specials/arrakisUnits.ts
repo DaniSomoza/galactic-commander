@@ -15,7 +15,7 @@ const fremen: IUnit = {
   stats: {
     attack: 60,
     shield: 0,
-    health: 46,
+    health: 47,
     speed: 0,
     cargo: 0,
     starFighterCapacity: 0,
@@ -51,9 +51,9 @@ const lisanAlGaibHero: IUnit = {
   buildBaseTime: 640_000,
 
   stats: {
-    attack: 310,
+    attack: 300,
     shield: 0,
-    health: 900,
+    health: 950,
     speed: 0,
     cargo: 0,
     starFighterCapacity: 0,
