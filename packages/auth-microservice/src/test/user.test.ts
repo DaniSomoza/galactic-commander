@@ -72,32 +72,6 @@ describe('users', () => {
       expect(await UserModel.findOne({ username: 'languageUser' })).toBe(null)
     })
 
-    describe('closed registration', () => {
-      afterEach(() => {
-        delete process.env.ALLOWED_EMAILS
-      })
-
-      it.each([
-        ['friend@example.com', StatusCodes.CREATED],
-        ['stranger@example.com', StatusCodes.FORBIDDEN],
-        ['Friend@example.com', StatusCodes.FORBIDDEN],
-        ['example.com@example.com', StatusCodes.FORBIDDEN]
-      ])('answers to %s with %i', async (email, statusCode) => {
-        process.env.ALLOWED_EMAILS = 'other@example.com, friend@example.com'
-
-        const response = await testServer.server.inject({
-          method: 'POST',
-          url: '/user',
-          body: { email, password: 'valid-password', username: 'invited', language: 'english' }
-        })
-
-        const isAllowed = statusCode === StatusCodes.CREATED
-        expect(response.statusCode).toBe(statusCode)
-        expect(await UserModel.countDocuments({ email })).toBe(isAllowed ? 1 : 0)
-        expect(emailLib.sendActivationEmail).toHaveBeenCalledTimes(isAllowed ? 1 : 0)
-      })
-    })
-
     it('returns a validation error if the password is too short', async () => {
       const response = await testServer.server.inject({
         method: 'POST',

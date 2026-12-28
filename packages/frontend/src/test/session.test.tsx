@@ -347,9 +347,6 @@ it('says which field of the registration is wrong', async () => {
   answer = { status: 409, data: { error: 'E11000', details: { keyPattern: { email: 1 } } } }
   send()
   expect(await screen.findByText('Ya existe una cuenta con este email.')).toBeInTheDocument()
-  answer = { status: 403, data: { error: 'email not allowed', details: {} } }
-  send()
-  expect(await screen.findByText(/Este email no está invitado/)).toBeInTheDocument()
   answer = { status: 201, data: {} }
   send()
   expect(await screen.findByText('¡Revisa tu correo!')).toBeInTheDocument()

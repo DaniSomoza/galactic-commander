@@ -156,7 +156,7 @@ A new optional field, a new screen or a new formula need no migration. Rules to 
 - **Test it** with a database that has players, twice in a row, and with an empty one.
 
 Changing costs or durations does not affect the works that have already started: they keep their values. The
-update procedure is in [Deployment](alpha/13-deployment.md#update).
+update procedure is in [Deployment](alpha/13-deployment.md#update-with-migrations).
 
 ### New API endpoint
 

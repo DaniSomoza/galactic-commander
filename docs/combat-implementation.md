@@ -35,7 +35,7 @@ Activated specials remain planned. The calculator can group players and enter sp
   still roll back the entire settlement. Surviving units return to full health for the next encounter.
   Every destroyed enemy unit grants its resource cost to the player landing the final hit. Alliance members fight together in live play. Orbital and ground defenses are supported. The Pirate Laser Cannon
   is a ground defense, and the other races have both kinds.
-- Apply the normal game-engine migrations before rollout. Check the battle_settled
+- Apply the normal game-engine migrations before rollout. Monitor battle_settled
   duration, player count and rounds. Extremely large simultaneous encounters can hit
   transaction time or MongoDB document limits. A persistent phase split is deferred
   until measurements justify it. See [recovery design](battles.md#persistence-and-recovery).
@@ -66,7 +66,7 @@ Full downloads trade first-open latency and client memory for local navigation.
 A local test with one million Pirate ships in ten groups produced 604 impacts and
 about 28 KB over gzip. A synthetic 180-group, 100-turn test produced 1,353,320
 impacts and 11.8 MB compressed, expanding to 287 MB of JSON before parsing.
-Check settlement time, response size and browser memory on large encounters.
+Monitor settlement time, response size and browser memory on large encounters.
 Pre-release inbox copies and local histories are incompatible with this format.
 
 Each page displays one card per firing group. Primary targets show

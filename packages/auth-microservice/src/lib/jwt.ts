@@ -4,20 +4,14 @@ import UnauthorizedError from '../errors/Unauthorized'
 import { UserType } from '../types/User'
 
 const DEFAULT_JWT_EXPIRATION_TIME = '7d'
-const PRODUCTION_SECRET_MIN_LENGTH = 32
 
 // the secret is required: without it anybody could forge session tokens.
 // The services call it on startup, so they do not start without a secret
 export function getJWTSecret(): string {
-  const { JWT_SECRET, NODE_ENV } = process.env
+  const { JWT_SECRET } = process.env
 
   if (!JWT_SECRET) {
     throw new Error('the JWT_SECRET environment variable is required')
-  }
-
-  // e.g. the secret of .env.example
-  if (NODE_ENV === 'production' && JWT_SECRET.length < PRODUCTION_SECRET_MIN_LENGTH) {
-    throw new Error(`the JWT_SECRET needs at least ${PRODUCTION_SECRET_MIN_LENGTH} characters`)
   }
 
   return JWT_SECRET
