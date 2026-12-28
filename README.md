@@ -56,6 +56,8 @@ docker-compose up
 
 With the example values, the game is at <http://localhost:3000>.
 
+To run it in a real server, see [Deployment](docs/alpha/13-deployment.md).
+
 ### Develop
 
 ```bash

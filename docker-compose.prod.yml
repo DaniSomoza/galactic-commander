@@ -1,0 +1,70 @@
+# Production: one server with all the services. The database is MongoDB Atlas.
+# See docs/alpha/13-deployment.md. The variables come from the .env of the server (.env.production.example).
+
+x-service: &service
+  restart: unless-stopped
+  # Without a limit, the logs fill the disk.
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  # The only public service: HTTPS certificates and routes (Caddyfile)
+  caddy:
+    <<: *service
+    image: caddy:2-alpine
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+  frontend:
+    <<: *service
+    image: ghcr.io/danisomoza/galactic-commander-frontend:${VERSION:?}
+
+  auth-microservice:
+    <<: *service
+    image: ghcr.io/danisomoza/galactic-commander-auth-microservice:${VERSION:?}
+    environment:
+      NODE_ENV: production
+      TRUST_PROXY: 'true'
+      FRONTEND_ORIGIN: https://${DOMAIN:?}
+      MONGO_URI: ${MONGO_URI:?}
+      MONGO_AUTH_DB: auth
+      JWT_SECRET: ${JWT_SECRET:?}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:?}
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_USERNAME: ${EMAIL_USERNAME:?}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD:?}
+
+  game-api-microservice:
+    <<: *service
+    image: ghcr.io/danisomoza/galactic-commander-game-api-microservice:${VERSION:?}
+    environment:
+      NODE_ENV: production
+      FRONTEND_ORIGIN: https://${DOMAIN:?}
+      MONGO_URI: ${MONGO_URI:?}
+      MONGO_GAME_DB: game
+      JWT_SECRET: ${JWT_SECRET:?}
+
+  game-engine:
+    <<: *service
+    image: ghcr.io/danisomoza/galactic-commander-game-engine:${VERSION:?}
+    # The current second ends before the engine stops.
+    stop_grace_period: 30s
+    environment:
+      NODE_ENV: production
+      MONGO_URI: ${MONGO_URI:?}
+      MONGO_GAME_DB: game
+
+volumes:
+  # The certificates. Without them, each restart asks for new ones, and there is a limit.
+  caddy_data:

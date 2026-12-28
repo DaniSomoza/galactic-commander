@@ -22,9 +22,9 @@ Stopping the server does not repair a failing task. It gives time to investigate
 
 ### By hand, during 0.0.1
 
-1. Stop the engine and make a [backup](13-deployment-and-backups.md#backups).
+1. Stop the engine.
 2. Look for the `task_failed` events in the engine logs. They have the identifier of the task.
-3. Restore the backup in local, find the cause and fix it in the code. Never mark a task as processed by hand.
+3. Read the task and its documents in the database, repeat the error in local and fix it in the code. Never mark a task as processed by hand.
 4. Deploy the fix and start the engine. The pending tasks continue in order.
 
 ## Proposal

@@ -38,6 +38,7 @@ const AUTH_ERRORS: Record<string, string> = {
   'invalid credentials': 'AUTH_ERROR_CREDENTIALS',
   'user not activated': 'AUTH_ERROR_NOT_ACTIVATED',
   'user banned': 'AUTH_ERROR_BANNED',
+  'email not allowed': 'AUTH_ERROR_EMAIL_NOT_ALLOWED',
   'invalid activation code': 'AUTH_ERROR_ACTIVATION_CODE',
   'user already activated': 'AUTH_ERROR_ALREADY_ACTIVATED'
 }

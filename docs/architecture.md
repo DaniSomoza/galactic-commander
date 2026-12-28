@@ -422,7 +422,7 @@ docker compose logs --no-log-prefix game-engine | jq -R 'fromjson? | select(.eve
   failure may be shared. Check the cycle ID and simulation second together. A failed
   attempt leaves uncommitted arrivals pending for the next cycle.
   `task_skipped` indicates a failed pending-status precondition. Never replay blindly.
-- Alert on repeated failures for one ID, `production_failed`, `cycle_failed`, lock failures or
+- Look for repeated failures for one ID, `production_failed`, `cycle_failed`, lock failures or
   sustained `catch_up_limit`. Inspect cycle logs by `cycleId` and compare simulation seconds.
 - Each process emits `engine_metrics` every minute and at shutdown. Sum outcome counts across
   replicas. Divide totalTaskMs by all task outcomes for mean execution time. maxLagMs measures

@@ -1,0 +1,40 @@
+name: Release Action
+
+# Builds the images of a version and publishes them in the GitHub registry
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    name: Publish ${{ matrix.package }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        package: [auth-microservice, game-api-microservice, game-engine, frontend]
+
+    env:
+      IMAGE: ghcr.io/danisomoza/galactic-commander-${{ matrix.package }}:${{ github.ref_name }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Routes of the Caddyfile. Vite writes them in the frontend when it is built
+      - name: Set the frontend variables
+        run: |
+          echo "VITE_AUTH_SERVICE_ORIGIN=/api/auth" >> .env
+          echo "VITE_GAME_SERVICE_ORIGIN=/api/game" >> .env
+
+      - name: Build
+        run: docker build -f "packages/${{ matrix.package }}/Dockerfile" -t "$IMAGE" .
+
+      - name: Log in to the registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Publish
+        run: docker push "$IMAGE"

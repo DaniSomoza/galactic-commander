@@ -4,7 +4,7 @@ A player who reloaded the page was sent to the create player page. It was the fi
 a tester would see, so it blocked the alpha.
 
 Implemented. Only the checks in the deployed server are pending: they are part of
-[the deployment](13-deployment-and-backups.md).
+[the deployment](13-deployment.md).
 
 ## Decided
 
@@ -56,7 +56,7 @@ Implemented. Only the checks in the deployed server are pending: they are part o
   database.
 - Sessions last 7 days (`JWT_EXPIRATION_TIME`), without refresh. After login the player starts in the dashboard.
 - If the email cannot be sent, the error is only logged. The owner [activates the account by hand](#activation-emails).
-- The registration tells if an email or a username is taken. The attempts are limited by IP.
+- The registration tells if an email is not invited (`ALLOWED_EMAILS`), and if an email or a username is taken. The attempts are limited by IP.
 
 ## Activation emails
 
@@ -96,6 +96,8 @@ docker-compose logs auth-microservice | grep "Activation email NOT sent"
    ```bash
    docker-compose exec mongo mongosh -u user -p --authenticationDatabase admin auth --eval 'db.users.updateOne({ username: "player1", email: "player1@example.com", isActivated: false }, { $set: { isActivated: true } })'
    ```
+
+   In the real server the database is in Atlas: find and edit the same document in _Browse collections_, database `auth`.
 
 4. Tell the player to log in. Never send activation codes or passwords.
 

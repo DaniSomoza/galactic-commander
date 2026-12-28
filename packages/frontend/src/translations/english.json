@@ -1428,6 +1428,7 @@
   "AUTH_ERROR_USERNAME": "The username must have 5 to 30 letters and numbers, without spaces.",
   "AUTH_ERROR_PASSWORD": "The password is not valid: it must have 8 to 64 characters.",
   "AUTH_ERROR_EMAIL_USED": "There is already an account with this email.",
+  "AUTH_ERROR_EMAIL_NOT_ALLOWED": "This email is not invited. The game is in a closed test.",
   "AUTH_ERROR_USERNAME_USED": "This username is already taken.",
   "AUTH_ERROR_TOO_MANY_REQUESTS": "Too many attempts. Wait a few minutes.",
   "AUTH_ERROR_CONNECTION": "Cannot connect to the server. Try again.",

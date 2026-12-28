@@ -10,6 +10,7 @@ import ForbiddenError from '../errors/Forbidden'
 import UnauthorizedError from '../errors/Unauthorized'
 import { createJWT, checkSessionToken } from '../lib/jwt'
 import getFrontendOrigins from '../utils/getFrontendOrigins'
+import isEmailAllowed from '../utils/isEmailAllowed'
 import {
   CreateUserData,
   LoginResponseType,
@@ -22,6 +23,10 @@ const frontendOrigins = getFrontendOrigins()
 
 async function createUser(newUserData: CreateUserData): Promise<createUserResponseType> {
   const { username, email, password, language } = newUserData
+
+  if (!isEmailAllowed(email)) {
+    throw new ForbiddenError('email not allowed', {})
+  }
 
   const activationCode = generateActivationCode()
   const activationLink = `${frontendOrigins[0]}${ACTIVATE_USER_PATH}?activationCode=${activationCode}`

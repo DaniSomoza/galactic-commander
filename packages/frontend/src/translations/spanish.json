@@ -1428,6 +1428,7 @@
   "AUTH_ERROR_USERNAME": "El nombre de usuario debe tener de 5 a 30 letras y números, sin espacios.",
   "AUTH_ERROR_PASSWORD": "La contraseña no es válida: debe tener de 8 a 64 caracteres.",
   "AUTH_ERROR_EMAIL_USED": "Ya existe una cuenta con este email.",
+  "AUTH_ERROR_EMAIL_NOT_ALLOWED": "Este email no está invitado. El juego está en una prueba cerrada.",
   "AUTH_ERROR_USERNAME_USED": "Este nombre de usuario ya está en uso.",
   "AUTH_ERROR_TOO_MANY_REQUESTS": "Demasiados intentos. Espera unos minutos.",
   "AUTH_ERROR_CONNECTION": "No se puede conectar con el servidor. Inténtalo de nuevo.",

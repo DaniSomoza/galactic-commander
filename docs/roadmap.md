@@ -166,16 +166,16 @@ the player (new task types to activate and to restore them).
 
 ### Infrastructure
 
-| Item                                                  | Status                                           |
-| ----------------------------------------------------- | ------------------------------------------------ |
-| Unit tests (jest, vitest) and coverage (Coveralls)    | ✅                                               |
-| Linter and tests GitHub actions                       | ✅                                               |
-| Sonar                                                 | ⬜                                               |
-| Test environments per pull request (Coolify previews) | ⬜ nothing in the repository yet                 |
-| First release: production environment and backups     | ⬜ [alpha](alpha/13-deployment-and-backups.md)   |
-| Engine diagnostics and server status                  | ✅ [alpha](alpha/11-engine-status.md)            |
-| Stop and start the server                             | ⬜ [after 0.0.1](alpha/14-server-maintenance.md) |
-| CDN for images and assets                             | ⬜                                               |
+| Item                                                  | Status                                             |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| Unit tests (jest, vitest) and coverage (Coveralls)    | ✅                                                 |
+| Linter and tests GitHub actions                       | ✅                                                 |
+| Sonar                                                 | ⬜                                                 |
+| Test environments per pull request (Coolify previews) | ⬜ nothing in the repository yet                   |
+| First release: production environment                 | 🟡 server pending: [alpha](alpha/13-deployment.md) |
+| Engine diagnostics and server status                  | ✅ [alpha](alpha/11-engine-status.md)              |
+| Stop and start the server                             | ⬜ [after 0.0.1](alpha/14-server-maintenance.md)   |
+| CDN for images and assets                             | ⬜                                                 |
 
 ## Design guidelines for the next features
 

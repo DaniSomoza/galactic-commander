@@ -30,6 +30,20 @@ describe('auth security', () => {
       expect(() => createJWT(ACTIVE_USER)).toThrow()
     })
 
+    it('rejects a weak JWT secret only in production', () => {
+      const nodeEnv = process.env.NODE_ENV
+      try {
+        process.env.JWT_SECRET = 'a'.repeat(31)
+        expect(getJWTSecret()).toHaveLength(31)
+        process.env.NODE_ENV = 'production'
+        expect(() => getJWTSecret()).toThrow('at least 32 characters')
+        process.env.JWT_SECRET = 'a'.repeat(32)
+        expect(getJWTSecret()).toHaveLength(32)
+      } finally {
+        process.env.NODE_ENV = nodeEnv
+      }
+    })
+
     it('returns the JWT secret', () => {
       expect(getJWTSecret()).toEqual(jwtSecret)
     })
