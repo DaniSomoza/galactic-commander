@@ -94,20 +94,22 @@ These values come from the human units that the owner approved. What decides the
 The alpha lasts about a month, so the owner decided that a new player must have the first units in a few minutes. Every probe only needs
 the fleet slots research at level 2 and the ship speed one at level 1, because exploring must be almost automatic. The first
 fighter and troop of each race only need researches of level 1 to 3, and the first level of a research takes between 13 and 28
-seconds. Shortest times to unlock some units:
+seconds. The first ship that carries troops and fighters also comes soon: the Whydah of the pirates and the first frigate of the
+others. Shortest times to unlock some units:
 
 | Unit                     | Researches | With the wait for metal |
 | ------------------------ | ---------- | ----------------------- |
 | Pirate Scrap Fighter     | 2 minutes  | 2 minutes               |
 | Spy Probe                | 1 minute   | 1 minute                |
 | Pirate Cadet             | 5 minutes  | 5 minutes               |
+| The Whydah               | 4 minutes  | 4 minutes               |
 | Pirate Brigantine        | 17 minutes | 19 minutes              |
 | Pirate Officer           | 1.3 days   | 3.3 days                |
 | Corsairs                 | 5.1 days   | 7.1 days                |
 | Imperial Probe           | 1 minute   | 1 minute                |
 | Imperial Recruit         | 3 minutes  | 3 minutes               |
 | Imperial Fighter         | 3 minutes  | 3 minutes               |
-| Imperial Frigate         | 18 minutes | 39 minutes              |
+| Imperial Frigate         | 7 minutes  | 7 minutes               |
 | Imperial Infantry        | 22.3 hours | 2.6 days                |
 | Imperial Assault Fighter | 1.9 days   | 4.8 days                |
 | Imperial Heavy Infantry  | 6.9 days   | 9.1 days                |
@@ -147,7 +149,8 @@ The first troops are always better for the same metal and the same training time
 **8. Defenses** use only metal and time. With the same metal as the attacker they lose, but do a lot of damage.
 
 **9. Heroes** have around twice the points of their energy, and 1–4 bonuses. The pirate heroes give the largest ones, because
-their ships are the weakest. Troop heroes and defenses do not use energy.
+their ships are the weakest. Troop heroes and defenses do not use energy. The Whydah is an exception: it only has
+the combat points of a Brigantine for its energy, because it exists to move the first troops.
 
 Pirates live from capturing units, so a pirate ship must not be better than the same kind of ship of other races with
 the same energy. If it is, capturing makes no sense.
@@ -203,22 +206,22 @@ An **empire**: strong shields, the best defenses and slow ships. The owner revie
 first fighters and the first frigate one by one. The Imperial Paratroopers came later: strong when they land, and poor
 defenders for their metal.
 
-| Ship                     | Kind      | Unlocked   | Metal  | Seconds | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
-| ------------------------ | --------- | ---------- | ------ | ------- | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
-| Imperial Probe           | Probe     | 1 minute   | 100    | 90      | 25     | 1      | 0      | 10     | 8,000 | 0      | 0        | 0      |
-| Imperial Fighter         | Fighter   | 3 minutes  | 75     | 75      | 50     | 70     | 30     | 210    | 80    | 50     | 0        | 0      |
-| Imperial Assault Fighter | Fighter   | 4.8 days   | 240    | 240     | 115    | 200    | 90     | 480    | 80    | 100    | 0        | 0      |
-| Imperial Eagle Fighter   | Fighter   | 8.9 days   | 770    | 770     | 240    | 490    | 370    | 1,100  | 80    | 525    | 0        | 0      |
-| Imperial Cruiser         | Cruiser   | 3.2 days   | 1,200  | 1,200   | 400    | 525    | 390    | 1,150  | 1,120 | 1,300  | 0        | 19     |
-| Imperial Heavy Cruiser   | Cruiser   | 8.9 days   | 3,600  | 3,600   | 900    | 1,400  | 1,100  | 3,250  | 1,120 | 3,500  | 0        | 52     |
-| Imperial Frigate         | Frigate   | 39 minutes | 1,000  | 1,000   | 375    | 350    | 300    | 1,000  | 800   | 500    | 10       | 25     |
-| Imperial War Frigate     | Frigate   | 3.9 days   | 2,700  | 2,700   | 900    | 905    | 840    | 2,500  | 800   | 1,650  | 23       | 57     |
-| Imperial Grand Frigate   | Frigate   | 10.1 days  | 10,000 | 10,000  | 2,500  | 3,050  | 2,800  | 8,450  | 800   | 5,500  | 76       | 195    |
-| Imperial Destroyer       | Destroyer | 3.8 days   | 5,400  | 5,400   | 1,800  | 3,200  | 2,400  | 7,150  | 480   | 3,400  | 0        | 0      |
-| Imperial Colossus        | Destroyer | 9.8 days   | 18,000 | 18,000  | 4,500  | 9,600  | 7,250  | 21,500 | 480   | 10,500 | 0        | 0      |
-| Imperial Carrier         | Carrier   | 3.5 days   | 4,500  | 4,500   | 1,500  | 195    | 575    | 1,750  | 640   | 7,600  | 125      | 190    |
-| Imperial Grand Carrier   | Carrier   | 9.7 days   | 16,000 | 16,000  | 4,000  | 625    | 1,850  | 5,600  | 640   | 24,500 | 400      | 615    |
-| Imperial Star Fortress   | Station   | 13.2 days  | 48,000 | 48,000  | 12,000 | 23,500 | 24,000 | 71,500 | 240   | 10,500 | 160      | 315    |
+| Ship                     | Kind      | Unlocked  | Metal  | Seconds | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
+| ------------------------ | --------- | --------- | ------ | ------- | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
+| Imperial Probe           | Probe     | 1 minute  | 100    | 90      | 25     | 1      | 0      | 10     | 8,000 | 0      | 0        | 0      |
+| Imperial Fighter         | Fighter   | 3 minutes | 75     | 75      | 50     | 70     | 30     | 210    | 80    | 50     | 0        | 0      |
+| Imperial Assault Fighter | Fighter   | 4.8 days  | 240    | 240     | 115    | 200    | 90     | 480    | 80    | 100    | 0        | 0      |
+| Imperial Eagle Fighter   | Fighter   | 8.9 days  | 770    | 770     | 240    | 490    | 370    | 1,100  | 80    | 525    | 0        | 0      |
+| Imperial Cruiser         | Cruiser   | 3.2 days  | 1,200  | 1,200   | 400    | 525    | 390    | 1,150  | 1,120 | 1,300  | 0        | 19     |
+| Imperial Heavy Cruiser   | Cruiser   | 8.9 days  | 3,600  | 3,600   | 900    | 1,400  | 1,100  | 3,250  | 1,120 | 3,500  | 0        | 52     |
+| Imperial Frigate         | Frigate   | 7 minutes | 1,000  | 1,000   | 375    | 350    | 300    | 1,000  | 800   | 500    | 10       | 25     |
+| Imperial War Frigate     | Frigate   | 3.9 days  | 2,700  | 2,700   | 900    | 905    | 840    | 2,500  | 800   | 1,650  | 23       | 57     |
+| Imperial Grand Frigate   | Frigate   | 10.1 days | 10,000 | 10,000  | 2,500  | 3,050  | 2,800  | 8,450  | 800   | 5,500  | 76       | 195    |
+| Imperial Destroyer       | Destroyer | 3.8 days  | 5,400  | 5,400   | 1,800  | 3,200  | 2,400  | 7,150  | 480   | 3,400  | 0        | 0      |
+| Imperial Colossus        | Destroyer | 9.8 days  | 18,000 | 18,000  | 4,500  | 9,600  | 7,250  | 21,500 | 480   | 10,500 | 0        | 0      |
+| Imperial Carrier         | Carrier   | 3.5 days  | 4,500  | 4,500   | 1,500  | 195    | 575    | 1,750  | 640   | 7,600  | 125      | 190    |
+| Imperial Grand Carrier   | Carrier   | 9.7 days  | 16,000 | 16,000  | 4,000  | 625    | 1,850  | 5,600  | 640   | 24,500 | 400      | 615    |
+| Imperial Star Fortress   | Station   | 13.2 days | 48,000 | 48,000  | 12,000 | 23,500 | 24,000 | 71,500 | 240   | 10,500 | 160      | 315    |
 
 | Troop or defense         | Kind            | Unlocked  | Metal | Seconds | Attack | Shield | Health | Ability  |
 | ------------------------ | --------------- | --------- | ----- | ------- | ------ | ------ | ------ | -------- |
@@ -244,7 +247,7 @@ defenders for their metal.
 ### Pirates
 
 They live from capturing. Their troops, heroes and cargo are good. Their ships are fast, but weaker and slower to build than the others.
-They have no destroyers and no orbital defenses, and Libertalia gives them a battle station in the mid game.
+The Whydah moves their first troops and fighters before the Brigantine. They have no destroyers and no orbital defenses, and Libertalia gives them a battle station in the mid game.
 
 | Ship                     | Kind    | Unlocked   | Metal  | Seconds | Energy | Attack | Shield | Health | Speed  | Cargo | Fighters | Troops |
 | ------------------------ | ------- | ---------- | ------ | ------- | ------ | ------ | ------ | ------ | ------ | ----- | -------- | ------ |
@@ -270,6 +273,7 @@ They have no destroyers and no orbital defenses, and Libertalia gives them a bat
 | Blackbeard           | Troop   | 2.5 days   | 2,800  | 0      | 230    | 80     | 750    | +35% troop attack, +25% troop health, +15% troop shields                            |
 | Luna Bane            | Troop   | 1.8 days   | 2,800  | 0      | 200    | 80     | 700    | +35% troop attack, +25% troop health, +15% troop shields                            |
 | Henry Every          | Troop   | 16.1 hours | 1,125  | 0      | 130    | 50     | 250    | +30% troop attack, +15% troop health, +10% troop shields                            |
+| The Whydah           | Frigate | 4 minutes  | 600    | 200    | 160    | 40     | 560    | +10% cargo. Carries 20 troops and 6 fighters                                        |
 | The Fancy            | Fighter | 5.2 hours  | 1,200  | 300    | 890    | 185    | 2,500  | +10% ship attack, +10% ship speed, +10% ship capture                                |
 | Libertalia           | Station | 5.1 days   | 40,000 | 6,000  | 11,000 | 3,100  | 41,000 | +1 fleet, +10% production, sees invisible units                                     |
 | Queen Anne's Revenge | Frigate | 5.1 days   | 20,000 | 5,000  | 6,600  | 1,700  | 22,500 | +15% ship attack, +10% ship shields, +20% cargo, +25% ship speed, +10% ship capture |
@@ -281,22 +285,22 @@ They have no destroyers and no orbital defenses, and Libertalia gives them a bat
 A **swarm** of cheap and small droids, ready in half the time. Cruisers and destroyers pierce shields. The replicants are their first
 strong troops, in the late game.
 
-| Ship                 | Kind      | Unlocked   | Metal  | Seconds | Energy | Attack | Shield | Health | Speed  | Cargo  | Fighters | Troops |
-| -------------------- | --------- | ---------- | ------ | ------- | ------ | ------ | ------ | ------ | ------ | ------ | -------- | ------ |
-| Scout Drone          | Probe     | 1 minute   | 80     | 60      | 25     | 1      | 0      | 10     | 10,000 | 0      | 0        | 0      |
-| Swarm Drone          | Fighter   | 3 minutes  | 36     | 22      | 30     | 46     | 14     | 125    | 100    | 49     | 0        | 0      |
-| Hunter Drone         | Fighter   | 4.4 days   | 115    | 69      | 69     | 125    | 36     | 325    | 100    | 130    | 0        | 0      |
-| Exterminator Drone   | Fighter   | 8.2 days   | 370    | 220     | 145    | 300    | 90     | 810    | 100    | 320    | 0        | 0      |
-| Piercer Cruiser      | Cruiser   | 2.9 days   | 575    | 345     | 240    | 285    | 85     | 760    | 1,400  | 770    | 0        | 12     |
-| Annihilator Cruiser  | Cruiser   | 8.3 days   | 1,750  | 1,050   | 540    | 740    | 225    | 2,000  | 1,400  | 2,000  | 0        | 30     |
-| Modular Frigate      | Frigate   | 33 minutes | 485    | 290     | 225    | 195    | 72     | 645    | 1,000  | 355    | 5        | 12     |
-| Assembly Frigate     | Frigate   | 3.5 days   | 1,300  | 780     | 540    | 545    | 205    | 1,800  | 1,000  | 990    | 14       | 35     |
-| Matrix Frigate       | Frigate   | 9.5 days   | 4,800  | 2,900   | 1,500  | 1,750  | 660    | 5,950  | 1,000  | 3,200  | 44       | 110    |
-| Autonomous Destroyer | Destroyer | 3.4 days   | 2,650  | 1,600   | 1,100  | 1,750  | 530    | 4,750  | 600    | 2,100  | 0        | 0      |
-| Omega Destroyer      | Destroyer | 9.1 days   | 8,650  | 5,200   | 2,700  | 5,000  | 1,500  | 13,500 | 600    | 5,950  | 0        | 0      |
-| Hive Carrier         | Carrier   | 3.2 days   | 2,150  | 1,300   | 900    | 115    | 140    | 1,300  | 800    | 4,600  | 74       | 115    |
-| Great Hive           | Carrier   | 9.0 days   | 7,700  | 4,600   | 2,400  | 360    | 435    | 3,900  | 800    | 14,000 | 230      | 355    |
-| War Core             | Station   | 12.4 days  | 23,000 | 14,000  | 7,200  | 13,500 | 5,600  | 50,000 | 300    | 6,100  | 91       | 185    |
+| Ship                 | Kind      | Unlocked  | Metal  | Seconds | Energy | Attack | Shield | Health | Speed  | Cargo  | Fighters | Troops |
+| -------------------- | --------- | --------- | ------ | ------- | ------ | ------ | ------ | ------ | ------ | ------ | -------- | ------ |
+| Scout Drone          | Probe     | 1 minute  | 80     | 60      | 25     | 1      | 0      | 10     | 10,000 | 0      | 0        | 0      |
+| Swarm Drone          | Fighter   | 3 minutes | 36     | 22      | 30     | 46     | 14     | 125    | 100    | 49     | 0        | 0      |
+| Hunter Drone         | Fighter   | 4.4 days  | 115    | 69      | 69     | 125    | 36     | 325    | 100    | 130    | 0        | 0      |
+| Exterminator Drone   | Fighter   | 8.2 days  | 370    | 220     | 145    | 300    | 90     | 810    | 100    | 320    | 0        | 0      |
+| Piercer Cruiser      | Cruiser   | 2.9 days  | 575    | 345     | 240    | 285    | 85     | 760    | 1,400  | 770    | 0        | 12     |
+| Annihilator Cruiser  | Cruiser   | 8.3 days  | 1,750  | 1,050   | 540    | 740    | 225    | 2,000  | 1,400  | 2,000  | 0        | 30     |
+| Modular Frigate      | Frigate   | 7 minutes | 485    | 290     | 225    | 195    | 72     | 645    | 1,000  | 355    | 5        | 12     |
+| Assembly Frigate     | Frigate   | 3.5 days  | 1,300  | 780     | 540    | 545    | 205    | 1,800  | 1,000  | 990    | 14       | 35     |
+| Matrix Frigate       | Frigate   | 9.5 days  | 4,800  | 2,900   | 1,500  | 1,750  | 660    | 5,950  | 1,000  | 3,200  | 44       | 110    |
+| Autonomous Destroyer | Destroyer | 3.4 days  | 2,650  | 1,600   | 1,100  | 1,750  | 530    | 4,750  | 600    | 2,100  | 0        | 0      |
+| Omega Destroyer      | Destroyer | 9.1 days  | 8,650  | 5,200   | 2,700  | 5,000  | 1,500  | 13,500 | 600    | 5,950  | 0        | 0      |
+| Hive Carrier         | Carrier   | 3.2 days  | 2,150  | 1,300   | 900    | 115    | 140    | 1,300  | 800    | 4,600  | 74       | 115    |
+| Great Hive           | Carrier   | 9.0 days  | 7,700  | 4,600   | 2,400  | 360    | 435    | 3,900  | 800    | 14,000 | 230      | 355    |
+| War Core             | Station   | 12.4 days | 23,000 | 14,000  | 7,200  | 13,500 | 5,600  | 50,000 | 300    | 6,100  | 91       | 185    |
 
 | Troop or defense | Kind            | Unlocked  | Metal | Seconds | Attack | Shield | Health | Ability         |
 | ---------------- | --------------- | --------- | ----- | ------- | ------ | ------ | ------ | --------------- |
@@ -322,22 +326,22 @@ strong troops, in the late game.
 **Living creatures** that close their wounds in battle and bring back destroyed ships. They have no shields, so they
 do not have the three shield researches. Little cargo. Their other researches take longer.
 
-| Ship           | Kind      | Unlocked   | Metal  | Seconds | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
-| -------------- | --------- | ---------- | ------ | ------- | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
-| Wandering Eye  | Probe     | 2 minutes  | 100    | 90      | 25     | 1      | 0      | 10     | 9,000 | 0      | 0        | 0      |
-| Stinger        | Fighter   | 4 minutes  | 83     | 75      | 55     | 68     | 0      | 205    | 100   | 44     | 0        | 0      |
-| Star Mantis    | Fighter   | 4.2 days   | 265    | 240     | 125    | 165    | 0      | 485    | 100   | 110    | 0        | 0      |
-| Solar Hornet   | Fighter   | 8.4 days   | 850    | 765     | 265    | 440    | 0      | 1,350  | 100   | 255    | 0        | 0      |
-| Star Predator  | Cruiser   | 3.0 days   | 1,300  | 1,150   | 440    | 430    | 0      | 1,300  | 1,400 | 640    | 0        | 19     |
-| Alpha Predator | Cruiser   | 8.3 days   | 3,950  | 3,550   | 990    | 1,250  | 0      | 3,650  | 1,400 | 1,600  | 0        | 48     |
-| Star Jellyfish | Frigate   | 18 minutes | 1,100  | 990     | 415    | 290    | 0      | 1,100  | 1,000 | 320    | 9        | 22     |
-| Star Nautilus  | Frigate   | 3.5 days   | 2,950  | 2,650   | 990    | 735    | 0      | 2,700  | 1,000 | 820    | 23       | 57     |
-| Star Kraken    | Frigate   | 10.2 days  | 11,000 | 9,900   | 2,750  | 2,600  | 0      | 9,650  | 1,000 | 2,550  | 70       | 175    |
-| Behemoth       | Destroyer | 3.5 days   | 6,000  | 5,400   | 2,000  | 2,600  | 0      | 7,750  | 600   | 1,700  | 0        | 0      |
-| Sun Eater      | Destroyer | 9.9 days   | 20,000 | 18,000  | 4,950  | 8,200  | 0      | 25,000 | 600   | 4,750  | 0        | 0      |
-| Wandering Nest | Carrier   | 3.3 days   | 4,950  | 4,450   | 1,650  | 160    | 0      | 1,950  | 800   | 3,800  | 125      | 190    |
-| Great Nest     | Carrier   | 9.6 days   | 17,500 | 16,000  | 4,400  | 550    | 0      | 6,600  | 800   | 11,500 | 365      | 565    |
-| Living World   | Station   | 14.0 days  | 52,000 | 47,000  | 13,000 | 18,500 | 0      | 75,000 | 300   | 4,750  | 145      | 285    |
+| Ship           | Kind      | Unlocked  | Metal  | Seconds | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
+| -------------- | --------- | --------- | ------ | ------- | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
+| Wandering Eye  | Probe     | 2 minutes | 100    | 90      | 25     | 1      | 0      | 10     | 9,000 | 0      | 0        | 0      |
+| Stinger        | Fighter   | 4 minutes | 83     | 75      | 55     | 68     | 0      | 205    | 100   | 44     | 0        | 0      |
+| Star Mantis    | Fighter   | 4.2 days  | 265    | 240     | 125    | 165    | 0      | 485    | 100   | 110    | 0        | 0      |
+| Solar Hornet   | Fighter   | 8.4 days  | 850    | 765     | 265    | 440    | 0      | 1,350  | 100   | 255    | 0        | 0      |
+| Star Predator  | Cruiser   | 3.0 days  | 1,300  | 1,150   | 440    | 430    | 0      | 1,300  | 1,400 | 640    | 0        | 19     |
+| Alpha Predator | Cruiser   | 8.3 days  | 3,950  | 3,550   | 990    | 1,250  | 0      | 3,650  | 1,400 | 1,600  | 0        | 48     |
+| Star Jellyfish | Frigate   | 8 minutes | 1,100  | 990     | 415    | 290    | 0      | 1,100  | 1,000 | 320    | 9        | 22     |
+| Star Nautilus  | Frigate   | 3.5 days  | 2,950  | 2,650   | 990    | 735    | 0      | 2,700  | 1,000 | 820    | 23       | 57     |
+| Star Kraken    | Frigate   | 10.2 days | 11,000 | 9,900   | 2,750  | 2,600  | 0      | 9,650  | 1,000 | 2,550  | 70       | 175    |
+| Behemoth       | Destroyer | 3.5 days  | 6,000  | 5,400   | 2,000  | 2,600  | 0      | 7,750  | 600   | 1,700  | 0        | 0      |
+| Sun Eater      | Destroyer | 9.9 days  | 20,000 | 18,000  | 4,950  | 8,200  | 0      | 25,000 | 600   | 4,750  | 0        | 0      |
+| Wandering Nest | Carrier   | 3.3 days  | 4,950  | 4,450   | 1,650  | 160    | 0      | 1,950  | 800   | 3,800  | 125      | 190    |
+| Great Nest     | Carrier   | 9.6 days  | 17,500 | 16,000  | 4,400  | 550    | 0      | 6,600  | 800   | 11,500 | 365      | 565    |
+| Living World   | Station   | 14.0 days | 52,000 | 47,000  | 13,000 | 18,500 | 0      | 75,000 | 300   | 4,750  | 145      | 285    |
 
 | Troop or defense | Kind            | Unlocked  | Metal | Seconds | Attack | Shield | Health | Ability |
 | ---------------- | --------------- | --------- | ----- | ------- | ------ | ------ | ------ | ------- |
@@ -361,22 +365,22 @@ do not have the three shield researches. Little cargo. Their other researches ta
 **Spirits** with strong shields, little health and invisible ships, the fastest of all. They carry little cargo and few troops. Weak against
 shield piercing.
 
-| Ship               | Kind      | Unlocked   | Metal  | Seconds | Energy | Attack | Shield | Health | Speed  | Cargo  | Fighters | Troops |
-| ------------------ | --------- | ---------- | ------ | ------- | ------ | ------ | ------ | ------ | ------ | ------ | -------- | ------ |
-| Will-o'-the-Wisp   | Probe     | 1 minute   | 100    | 90      | 25     | 1      | 0      | 10     | 13,000 | 0      | 0        | 0      |
-| Anima              | Fighter   | 3 minutes  | 75     | 75      | 50     | 69     | 115    | 94     | 130    | 47     | 0        | 0      |
-| Phantom Fighter    | Fighter   | 5.1 days   | 240    | 240     | 115    | 185    | 310    | 255    | 130    | 125    | 0        | 0      |
-| Apparition Fighter | Fighter   | 9.4 days   | 770    | 770     | 240    | 480    | 795    | 650    | 130    | 325    | 0        | 0      |
-| Gloom Cruiser      | Cruiser   | 3.2 days   | 1,200  | 1,200   | 400    | 470    | 775    | 635    | 1,820  | 695    | 0        | 10     |
-| Eclipse Cruiser    | Cruiser   | 9.0 days   | 3,600  | 3,600   | 900    | 1,300  | 2,150  | 1,750  | 1,820  | 1,950  | 0        | 29     |
-| Mist Frigate       | Frigate   | 44 minutes | 1,000  | 1,000   | 375    | 310    | 630    | 515    | 1,300  | 320    | 4        | 11     |
-| Penumbra Frigate   | Frigate   | 4.0 days   | 2,700  | 2,700   | 900    | 870    | 1,750  | 1,450  | 1,300  | 895    | 12       | 31     |
-| Twilight Frigate   | Frigate   | 10.4 days  | 10,000 | 10,000  | 2,500  | 3,000  | 6,000  | 4,950  | 1,300  | 3,050  | 42       | 105    |
-| Torment Destroyer  | Destroyer | 4.0 days   | 5,400  | 5,400   | 1,800  | 2,750  | 4,600  | 3,750  | 780    | 1,850  | 0        | 0      |
-| Abyss Destroyer    | Destroyer | 10.1 days  | 18,000 | 18,000  | 4,500  | 8,500  | 14,000 | 11,500 | 780    | 5,700  | 0        | 0      |
-| Crypt Carrier      | Carrier   | 3.6 days   | 4,500  | 4,500   | 1,500  | 225    | 1,450  | 1,200  | 1,040  | 4,150  | 67       | 105    |
-| Catacomb Carrier   | Carrier   | 10.1 days  | 16,000 | 16,000  | 4,000  | 735    | 4,850  | 3,950  | 1,040  | 13,500 | 220      | 340    |
-| Star Mausoleum     | Station   | 13.6 days  | 48,000 | 48,000  | 12,000 | 21,500 | 46,500 | 38,000 | 390    | 5,850  | 88       | 175    |
+| Ship               | Kind      | Unlocked  | Metal  | Seconds | Energy | Attack | Shield | Health | Speed  | Cargo  | Fighters | Troops |
+| ------------------ | --------- | --------- | ------ | ------- | ------ | ------ | ------ | ------ | ------ | ------ | -------- | ------ |
+| Will-o'-the-Wisp   | Probe     | 1 minute  | 100    | 90      | 25     | 1      | 0      | 10     | 13,000 | 0      | 0        | 0      |
+| Anima              | Fighter   | 3 minutes | 75     | 75      | 50     | 69     | 115    | 94     | 130    | 47     | 0        | 0      |
+| Phantom Fighter    | Fighter   | 5.1 days  | 240    | 240     | 115    | 185    | 310    | 255    | 130    | 125    | 0        | 0      |
+| Apparition Fighter | Fighter   | 9.4 days  | 770    | 770     | 240    | 480    | 795    | 650    | 130    | 325    | 0        | 0      |
+| Gloom Cruiser      | Cruiser   | 3.2 days  | 1,200  | 1,200   | 400    | 470    | 775    | 635    | 1,820  | 695    | 0        | 10     |
+| Eclipse Cruiser    | Cruiser   | 9.0 days  | 3,600  | 3,600   | 900    | 1,300  | 2,150  | 1,750  | 1,820  | 1,950  | 0        | 29     |
+| Mist Frigate       | Frigate   | 8 minutes | 1,000  | 1,000   | 375    | 310    | 630    | 515    | 1,300  | 320    | 4        | 11     |
+| Penumbra Frigate   | Frigate   | 4.0 days  | 2,700  | 2,700   | 900    | 870    | 1,750  | 1,450  | 1,300  | 895    | 12       | 31     |
+| Twilight Frigate   | Frigate   | 10.4 days | 10,000 | 10,000  | 2,500  | 3,000  | 6,000  | 4,950  | 1,300  | 3,050  | 42       | 105    |
+| Torment Destroyer  | Destroyer | 4.0 days  | 5,400  | 5,400   | 1,800  | 2,750  | 4,600  | 3,750  | 780    | 1,850  | 0        | 0      |
+| Abyss Destroyer    | Destroyer | 10.1 days | 18,000 | 18,000  | 4,500  | 8,500  | 14,000 | 11,500 | 780    | 5,700  | 0        | 0      |
+| Crypt Carrier      | Carrier   | 3.6 days  | 4,500  | 4,500   | 1,500  | 225    | 1,450  | 1,200  | 1,040  | 4,150  | 67       | 105    |
+| Catacomb Carrier   | Carrier   | 10.1 days | 16,000 | 16,000  | 4,000  | 735    | 4,850  | 3,950  | 1,040  | 13,500 | 220      | 340    |
+| Star Mausoleum     | Station   | 13.6 days | 48,000 | 48,000  | 12,000 | 21,500 | 46,500 | 38,000 | 390    | 5,850  | 88       | 175    |
 
 | Troop or defense | Kind            | Unlocked  | Metal | Seconds | Attack | Shield | Health | Ability |
 | ---------------- | --------------- | --------- | ----- | ------- | ------ | ------ | ------ | ------- |

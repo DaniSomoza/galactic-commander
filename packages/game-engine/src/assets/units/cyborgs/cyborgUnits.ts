@@ -683,13 +683,13 @@ const modularFrigate: IUnit = {
 
   requirements: {
     researches: [
-      { level: 2, research: CYBORG_FLEET_ATTACK_RESEARCH },
-      { level: 3, research: CYBORG_FLEET_SHIELD_RESEARCH },
-      { level: 3, research: CYBORG_FLEET_HULL_RESEARCH },
-      { level: 4, research: CYBORG_FLEET_ENERGY_RESEARCH },
-      { level: 3, research: CYBORG_FLEET_BUILDING_RESEARCH },
-      { level: 3, research: CYBORG_FLEET_SPEED_RESEARCH },
-      { level: 3, research: CYBORG_FLEET_CARGO_RESEARCH }
+      { level: 1, research: CYBORG_FLEET_ATTACK_RESEARCH },
+      { level: 1, research: CYBORG_FLEET_SHIELD_RESEARCH },
+      { level: 2, research: CYBORG_FLEET_HULL_RESEARCH },
+      { level: 3, research: CYBORG_FLEET_ENERGY_RESEARCH },
+      { level: 2, research: CYBORG_FLEET_BUILDING_RESEARCH },
+      { level: 2, research: CYBORG_FLEET_SPEED_RESEARCH },
+      { level: 2, research: CYBORG_FLEET_CARGO_RESEARCH }
     ]
   },
 

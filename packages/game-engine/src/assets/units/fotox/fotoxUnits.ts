@@ -571,12 +571,12 @@ const starJellyfish: IUnit = {
 
   requirements: {
     researches: [
-      { level: 2, research: FOTOX_FLEET_ATTACK_RESEARCH },
-      { level: 3, research: FOTOX_FLEET_HULL_RESEARCH },
-      { level: 4, research: FOTOX_FLEET_ENERGY_RESEARCH },
-      { level: 3, research: FOTOX_FLEET_BUILDING_RESEARCH },
-      { level: 3, research: FOTOX_FLEET_SPEED_RESEARCH },
-      { level: 3, research: FOTOX_FLEET_CARGO_RESEARCH }
+      { level: 1, research: FOTOX_FLEET_ATTACK_RESEARCH },
+      { level: 2, research: FOTOX_FLEET_HULL_RESEARCH },
+      { level: 3, research: FOTOX_FLEET_ENERGY_RESEARCH },
+      { level: 2, research: FOTOX_FLEET_BUILDING_RESEARCH },
+      { level: 2, research: FOTOX_FLEET_SPEED_RESEARCH },
+      { level: 2, research: FOTOX_FLEET_CARGO_RESEARCH }
     ]
   },
 

@@ -585,13 +585,13 @@ const mistFrigate: IUnit = {
 
   requirements: {
     researches: [
-      { level: 2, research: GHOST_FLEET_ATTACK_RESEARCH },
-      { level: 3, research: GHOST_FLEET_SHIELD_RESEARCH },
-      { level: 3, research: GHOST_FLEET_HULL_RESEARCH },
-      { level: 4, research: GHOST_FLEET_ENERGY_RESEARCH },
-      { level: 3, research: GHOST_FLEET_BUILDING_RESEARCH },
-      { level: 3, research: GHOST_FLEET_SPEED_RESEARCH },
-      { level: 3, research: GHOST_FLEET_CARGO_RESEARCH }
+      { level: 1, research: GHOST_FLEET_ATTACK_RESEARCH },
+      { level: 1, research: GHOST_FLEET_SHIELD_RESEARCH },
+      { level: 2, research: GHOST_FLEET_HULL_RESEARCH },
+      { level: 3, research: GHOST_FLEET_ENERGY_RESEARCH },
+      { level: 2, research: GHOST_FLEET_BUILDING_RESEARCH },
+      { level: 2, research: GHOST_FLEET_SPEED_RESEARCH },
+      { level: 2, research: GHOST_FLEET_CARGO_RESEARCH }
     ]
   },
 
