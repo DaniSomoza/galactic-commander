@@ -54,9 +54,9 @@ const shade: IUnit = {
     researches: [
       { level: 1, research: GHOST_TROOPS_ATTACK_RESEARCH },
       { level: 1, research: GHOST_TROOPS_SHIELD_RESEARCH },
-      { level: 2, research: GHOST_TROOPS_HEALTH_RESEARCH },
-      { level: 3, research: GHOST_TROOPS_POPULATION_RESEARCH },
-      { level: 2, research: GHOST_TROOPS_TRAINING_RESEARCH }
+      { level: 1, research: GHOST_TROOPS_HEALTH_RESEARCH },
+      { level: 2, research: GHOST_TROOPS_POPULATION_RESEARCH },
+      { level: 1, research: GHOST_TROOPS_TRAINING_RESEARCH }
     ]
   },
 
@@ -299,8 +299,8 @@ const willOWisp: IUnit = {
   requirements: {
     researches: [
       { level: 1, research: GHOST_COMPUTING_RESEARCH },
-      { level: 2, research: GHOST_FLEET_ENERGY_RESEARCH },
-      { level: 2, research: GHOST_FLEET_SPEED_RESEARCH },
+      { level: 1, research: GHOST_FLEET_ENERGY_RESEARCH },
+      { level: 1, research: GHOST_FLEET_SPEED_RESEARCH },
       { level: 1, research: GHOST_FLEET_BUILDING_RESEARCH }
     ]
   },
@@ -345,11 +345,11 @@ const anima: IUnit = {
 
   requirements: {
     researches: [
-      { level: 2, research: GHOST_FLEET_ATTACK_RESEARCH },
-      { level: 2, research: GHOST_FLEET_SHIELD_RESEARCH },
+      { level: 1, research: GHOST_FLEET_ATTACK_RESEARCH },
+      { level: 1, research: GHOST_FLEET_SHIELD_RESEARCH },
       { level: 2, research: GHOST_FLEET_HULL_RESEARCH },
-      { level: 3, research: GHOST_FLEET_ENERGY_RESEARCH },
-      { level: 2, research: GHOST_FLEET_BUILDING_RESEARCH }
+      { level: 2, research: GHOST_FLEET_ENERGY_RESEARCH },
+      { level: 1, research: GHOST_FLEET_BUILDING_RESEARCH }
     ]
   },
 
