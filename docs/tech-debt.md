@@ -9,7 +9,7 @@ should be its own pull request (propose it first). Remove the item when it is fi
 - **Recover persistently failing tasks.** A rule rejection commits ERROR and its recovery
   actions. An unexpected exception aborts the cycle. A persistent failure can leave the same
   PENDING task at the head of the queue, delaying every later action. Current log attempts
-  are local to one execution. Alert on repeated task_failed events for one task ID.
+  are local to one execution.
   Before replaying anything, read the committed task and linked entities, especially after
   an ambiguous commit. Never manually mark a finish as successful to unblock the queue.
   In a separate PR persist attempt count, last safe failure code and nextRetryAt, with bounded

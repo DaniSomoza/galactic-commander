@@ -4,7 +4,7 @@ A player who reloaded the page was sent to the create player page. It was the fi
 a tester would see, so it blocked the alpha.
 
 Implemented. Only the checks in the deployed server are pending: they are part of
-[the deployment](13-deployment-and-backups.md).
+[the deployment](13-deployment.md).
 
 ## Decided
 
