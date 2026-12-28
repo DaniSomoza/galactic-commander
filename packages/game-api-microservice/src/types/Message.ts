@@ -105,6 +105,8 @@ export type MessageType<T extends MessageTypes = MessageTypes> = T extends Messa
   ? BaseMessageType<T>
   : never
 
+export const MESSAGES_PER_PAGE = 20
+
 export type getMessagesResponseType = {
   messages: MessageType[]
   // of the whole inbox, not only of the page

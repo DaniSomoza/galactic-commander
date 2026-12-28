@@ -102,6 +102,13 @@ function deferred() {
 
 const counter = () => screen.getByRole('status').textContent
 const isListed = (id: string) => !!screen.queryByRole('button', { name: new RegExp(`· ${id}\\b`) })
+const isUnread = (id: string) =>
+  getComputedStyle(screen.getByText(new RegExp(`· ${id}$`))).fontWeight === '700'
+const hasDetail = () => !!screen.queryByRole('button', { name: 'Borrar mensaje' })
+const select = async (id: string) => {
+  fireEvent.click(screen.getByText(new RegExp(`· ${id}$`)))
+  await settle()
+}
 const requestedPages = () => endpoints.getMessages.mock.calls.map(([page]) => page)
 
 beforeEach(() => {
@@ -368,7 +375,7 @@ describe('inbox', () => {
     await goToPage(2)
     fireEvent.click(screen.getByText(/· m21$/))
     await click('Borrar mensaje')
-    expect(requestedPages()).toEqual([1, 2, 2, 1])
+    expect(requestedPages()).toEqual([1, 2, 1])
     expect(screen.getByText('20 mensajes · Página 1 de 1')).toBeInTheDocument()
     expect(isListed('m20')).toBe(true)
 
@@ -377,6 +384,7 @@ describe('inbox', () => {
     fireEvent.click(screen.getByText(/· m1$/))
     await click('Borrar mensaje')
     expect(screen.getByText('No tienes mensajes')).toBeInTheDocument()
+    expect(hasDetail()).toBe(false)
   })
 
   it('can repeat a deletion that failed', async () => {
@@ -385,8 +393,181 @@ describe('inbox', () => {
     fireEvent.click(screen.getByText(/· m1$/))
     await click('Borrar mensaje')
     expect(isListed('m1')).toBe(true)
+    expect(screen.getByText('45 mensajes · Página 1 de 3')).toBeInTheDocument()
     await click('Borrar mensaje')
     expect(isListed('m1')).toBe(false)
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+})
+
+describe('changes of the inbox that overlap', () => {
+  // The server processes the request at once, but its answer is late.
+  function delayAnswer(endpoint: typeof endpoints.markMessagesAsRead) {
+    const { answer, send } = deferred()
+    const process = endpoint.getMockImplementation()!
+    let result: Promise<object>
+    endpoint.mockImplementationOnce((payload) => {
+      result = process(payload)
+      return answer
+    })
+    return async () => send(await result)
+  }
+
+  beforeEach(() => {
+    stored[0].isRead = false
+    stored[1].isRead = false
+  })
+
+  it('sends the readings one by one, so the last answer has the current counter', async () => {
+    await open('/messages')
+    const answerFirst = delayAnswer(endpoints.markMessagesAsRead)
+    await select('m1')
+    const answerSecond = delayAnswer(endpoints.markMessagesAsRead)
+    await select('m2')
+    // the detail does not wait
+    expect(endpoints.getBattleReport).toHaveBeenLastCalledWith('m2', expect.any(AbortSignal))
+    expect(endpoints.markMessagesAsRead).toHaveBeenCalledTimes(1)
+
+    const all = screen.getByRole('button', { name: 'Marcar todos como leídos' })
+    const remove = screen.getByRole('button', { name: 'Borrar mensaje' })
+    await answerFirst()
+    expect(counter()).toBe('1')
+    expect(endpoints.markMessagesAsRead).toHaveBeenLastCalledWith({ messageIds: ['m2'] })
+    // the second one is still pending
+    expect(all).toBeDisabled()
+    expect(remove).toBeDisabled()
+
+    await answerSecond()
+    expect(counter()).toBe('0')
+    expect([isUnread('m1'), isUnread('m2')]).toEqual([false, false])
+    expect(remove).toBeEnabled()
+    expect(requestedPages()).toEqual([1])
+  })
+
+  it('continues with the next reading after a failed one', async () => {
+    await open('/messages')
+    endpoints.markMessagesAsRead.mockRejectedValueOnce(new Error())
+    fireEvent.click(screen.getByText(/· m1$/))
+    fireEvent.click(screen.getByText(/· m2$/))
+    await settle()
+    expect(counter()).toBe('1')
+    expect([isUnread('m1'), isUnread('m2')]).toEqual([true, false])
+    expect(screen.getByRole('button', { name: 'Borrar mensaje' })).toBeEnabled()
+  })
+
+  it('reads a message while all of them are being marked as read', async () => {
+    await open('/messages')
+    const answerAll = delayAnswer(endpoints.markMessagesAsRead)
+    await click('Marcar todos como leídos')
+    await select('m1')
+    expect(endpoints.markMessagesAsRead).toHaveBeenCalledTimes(1)
+    await answerAll()
+    expect(counter()).toBe('0')
+    expect([isUnread('m1'), isUnread('m2')]).toEqual([false, false])
+  })
+
+  it('does not undo two readings with an older page', async () => {
+    await open('/messages')
+    const late = deferred()
+    const old = getPage(1)
+    endpoints.getMessages.mockReturnValueOnce(late.answer)
+    await wait(MESSAGES_POLLING_INTERVAL)
+    await select('m1')
+    await select('m2')
+    await late.send(old)
+    expect(counter()).toBe('0')
+    expect([isUnread('m1'), isUnread('m2')]).toEqual([false, false])
+  })
+})
+
+describe('a deletion whose next update fails', () => {
+  it('removes the message, and recovers in the next update', async () => {
+    stored[5].isRead = false
+    stored[0].isRead = false
+    await open('/messages')
+    await select('m1')
+    endpoints.getMessages.mockRejectedValueOnce(new Error())
+    await click('Borrar mensaje')
+    expect([isListed('m1'), isListed('m2'), isListed('m21')]).toEqual([false, true, false])
+    expect(hasDetail()).toBe(false)
+    expect(counter()).toBe('1')
+    expect(screen.getByText('44 mensajes · Página 1 de 3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+
+    await wait(MESSAGES_POLLING_INTERVAL)
+    expect(isListed('m21')).toBe(true)
+    expect(screen.getByText('44 mensajes · Página 1 de 3')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
+  it('leaves a page without messages', async () => {
+    stored = newMessages(21)
+    await open('/messages')
+    await goToPage(2)
+    await select('m21')
+    endpoints.getMessages.mockRejectedValueOnce(new Error())
+    await click('Borrar mensaje')
+    expect(screen.getByText('20 mensajes · Página 1 de 1')).toBeInTheDocument()
+    expect(screen.queryByText('No tienes mensajes')).toBeNull()
+    await click('Reintentar')
+    expect(isListed('m20')).toBe(true)
+  })
+
+  it('shows the empty inbox after its last message', async () => {
+    stored = newMessages(1)
+    await open('/messages')
+    await select('m1')
+    endpoints.getMessages.mockRejectedValueOnce(new Error())
+    await click('Borrar mensaje')
+    expect(screen.getByText('No tienes mensajes')).toBeInTheDocument()
+    expect(hasDetail()).toBe(false)
+  })
+
+  it('does not discount twice a message that an update already removed', async () => {
+    await open('/messages')
+    await select('m1')
+    const late = deferred()
+    endpoints.deleteMessages.mockReturnValueOnce(late.answer)
+    await click('Borrar mensaje')
+    stored = stored.slice(1)
+    await wait(MESSAGES_POLLING_INTERVAL)
+    endpoints.getMessages.mockRejectedValueOnce(new Error())
+    await late.send({ data: unread() })
+    expect(screen.getByText('44 mensajes · Página 1 de 3')).toBeInTheDocument()
+  })
+})
+
+describe('messages deleted in another tab', () => {
+  it.each([
+    ['its page disappears', 3, 'm41', 30],
+    ['the inbox is empty from the last page', 3, 'm41', 0],
+    ['the inbox is empty from the first page', 1, 'm1', 0]
+  ])('closes the open message when %s', async (_name, page, id, left) => {
+    await open('/messages')
+    if (page > 1) {
+      await goToPage(page)
+    }
+    await select(id)
+    expect(hasDetail()).toBe(true)
+    stored = stored.slice(0, left)
+    await wait(MESSAGES_POLLING_INTERVAL)
+    expect(hasDetail()).toBe(false)
+    if (left) {
+      expect(screen.getByText('30 mensajes · Página 2 de 2')).toBeInTheDocument()
+      expect(isListed('m21')).toBe(true)
+    } else {
+      expect(screen.getByText('No tienes mensajes')).toBeInTheDocument()
+    }
+  })
+
+  it('keeps the open message after a temporary error', async () => {
+    await open('/messages')
+    await goToPage(3)
+    await select('m41')
+    endpoints.getMessages.mockRejectedValueOnce(new Error())
+    await wait(MESSAGES_POLLING_INTERVAL)
+    expect(hasDetail()).toBe(true)
+    await wait(MESSAGES_POLLING_INTERVAL)
+    expect(hasDetail()).toBe(true)
   })
 })

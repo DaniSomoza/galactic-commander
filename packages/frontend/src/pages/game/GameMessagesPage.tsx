@@ -12,7 +12,11 @@ import Divider from '@mui/material/Divider'
 import DeleteIcon from '@mui/icons-material/Delete'
 import DoneAllIcon from '@mui/icons-material/DoneAll'
 
-import { getMessagesResponseType, MessageType } from 'game-api-microservice/src/types/Message'
+import {
+  getMessagesResponseType,
+  MESSAGES_PER_PAGE,
+  MessageType
+} from 'game-api-microservice/src/types/Message'
 
 import { MESSAGES_POLLING_INTERVAL } from '../../constants'
 import {
@@ -39,7 +43,9 @@ function GameMessagesPage() {
   const [inbox, setInbox] = useState<getMessagesResponseType>()
   const [selection, setSelection] = useState<MessageType>()
   const [hasError, setHasError] = useState(false)
-  const [isUpdating, setIsUpdating] = useState(false)
+  const [pendingUpdates, setPendingUpdates] = useState(0)
+  const isUpdating = pendingUpdates > 0
+  const lastUpdate = useRef<Promise<unknown>>(Promise.resolve())
   // messages read or deleted by the player since the page was opened
   const changes = useRef(0)
 
@@ -59,13 +65,15 @@ function GameMessagesPage() {
         }
         setHasError(false)
         setUnreadMessages(data.unreadMessages)
-        // the last page disappears when its messages are deleted
+        setInbox(data)
+        // The page does not exist any more: its messages were deleted, maybe in another tab.
+        if (view.page > data.pages) {
+          setSelection(undefined)
+        }
         const lastPage = Math.max(1, data.pages)
         if (view.page > lastPage) {
           setView({ page: lastPage })
-          return
         }
-        setInbox(data)
       } catch {
         if (!signal.aborted) {
           setHasError(true)
@@ -86,10 +94,13 @@ function GameMessagesPage() {
     setView({ page })
   }
 
-  async function update(operation: ReturnType<typeof markMessagesAsRead>) {
-    setIsUpdating(true)
+  // Each operation waits for the previous one, so the last answer always has the current counter.
+  async function update(operation: () => ReturnType<typeof markMessagesAsRead>) {
+    setPendingUpdates((pending) => pending + 1)
+    const response = lastUpdate.current.then(operation)
+    lastUpdate.current = response.catch(() => undefined)
     try {
-      const { data } = await operation
+      const { data } = await response
       changes.current++
       setUnreadMessages(data.unreadMessages)
       return true
@@ -97,7 +108,7 @@ function GameMessagesPage() {
       setHasError(true)
       return false
     } finally {
-      setIsUpdating(false)
+      setPendingUpdates((pending) => pending - 1)
     }
   }
 
@@ -113,28 +124,49 @@ function GameMessagesPage() {
     )
   }
 
+  function removeMessage(messageId: string) {
+    setInbox((inbox) => {
+      // an update of the page can already be without the message
+      if (!inbox?.messages.some((message) => message.messageId === messageId)) {
+        return inbox
+      }
+      const total = inbox.total - 1
+      return {
+        ...inbox,
+        messages: inbox.messages.filter((message) => message.messageId !== messageId),
+        total,
+        pages: Math.ceil(total / MESSAGES_PER_PAGE)
+      }
+    })
+  }
+
   async function selectMessage(message: MessageType) {
     setSelection(message)
 
     if (
       !message.isRead &&
-      (await update(markMessagesAsRead({ messageIds: [message.messageId] })))
+      (await update(() => markMessagesAsRead({ messageIds: [message.messageId] })))
     ) {
       showAsRead(({ messageId }) => messageId === message.messageId)
     }
   }
 
   async function markAllMessagesAsRead() {
-    if (await update(markMessagesAsRead({ all: true }))) {
+    if (await update(() => markMessagesAsRead({ all: true }))) {
       showAsRead(() => true)
     }
   }
 
   async function deleteSelectedMessage({ messageId }: MessageType) {
-    if (await update(deleteMessages([messageId]))) {
+    const isPageEmpty = inbox?.messages.every((message) => message.messageId === messageId)
+
+    if (await update(() => deleteMessages([messageId]))) {
+      removeMessage(messageId)
       setSelection((selection) => (selection?.messageId === messageId ? undefined : selection))
-      // the first message of the next page takes the free place
-      reload()
+      // The first message of the next page takes the free place. An empty page does not exist.
+      setView(({ page }) => ({
+        page: isPageEmpty && page === inbox?.page ? Math.max(1, page - 1) : page
+      }))
     }
   }
 

@@ -7,12 +7,11 @@ import {
   getMessageResponseType,
   getMessagesResponseType,
   MarkMessagesAsReadData,
+  MESSAGES_PER_PAGE,
   unreadMessagesResponseType
 } from '../types/Message'
 import cleanMessageFields from '../utils/cleanMessageFields'
 import findPlayerId from './findPlayerId'
-
-export const MESSAGES_PER_PAGE = 20
 
 async function getUnreadMessages(username: string): Promise<unreadMessagesResponseType> {
   const playerId = await findPlayerId(username)
