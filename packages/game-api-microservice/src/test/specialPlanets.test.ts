@@ -16,7 +16,7 @@ import { testServer } from './helpers/testServer'
 import { getTestAuthHeader, getTestPlayer } from './helpers/testData'
 
 const [arrakisContent] = specialPlanets
-const { name, description, units } = arrakisContent
+const { name, description, resourceQuality, units } = arrakisContent
 const [fremen, , sandworm] = units
 const arrakis = AVAILABLE_PLANET_TEST_1.coordinates
 const home = PRINCIPAL_PLANET_TEST_1.coordinates
@@ -39,6 +39,7 @@ async function addArrakis({ isOwned = false, isExplored = true } = {}) {
     {
       name,
       description,
+      resourceQuality,
       isSpecial: true,
       ownerId: isOwned ? playerId : null,
       exploredBy: isExplored ? [playerId] : []
@@ -75,7 +76,13 @@ describe('galaxy', () => {
 
   it('shows its name and description after exploring it, but not internal ids', async () => {
     await addArrakis()
-    expect(await readGalaxy()).toMatchObject({ name, description, isSpecial: true, units: [] })
+    expect(await readGalaxy()).toMatchObject({
+      name,
+      description,
+      resourceQuality: 1_000,
+      isSpecial: true,
+      units: []
+    })
   })
 })
 

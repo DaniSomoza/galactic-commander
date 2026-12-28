@@ -26,9 +26,9 @@ it.each(specialPlanets)('$name and its units have images and translations', (pla
   }
 })
 
-const [{ name, description, imgUrl }] = specialPlanets
+const [{ name, description, imgUrl, resourceQuality }] = specialPlanets
 const coordinates = { galaxy: 2, sector: 3, system: 4, planet: 5 }
-const planet = { name, description, imgUrl, coordinates, isSpecial: true, resourceQuality: 100 }
+const planet = { name, description, imgUrl, coordinates, isSpecial: true, resourceQuality }
 
 it('describes the special planet in the exploration report', () => {
   const report: ExplorationReportMessageDataType = {
@@ -37,7 +37,8 @@ it('describes the special planet in the exploration report', () => {
     exploredAt: 1,
     planet: {
       ...planet,
-      resources: 10,
+      resourceQuality: 1_000,
+      resources: 36_000,
       isPrincipal: false,
       isUnderConquer: false,
       specials: [],
@@ -54,6 +55,8 @@ it('describes the special planet in the exploration report', () => {
   expect(screen.getByRole('img', { name: 'Arrakis' })).toHaveAttribute('src', imgUrl)
   expect(screen.getByText('Planeta especial')).toBeInTheDocument()
   expect(screen.getByText(/dunas sin fin/)).toBeInTheDocument()
+  expect(screen.getByText('1000%')).toBeInTheDocument()
+  expect(screen.getByText('36.000')).toBeInTheDocument()
 })
 
 it.each([true, false])('shows the star in the galaxy only if explored (%s)', (isExplored) => {
@@ -63,4 +66,5 @@ it.each([true, false])('shows the star in the galaxy only if explored (%s)', (is
     </TranslationsProvider>
   )
   expect(screen.queryAllByTitle('Planeta especial')).toHaveLength(isExplored ? 1 : 0)
+  expect(screen.queryAllByText('1000%')).toHaveLength(isExplored ? 1 : 0)
 })

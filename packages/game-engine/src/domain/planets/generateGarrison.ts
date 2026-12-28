@@ -7,6 +7,8 @@ import { IUnit } from '../types/IUnit'
 
 // Poorer planets have no garrison.
 export const MIN_GARRISON_QUALITY = 50
+// Richer planets have the garrison of this quality.
+const MAX_GARRISON_QUALITY = 100
 
 export const GARRISON_TROOPS = { min: 30, max: 200 }
 export const GARRISON_FIGHTERS = { min: 30, max: 50 }
@@ -28,7 +30,8 @@ function generateGarrison(resourceQuality: number): GarrisonUnits {
 export default generateGarrison
 
 function getAmount({ min, max }: { min: number; max: number }, resourceQuality: number) {
-  const richness = (resourceQuality - MIN_GARRISON_QUALITY) / (100 - MIN_GARRISON_QUALITY)
+  const quality = Math.min(resourceQuality, MAX_GARRISON_QUALITY)
+  const richness = (quality - MIN_GARRISON_QUALITY) / (MAX_GARRISON_QUALITY - MIN_GARRISON_QUALITY)
   return getRandomNumber(min, Math.round(min + (max - min) * richness))
 }
 

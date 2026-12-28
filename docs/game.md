@@ -12,7 +12,7 @@ game engine when their time arrives, even if the player is offline.
 - Each deployment hosts one game. Each account chooses a race and has one player.
 - The map has `3 galaxies × 8 sectors × 10 systems × 12 planets` (2.880 planets), see
   `domain/types/IPlanet.ts`. Planet coordinates are written `galaxy:sector:system:planet` (`1:2:3:4`).
-- Every planet has a **resource quality** (10% - 100%) and an amount of **resources** (one
+- Every planet has a **resource quality** (10% - 100%, and 1.000% on [Arrakis](#special-planets)) and an amount of **resources** (one
   resource type for now, `metal`).
 - A planet can be **explored** by a player (`exploredBy`). Unexplored planets are shown hidden in
   the galaxy view (no name, no data).
@@ -52,6 +52,8 @@ and never come back.
 | 90%     | 30 - 166 | 30 - 46  |
 | 100%    | 30 - 200 | 30 - 50  |
 
+A quality above 100% only means more production: the garrison is the one of a planet of 100%.
+
 | Unit                 | Type    | Attack | Shield | Health | Points |
 | -------------------- | ------- | ------ | ------ | ------ | ------ |
 | Militia              | Troop   | 5      | 0      | 10     | 15     |
@@ -79,8 +81,13 @@ fiction universes. The [catalog](special-planets.md) has all their units and val
 
 - **Place:** random and secret, decided when the universe is created. A player discovers it by
   exploring it. It is never a principal planet.
-- **Production:** always 100% of resource quality, with the
-  [initial garrison](#initial-garrisons) of any planet of 100%.
+- **Production:** 100% of resource quality, unless its content sets another one (`resourceQuality` in
+  `assets/planets/specialPlanets.ts`). Only **Arrakis** does: 1.000%, like ten planets of 100%. It produces 10 resources per
+  second, 36.000 per hour and 864.000 per day, before the bonuses of its owner.
+- The quality belongs to the planet. It does not change with the owner and gives nothing to the other planets of the player. The
+  normal rules apply: a neutral planet produces without bonuses, and the ones of an owner only count while they own it.
+- **Start:** the initial resources (100 - 10.000) and the [initial garrison](#initial-garrisons) are always those of a planet of
+  100%, also on Arrakis.
 - **Building:** only the owner, only on that planet, and without researches. The units use
   population and energy like the others. Allies do not share them.
 - **Bonus:** the planet itself gives none. It comes from its heroes, while the player has them. Not every planet has a hero.
@@ -113,19 +120,27 @@ ordinary planet for now.
 
 | Race     | Tags                            | Fleet energy | Troops population | Planets allowed | Bonus / particularities                   |
 | -------- | ------------------------------- | ------------ | ----------------- | --------------- | ----------------------------------------- |
-| Pirates  | Aggressive, Raiders             | 100          | 10                | 4               | +20% fleet capture, +10% troops attack    |
-| Cyborgs  | Aggressive, Colonizer, Explorer | 100          | 20                | 6               | +3 simultaneous fleets                    |
-| Elders   | Aggressive, Scientist           | 150          | 50                | 4               | +20% research speed                       |
-| Fotox    | Aggressive, Colonizer           | 100          | 10                | 5               | +10% hull regeneration (organic ships)    |
-| Ghosts   | Aggressive, Stealth             | 110          | 15                | 4               | `STEALTH_FLEETS_BONUS` configured         |
-| Humans   | Colonizer                       | 100          | 15                | 5               | +2 simultaneous fleets, +10% ship shields |
-| Saurians | Aggressive, Stealth             | 100          | 15                | 4               | none yet                                  |
+| Pirates  | Aggressive, Raiders             | 1.000        | 10                | 4               | +20% fleet capture, +10% troops attack    |
+| Cyborgs  | Aggressive, Colonizer, Explorer | 1.000        | 20                | 6               | +3 simultaneous fleets                    |
+| Elders   | Aggressive, Scientist           | 1.500        | 50                | 4               | +20% research speed                       |
+| Fotox    | Aggressive, Colonizer           | 1.000        | 10                | 5               | +10% hull regeneration (organic ships)    |
+| Ghosts   | Aggressive, Stealth             | 1.100        | 15                | 4               | `STEALTH_FLEETS_BONUS` configured         |
+| Humans   | Colonizer                       | 1.000        | 15                | 5               | +2 simultaneous fleets, +10% ship shields |
+| Saurians | Aggressive, Stealth             | 1.000        | 15                | 4               | none yet                                  |
 
 - **Fleet energy** and **troops population** are the base values (level 0 of the energy and
   population researches). They limit the spaceships and troops the player can have and grow
   with those researches (`domain/units/calculateMaxEnergy.ts`,
   `domain/units/calculateMaxPopulation.ts`) and with the `FLEET_ENERGY_BONUS` /
   `TROOPS_POPULATION_BONUS` bonuses.
+- With a base of 1.000, the energy at each level of the research is:
+
+  | Level  | 0     | 1     | 2      | 3      | 4      | 5      | 6      | 7       | 8       | 9       | 10      |
+  | ------ | ----- | ----- | ------ | ------ | ------ | ------ | ------ | ------- | ------- | ------- | ------- |
+  | Energy | 1.000 | 4.000 | 10.000 | 20.000 | 35.000 | 56.000 | 84.000 | 120.000 | 165.000 | 220.000 | 286.000 |
+
+  The other bases grow in the same proportion. The percentage bonuses apply to the result: 56.000 with +10% is 61.600.
+
 - **Planets allowed** is the maximum number of planets of the player (`maxPlanetsAllowed`, plus
   `EXTRA_PLANETS_BONUS`; the principal planet counts toward the limit).
 - All the races start with `10.000` resources in the principal planet.

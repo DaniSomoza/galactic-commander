@@ -13,6 +13,8 @@ Criteria:
 - The troops of Arrakis, Fremen and Lisan al Gaib, have no shield, as in Dune. They have more attack and a little more health
   instead, for about the same strength, and are built 20% faster. The Sandworm has no shield either, and more attack.
 - Two units of Arrakis keep their energy cost: 500 the Lisan al Gaib and 100 each Sandworm.
+- Arrakis has 1,000% of [resource quality](game.md#special-planets), and the others 100%. It starts with the resources and the
+  garrison of any other special planet.
 - Only heroes give bonuses. Most are between 5% and 30%. The strongest one is the 40% of troop attack of the Lisan al Gaib.
   A few are not a percentage, like extra planets, extra fleets or seeing invisible units.
 - The images of all except Arrakis are provisional.

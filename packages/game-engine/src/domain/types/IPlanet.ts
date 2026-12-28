@@ -31,6 +31,8 @@ export interface ISpecialPlanet {
   name: string
   description: string
   imgUrl: string
+  // only if it is not the usual one (SPECIAL_PLANET_QUALITY)
+  resourceQuality?: number
   // built only there and only by its owner
   units: IUnit[]
 }

@@ -46,7 +46,10 @@ describe('generateGarrison', () => {
     [50, 30, 30],
     [60, 64, 34],
     [75, 115, 40],
-    [100, 200, 50]
+    [100, 200, 50],
+    // more quality is only more production
+    [200, 200, 50],
+    [1_000, 200, 50]
   ])('has at quality %i up to %i troops and %i fighters', (quality, maxTroops, maxFighters) => {
     for (let i = 0; i < 300; i++) {
       const units = generateGarrison(quality)

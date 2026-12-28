@@ -413,9 +413,7 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
                             textAlign: 'center'
                           }}
                         >
-                          {calculateCurrentPlayerEnergy(player!, player!.units, player!.fleets) +
-                            amount * unitToBuild.energyCost}{' '}
-                          /{formatNumber(calculateMaxPlayerEnergy(player!))}
+                          {formatNumber(predictedEnergy, true)} / {formatNumber(maxPlayerEnergy)}
                         </Typography>
                       </Stack>
                     </Paper>

@@ -38,6 +38,7 @@ const specialPlanets: ISpecialPlanet[] = [
     name: 'PLANET_ARRAKIS_NAME',
     description: 'PLANET_ARRAKIS_DESCRIPTION',
     imgUrl: '/planets/special/arrakis.jpeg',
+    resourceQuality: 1_000,
     units: arrakisUnits
   },
   {
