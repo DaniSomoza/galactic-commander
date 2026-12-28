@@ -18,7 +18,7 @@ const race = {
   isAvailable: true,
   maxPlanetsAllowed: 5,
   baseTroopsPopulation: 15,
-  baseFleetEnergy: 100,
+  baseFleetEnergy: 1_000,
   bonus: { FLEET_SHIELD_BONUS: 10 }
 }
 const races = [
@@ -76,7 +76,7 @@ it('describes the selected race and submits only that race after the confirmatio
   expect(screen.getByText('Las naves más lentas')).toBeInTheDocument()
   expect(screen.getByText('Planetas máximos: 5')).toBeInTheDocument()
   expect(screen.getByText('Población de tropas: 15')).toBeInTheDocument()
-  expect(screen.getByText('Energía de flota: 100')).toBeInTheDocument()
+  expect(screen.getByText('Energía de flota: 1000')).toBeInTheDocument()
   expect(screen.getByText('+10% Escudos de naves')).toBeInTheDocument()
 
   fireEvent.click(screen.getByText('Siguiente'))

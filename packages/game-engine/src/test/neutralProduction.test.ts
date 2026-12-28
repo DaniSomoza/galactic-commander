@@ -1,6 +1,9 @@
 import { produceForNeutralPlanets } from '../application/engine/processResourceProduction'
 import processTasks from '../application/engine/processTasks'
 import { createTask } from '../application/tasks/taskFactory'
+import specialPlanets from '../assets/planets/specialPlanets'
+import computedBonus from '../domain/bonus/computedBonus'
+import calculateResourceProduction from '../domain/resources/calculateResourceProduction'
 import { FleetTypes } from '../domain/types/IFleet'
 import { ExplorationReportMessageData } from '../domain/types/IMessage'
 import { ABANDON_PLANET_TASK_TYPE, FINISH_CONQUEST_TASK_TYPE } from '../domain/types/ITask'
@@ -40,7 +43,7 @@ async function setup(resourceQuality = 50) {
   await Race.updateMany({}, { maxPlanetsAllowed: 5 })
   await Planet.updateMany({}, { exploredBy: [playerId] })
   await Planet.updateOne({ _id: toPlanet._id }, { resourceQuality, resources: 0 })
-  await addUnitsToPlanet(player, fromPlanet, [ships(9), troops(20), { ...probe, amount: 5 }])
+  await addUnitsToPlanet(player, fromPlanet, [ships(40), troops(20), { ...probe, amount: 5 }])
   return { ...context, playerId }
 }
 
@@ -89,13 +92,30 @@ async function lastReportedResources() {
   return (report.data as ExplorationReportMessageData).planet.resources
 }
 
+// seconds, bonus of the owner, resources
+it.each([
+  [1, 100, 10],
+  [60, 100, 600],
+  [3_600, 100, 36_000],
+  [86_400, 100, 864_000],
+  [2_592_000, 100, 25_920_000],
+  [1, 110, 11],
+  [1, 150, 15],
+  [1, 200, 20]
+])('Arrakis produces in %i seconds with a bonus of %i%%: %i', (seconds, bonus, expected) => {
+  const { resourceQuality } = specialPlanets[0]
+  const resources = calculateResourceProduction(seconds * 1_000, 0, 0, resourceQuality!, bonus)
+  expect(resources).toBeCloseTo(expected)
+})
+
 describe('production of the neutral planets', () => {
   it.each([
     [10, 360],
     [25, 900],
     [50, 1_800],
     [75, 2_700],
-    [100, 3_600]
+    [100, 3_600],
+    [1_000, 36_000]
   ])('reports what a planet of %i%% produces in one hour', async (quality, expected) => {
     const context = await setup(quality)
     const arrival = await launch(context, 'EXPLORE_FLEET_TYPE', [probe])
@@ -117,18 +137,21 @@ describe('production of the neutral planets', () => {
     expect(await explore(context, second + HOUR)).toBe(3_600)
   })
 
-  it('can be looted, and the planet produces again after losing everything', async () => {
-    const context = await setup()
-    const arrival = await launch(context, 'ATTACK_FLEET_TYPE', [ships(3)])
+  it.each([
+    [50, 1_800],
+    [1_000, 36_000]
+  ])('can be looted at %i%%, and the planet produces again', async (quality, production) => {
+    const context = await setup(quality)
+    const arrival = await launch(context, 'ATTACK_FLEET_TYPE', [ships(36)])
     const second = await arriveAfterOneHour(context, [arrival])
 
     const attack = await Fleet.findOne({ isReturning: true }).orFail()
-    expect(attack.resources).toBe(1_800)
+    expect(attack.resources).toBe(production)
     const planet = await readTarget(context)
     expect(planet.resources).toBe(0)
     expect(planet.lastResourceProductionTime).toBe(second)
 
-    expect(await explore(context, second + HOUR)).toBe(1_800)
+    expect(await explore(context, second + HOUR)).toBe(production)
   })
 
   it('counts once for all the arrivals of the same second', async () => {
@@ -189,22 +212,29 @@ describe('production of the neutral planets', () => {
   })
 })
 
-describe('production when the owner changes', () => {
+// The second quality is the one of Arrakis. In one hour, a planet of 1% produces 36.
+describe.each([50, 1_000])('production of a planet of %i%% when the owner changes', (quality) => {
+  const production = quality * 36
+
   it('applies the bonuses of the new owner only from the colonization', async () => {
-    const context = await setup()
+    const context = await setup(quality)
     const arrival = await launch(context, 'COLONIZE_FLEET_TYPE', [ships(1), troops(1)])
     const second = await arriveAfterOneHour(context, [arrival])
 
     const planet = await readTarget(context)
     expect(planet.ownerId).toBe(context.playerId)
-    expect(planet.resources).toBe(1_800)
+    expect(planet.resourceQuality).toBe(quality)
+    expect(planet.resources).toBe(production)
     expect(planet.lastResourceProductionTime).toBe(second)
+    // the quality is not a bonus for the other planets
+    const { perks } = await Player.findById(context.playerId).orFail()
+    expect(computedBonus(perks, 'RESOURCE_PRODUCTION_BONUS')).toBe(200)
 
-    expect(await explore(context, second + HOUR)).toBe(1_800 + 3_600)
+    expect(await explore(context, second + HOUR)).toBe(production + 2 * production)
   })
 
   it('keeps the neutral production of the whole countdown after a conquest', async () => {
-    const context = await setup()
+    const context = await setup(quality)
     const arrival = await launch(context, 'CONQUEST_FLEET_TYPE', [ships(1), troops(10)])
     const second = await arriveAfterOneHour(context, [arrival])
     const expiry = await tasks.findOne({ type: FINISH_CONQUEST_TASK_TYPE }).orFail()
@@ -213,12 +243,13 @@ describe('production when the owner changes', () => {
     const planet = await readTarget(context)
     const neutralSeconds = (expiry.executeTaskAt! - second + HOUR) / 1_000
     expect(planet.ownerId).toBe(context.playerId)
-    expect(planet.resources).toBe(neutralSeconds / 2)
+    expect(planet.resourceQuality).toBe(quality)
+    expect(planet.resources).toBe((neutralSeconds * quality) / 100)
     expect(planet.lastResourceProductionTime).toBe(expiry.executeTaskAt)
   })
 
   it('continues without the bonuses of the owner after abandoning the planet', async () => {
-    const context = await setup()
+    const context = await setup(quality)
     const { playerId, toPlanet } = context
     await Planet.updateOne(
       { _id: toPlanet._id },
@@ -235,9 +266,10 @@ describe('production when the owner changes', () => {
 
     const planet = await readTarget(context)
     expect(planet.ownerId).toBeNull()
-    expect(planet.resources).toBe(3_600)
+    expect(planet.resourceQuality).toBe(quality)
+    expect(planet.resources).toBe(2 * production)
     expect(planet.lastResourceProductionTime).toBe(abandonedAt)
 
-    expect(await explore(context, abandonedAt + HOUR)).toBe(3_600 + 1_800)
+    expect(await explore(context, abandonedAt + HOUR)).toBe(2 * production + production)
   })
 })
