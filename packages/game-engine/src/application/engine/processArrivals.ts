@@ -17,7 +17,7 @@ import {
 } from './planetBattle'
 import { ArrivalPhaseTask, Completion, loadPlanetVisits, PlanetVisit } from './planetVisits'
 import { loadBattleForces, observing } from './prepareForces'
-import { produceForPlayers } from './processResourceProduction'
+import { produceForNeutralPlanets, produceForPlayers } from './processResourceProduction'
 import settleConquests from './settleConquests'
 import updatePerks from './updatePerks'
 
@@ -85,8 +85,8 @@ async function settleArrivals(tasks: ArrivalPhaseTask[], second: number) {
   }
   const disputed = visits.filter(findBattleTrigger)
 
-  // These tasks have no playerId in the earlier production phase. Include the
-  // owners at risk so their stock is current before it is looted or transferred.
+  // These tasks have no playerId in the earlier production phase. Include the owners at risk and
+  // the neutral planets, so their stock is current before it is looted or transferred.
   const involved = new Set(arrivals.map(({ fleet }) => fleet.playerId))
   for (const { planet } of disputed) {
     if (planet.ownerId) {
@@ -94,6 +94,10 @@ async function settleArrivals(tasks: ArrivalPhaseTask[], second: number) {
     }
   }
   await produceForPlayers([...involved], second)
+  await produceForNeutralPlanets(
+    disputed.map(({ planet }) => planet),
+    second
+  )
 
   const battles = await resolveBattles(disputed, [...involved], second)
   const landingsByPlanetId = findConquestLandings(visits)

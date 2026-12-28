@@ -36,6 +36,7 @@ async function setup(explored = true, withFighters = false) {
   fromPlanet.lastResourceProductionTime = state.lastProcessedTime
   fromPlanet.exploredBy = [id]
   toPlanet.resources = 50
+  toPlanet.resourceQuality = 0 // these tests count the cargo, not the production
   toPlanet.ownerId = new Types.ObjectId().toString()
   toPlanet.exploredBy = [explored ? id : toPlanet.ownerId]
   await fromPlanet.save()

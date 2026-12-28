@@ -286,6 +286,11 @@ Unexpected factory errors still abort the transaction so a broken child cannot c
   Arrival tasks only contain fleet IDs. Their transaction advances valid flight
   owners and the owners of attacked or expiring planets together before settlement. Casualty-related
   perk changes still advance the affected player before changing their bonus.
+  Neutral planets produce too, but nothing updates them while nobody disputes them. The same arrival
+  transaction advances the ones with a battle, a colonization or an expiring conquest, once per planet and
+  with the planet that it has already read (`produceForNeutralPlanets`). An exploration report calculates the
+  production without saving it. Deposits only add to the stock and do not change the clock, so the pending
+  production is not lost.
 - Construction and research share a read-only snapshot of race definitions, units
   and research requirements for one batch. These definitions come from the seed
   scripts. Each handler still reads mutable state, including perks, inventory,

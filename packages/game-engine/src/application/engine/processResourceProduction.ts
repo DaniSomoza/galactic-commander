@@ -1,4 +1,4 @@
-import PlanetModel from '../../infrastructure/mongodb/models/PlanetModel'
+import PlanetModel, { IPlanetDocument } from '../../infrastructure/mongodb/models/PlanetModel'
 import { ITaskDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import { Transaction } from '../tasks/taskExecutor'
 import { logger, failureContext } from '../../infrastructure/logging/engineLogger'
@@ -46,22 +46,42 @@ export async function produceForPlayers(playerIds: string[], second: number) {
       if (planet.ownerId !== playerId) {
         continue
       }
-      const resources = calculateResourceProduction(
-        second,
-        planet.resources,
-        planet.lastResourceProductionTime,
-        planet.resourceQuality,
-        bonus
-      )
-      updates.push({
-        updateOne: {
-          filter: { _id: planet._id, ownerId: playerId },
-          update: { $set: { resources, lastResourceProductionTime: second } }
-        }
-      })
+      updates.push(productionUpdate(planet, second, bonus))
     }
   }
   if (updates.length) {
     await PlanetModel.bulkWrite(updates)
+  }
+}
+
+// Neutral planets only need it before their stock is looted or they change owner. The caller
+// has read them in the same transaction.
+export async function produceForNeutralPlanets(planets: IPlanetDocument[], second: number) {
+  const updates = planets
+    .filter((planet) => !planet.ownerId && planet.lastResourceProductionTime < second)
+    .map((planet) => productionUpdate(planet, second))
+  if (updates.length) {
+    await PlanetModel.bulkWrite(updates)
+  }
+}
+
+type ProducingPlanet = Pick<
+  IPlanetDocument,
+  '_id' | 'ownerId' | 'resources' | 'lastResourceProductionTime' | 'resourceQuality'
+>
+
+function productionUpdate(planet: ProducingPlanet, second: number, bonus?: number) {
+  const resources = calculateResourceProduction(
+    second,
+    planet.resources,
+    planet.lastResourceProductionTime,
+    planet.resourceQuality,
+    bonus
+  )
+  return {
+    updateOne: {
+      filter: { _id: planet._id, ownerId: planet.ownerId },
+      update: { $set: { resources, lastResourceProductionTime: second } }
+    }
   }
 }

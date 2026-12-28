@@ -11,7 +11,8 @@ type Transfer = {
   second: number
 }
 
-// The caller has already produced for the previous owner. Returns the planets that its heroes left.
+// The caller has already produced for the previous owner, or for the neutral planet.
+// Returns the planets that its heroes left.
 export default async function transferPlanet({
   planet,
   previousOwner,

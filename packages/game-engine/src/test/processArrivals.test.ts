@@ -310,6 +310,7 @@ test('independent garrisons fight on separate sides and destroyed cargo lands ex
   fromPlanet.resources = 900
   await fromPlanet.save()
   toPlanet.resources = 50
+  toPlanet.resourceQuality = 0
   toPlanet.ownerId = null
   toPlanet.exploredBy = [String(player._id)]
   await toPlanet.save()
@@ -520,7 +521,12 @@ test.each(['neutral', 'own', 'ally', 'enemy'])(
         founder: id
       })
     }
-    Object.assign(toPlanet, { ownerId, exploredBy: [id], resources: 1500 })
+    Object.assign(toPlanet, {
+      ownerId,
+      exploredBy: [id],
+      resources: 1500,
+      resourceQuality: 0
+    })
     await toPlanet.save()
     const ship = { unitName: testRaceSpaceshipUnit.name, amount: 1 }
     await addUnitsToPlanet(player, fromPlanet, [ship])
@@ -741,7 +747,11 @@ test('a stalemate returns survivors without touching stock', async () => {
     _id: undefined,
     user: { username: 'other02', email: 'other02@example.org' }
   })
-  Object.assign(toPlanet, { exploredBy: [String(player._id)], resources: 75 })
+  Object.assign(toPlanet, {
+    exploredBy: [String(player._id)],
+    resources: 75,
+    resourceQuality: 0
+  })
   await toPlanet.save()
   await UnitModel.updateOne({ name: testRaceSpaceshipUnit.name }, { 'stats.attack': 0 })
   const ships = [{ unitName: testRaceSpaceshipUnit.name, amount: 1 }]
