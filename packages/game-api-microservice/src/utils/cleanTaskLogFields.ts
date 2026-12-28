@@ -8,11 +8,16 @@ import cleanPlanetFields from './cleanPlanetFields'
 import { TaskLogReferences } from './getTaskLogDetails'
 
 type Entry = { task: ITaskDocument; details: TaskLogReferences }
-type Documents = { player: IPlayerDocument; planets: IPlanetDocument[]; units: IUnitDocument[] }
+type Documents = {
+  player: IPlayerDocument
+  planets: IPlanetDocument[]
+  units: IUnitDocument[]
+  reports: Set<string>
+}
 
 // A planet that the player has not explored only shows its coordinates.
 function cleanTaskLogFields({ task, details }: Entry, documents: Documents): TaskLogEntryType {
-  const { player, planets, units: catalog } = documents
+  const { player, planets, units: catalog, reports } = documents
 
   function findPlanet(planetId?: string) {
     const planet = planets.find(({ _id }) => _id.toString() === planetId)
@@ -33,6 +38,8 @@ function cleanTaskLogFields({ task, details }: Entry, documents: Documents): Tas
   }
 
   const { outcome, reason, battle, reportId, explorationMessageId } = task.result ?? {}
+  // the link to a report disappears when the player deletes its message
+  const findReport = (id?: string) => (id && reports.has(id) ? id : undefined)
   const { departed, fate, losses, landed, loot, delivered, refund, level } = task.result ?? {}
 
   // a departure can take less or more than its order
@@ -80,8 +87,8 @@ function cleanTaskLogFields({ task, details }: Entry, documents: Documents): Tas
       outcome,
       reason,
       battle,
-      reportId,
-      explorationMessageId,
+      reportId: findReport(reportId),
+      explorationMessageId: findReport(explorationMessageId),
       fate,
       losses: findUnits(losses),
       landed: findUnits(landed),

@@ -11,6 +11,7 @@ import {
   TaskStatus,
   TaskType
 } from 'game-engine/dist/domain/types/ITask'
+import MessageModel from 'game-engine/dist/infrastructure/mongodb/models/MessageModel'
 import PlanetModel from 'game-engine/dist/infrastructure/mongodb/models/PlanetModel'
 import getTaskModel from 'game-engine/dist/infrastructure/mongodb/models/TaskModel'
 import UnitModel from 'game-engine/dist/infrastructure/mongodb/models/UnitModel'
@@ -133,6 +134,12 @@ it('separates what the action achieved from the status of the task', async () =>
     landed: [{ unitName: unit.name, amount: 1 }]
   }
   await save({ ...task, result }, 'PROCESSED', 1000)
+  await MessageModel.create({
+    playerId,
+    type: 'BATTLE_REPORT_MESSAGE',
+    createdAt: 1000,
+    data: { reportId, planet: 'Base' }
+  })
   const { tasks } = await read()
   expect(tasks[0]).toMatchObject({
     status: 'PROCESSED',
@@ -143,6 +150,42 @@ it('separates what the action achieved from the status of the task', async () =>
       landed: [{ unit: { name: unit.name }, amount: 1 }]
     }
   })
+})
+
+it('only links the reports whose message is still in the inbox of the player', async () => {
+  const { playerId, flight } = await setup()
+  const id = () => String(new mongoose.Types.ObjectId())
+  const task = createTask({
+    type: 'FINISH_FLEET_UNITS_TASK',
+    data: { fleetId: id() },
+    playerId,
+    flight
+  })
+  const deliver = (owner: string, reportId?: string) =>
+    MessageModel.create({
+      playerId: owner,
+      type: reportId ? 'BATTLE_REPORT_MESSAGE' : 'EXPLORATION_REPORT_MESSAGE',
+      createdAt: 1000,
+      data: { reportId, planet: 'Base' }
+    })
+  const [battle, foreignBattle] = [id(), id()]
+  await deliver(playerId, battle)
+  await deliver(id(), foreignBattle)
+  const explorationMessageId = String((await deliver(playerId))._id)
+  const foreignExploration = String((await deliver(id()))._id)
+
+  await save({ ...task, result: { reportId: battle } }, 'PROCESSED', 5000)
+  await save({ ...task, result: { reportId: foreignBattle } }, 'PROCESSED', 4000)
+  await save({ ...task, result: { explorationMessageId } }, 'PROCESSED', 3000)
+  await save({ ...task, result: { explorationMessageId: foreignExploration } }, 'PROCESSED', 2000)
+
+  const { tasks } = await read()
+  expect(tasks.map(({ result }) => [result.reportId, result.explorationMessageId])).toEqual([
+    [battle, undefined],
+    [undefined, undefined],
+    [undefined, explorationMessageId],
+    [undefined, undefined]
+  ])
 })
 
 it('shows what left in a departure, and what was requested only if it is different', async () => {

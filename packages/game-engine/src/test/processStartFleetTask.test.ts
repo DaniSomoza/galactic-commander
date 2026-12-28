@@ -393,7 +393,10 @@ describe('process start fleet task', () => {
       const processedTask = await getProcessedTask(task._id)
       expect(processedTask!.status).toBe(ERROR_TASK_STATUS)
 
-      const messages = await messageRepository.findMessagesByPlayerId(player._id.toString())
+      const messages = await messageRepository.findMessagesByPlayerId(player._id.toString(), {
+        skip: 0,
+        limit: 20
+      })
 
       expect(messages).toHaveLength(1)
 
@@ -428,7 +431,10 @@ describe('process start fleet task', () => {
 
       await processTestTasks([task], context.state)
 
-      const messages = await messageRepository.findMessagesByPlayerId(context.player._id.toString())
+      const messages = await messageRepository.findMessagesByPlayerId(
+        context.player._id.toString(),
+        { skip: 0, limit: 20 }
+      )
       expect(messages).toHaveLength(0)
     })
 
@@ -525,7 +531,8 @@ describe('process start fleet task', () => {
       expect(failedTask!.errorDetails).toBe('invalid units in the planet')
 
       const [fleetErrorMessage] = await messageRepository.findMessagesByPlayerId(
-        player._id.toString()
+        player._id.toString(),
+        { skip: 0, limit: 20 }
       )
       expect(fleetErrorMessage.type).toBe(FLEET_ERROR_MESSAGE_TYPE)
       expect((fleetErrorMessage.data as FleetErrorMessageData).taskId).toBe(

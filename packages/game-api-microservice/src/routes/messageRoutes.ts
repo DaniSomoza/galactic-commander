@@ -4,13 +4,26 @@ import {
   BATTLE_REPORTS_PATH,
   MESSAGES_PATH,
   MESSAGES_DELETE_PATH,
-  MESSAGES_READ_PATH
+  MESSAGES_READ_PATH,
+  MESSAGES_UNREAD_PATH
 } from './constants'
 
 const getMessagesRoute: Route = {
   url: MESSAGES_PATH,
   method: 'GET',
   handler: messageController.getMessages
+}
+
+const getUnreadMessagesRoute: Route = {
+  url: MESSAGES_UNREAD_PATH,
+  method: 'GET',
+  handler: messageController.getUnreadMessages
+}
+
+const getMessageRoute: Route = {
+  url: `${MESSAGES_PATH}/:id`,
+  method: 'GET',
+  handler: messageController.getMessage
 }
 
 const markMessagesAsReadRoute: Route = {
@@ -28,6 +41,8 @@ const deleteMessagesRoute: Route = {
 const messageRoutes: Route[] = [
   { url: BATTLE_REPORTS_PATH + '/:id', method: 'GET', handler: messageController.getBattleReport },
   getMessagesRoute,
+  getUnreadMessagesRoute,
+  getMessageRoute,
   markMessagesAsReadRoute,
   deleteMessagesRoute
 ]

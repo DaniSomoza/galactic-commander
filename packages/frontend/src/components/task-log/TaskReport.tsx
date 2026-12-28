@@ -7,43 +7,30 @@ import AssignmentIcon from '@mui/icons-material/Assignment'
 
 import { TaskLogResultType } from 'game-api-microservice/src/types/TaskLog'
 
-import { useMessages } from '../../store/MessagesContext'
 import { useTranslations } from '../../store/TranslationContext'
 import InboxBattleReport from '../battle/InboxBattleReport'
-import ExplorationReport from '../exploration-report/ExplorationReport'
+import InboxExplorationReport from '../exploration-report/InboxExplorationReport'
 
-// Opens the battle or exploration report. It belongs to the inbox, so there is no button if the
-// player has deleted the message.
+// Opens the battle or exploration report. It belongs to the inbox, so the server does not send its
+// id if the player has deleted the message.
 function TaskReport({ result }: { result: TaskLogResultType }) {
   const { translate } = useTranslations()
-  const { messages } = useMessages()
   const [isOpen, setIsOpen] = useState(false)
   const { reportId, explorationMessageId } = result
 
-  const message = messages.find(
-    (message) =>
-      (message.type === 'BATTLE_REPORT_MESSAGE' && message.data.reportId === reportId) ||
-      (message.type === 'EXPLORATION_REPORT_MESSAGE' && message.messageId === explorationMessageId)
-  )
-  if (!message) {
+  if (!reportId && !explorationMessageId) {
     return null
   }
   return (
     <>
       <Button size="small" startIcon={<AssignmentIcon />} onClick={() => setIsOpen(true)}>
-        {translate(
-          message.type === 'BATTLE_REPORT_MESSAGE'
-            ? 'TASK_LOG_BATTLE_REPORT'
-            : 'TASK_LOG_EXPLORATION_REPORT'
-        )}
+        {translate(reportId ? 'TASK_LOG_BATTLE_REPORT' : 'TASK_LOG_EXPLORATION_REPORT')}
       </Button>
       <Dialog open={isOpen} onClose={() => setIsOpen(false)} maxWidth="md" fullWidth>
         <DialogContent>
-          {message.type === 'BATTLE_REPORT_MESSAGE' && (
-            <InboxBattleReport reportId={message.data.reportId} />
-          )}
-          {message.type === 'EXPLORATION_REPORT_MESSAGE' && (
-            <ExplorationReport report={message.data} />
+          {reportId && <InboxBattleReport reportId={reportId} />}
+          {!reportId && explorationMessageId && (
+            <InboxExplorationReport messageId={explorationMessageId} />
           )}
         </DialogContent>
         <DialogActions>

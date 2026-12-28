@@ -7,6 +7,7 @@ import {
   TaskType
 } from 'game-engine/dist/domain/types/ITask'
 import { ITaskDocument } from 'game-engine/dist/infrastructure/mongodb/models/TaskModel'
+import messageRepository from 'game-engine/dist/infrastructure/mongodb/repositories/messageRepository'
 import planetRepository from 'game-engine/dist/infrastructure/mongodb/repositories/planetRepository'
 import taskRepository from 'game-engine/dist/infrastructure/mongodb/repositories/taskRepository'
 import unitRepository from 'game-engine/dist/infrastructure/mongodb/repositories/unitRepository'
@@ -94,11 +95,26 @@ async function getTasks({
     unique([...units, ...results].map(({ unitName }) => unitName))
   )
 
+  const reports = await findReports(playerId, tasks)
+
   return {
-    tasks: entries.map((entry) => cleanTaskLogFields(entry, { player, planets, units: catalog })),
+    tasks: entries.map((entry) =>
+      cleanTaskLogFields(entry, { player, planets, units: catalog, reports })
+    ),
     total,
     pages: Math.ceil(total / TASKS_PER_PAGE)
   }
+}
+
+// The battle and exploration reports of the tasks that are still in the inbox of the player.
+async function findReports(playerId: string, tasks: ITaskDocument[]) {
+  const reportIds = unique(tasks.map(({ result }) => result?.reportId))
+  const messageIds = unique(tasks.map(({ result }) => result?.explorationMessageId))
+  if (!reportIds.length && !messageIds.length) {
+    return new Set<string>()
+  }
+  const messages = await messageRepository.findReportReferences(playerId, { reportIds, messageIds })
+  return new Set(messages.map(({ _id, data }) => data?.reportId ?? _id.toString()))
 }
 
 // The orders that cancel a work or recall a fleet only have the id of its finish task.

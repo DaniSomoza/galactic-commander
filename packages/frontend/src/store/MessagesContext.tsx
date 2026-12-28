@@ -1,30 +1,22 @@
 import type { JSX } from 'react'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { useMatch } from 'react-router'
 
-import { MessageType } from 'game-api-microservice/src/types/Message'
-
-import * as messagesEndpoints from '../endpoints/game/messagesEndpoints'
+import { MESSAGES_POLLING_INTERVAL } from '../constants'
+import { getUnreadMessages } from '../endpoints/game/messagesEndpoints'
+import useVisiblePolling from '../hooks/useVisiblePolling'
+import { GAME_MESSAGES_PATH } from '../routes/routes'
 import { usePlayer } from './PlayerContext'
 
 const initialContext = {
-  messages: [],
   unreadMessages: 0,
-  isMessagesLoading: true,
-  loadMessages: () => Promise.resolve(),
-  markMessagesAsRead: () => Promise.resolve(),
-  deleteMessages: () => Promise.resolve()
+  setUnreadMessages: () => {}
 }
 
 type messagesContextValue = {
-  messages: MessageType[]
   unreadMessages: number
-  isMessagesLoading: boolean
-  loadMessages: () => Promise<void>
-  markMessagesAsRead: (messageIds: string[]) => Promise<void>
-  deleteMessages: (messageIds: string[]) => Promise<void>
+  setUnreadMessages: (unreadMessages: number) => void
 }
-
-const MESSAGES_POLLING_INTERVAL = 30_000 // 30 seconds
 
 const messagesContext = createContext<messagesContextValue>(initialContext)
 
@@ -42,69 +34,33 @@ type MessagesProviderProps = {
   children: JSX.Element | JSX.Element[]
 }
 
+// Only the counter. The messages belong to the inbox page, which also updates the counter.
 function MessagesProvider({ children }: MessagesProviderProps) {
   const { player } = usePlayer()
+  const isInboxOpen = !!useMatch(`/${GAME_MESSAGES_PATH}`)
 
-  const [messages, setMessages] = useState<MessageType[]>([])
   const [unreadMessages, setUnreadMessages] = useState(0)
-  const [isMessagesLoading, setIsMessagesLoading] = useState(true)
 
-  const loadMessages = useCallback(async () => {
-    const response = await messagesEndpoints.getMessages()
-    setMessages(response.data.messages)
-    setUnreadMessages(response.data.unreadMessages)
-    setIsMessagesLoading(false)
-  }, [])
+  // the player object changes with every update of the game, but not its username
+  const username = player?.user.username
 
-  const markMessagesAsRead = useCallback(async (messageIds: string[]) => {
-    if (messageIds.length > 0) {
-      const response = await messagesEndpoints.markMessagesAsRead(messageIds)
-      setMessages(response.data.messages)
+  const loadUnreadMessages = useCallback(async (signal: AbortSignal) => {
+    // after an error, the last counter is kept until the next update
+    const response = await getUnreadMessages(signal).catch(() => undefined)
+    if (response && !signal.aborted) {
       setUnreadMessages(response.data.unreadMessages)
     }
   }, [])
 
-  const deleteMessages = useCallback(async (messageIds: string[]) => {
-    if (messageIds.length > 0) {
-      const response = await messagesEndpoints.deleteMessages(messageIds)
-      setMessages(response.data.messages)
-      setUnreadMessages(response.data.unreadMessages)
-    }
-  }, [])
+  useVisiblePolling(
+    username && !isInboxOpen ? loadUnreadMessages : undefined,
+    MESSAGES_POLLING_INTERVAL
+  )
 
-  // messages are loaded when the player is loaded or updated (example: a fleet arrives)
-  const hasPlayer = !!player
+  // the counter of a player is never shown to the next one
+  useEffect(() => () => setUnreadMessages(0), [username])
 
-  useEffect(() => {
-    if (hasPlayer) {
-      loadMessages()
-    }
-  }, [hasPlayer, player, loadMessages])
-
-  // scheduled tasks can fail at any moment (example: a scheduled fleet without units),
-  // so new messages are checked periodically
-  useEffect(() => {
-    if (!hasPlayer) {
-      return
-    }
-
-    const intervalId = setInterval(() => {
-      loadMessages().catch(() => {
-        // ignore network errors, the messages will be loaded again in the next interval
-      })
-    }, MESSAGES_POLLING_INTERVAL)
-
-    return () => clearInterval(intervalId)
-  }, [hasPlayer, loadMessages])
-
-  const value = {
-    messages,
-    unreadMessages,
-    isMessagesLoading,
-    loadMessages,
-    markMessagesAsRead,
-    deleteMessages
-  }
+  const value = { unreadMessages, setUnreadMessages }
 
   return <messagesContext.Provider value={value}>{children}</messagesContext.Provider>
 }
