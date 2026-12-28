@@ -4,7 +4,7 @@ const FOTOX_RESEARCH_RESEARCH: IResearch = {
   name: 'FOTOX_RESEARCH_RESEARCH_NAME',
   description: 'FOTOX_RESEARCH_RESEARCH_DESCRIPTION',
   raceName: 'FOTOX_RACE_NAME',
-  initialTime: 260_000,
+  initialTime: 26_000,
   resourceCost: 220,
   bonus: { RESEARCH_BONUS: 10 },
   isTroopsPopulationResearch: false,

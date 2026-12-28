@@ -85,31 +85,33 @@ So early units are still useful to replace losses.
 
 These values come from the human units that the owner approved. What decides the phase is **when** a player unlocks the unit.
 
-| Phase | Decided by the owner                       |
-| ----- | ------------------------------------------ |
-| Early | The first day, after a few hours           |
-| Mid   | About two weeks, always in the first month |
-| Late  | About three months                         |
+| Phase | When                                     |
+| ----- | ---------------------------------------- |
+| Early | The first hour                           |
+| Mid   | The first week                           |
+| Late  | From the end of the first or second week |
 
-All the researches take 10 times longer than before to get these times. The first day changes little, because it was
-limited by the metal. Estimated times of some units (weapons / shields / health / population / training):
+The alpha lasts about a month, so the owner decided that a new player must have the first units in a few minutes. The first
+level of a research takes between 13 and 28 seconds. Shortest times to unlock some units:
 
-| Troop                                         | Levels                 | Only troops | Average player | All the researches equal |
-| --------------------------------------------- | ---------------------- | ----------- | -------------- | ------------------------ |
-| Imperial Recruit                              | 1 / 1 / 2 / 3 / 2      | 1.3 hours   | 2.6 hours      | 5.3 hours                |
-| Imperial Probe (its own researches)           | –                      | 42 minutes  | 1.1 hours      | 3.1 hours                |
-| Imperial Fighter (its own researches)         | –                      | 1.5 hours   | 2.7 hours      | 6.2 hours                |
-| Imperial Frigate (its own researches)         | –                      | 3.6 hours   | 6.9 hours      | 13.8 hours               |
-| Imperial Assault Fighter (its own researches) | –                      | 14 days     | 27 days        | 52 days                  |
-| Captain Aurelio Kane                          | 5 / 4 / 5 / 6 / 6      | 15 hours    | 32 hours       | 2 days                   |
-| Imperial Infantry                             | 10 / 10 / 11 / 10 / 10 | 7 days      | 13 days        | 25 days                  |
-| Captain Marcus Varn                           | 12 / 11 / 12 / 11 / 11 | 14 days     | 29 days        | 58 days                  |
-| Imperial Heavy Infantry                       | 14 / 14 / 14 / 14 / 13 | 44 days     | 83 days        | 161 days                 |
-| Pirate Cadet                                  | 4 / 2 / 3 / 1 / 1      | 2.5 hours   | 5.8 hours      | 13 hours                 |
-| Pirate Officer                                | 12 / 11 / 11 / 10 / 8  | 11 days     | 26 days        | 44 days                  |
-| Pirate Corsair                                | 15 / 14 / 12 / 11 / 8  | 42 days     | 89 days        | 215 days                 |
+| Unit                     | Researches | With the wait for metal |
+| ------------------------ | ---------- | ----------------------- |
+| Pirate Scrap Fighter     | 4 minutes  | 4 minutes               |
+| Pirate Recon Drone       | 6 minutes  | 6 minutes               |
+| Pirate Cadet             | 10 minutes | 10 minutes              |
+| Pirate Brigantine        | 17 minutes | 19 minutes              |
+| Pirate Officer           | 1.3 days   | 3.3 days                |
+| Pirate Corsair           | 5.1 days   | 7.1 days                |
+| Imperial Probe           | 3 minutes  | 3 minutes               |
+| Imperial Recruit         | 5 minutes  | 5 minutes               |
+| Imperial Fighter         | 7 minutes  | 7 minutes               |
+| Imperial Frigate         | 18 minutes | 39 minutes              |
+| Imperial Infantry        | 22 hours   | 2.6 days                |
+| Imperial Assault Fighter | 1.9 days   | 4.8 days                |
+| Imperial Heavy Infantry  | 6.9 days   | 9.1 days                |
 
-They assume 4 planets after 25 days, half of the metal for research, and a research running 80–95% of the time.
+They assume one planet of quality 100, no bonuses and that the player only researches what that unit needs, without pauses
+and without spending metal on anything else. A real player needs more time.
 
 **3. Build time:** one second per metal, the same speed at which a planet produces it. Defenses take half, and hero ships 20% less.
 
