@@ -93,8 +93,8 @@ const sandworm: IUnit = {
   buildBaseTime: 150_000,
 
   stats: {
-    attack: 260,
-    shield: 40,
+    attack: 280,
+    shield: 0,
     health: 600,
     speed: 0,
     cargo: 0,

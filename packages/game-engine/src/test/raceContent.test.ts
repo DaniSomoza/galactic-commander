@@ -4,6 +4,7 @@ import researches from '../assets/researches/researches'
 import units from '../assets/units/units'
 import { combatUnit } from '../domain/combat/combat'
 import resolveBattle from '../domain/combat/resolveBattle'
+import calculateMaxEnergy from '../domain/units/calculateMaxEnergy'
 import { BonusSchema } from '../infrastructure/mongodb/models/BonusModel'
 
 const racesWithContent = races.filter((race) => race.units.length)
@@ -92,6 +93,22 @@ describe('content of the races', () => {
     expect(early.some(({ type }) => type === 'TROOP')).toBe(true)
     expect(early.some(({ type }) => type === 'DEFENSE')).toBe(true)
     expect(early.some(({ stats }) => stats.troopsCapacity > 0)).toBe(true)
+  })
+
+  it.each(racesWithContent)('$name can soon carry troops and fighters', (race) => {
+    const transport = race.units.find(
+      ({ stats, energyCost, requirements }) =>
+        stats.troopsCapacity >= 10 &&
+        stats.starFighterCapacity > 0 &&
+        requirements.researches.every(
+          ({ research, level }) =>
+            level <= 3 &&
+            // the energy that it asks for is enough to build it
+            (!research.isFleetEnergyResearch || calculateMaxEnergy(race, level) >= energyCost)
+        )
+    )
+
+    expect(transport).toBeDefined()
   })
 
   it.each(racesWithContent)('$name only gets bonuses from heroes', ({ units }) => {

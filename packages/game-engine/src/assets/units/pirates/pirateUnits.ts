@@ -404,11 +404,8 @@ const pirateReconDrone: IUnit = {
 
   requirements: {
     researches: [
-      { level: 1, research: PIRATE_COMPUTING_RESEARCH },
-      { level: 1, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 1, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 1, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 2, research: PIRATE_FLEET_SPEED_RESEARCH }
+      { level: 2, research: PIRATE_COMPUTING_RESEARCH },
+      { level: 1, research: PIRATE_FLEET_SPEED_RESEARCH }
     ]
   },
 
@@ -924,6 +921,58 @@ const pirateWanderingHideout: IUnit = {
   bonus: {}
 }
 
+// Whydah (Frigate Hero): the first ship of the pirates that carries troops and fighters
+const pirateWhydahHero: IUnit = {
+  name: 'SPACESHIP_PIRATE_WHYDAH_HERO_NAME',
+  description: 'SPACESHIP_PIRATE_WHYDAH_HERO_DESCRIPTION',
+
+  raceName: 'PIRATES_RACE_NAME',
+
+  type: 'SPACESHIP',
+  subtype: 'FRIGATE',
+
+  resourceCost: 600,
+  energyCost: 200,
+  buildBaseTime: 670_000,
+
+  stats: {
+    attack: 160,
+    shield: 40,
+    health: 560,
+    speed: 1_200,
+    cargo: 800,
+    starFighterCapacity: 6,
+    troopsCapacity: 20
+  },
+
+  isHero: true,
+  isInvisible: false,
+  isOrganic: false,
+  isCapturable: false,
+  isKamikaze: false,
+  isAirborne: false,
+  isSpecial: false,
+  hasShieldPiercing: false,
+
+  requirements: {
+    researches: [
+      { level: 1, research: PIRATE_FLEET_ATTACK_RESEARCH },
+      { level: 1, research: PIRATE_FLEET_SHIELD_RESEARCH },
+      { level: 1, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 2, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 1, research: PIRATE_FLEET_BUILDING_RESEARCH },
+      { level: 1, research: PIRATE_FLEET_SPEED_RESEARCH },
+      { level: 2, research: PIRATE_FLEET_CARGO_RESEARCH }
+    ]
+  },
+
+  specials: [],
+
+  bonus: {
+    FLEET_CARGO_BONUS: 10
+  }
+}
+
 // The Fancy (Star Fighter Hero)
 const pirateFancyHero: IUnit = {
   name: 'SPACESHIP_PIRATE_FANCY_HERO_NAME',
@@ -1097,6 +1146,7 @@ const pirateSpaceships: IUnit[] = [
   pirateImperialCorsairFrigate,
   pirateGalleon,
   pirateWanderingHideout,
+  pirateWhydahHero,
   pirateFancyHero,
   pirateLibertaliaHero,
   pirateQueenAnneRevengeHero,
