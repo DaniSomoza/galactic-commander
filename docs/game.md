@@ -137,10 +137,14 @@ ordinary planet for now.
   quality, stationed units, build queues and default fleet origin. Switching planets leaves
   production running. The selection survives player data refreshes and falls back to the
   principal planet when the selected colony is lost.
-- Each owned planet produces `1 resource/second × resource quality × RESOURCE_PRODUCTION_BONUS`
-  (`domain/resources/calculateResourceProduction.ts`).
+- Every planet produces `1 resource/second × resource quality × RESOURCE_PRODUCTION_BONUS`
+  (`domain/resources/calculateResourceProduction.ts`), without a maximum stock. The bonus is the one of
+  the owner. A neutral planet has none: one of 50% produces 1,800 resources per hour.
 - The production is calculated lazily: when a task of the player is processed, the engine updates
-  the resources of all the player planets until that second.
+  the resources of all the player planets until that second. A neutral planet is updated just before a
+  battle, a colonization or the end of a conquest there. So the loot includes everything produced until that second, and the
+  planet continues producing after it. Exploration reports also include it.
+- When a planet changes owner, each period counts with the bonuses of its owner. The stock stays.
 - Resources pay researches and units, and fleets can carry them (cargo).
 
 ## Bonuses
@@ -419,7 +423,8 @@ The player can give up a colony from the image of the selected planet or from th
 [planets section](#planets-section). It is immediate, cannot be
 scheduled and cannot be undone. The principal planet cannot be abandoned.
 
-- The planet becomes neutral and its slot is free again. It stays explored.
+- The planet becomes neutral and its slot is free again. It stays explored. It continues producing, without
+  the bonuses of the player.
 - **Stock:** it stays on the planet, with the full cost of the active builds. The queues are emptied.
 - **Defenses:** they are destroyed, and their bonuses are lost. The points earned are kept.
 - **Ships:** they move to orbit. Fighters without a berth stay on the surface.

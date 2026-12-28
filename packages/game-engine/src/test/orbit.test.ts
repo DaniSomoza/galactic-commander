@@ -32,6 +32,8 @@ async function setup() {
     planet.exploredBy = [String(player._id)]
     await planet.save()
   }
+  // these tests count the cargo, not the production
+  await Planet.updateOne({ _id: toPlanet._id }, { resourceQuality: 0 })
   await Player.updateOne(
     { _id: player._id },
     {

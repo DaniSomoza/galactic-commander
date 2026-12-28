@@ -46,7 +46,7 @@ can fight. A departure later in the second must revalidate the surviving garriso
    including foreign players, troops and defenses. Include every stationary orbit and each eligible arrival once. Freeze
    sides, ownership, all active player bonuses and the rules version before resolving any
    planet. Include players who submitted no command. Bring affected resource balances up
-   to the simulation second once, including a passive owner's stock before any transfer.
+   to the simulation second once, including the stock of a passive owner or of a neutral planet before any transfer.
 3. **Resolve every encounter.** Every planet with a triggering arrival uses the same
    resolver, including uncontested colonizations. Before the orbital volley, check the
    surviving sides before selecting targets. One side wins immediately without attacks,
@@ -453,7 +453,7 @@ flowchart TD
 
 Use ownership and alliance membership at arrival, including owners with no garrison.
 Only surviving attack fleets on the winning side can loot a hostile or neutral planet.
-Use the units fitted for each return and their cargo bonuses. Deduct cargo already aboard. Include production through this second, dropped cargo and transport deliveries. Keep fractional stock on the planet.
+Use the units fitted for each return and their cargo bonuses. Deduct cargo already aboard. Include production through this second, also on neutral planets, dropped cargo and transport deliveries. Keep fractional stock on the planet.
 
 ```typescript
 const loot = Math.min(availableResources, freeSurvivingCapacity)

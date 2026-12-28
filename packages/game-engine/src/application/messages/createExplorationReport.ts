@@ -40,16 +40,14 @@ function createExplorationReport({
   fromPlanetCoordinates,
   second
 }: CreateExplorationReportData): IMessageDocument<ExplorationReportMessageType> {
-  // planet resources at the moment of the exploration
-  const resources = planetOwner
-    ? calculateResourceProduction(
-        second,
-        planet.resources,
-        planet.lastResourceProductionTime,
-        planet.resourceQuality,
-        computedBonus(planetOwner.perks, 'RESOURCE_PRODUCTION_BONUS')
-      )
-    : planet.resources
+  // planet resources at the moment of the exploration. A neutral planet has no bonuses
+  const resources = calculateResourceProduction(
+    second,
+    planet.resources,
+    planet.lastResourceProductionTime,
+    planet.resourceQuality,
+    computedBonus(planetOwner?.perks ?? [], 'RESOURCE_PRODUCTION_BONUS')
+  )
 
   // invisible units are fully revealed only if the player has the detection bonus,
   // otherwise the report only shows that unknown units are present (no name, type or amount)

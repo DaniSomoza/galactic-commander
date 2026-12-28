@@ -240,7 +240,8 @@ describe('process finish fleet task', () => {
       expect(reportData.fromPlanetCoordinates).toEqual(PRINCIPAL_PLANET_TEST_1.coordinates)
       expect(reportData.planet.name).toBe(toPlanet.name)
       expect(reportData.planet.coordinates).toEqual(AVAILABLE_PLANET_TEST_1.coordinates)
-      expect(reportData.planet.resources).toBe(toPlanet.resources)
+      // a neutral planet of 100% that produces since the second 0
+      expect(reportData.planet.resources).toBe(fleet.arriveAt / 1_000)
       expect(reportData.planet.resourceQuality).toBe(toPlanet.resourceQuality)
       expect(reportData.planet.owner).toBe(null)
       expect(reportData.units).toEqual([])
