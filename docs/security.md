@@ -172,8 +172,11 @@ files.
       build, in the arguments of a build or in GitHub Actions. Missing, empty or short secrets stop the release, and the services
       reject a short `JWT_SECRET` in production.
 - [x] **Logs** have no tokens, passwords, activation links or bodies. They have IPs, and Docker deletes the old ones.
-- [x] **Published versions do not change**: images by digest, and only from tags of `main`.
-- [ ] **The registration is open.** It must be restricted before opening the alpha.
+- [x] **Published versions do not change**: images by digest, and only from a push of a tag of `main`. A manual run never publishes, and
+      only the job that publishes can write in GitHub.
+- [x] **A failed release leaves the game closed.** The web, the APIs and the engine are stopped, and two migrations cannot run at once.
+- [x] **The tests do not touch the data.** The smoke test only uses and deletes resources with its own name.
+- [ ] **The registration is open.** It must be restricted before opening the game to the internet. Not sharing the address is not a protection.
 - **Accepted risks**: `root` of the server, and anybody in the group `docker`, can read all the secrets. There are no backups. The public
   repository shows the content of the game, also the special planets.
 

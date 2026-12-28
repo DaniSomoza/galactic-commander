@@ -190,7 +190,7 @@ lines) and use `translate('KEY', ...args)`.
 
 `Dockerfile.prod`, `docker-compose.prod.yml` and `deploy/` are independent of the local environment. The
 [deployment guide](deployment.md) explains them. When you change them, run the
-[smoke test](deployment.md#test-it-in-your-computer).
+[two tests](deployment.md#test-it-in-your-computer): `deploy/release.test.sh` and the smoke test.
 
 - A new environment variable needs: `.env.example`, the service in `docker-compose.prod.yml`,
   `deploy/production.env.example` and the table of the guide. If it is secret, only the services that use it receive it.

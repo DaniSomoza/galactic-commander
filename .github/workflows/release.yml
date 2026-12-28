@@ -1,7 +1,7 @@
 name: Release
 
 # Publishes a version: a tag of a commit of main, for example v0.0.1. See docs/deployment.md.
-# Started by hand, it checks everything and builds the images, but it publishes nothing.
+# Started by hand, also from a tag, it checks everything and builds the images, but it never publishes.
 on:
   push:
     tags: ['v*.*.*']
@@ -21,22 +21,21 @@ jobs:
     uses: ./.github/workflows/tests.yml
 
   images:
-    name: Build, test and publish the images
+    name: Build and test the images
     needs: [lint, tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    permissions:
-      contents: write # create the GitHub release
-      packages: write # publish the images
 
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Check that the version is in main
-        if: github.ref_type == 'tag'
-        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Check the name of the version and that it is in main
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
 
       # The labels link the images with this repository and this commit
       - name: Build the images
@@ -52,9 +51,37 @@ jobs:
       - name: Install the game with the images
         run: deploy/smoke-test.sh galactic-commander-backend galactic-commander-web
 
+      - name: Save the images for the next job
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: docker save galactic-commander-backend galactic-commander-web | gzip > images.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        with:
+          name: images
+          path: images.tar.gz
+          retention-days: 1
+
+  # The only job that can write in GitHub. It publishes the images that were tested
+  publish:
+    name: Publish the images and the files of the server
+    needs: images
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the GitHub release
+      packages: write # publish the images
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: images
+
       # The server uses the digests of release.env, so moving a tag cannot change a version
-      - name: Publish the images and the files of the server
-        if: github.ref_type == 'tag'
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,6 +90,7 @@ jobs:
             exit 1
           fi
 
+          docker load --input images.tar.gz
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
 
           # publishes an image and prints its name with the digest

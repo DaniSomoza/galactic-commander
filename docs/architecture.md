@@ -440,6 +440,9 @@ Health of the services, which Docker checks:
   or data, and Caddy does not expose it.
 - `game-engine/dist/healthcheck.js` reads the state of the engine: its clock is less than 10 seconds old, or it holds
   a valid lock because it is processing. It does not need pending tasks. A task that always fails makes it unhealthy.
+- With the argument `ready`, the same command only accepts a clock that is at most 5 seconds behind. A lock is not enough. A
+  [release](deployment.md#update) waits for it before starting the APIs, so nobody plays while the engine recovers the time that it was
+  stopped.
 
 With `SIGTERM`, the APIs finish their requests and the emails that they are sending, and the engine finishes its current cycle.
 

@@ -21,6 +21,9 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Test the release script
+        run: deploy/release.test.sh
+
       - name: Install Dependencies
         run: yarn install
 

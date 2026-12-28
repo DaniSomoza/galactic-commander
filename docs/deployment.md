@@ -7,9 +7,11 @@ OVH VPS and the domain `galactic-commander.com`, but nothing in the code depends
 server yet. See [what is pending](#pending-in-the-real-server).
 
 > [!WARNING]
-> Anybody can register. The alpha is closed, so the registration must be restricted **before** sharing the address or
-> leaving the game open to the internet. It is another pull request, see
-> [the plan](alpha/13-deployment.md#closed-registration).
+> Anybody can register. The alpha is closed, so the restricted registration is a **requirement before opening the game to
+> the internet**, also for the first test with players. It is another pull request, see
+> [the plan](alpha/13-deployment.md#closed-registration). Not sharing the address protects nothing: the certificates are
+> public, and robots find new domains in minutes. To rehearse in the server before that, see
+> [limit the access](#limit-the-access-during-a-rehearsal).
 
 1. [Contract the server](#1-contract-the-server)
 2. [First access](#2-first-access)
@@ -21,7 +23,7 @@ server yet. See [what is pending](#pending-in-the-real-server).
 8. [Daily administration](#8-daily-administration)
 
 Then: [publish a version](#publish-a-version), [update](#update), [rollback](#rollback),
-[a failed release](#a-failed-release) and [problems](#problems).
+[a failed release](#a-failed-release), [an interrupted release](#an-interrupted-release) and [problems](#problems).
 
 ## How it works
 
@@ -50,6 +52,7 @@ flowchart TD
 | [`deploy/compose.sh`](../deploy/compose.sh)                         | Docker Compose with the production configuration, for the daily work |
 | [`deploy/bundle.sh`](../deploy/bundle.sh)                           | Creates the file that the server downloads                           |
 | [`deploy/smoke-test.sh`](../deploy/smoke-test.sh)                   | Installs the images with false secrets and checks them               |
+| [`deploy/release.test.sh`](../deploy/release.test.sh)               | Checks what `release.sh` leaves running after each error             |
 | [`release.yml`](../.github/workflows/release.yml)                   | GitHub Actions: checks, builds, tests and publishes a version        |
 
 GitHub builds the images and the server only downloads them. The server has no source code, Node.js or Yarn:
@@ -364,6 +367,9 @@ encoded. In any other URI, encode the password first with
 
 ## 7. First installation
 
+**Wait for the version with the restricted registration.** With an earlier one, first
+[limit the access](#limit-the-access-during-a-rehearsal).
+
 Only this time, create the volumes of the database:
 
 ```bash
@@ -379,6 +385,32 @@ sudo /opt/galactic/releases/v0.0.1/release.sh
 It checks the configuration, downloads the images, creates the users of MongoDB and the universe, and starts the engine, the APIs
 and the web. At the end all the services are `healthy`.
 
+### Limit the access during a rehearsal
+
+Only to install a version **without** the restricted registration. This rule closes the port 443 to everybody but you. Docker
+does not use the rules of UFW, but it does use `DOCKER-USER`. **Before running `release.sh`**, with your public IP:
+
+```bash
+sudo iptables -I DOCKER-USER -i "$(ip route show default | awk '{print $5; exit}')" -p tcp --dport 443 ! -s YOUR_IP -j DROP
+```
+
+- The port 80 stays open. It only redirects to HTTPS, and Let's Encrypt uses it to check the domain. Let's Encrypt can also try the
+  443 first, so the certificate can take some minutes more.
+- Check it from another network, for example the mobile phone without Wi-Fi: the page does not load.
+- **A restart of the server deletes the rule.** Before `sudo reboot`, stop the web, which then stays stopped. After it, add the
+  rule again and start the web:
+
+  ```bash
+  sudo /opt/galactic/current/compose.sh stop web
+  ```
+
+  ```bash
+  sudo /opt/galactic/current/compose.sh start web
+  ```
+
+- At the end of the rehearsal, **stop the web**. When a version with the restricted registration is installed, delete the rule: the same command
+  with `-D` instead of `-I`.
+
 ### Check it
 
 1. Open <https://galactic-commander.com>. The browser shows a valid certificate, and `http://` redirects to `https://`.
@@ -391,14 +423,9 @@ and the web. At the end all the services are `healthy`.
 3. Register with a **real email**. The email arrives (check the spam folder), its link starts with
    `https://galactic-commander.com` and it activates the account. If not, see [problems](#problems).
 4. Choose a race and start a research. **Server status** in the menu is green.
-5. Restart the server with `sudo reboot`. In a few minutes the game returns by itself, with the research.
-6. **Close the game until the registration is restricted:**
-
-   ```bash
-   sudo /opt/galactic/current/compose.sh stop web
-   ```
-
-   `sudo /opt/galactic/current/compose.sh start web` opens it again.
+5. Restart the server with `sudo reboot`. In a few minutes the game returns by itself, with the research. In a rehearsal with
+   limited access, stop the web before.
+6. With the restricted registration, an email that is not allowed cannot register. Only then, share the address.
 
 ## 8. Daily administration
 
@@ -420,6 +447,15 @@ and the web. At the end all the services are `healthy`.
 
 The state of the engine is also in the page **Server status** of the game. The
 [architecture](architecture.md#diagnosing-engine-incidents) explains its logs.
+
+**A `healthy` engine is not always up to date.** It is `healthy` while it works, also if it is recovering old seconds. The
+page shows its delay, and this command too. `release.sh` waits for it before opening the game:
+
+```bash
+sudo /opt/galactic/current/compose.sh exec game-engine node packages/game-engine/dist/healthcheck.js ready
+```
+
+After a restart of the server there is no such wait: the players can enter while the engine recovers the last minutes.
 
 Docker does **not** restart a container because it is `unhealthy`, only when its process ends. If a service is `unhealthy`, read its logs first.
 An `unhealthy` engine usually means a task that fails without end:
@@ -502,12 +538,25 @@ git tag v0.0.1 && git push origin v0.0.1
 ```
 
 The workflow **Release** runs the linter and the tests, builds the images, installs the game with them in a
-temporary computer of GitHub, publishes them in GHCR and creates a GitHub release with `galactic-v0.0.1.tar.gz`. If something
-fails, nothing is published.
+temporary computer of GitHub, publishes them in GHCR and creates a GitHub release with `galactic-v0.0.1.tar.gz`. It only publishes
+after a `push` of a tag like `v0.0.1` whose commit is in `main`. If the checks, the build or the installation fail, nothing is published.
 
 - Never move or repeat a tag. If a version is wrong, publish the next one.
-- To rehearse without publishing, run the workflow by hand in **Actions > Release > Run workflow**.
+- To rehearse, run the workflow by hand in **Actions > Release > Run workflow**. It never publishes, also if you choose a tag.
 - GitHub has no secret of the server and no access to it. The only credential is the temporary token of the workflow.
+
+### If the publication fails in the middle
+
+The publication has three steps: the backend image, the web image and the GitHub release. If one fails, the previous ones stay
+published. **A version exists only if it has a GitHub release with its file.** Images without a release are harmless: no
+server uses them.
+
+1. See what there is in the [releases](https://github.com/DaniSomoza/galactic-commander/releases) and in the packages of the
+   repository.
+2. If the release does not exist, use **Re-run failed jobs** in the failed run. It publishes again the same images that were tested, which GitHub
+   keeps for one day. After that, use **Re-run all jobs**, which builds them again.
+3. If the release exists without its file, delete the release (not the tag) and do step 2.
+4. If it cannot be repeated, publish the next version and delete the images that are left in _Package settings > Manage versions_.
 
 ### Private images
 
@@ -549,12 +598,20 @@ curl -fL "https://github.com/DaniSomoza/galactic-commander/releases/download/$VE
 sudo "/opt/galactic/releases/$VERSION/release.sh"
 ```
 
-1. Checks the configuration, the free disk and that there is no other release running. Downloads the images. **Until here the
-   game is still open**, and a failure changes nothing.
+1. Checks the configuration, the free disk and that there is no other release or migration running. Downloads the images and checks the
+   disk again. **Until here the game is still open**, and a failure changes nothing.
 2. Stops the web, the APIs and the engine, in this order. Each one finishes its work: the engine has 120 seconds
    to end its cycle.
 3. Runs the migrations with the new version.
-4. Starts the engine, then the APIs and then the web. Each step waits until the previous one is `healthy`.
+4. Starts the engine and waits until its clock is at most 5 seconds behind, up to 10 minutes. It shows the delay every 5 seconds.
+5. Starts the APIs and then the web. Each step waits until the previous one is `healthy`.
+6. Records the version in `current` and in `history.log`. A failed release is not in the history.
+
+Run it inside `tmux`, which is in Ubuntu. If the connection is lost, the release continues, and `tmux attach` shows it again:
+
+```bash
+tmux
+```
 
 The accounts and the sessions stay. Fleets, researches and builds that ended during the update are processed at their planned
 second.
@@ -569,6 +626,12 @@ sudo "/opt/galactic/releases/$VERSION/release.sh" web
 
 It only changes the image. If the version also has changes in `docker-compose.prod.yml`, use the complete update.
 The players get the new version when they load the page.
+
+If it fails, the engine, the APIs and MongoDB continue, but the web can be down. Return to the installed one:
+
+```bash
+sudo /opt/galactic/current/compose.sh up --detach --no-deps --wait web
+```
 
 ### Before a version with a migration
 
@@ -599,17 +662,29 @@ Each pull request with a migration must say if the previous version accepts it.
 
 ## A failed release
 
-The script stops at the first error, says the step and starts nothing else. The services that were stopped stay stopped, also if the
-server restarts.
+The script stops at the first error and says the step. If the game was already stopped, it also stops everything that it had
+started: the web, the APIs and the engine. MongoDB continues, and nothing is deleted or undone. Then it shows the real state of the
+containers. The game stays stopped, also if the server restarts.
+
+If it says that a service cannot be stopped or is `still running`, stop it by hand before continuing:
+`sudo /opt/galactic/releases/VERSION/compose.sh stop web auth-microservice game-api-microservice game-engine`.
 
 | Failed step                                  | State                                     | What to do                                                                                      |
 | -------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Check the configuration, download the images | The game continues as before              | Read the message, fix it and run it again                                                       |
+| Check the configuration, download the images | Nothing has changed                       | Read the message, fix it and run it again                                                       |
 | Prepare MongoDB                              | Game stopped, data not changed            | `... logs --tail 50 mongo`. Fix it and run it again, or run the previous version                |
 | Run the migrations                           | Game stopped, **data maybe half changed** | See below                                                                                       |
-| Start the engine, the APIs or the web        | Migrations done                           | Read the logs of the service. Fix it, or [rollback](#rollback) if the migrations are compatible |
+| Wait until the engine recovers               | Game stopped, migrations done             | See below                                                                                       |
+| Start the engine, the APIs or the web        | Game stopped, migrations done             | Read the logs of the service. Fix it, or [rollback](#rollback) if the migrations are compatible |
+| Record the installed version                 | Game stopped, migrations done             | Usually the disk is full. Fix it and run it again                                               |
 
 Use `/opt/galactic/releases/VERSION/compose.sh` to see the services of the failed version.
+
+**The engine did not recover in 10 minutes.** Look at the delays that the script showed:
+
+- They went down: there was too much work. What it processed is saved, so run the same `release.sh` again and it continues from there.
+- They did not go down: a task fails without end. Read the logs of the engine, and see
+  [how to solve it](alpha/14-server-maintenance.md#by-hand-during-001).
 
 **A migration that failed** is not recorded, so it will run again. What it had already changed stays changed. Migrations must
 be written to continue after a failure, so:
@@ -629,6 +704,55 @@ sudo /opt/galactic/releases/v0.0.1/compose.sh down && sudo docker volume rm gala
 
 Create the volumes again and repeat [the installation](#7-first-installation).
 
+## An interrupted release
+
+| What happened                      | What the script does                                                                                  |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `Ctrl+C`, or a signal to stop it   | As in a failed release. `Ctrl+C` during a migration also stops the migration, **in the middle**       |
+| The SSH connection is lost         | The current step ends, also a migration. Then the script fails and stops the game                     |
+| `kill -9`, or the server turns off | Nothing: it cannot. **You must check everything.** With `kill -9`, a migration can continue by itself |
+
+In the three cases, enter again and follow these steps in order:
+
+1. Is `release.sh` still working? If it prints something, wait and repeat:
+
+   ```bash
+   pgrep -af release.sh
+   ```
+
+2. Is there a migration running? `compose.sh ps` does not show it. If it prints something, **do not stop it**: wait and
+   repeat. `sudo docker logs --follow NAME` shows its progress. Docker deletes that container and its logs when it ends.
+   `release.sh` refuses to start while there is one:
+
+   ```bash
+   sudo docker ps --filter label=com.docker.compose.service=migrations
+   ```
+
+3. Stop the services that are left. After turning off the server, some can have started again:
+
+   ```bash
+   sudo /opt/galactic/releases/VERSION/compose.sh stop web auth-microservice game-api-microservice game-engine
+   ```
+
+4. Which migrations ended? With MongoDB running, this list has the date of each one, or `PENDING`:
+
+   ```bash
+   sudo /opt/galactic/releases/VERSION/compose.sh up --detach --wait mongo
+   ```
+
+   ```bash
+   sudo /opt/galactic/releases/VERSION/compose.sh run --rm --no-deps migrations node ../../node_modules/migrate-mongo/bin/migrate-mongo.js status
+   ```
+
+5. Decide:
+   - **All have a date**, or the release did not arrive to the migrations: it is safe to run `release.sh` again.
+   - **One is `PENDING` and could have started**: the data can be half changed. Do not repeat it without thinking. Read that
+     migration first: only if it can continue after a failure, as [the rules](development.md#migrations) ask, run `release.sh` again.
+     If not, fix it in a new version.
+
+If the server was turned off just while the version was recorded, `/opt/galactic/current` can be missing. The previous one is in
+`current.old`, and a complete `release.sh` creates it again.
+
 ## Problems
 
 - **`MongoDB rejects MONGO_INITDB_ROOT_PASSWORD`**: the file has a different password from the one of the first installation.
@@ -645,8 +769,9 @@ Create the volumes again and repeat [the installation](#7-first-installation).
 
 ## Test it in your computer
 
-It builds the images and installs the game with false secrets, in volumes of its own that it deletes at the end. It needs Docker and
-the ports 80, 443 and 5000 free. The local environment is not changed:
+It builds the images and installs the game with false secrets. It needs Docker and the ports 80, 443 and 5000 free. Its project,
+networks and volumes are called `galactic-smoke`, and it deletes them at the end, also if it fails. It does not start if something with that
+name already exists, or if the game is installed in that computer. The local environment is not changed:
 
 ```bash
 docker build --file Dockerfile.prod --target backend --tag galactic-commander-backend .
@@ -658,6 +783,13 @@ docker build --file Dockerfile.prod --target web --tag galactic-commander-web .
 
 ```bash
 deploy/smoke-test.sh galactic-commander-backend galactic-commander-web
+```
+
+This other test needs no Docker. It uses false commands to check what `release.sh` leaves running after an error in each step. It also
+runs in every pull request:
+
+```bash
+deploy/release.test.sh
 ```
 
 ## Rehearsal
@@ -684,6 +816,26 @@ The 28th of December 2026, with Docker 29 in a Linux computer with 4 cores and 1
 - [x] Two releases at the same time: the second one is rejected.
 - [x] Image registry not available: the release fails before stopping the game.
 - [x] Missing, empty, weak or wrong secrets, a file that others can read, and missing volumes are rejected.
+
+**Errors and interruptions**
+
+Done after the review of the release script, with real containers. The first installation, the repeated release, the public addresses and the
+rejection of weak secrets (smoke test) were also repeated. The rest of this page is from the first rehearsal.
+
+- [x] An engine 15 minutes behind, with 895 pending tasks and the valid lock of another engine. It was `healthy` at once, but the APIs
+      did not start until it recovered, 70 seconds later. All the tasks were processed.
+- [x] An engine with a valid lock that does not advance: the release fails at the limit of time (reduced for the test).
+- [x] Failure of the migrations, the engine, the game API and the web: all the services of the game stopped, MongoDB running, the exit code of the error, and
+      the installed version and the history without changes. Also when the containers did not exist yet.
+- [x] Image not available, and disk without space after the download: the game continues.
+- [x] Failure of an update of only the web: the other four containers continue, and the command of the message returns to the installed web.
+- [x] A slow migration, with `kill -9` to the release: the migration continued, and another release was rejected until it ended.
+- [x] The terminal closed during a migration: the migration ended, and then the release stopped the game.
+- [x] `Ctrl+C` while waiting for the engine and during a migration, and `SIGTERM` to the script: the game is stopped.
+- [x] A service that cannot be stopped after an error, only with false commands (`release.test.sh`): the others are stopped and the message says it.
+- [x] The smoke test deletes only its resources when it ends, fails or is interrupted. It does not start if they exist or if the game is installed.
+- [x] The rule of the [rehearsal with limited access](#limit-the-access-during-a-rehearsal), with two clients: only one enters by 443, both by 80, and the
+      containers can still connect to the internet. The certificate of Let's Encrypt with this rule is not tested.
 
 **Restarts**
 
@@ -721,7 +873,8 @@ The VPS will be slower. **Not tested**: a large battle inside the limits of memo
 
 These need the server, the domain or GitHub. Nobody has done them yet:
 
-- [ ] The workflow **Release** publishes the first version, and the server downloads it from GHCR.
+- [ ] The workflow **Release** publishes the first version, and the server downloads it from GHCR. It has never run: its conditions were only
+      reviewed, and the check of the tag was tried in a local repository.
 - [ ] Caddy gets a real certificate of Let's Encrypt for `galactic-commander.com`. The rehearsal used a local one.
 - [ ] From another network, only 22, 80 and 443 answer. Repeat it with the Edge Network Firewall enabled.
 - [ ] The logs of auth show the real IP of two players in different networks:

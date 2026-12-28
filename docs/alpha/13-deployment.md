@@ -14,6 +14,7 @@ The configuration of production is ready, and the guide to install, update and m
 - Production configuration separate from the local one. The secrets are only in the server.
 - GitHub Actions builds the images of each version. The owner installs them by hand with one command.
 - The migrations are a step of each release, with the APIs and the engine stopped.
+- The game opens when the engine has recovered the pending time. If a release fails, it stays closed.
 - There is no permanent test environment. The rehearsals are in local.
 - Registration is controlled: the alpha is closed.
 - The data of the players is kept from the start of the alpha. Changes use the existing migrations.
@@ -32,7 +33,7 @@ shows the message.
 
 ### First installation
 
-The steps are in the [guide](../deployment.md), with the
+After the closed registration. The steps are in the [guide](../deployment.md), with the
 [list of checks](../deployment.md#pending-in-the-real-server) that need the real server.
 
 ## Acceptance criteria
@@ -50,7 +51,7 @@ All but the closed registration and the real email passed in local. They are don
 
 ## Tests
 
-Automatic: the healthchecks, the rejection of weak secrets and the [smoke test](../deployment.md#test-it-in-your-computer) of
+Automatic: the healthchecks, the rejection of weak secrets, the errors of the release script and the [smoke test](../deployment.md#test-it-in-your-computer) of
 each version. Pending: registration with and without permission, with an invalid or used one.
 
 ## Open decisions

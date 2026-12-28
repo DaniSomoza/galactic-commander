@@ -6,7 +6,8 @@
 #   deploy/smoke-test.sh <backend image> <web image>
 #
 # It uses false secrets, a local image registry and the domain "localhost". It needs the ports 80, 443
-# and 5000. It never runs where the game is installed, because it deletes its volumes at the end.
+# and 5000. Its containers, networks and volumes have their own names (galactic-smoke), and it deletes
+# them at the end. It does not run where the game is installed.
 
 set -euo pipefail
 
@@ -18,11 +19,25 @@ REPOSITORY=$(cd "$(dirname "$0")/.." && pwd)
 WORK_FOLDER=$(mktemp -d)
 RELEASE_FOLDER=$WORK_FOLDER/releases/$VERSION
 REGISTRY_CONTAINER=galactic-smoke-registry
-VOLUMES=(galactic_alpha_mongo_data galactic_alpha_mongo_keyfile)
+VOLUMES=(galactic_smoke_mongo_data galactic_smoke_mongo_keyfile)
 export GALACTIC_ENV_FILE=$WORK_FOLDER/production.env
 
-if [ -n "$(docker volume ls --quiet --filter name=galactic_alpha_)" ]; then
+# Prints the containers, volumes and networks of a name
+find_resources() {
+  docker ps --all --filter "name=$1" --format 'container {{.Names}}'
+  docker volume ls --filter "name=$1" --format 'volume {{.Name}}'
+  docker network ls --filter "name=$1" --format 'network {{.Name}}'
+}
+
+if [ -n "$(find_resources 'galactic[-_]alpha')" ]; then
   echo 'ERROR: the game is installed in this computer' >&2
+  exit 1
+fi
+
+# Everything with this name is deleted at the end, so nothing can exist before
+if [ -n "$(find_resources 'galactic[-_]smoke')" ]; then
+  echo 'ERROR: there are resources of another smoke test. Wait for it, or delete them:' >&2
+  find_resources 'galactic[-_]smoke' >&2
   exit 1
 fi
 
@@ -34,7 +49,6 @@ clean() {
     "$RELEASE_FOLDER/compose.sh" logs --tail 30 || true
   fi
 
-  # the volumes were created by this script
   if [ -f "$RELEASE_FOLDER/compose.sh" ]; then
     "$RELEASE_FOLDER/compose.sh" --progress quiet down --volumes || true
   fi
@@ -81,6 +95,9 @@ cd "$WORK_FOLDER"
   "$(publish "$BACKEND_IMAGE" backend)" "$(publish "$WEB_IMAGE" web)"
 mkdir releases
 tar --extract --gzip --file "galactic-$VERSION.tar.gz" --directory releases
+# only the names change
+sed --in-place -e 's/galactic-alpha/galactic-smoke/' -e 's/galactic_alpha_/galactic_smoke_/' \
+  "$RELEASE_FOLDER/docker-compose.prod.yml"
 
 echo '==> the secrets of the local environment are rejected'
 sed \

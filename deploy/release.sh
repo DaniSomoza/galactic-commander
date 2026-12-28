@@ -5,7 +5,8 @@
 #   sudo /opt/galactic/releases/v0.0.1/release.sh        the whole game
 #   sudo /opt/galactic/releases/v0.0.1/release.sh web    only the frontend
 #
-# It stops at the first error. The guide is docs/deployment.md.
+# It stops at the first error. If the game was already stopped, it leaves it stopped, with MongoDB
+# running. The guide is docs/deployment.md.
 
 set -euo pipefail
 
@@ -14,12 +15,19 @@ RELEASE_FOLDER=$(cd "$(dirname "$0")" && pwd)
 GALACTIC_FOLDER=$(cd "$RELEASE_FOLDER/../.." && pwd)
 CURRENT_FOLDER=$GALACTIC_FOLDER/current
 ENV_FILE=${GALACTIC_ENV_FILE:-/etc/galactic/production.env}
+SERVICES_FILE=$RELEASE_FOLDER/docker-compose.prod.yml
 
 MIN_FREE_GB=5
 MAX_WAIT_SECONDS=180
 
+# The same time as in isEngineReady.ts. 120 checks are 10 minutes
+ENGINE_CHECK_SECONDS=5
+MAX_ENGINE_CHECKS=120
+
 step='check the configuration'
-is_stopped=false
+
+# What this release has touched: nothing, the web or the game (all the services of the application)
+touched=nothing
 
 compose() {
   "$RELEASE_FOLDER/compose.sh" "$@"
@@ -35,19 +43,62 @@ fail() {
   exit 1
 }
 
-show_result() {
-  local code=$?
-
-  if [ "$code" -ne 0 ]; then
-    echo "The release has FAILED in the step: $step" >&2
-
-    if [ "$is_stopped" = true ]; then
-      echo 'The game is stopped and the data is still in MongoDB.' >&2
-      echo 'See "A failed release" in docs/deployment.md before starting anything.' >&2
-    fi
-  fi
+show_services() {
+  compose ps --all --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}'
 }
-trap show_result EXIT
+
+# Stops the application after an error. It tries all the services, also if one cannot be stopped
+stop_game() {
+  echo 'Stopping the web, the APIs and the engine. MongoDB continues.'
+
+  local service
+  for service in web auth-microservice game-api-microservice game-engine; do
+    compose stop "$service" || echo "ERROR: cannot stop $service"
+  done
+
+  local running
+  if ! running=$(compose ps --services --status running --status restarting --status paused); then
+    echo 'ERROR: the state of the services is unknown'
+  else
+    running=$(sed '/^mongo$/d' <<< "$running" | paste --serial --delimiters ' ')
+    [ -z "$running" ] && echo 'The game is stopped.' || echo "ERROR: still running: $running"
+  fi
+
+  running=$(find_migration)
+  [ -z "$running" ] || echo "A migration is still running: $running"
+}
+
+finish() {
+  local code=$?
+  [ "$code" -ne 0 ] || return 0
+
+  # Nothing can interrupt the end, not even a lost connection. The exit code does not change
+  trap '' HUP INT TERM PIPE
+  set +e
+
+  {
+    echo "The release has FAILED in the step: $step"
+
+    case $touched in
+      nothing) echo 'It has not changed the services or the data.' ;;
+      web)
+        show_services
+        echo 'The engine, the APIs and MongoDB have not been touched. To return to the installed web:'
+        echo "$CURRENT_FOLDER/compose.sh up --detach --no-deps --wait web"
+        ;;
+      game)
+        stop_game
+        show_services
+        echo 'See "A failed release" in docs/deployment.md before starting anything.'
+        ;;
+    esac
+  } >&2
+}
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+# If the connection is lost, the current command ends. A migration is not cut in the middle
+trap '' HUP
 
 read_variable() {
   sed -n "s/^$1=//p" "$2" | tail -n 1
@@ -76,8 +127,9 @@ check_configuration() {
   [[ $(read_variable DOMAIN "$ENV_FILE") =~ ^[a-z0-9.-]+$ ]] ||
     fail 'DOMAIN is only the name of the domain, without https:// or paths'
 
-  local volume
-  for volume in galactic_alpha_mongo_data galactic_alpha_mongo_keyfile; do
+  local suffix volume
+  for suffix in mongo_data mongo_keyfile; do
+    volume=$(sed -n "s/^    name: \(.*_$suffix\)$/\1/p" "$SERVICES_FILE")
     docker volume inspect "$volume" > /dev/null 2>&1 ||
       fail "the volume $volume does not exist. Only in the first installation, create it: docker volume create $volume"
   done
@@ -87,12 +139,47 @@ check_free_space() {
   local free_gb
   free_gb=$(df --output=avail --block-size=1G "$(docker info --format '{{.DockerRootDir}}')" | tail -n 1)
 
-  [ "$free_gb" -ge "$MIN_FREE_GB" ] || fail "only $free_gb GB free, $MIN_FREE_GB GB are needed"
+  [ "$free_gb" -ge "$MIN_FREE_GB" ] ||
+    fail "only $free_gb GB free, $MIN_FREE_GB GB are needed. See \"Free disk\" in docs/deployment.md"
+}
+
+# If this script is killed, its migration can continue in Docker, without the lock of the script.
+# "docker compose ps" does not show it
+find_migration() {
+  docker ps --format '{{.Names}} ({{.Status}})' \
+    --filter "label=com.docker.compose.project=$(sed -n 's/^name: //p' "$SERVICES_FILE")" \
+    --filter label=com.docker.compose.service=migrations
+}
+
+check_no_migration() {
+  local migration
+  migration=$(find_migration)
+
+  [ -z "$migration" ] ||
+    fail "a migration is still running: $migration. See \"An interrupted release\" in docs/deployment.md"
 }
 
 # Starts services with this version and waits until their healthchecks pass
 start() {
   compose up --detach --no-deps --wait --wait-timeout "$MAX_WAIT_SECONDS" "$@"
+}
+
+# The healthcheck only says that the engine works. The game opens when it has recovered the time that
+# it was stopped
+wait_engine() {
+  local check delay
+  for ((check = 1; check <= MAX_ENGINE_CHECKS; check++)); do
+    sleep "$ENGINE_CHECK_SECONDS"
+
+    if delay=$(compose exec -T --env ENGINE_LOG_LEVEL=silent game-engine \
+      node packages/game-engine/dist/healthcheck.js ready); then
+      return
+    fi
+
+    echo "${delay:-The engine does not answer}"
+  done
+
+  fail "the engine has not recovered the pending time in $((MAX_ENGINE_CHECKS * ENGINE_CHECK_SECONDS)) seconds"
 }
 
 prepare_mongo() {
@@ -107,12 +194,35 @@ prepare_mongo() {
   start mongo
 }
 
+# "current" has the files of the installed version, for the daily commands. The folder is changed at
+# the end and at once, so it never has files of two versions
+prepare_current() {
+  rm -rf "$CURRENT_FOLDER.new" "$CURRENT_FOLDER.old"
+  mkdir "$CURRENT_FOLDER.new"
+  cp "$RELEASE_FOLDER"/{compose.sh,docker-compose.prod.yml,release.env} "$CURRENT_FOLDER.new"
+}
+
+save_current() {
+  if [ -d "$CURRENT_FOLDER" ]; then
+    mv "$CURRENT_FOLDER" "$CURRENT_FOLDER.old"
+  fi
+  mv "$CURRENT_FOLDER.new" "$CURRENT_FOLDER"
+}
+
+save_history() {
+  echo "$(date --utc +%Y-%m-%dT%H:%M:%SZ) $version $MODE" >> "$GALACTIC_FOLDER/history.log"
+}
+
 release_everything() {
+  check_no_migration
+
   start_step 'download the images'
   compose --profile migrations pull --quiet
+  check_free_space
+  prepare_current
 
   start_step 'stop the web, the APIs and the engine'
-  is_stopped=true
+  touched=game
   compose stop web
   compose stop auth-microservice game-api-microservice
   compose stop game-engine
@@ -121,21 +231,24 @@ release_everything() {
   prepare_mongo
 
   start_step 'run the migrations'
-  compose run --rm --no-deps migrations
+  check_no_migration
+  compose run --rm -T --no-deps migrations
 
   start_step 'start the engine'
   start game-engine
+
+  start_step 'wait until the engine recovers the pending time'
+  wait_engine
 
   start_step 'start the APIs'
   start auth-microservice game-api-microservice
 
   start_step 'start the web'
   start web
-  is_stopped=false
 
-  # from now on, "current" is the version for the daily commands
-  mkdir -p "$CURRENT_FOLDER"
-  cp "$RELEASE_FOLDER"/{compose.sh,docker-compose.prod.yml,release.env} "$CURRENT_FOLDER"
+  start_step 'record the installed version'
+  save_current
+  save_history
 }
 
 release_web() {
@@ -143,9 +256,13 @@ release_web() {
 
   start_step 'download the image'
   compose pull --quiet web
+  check_free_space
 
   start_step 'start the web'
+  touched=web
   start web
+
+  start_step 'record the installed version'
 
   # the backend stays in its version
   {
@@ -153,6 +270,7 @@ release_web() {
     grep '^WEB_' "$RELEASE_FOLDER/release.env"
   } > "$CURRENT_FOLDER/release.env.new"
   mv "$CURRENT_FOLDER/release.env.new" "$CURRENT_FOLDER/release.env"
+  save_history
 }
 
 [ "$MODE" = full ] || [ "$MODE" = web ] || fail 'usage: release.sh [web]'
@@ -164,6 +282,7 @@ flock --nonblock 9 || fail 'another release is running'
 start_step 'check the configuration'
 check_configuration
 check_free_space
+version=$(read_variable WEB_VERSION "$RELEASE_FOLDER/release.env")
 
 if [ "$MODE" = web ]; then
   release_web
@@ -171,8 +290,6 @@ else
   release_everything
 fi
 
-version=$(read_variable WEB_VERSION "$RELEASE_FOLDER/release.env")
-echo "$(date --utc +%Y-%m-%dT%H:%M:%SZ) $version $MODE" >> "$GALACTIC_FOLDER/history.log"
-
-"$CURRENT_FOLDER/compose.sh" ps --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}'
+trap - EXIT
 echo "Installed: $version ($MODE)"
+show_services
