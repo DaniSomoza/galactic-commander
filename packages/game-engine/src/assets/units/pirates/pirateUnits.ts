@@ -404,11 +404,8 @@ const pirateReconDrone: IUnit = {
 
   requirements: {
     researches: [
-      { level: 1, research: PIRATE_COMPUTING_RESEARCH },
-      { level: 1, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 1, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 1, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 2, research: PIRATE_FLEET_SPEED_RESEARCH }
+      { level: 2, research: PIRATE_COMPUTING_RESEARCH },
+      { level: 1, research: PIRATE_FLEET_SPEED_RESEARCH }
     ]
   },
 

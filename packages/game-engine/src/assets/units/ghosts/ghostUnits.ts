@@ -298,10 +298,8 @@ const willOWisp: IUnit = {
 
   requirements: {
     researches: [
-      { level: 1, research: GHOST_COMPUTING_RESEARCH },
-      { level: 1, research: GHOST_FLEET_ENERGY_RESEARCH },
-      { level: 1, research: GHOST_FLEET_SPEED_RESEARCH },
-      { level: 1, research: GHOST_FLEET_BUILDING_RESEARCH }
+      { level: 2, research: GHOST_COMPUTING_RESEARCH },
+      { level: 1, research: GHOST_FLEET_SPEED_RESEARCH }
     ]
   },
 

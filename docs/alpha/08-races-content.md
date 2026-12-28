@@ -91,19 +91,20 @@ These values come from the human units that the owner approved. What decides the
 | Mid   | The first week                 |
 | Late  | From the end of the first week |
 
-The alpha lasts about a month, so the owner decided that a new player must have the first units in a few minutes.
-The first probe, fighter and troop of each race only need researches of level 1 to 3, and the first level of a research takes
-between 13 and 28 seconds. Shortest times to unlock some units:
+The alpha lasts about a month, so the owner decided that a new player must have the first units in a few minutes. Every probe only needs
+the fleet slots research at level 2 and the ship speed one at level 1, because exploring must be almost automatic. The first
+fighter and troop of each race only need researches of level 1 to 3, and the first level of a research takes between 13 and 28
+seconds. Shortest times to unlock some units:
 
 | Unit                     | Researches | With the wait for metal |
 | ------------------------ | ---------- | ----------------------- |
 | Pirate Scrap Fighter     | 2 minutes  | 2 minutes               |
-| Spy Probe                | 3 minutes  | 3 minutes               |
+| Spy Probe                | 1 minute   | 1 minute                |
 | Pirate Cadet             | 5 minutes  | 5 minutes               |
 | Pirate Brigantine        | 17 minutes | 19 minutes              |
 | Pirate Officer           | 1.3 days   | 3.3 days                |
 | Corsairs                 | 5.1 days   | 7.1 days                |
-| Imperial Probe           | 2 minutes  | 2 minutes               |
+| Imperial Probe           | 1 minute   | 1 minute                |
 | Imperial Recruit         | 3 minutes  | 3 minutes               |
 | Imperial Fighter         | 3 minutes  | 3 minutes               |
 | Imperial Frigate         | 18 minutes | 39 minutes              |
@@ -204,7 +205,7 @@ defenders for their metal.
 
 | Ship                     | Kind      | Unlocked   | Metal  | Seconds | Energy | Attack | Shield | Health | Speed | Cargo  | Fighters | Troops |
 | ------------------------ | --------- | ---------- | ------ | ------- | ------ | ------ | ------ | ------ | ----- | ------ | -------- | ------ |
-| Imperial Probe           | Probe     | 2 minutes  | 100    | 90      | 25     | 1      | 0      | 10     | 8,000 | 0      | 0        | 0      |
+| Imperial Probe           | Probe     | 1 minute   | 100    | 90      | 25     | 1      | 0      | 10     | 8,000 | 0      | 0        | 0      |
 | Imperial Fighter         | Fighter   | 3 minutes  | 75     | 75      | 50     | 70     | 30     | 210    | 80    | 50     | 0        | 0      |
 | Imperial Assault Fighter | Fighter   | 4.8 days   | 240    | 240     | 115    | 200    | 90     | 480    | 80    | 100    | 0        | 0      |
 | Imperial Eagle Fighter   | Fighter   | 8.9 days   | 770    | 770     | 240    | 490    | 370    | 1,100  | 80    | 525    | 0        | 0      |
@@ -247,7 +248,7 @@ They have no destroyers and no orbital defenses, and Libertalia gives them a bat
 
 | Ship                     | Kind    | Unlocked   | Metal  | Seconds | Energy | Attack | Shield | Health | Speed  | Cargo | Fighters | Troops |
 | ------------------------ | ------- | ---------- | ------ | ------- | ------ | ------ | ------ | ------ | ------ | ----- | -------- | ------ |
-| Spy Probe                | Probe   | 3 minutes  | 100    | 100     | 25     | 1      | 0      | 10     | 10,000 | 0     | 0        | 0      |
+| Spy Probe                | Probe   | 1 minute   | 100    | 100     | 25     | 1      | 0      | 10     | 10,000 | 0     | 0        | 0      |
 | Pirate scrap fighter     | Fighter | 2 minutes  | 120    | 80      | 75     | 80     | 10     | 200    | 90     | 40    | 0        | 0      |
 | Pirate Starfighter       | Fighter | 4.2 days   | 240    | 335     | 115    | 170    | 35     | 470    | 120    | 270   | 0        | 0      |
 | Pirate Cruiser           | Cruiser | 2.8 days   | 1,200  | 1,700   | 400    | 455    | 95     | 1,250  | 1,680  | 1,650 | 0        | 17     |
@@ -362,7 +363,7 @@ shield piercing.
 
 | Ship               | Kind      | Unlocked   | Metal  | Seconds | Energy | Attack | Shield | Health | Speed  | Cargo  | Fighters | Troops |
 | ------------------ | --------- | ---------- | ------ | ------- | ------ | ------ | ------ | ------ | ------ | ------ | -------- | ------ |
-| Will-o'-the-Wisp   | Probe     | 2 minutes  | 100    | 90      | 25     | 1      | 0      | 10     | 13,000 | 0      | 0        | 0      |
+| Will-o'-the-Wisp   | Probe     | 1 minute   | 100    | 90      | 25     | 1      | 0      | 10     | 13,000 | 0      | 0        | 0      |
 | Anima              | Fighter   | 3 minutes  | 75     | 75      | 50     | 69     | 115    | 94     | 130    | 47     | 0        | 0      |
 | Phantom Fighter    | Fighter   | 5.1 days   | 240    | 240     | 115    | 185    | 310    | 255    | 130    | 125    | 0        | 0      |
 | Apparition Fighter | Fighter   | 9.4 days   | 770    | 770     | 240    | 480    | 795    | 650    | 130    | 325    | 0        | 0      |

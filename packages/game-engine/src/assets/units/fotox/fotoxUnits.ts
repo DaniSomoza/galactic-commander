@@ -289,10 +289,8 @@ const wanderingEye: IUnit = {
 
   requirements: {
     researches: [
-      { level: 1, research: FOTOX_COMPUTING_RESEARCH },
-      { level: 1, research: FOTOX_FLEET_ENERGY_RESEARCH },
-      { level: 1, research: FOTOX_FLEET_SPEED_RESEARCH },
-      { level: 1, research: FOTOX_FLEET_BUILDING_RESEARCH }
+      { level: 2, research: FOTOX_COMPUTING_RESEARCH },
+      { level: 1, research: FOTOX_FLEET_SPEED_RESEARCH }
     ]
   },
 

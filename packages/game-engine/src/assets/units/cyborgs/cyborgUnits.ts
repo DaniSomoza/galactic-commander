@@ -396,10 +396,8 @@ const scoutDrone: IUnit = {
 
   requirements: {
     researches: [
-      { level: 1, research: CYBORG_COMPUTING_RESEARCH },
-      { level: 1, research: CYBORG_FLEET_ENERGY_RESEARCH },
-      { level: 1, research: CYBORG_FLEET_SPEED_RESEARCH },
-      { level: 1, research: CYBORG_FLEET_BUILDING_RESEARCH }
+      { level: 2, research: CYBORG_COMPUTING_RESEARCH },
+      { level: 1, research: CYBORG_FLEET_SPEED_RESEARCH }
     ]
   },
 

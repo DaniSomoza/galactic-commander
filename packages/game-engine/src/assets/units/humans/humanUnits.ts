@@ -346,10 +346,8 @@ const imperialProbe: IUnit = {
 
   requirements: {
     researches: [
-      { level: 1, research: HUMAN_COMPUTING_RESEARCH },
-      { level: 1, research: HUMAN_FLEET_ENERGY_RESEARCH },
-      { level: 1, research: HUMAN_FLEET_SPEED_RESEARCH },
-      { level: 1, research: HUMAN_FLEET_BUILDING_RESEARCH }
+      { level: 2, research: HUMAN_COMPUTING_RESEARCH },
+      { level: 1, research: HUMAN_FLEET_SPEED_RESEARCH }
     ]
   },
 
