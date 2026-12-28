@@ -4,7 +4,7 @@ const HUMAN_TROOPS_POPULATION_RESEARCH: IResearch = {
   name: 'HUMAN_TROOPS_POPULATION_RESEARCH_NAME',
   description: 'HUMAN_TROOPS_POPULATION_RESEARCH_DESCRIPTION',
   raceName: 'HUMANS_RACE_NAME',
-  initialTime: 220_000,
+  initialTime: 22_000,
   resourceCost: 220,
   bonus: {},
   isTroopsPopulationResearch: true,

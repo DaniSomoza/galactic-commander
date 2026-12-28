@@ -50,9 +50,9 @@ const larva: IUnit = {
   requirements: {
     researches: [
       { level: 1, research: FOTOX_TROOPS_ATTACK_RESEARCH },
-      { level: 2, research: FOTOX_TROOPS_HEALTH_RESEARCH },
-      { level: 3, research: FOTOX_TROOPS_POPULATION_RESEARCH },
-      { level: 2, research: FOTOX_TROOPS_TRAINING_RESEARCH }
+      { level: 1, research: FOTOX_TROOPS_HEALTH_RESEARCH },
+      { level: 2, research: FOTOX_TROOPS_POPULATION_RESEARCH },
+      { level: 1, research: FOTOX_TROOPS_TRAINING_RESEARCH }
     ]
   },
 
@@ -290,8 +290,8 @@ const wanderingEye: IUnit = {
   requirements: {
     researches: [
       { level: 1, research: FOTOX_COMPUTING_RESEARCH },
-      { level: 2, research: FOTOX_FLEET_ENERGY_RESEARCH },
-      { level: 2, research: FOTOX_FLEET_SPEED_RESEARCH },
+      { level: 1, research: FOTOX_FLEET_ENERGY_RESEARCH },
+      { level: 1, research: FOTOX_FLEET_SPEED_RESEARCH },
       { level: 1, research: FOTOX_FLEET_BUILDING_RESEARCH }
     ]
   },
@@ -338,8 +338,8 @@ const stinger: IUnit = {
     researches: [
       { level: 2, research: FOTOX_FLEET_ATTACK_RESEARCH },
       { level: 2, research: FOTOX_FLEET_HULL_RESEARCH },
-      { level: 3, research: FOTOX_FLEET_ENERGY_RESEARCH },
-      { level: 2, research: FOTOX_FLEET_BUILDING_RESEARCH }
+      { level: 2, research: FOTOX_FLEET_ENERGY_RESEARCH },
+      { level: 1, research: FOTOX_FLEET_BUILDING_RESEARCH }
     ]
   },
 

@@ -4,7 +4,7 @@ const GHOST_FLEET_ENERGY_RESEARCH: IResearch = {
   name: 'GHOST_FLEET_ENERGY_RESEARCH_NAME',
   description: 'GHOST_FLEET_ENERGY_RESEARCH_DESCRIPTION',
   raceName: 'GHOSTS_RACE_NAME',
-  initialTime: 250_000,
+  initialTime: 25_000,
   resourceCost: 210,
   bonus: {},
   isTroopsPopulationResearch: false,

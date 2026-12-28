@@ -10,12 +10,12 @@ const fremen: IUnit = {
 
   resourceCost: 200,
   energyCost: 0,
-  buildBaseTime: 300_000,
+  buildBaseTime: 240_000,
 
   stats: {
-    attack: 50,
-    shield: 10,
-    health: 45,
+    attack: 60,
+    shield: 0,
+    health: 47,
     speed: 0,
     cargo: 0,
     starFighterCapacity: 0,
@@ -48,12 +48,12 @@ const lisanAlGaibHero: IUnit = {
 
   resourceCost: 3_000,
   energyCost: 500,
-  buildBaseTime: 800_000,
+  buildBaseTime: 640_000,
 
   stats: {
-    attack: 280,
-    shield: 90,
-    health: 900,
+    attack: 300,
+    shield: 0,
+    health: 950,
     speed: 0,
     cargo: 0,
     starFighterCapacity: 0,

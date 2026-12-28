@@ -54,9 +54,9 @@ const battleDroid: IUnit = {
     researches: [
       { level: 1, research: CYBORG_TROOPS_ATTACK_RESEARCH },
       { level: 1, research: CYBORG_TROOPS_SHIELD_RESEARCH },
-      { level: 2, research: CYBORG_TROOPS_HEALTH_RESEARCH },
-      { level: 3, research: CYBORG_TROOPS_POPULATION_RESEARCH },
-      { level: 2, research: CYBORG_TROOPS_TRAINING_RESEARCH }
+      { level: 1, research: CYBORG_TROOPS_HEALTH_RESEARCH },
+      { level: 2, research: CYBORG_TROOPS_POPULATION_RESEARCH },
+      { level: 1, research: CYBORG_TROOPS_TRAINING_RESEARCH }
     ]
   },
 
@@ -397,8 +397,8 @@ const scoutDrone: IUnit = {
   requirements: {
     researches: [
       { level: 1, research: CYBORG_COMPUTING_RESEARCH },
-      { level: 2, research: CYBORG_FLEET_ENERGY_RESEARCH },
-      { level: 2, research: CYBORG_FLEET_SPEED_RESEARCH },
+      { level: 1, research: CYBORG_FLEET_ENERGY_RESEARCH },
+      { level: 1, research: CYBORG_FLEET_SPEED_RESEARCH },
       { level: 1, research: CYBORG_FLEET_BUILDING_RESEARCH }
     ]
   },
@@ -443,11 +443,11 @@ const swarmDrone: IUnit = {
 
   requirements: {
     researches: [
-      { level: 2, research: CYBORG_FLEET_ATTACK_RESEARCH },
-      { level: 2, research: CYBORG_FLEET_SHIELD_RESEARCH },
+      { level: 1, research: CYBORG_FLEET_ATTACK_RESEARCH },
+      { level: 1, research: CYBORG_FLEET_SHIELD_RESEARCH },
       { level: 2, research: CYBORG_FLEET_HULL_RESEARCH },
-      { level: 3, research: CYBORG_FLEET_ENERGY_RESEARCH },
-      { level: 2, research: CYBORG_FLEET_BUILDING_RESEARCH }
+      { level: 2, research: CYBORG_FLEET_ENERGY_RESEARCH },
+      { level: 1, research: CYBORG_FLEET_BUILDING_RESEARCH }
     ]
   },
 

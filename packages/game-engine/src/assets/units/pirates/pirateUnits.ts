@@ -52,9 +52,9 @@ const pirateCadet: IUnit = {
 
   requirements: {
     researches: [
-      { level: 4, research: PIRATE_TROOPS_ATTACK_RESEARCH },
-      { level: 2, research: PIRATE_TROOPS_SHIELD_RESEARCH },
-      { level: 3, research: PIRATE_TROOPS_HEALTH_RESEARCH },
+      { level: 3, research: PIRATE_TROOPS_ATTACK_RESEARCH },
+      { level: 1, research: PIRATE_TROOPS_SHIELD_RESEARCH },
+      { level: 2, research: PIRATE_TROOPS_HEALTH_RESEARCH },
       { level: 1, research: PIRATE_TROOPS_POPULATION_RESEARCH },
       { level: 1, research: PIRATE_TROOPS_TRAINING_RESEARCH }
     ]
@@ -406,9 +406,9 @@ const pirateReconDrone: IUnit = {
     researches: [
       { level: 1, research: PIRATE_COMPUTING_RESEARCH },
       { level: 1, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 2, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 2, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 3, research: PIRATE_FLEET_SPEED_RESEARCH }
+      { level: 1, research: PIRATE_FLEET_BUILDING_RESEARCH },
+      { level: 1, research: PIRATE_FLEET_HULL_RESEARCH },
+      { level: 2, research: PIRATE_FLEET_SPEED_RESEARCH }
     ]
   },
 
@@ -454,8 +454,8 @@ const pirateScrapFighter: IUnit = {
     researches: [
       { level: 1, research: PIRATE_FLEET_ATTACK_RESEARCH },
       { level: 2, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 2, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 2, research: PIRATE_FLEET_SPEED_RESEARCH }
+      { level: 1, research: PIRATE_FLEET_ENERGY_RESEARCH },
+      { level: 1, research: PIRATE_FLEET_SPEED_RESEARCH }
     ]
   },
 
