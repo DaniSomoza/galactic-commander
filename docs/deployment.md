@@ -6,12 +6,8 @@ OVH VPS and the domain `galactic-commander.com`, but nothing in the code depends
 **Status:** the configuration was tested with Docker in a development computer. It has not been installed in the real
 server yet. See [what is pending](#pending-in-the-real-server).
 
-> [!WARNING]
-> Anybody can register. The alpha is closed, so the restricted registration is a **requirement before opening the game to
-> the internet**, also for the first test with players. It is another pull request, see
-> [the plan](alpha/13-deployment.md#closed-registration). Not sharing the address protects nothing: the certificates are
-> public, and robots find new domains in minutes. To rehearse in the server before that, see
-> [limit the access](#limit-the-access-during-a-rehearsal).
+The registration is open: anybody with the address can create an account with a real email. It is a decision for the alpha, so a
+player can have several accounts to test.
 
 1. [Contract the server](#1-contract-the-server)
 2. [First access](#2-first-access)
@@ -369,9 +365,6 @@ encoded. In any other URI, encode the password first with
 
 ## 7. First installation
 
-**Wait for the version with the restricted registration.** With an earlier one, first
-[limit the access](#limit-the-access-during-a-rehearsal).
-
 Only this time, create the volumes of the database:
 
 ```bash
@@ -387,32 +380,6 @@ sudo /opt/galactic/releases/v0.0.1/release.sh
 It checks the configuration, downloads the images, creates the users of MongoDB and the universe, and starts the engine, the APIs
 and the web. At the end all the services are `healthy`.
 
-### Limit the access during a rehearsal
-
-Only to install a version **without** the restricted registration. This rule closes the port 443 to everybody but you. Docker
-does not use the rules of UFW, but it does use `DOCKER-USER`. **Before running `release.sh`**, with your public IP:
-
-```bash
-sudo iptables -I DOCKER-USER -i "$(ip route show default | awk '{print $5; exit}')" -p tcp --dport 443 ! -s YOUR_IP -j DROP
-```
-
-- The port 80 stays open. It only redirects to HTTPS, and Let's Encrypt uses it to check the domain. Let's Encrypt can also try the
-  443 first, so the certificate can take some minutes more.
-- Check it from another network, for example the mobile phone without Wi-Fi: the page does not load.
-- **A restart of the server deletes the rule.** Before `sudo reboot`, stop the web, which then stays stopped. After it, add the
-  rule again and start the web:
-
-  ```bash
-  sudo /opt/galactic/current/compose.sh stop web
-  ```
-
-  ```bash
-  sudo /opt/galactic/current/compose.sh start web
-  ```
-
-- At the end of the rehearsal, **stop the web**. When a version with the restricted registration is installed, delete the rule: the same command
-  with `-D` instead of `-I`.
-
 ### Check it
 
 1. Open <https://galactic-commander.com>. The browser shows a valid certificate, and `http://` redirects to `https://`.
@@ -425,9 +392,7 @@ sudo iptables -I DOCKER-USER -i "$(ip route show default | awk '{print $5; exit}
 3. Register with a **real email**. The email arrives (check the spam folder), its link starts with
    `https://galactic-commander.com` and it activates the account. If not, see [problems](#problems).
 4. Choose a race and start a research. **Server status** in the menu is green.
-5. Restart the server with `sudo reboot`. In a few minutes the game returns by itself, with the research. In a rehearsal with
-   limited access, stop the web before.
-6. With the restricted registration, an email that is not allowed cannot register. Only then, share the address.
+5. Restart the server with `sudo reboot`. In a few minutes the game returns by itself, with the research.
 
 ## 8. Daily administration
 
@@ -845,8 +810,6 @@ rejection of weak secrets (smoke test) were also repeated. The rest of this page
 - [x] `current` missing, as after turning off the server between the two moves: a failed release keeps `current.old`, and a good one creates
       `current`.
 - [x] The smoke test deletes only its resources when it ends, fails or is interrupted. It does not start if they exist or if the game is installed.
-- [x] The rule of the [rehearsal with limited access](#limit-the-access-during-a-rehearsal), with two clients: only one enters by 443, both by 80, and the
-      containers can still connect to the internet. The certificate of Let's Encrypt with this rule is not tested.
 
 **Restarts**
 
@@ -893,4 +856,3 @@ These need the server, the domain or GitHub. Nobody has done them yet:
 - [ ] A real activation email arrives, and not to spam. Its link opens the game and activates the account.
 - [ ] The game returns by itself after `sudo reboot`.
 - [ ] Memory, CPU and duration of an update in the VPS, also with a large battle.
-- [ ] The registration is restricted (another pull request) **before opening the alpha**.
