@@ -73,7 +73,8 @@ should be its own pull request (propose it first). Remove the item when it is fi
   render are refactored.
 - The base `tsconfig.json` is the generated default with everything commented; consider
   `noUncheckedIndexedAccess` and `noImplicitReturns`.
-- Each service Dockerfile builds the whole monorepo (4 full builds).
+- Each local service Dockerfile builds the whole monorepo (4 full builds). `Dockerfile.prod` builds it once and could
+  replace them.
 - Email errors are only logged, so a user who does not get the activation email cannot ask for another one. Add a
   local SMTP catcher (Mailpit) to `docker-compose.yml` for development.
 
