@@ -10,6 +10,8 @@ Criteria:
   more metal, and the swarms (Arachnids, Harkonnen, Xenomorphs) are the opposite.
 - **Ships** have a little more power per energy than the late ones of the races.
 - **Defenses** resist more than those of the races for the same metal.
+- The troops of Arrakis, Fremen and Lisan al Gaib, have no shield, as in Dune. They have more attack instead, for about the same
+  strength, and are built 20% faster.
 - Two units of Arrakis keep their energy cost: 500 the Lisan al Gaib and 100 each Sandworm.
 - Only heroes give bonuses. Most are between 5% and 30%. The strongest one is the 40% of troop attack of the Lisan al Gaib.
   A few are not a percentage, like extra planets, extra fleets or seeing invisible units.
@@ -63,7 +65,7 @@ Criteria:
 | Na'vi Warrior     | Pandora         | 130   | 180     | 28     | 0      | 36     | organic                             |
 | Klingon Warrior   | Qo'noS          | 140   | 200     | 32     | 2      | 30     | –                                   |
 | Atreides Soldier  | Caladan         | 150   | 200     | 26     | 14     | 26     | –                                   |
-| Fremen            | Arrakis         | 200   | 300     | 50     | 10     | 45     | –                                   |
+| Fremen            | Arrakis         | 200   | 240     | 60     | 0      | 46     | –                                   |
 | Protoss Zealot    | Aiur            | 230   | 300     | 36     | 28     | 20     | –                                   |
 | Sardaukar         | Salusa Secundus | 260   | 320     | 44     | 12     | 42     | –                                   |
 | Saiyan Warrior    | Planet Vegeta   | 320   | 400     | 68     | 0      | 50     | –                                   |
@@ -107,7 +109,7 @@ Criteria:
 
 | Hero                    | Planet          | Kind    | Metal  | Attack | Shield | Health | Bonus                                                 | Ability                    |
 | ----------------------- | --------------- | ------- | ------ | ------ | ------ | ------ | ----------------------------------------------------- | -------------------------- |
-| Lisan al Gaib           | Arrakis         | Troop   | 3,000  | 280    | 90     | 900    | +40% troop attack, +30% troop health, +25% production | –                          |
+| Lisan al Gaib           | Arrakis         | Troop   | 3,000  | 310    | 0      | 900    | +40% troop attack, +30% troop health, +25% production | –                          |
 | Boba Fett               | Kamino          | Troop   | 2,000  | 200    | 60     | 380    | +10% troop attack, +20% troop training                | pierces shields, airborne  |
 | Master Yoda             | Coruscant       | Troop   | 3,000  | 230    | 250    | 250    | +15% research speed, +15% troop shields               | pierces shields            |
 | Spock                   | Vulcan          | Troop   | 2,000  | 120    | 60     | 300    | +20% research speed, +10% ship shields                | –                          |
