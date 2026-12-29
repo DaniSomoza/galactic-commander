@@ -10,7 +10,7 @@ units and heroes. Most images are pending: they come in another pull request.
 - A unit is balanced with everything: attack, life, speed, capacities, abilities, metal, build time and, above all, energy.
 - Each race unlocks units and heroes in the early, mid and late game. Some races are better in one phase, but all stay competitive.
 - **Only heroes give bonuses.** Each race has its own heroes, and some are better than others.
-- The ghosts start with 110 of energy and 15 of population.
+- The ghosts start with 1,100 of energy and 15 of population.
 - The humans get +2 fleets, +10% ship shields and more population.
 - The regeneration of the fotox recovers each round a part of the hull lost by the whole group, so ships can come
   back. Any organic ship recovers 10%, and the fotox add another 10%.
@@ -191,8 +191,9 @@ early / mid / late game with the same energy.
 - **Fotox** win clearly against the cyborgs, whose cruisers and destroyers pay for piercing shields that do not exist. Against
   humans and ghosts it is close, but they lose in the late game with all the heroes.
 
-An early fleet of any race, with level 4 of energy research and half of the energy in frigates full of troops, always wins
-against the weakest [garrison](../game.md#initial-garrisons). With level 5 it also wins against the strongest one.
+An early fleet of any race, with 3,500 of energy and half of it in frigates full of troops, always wins against the weakest
+[garrison](../game.md#initial-garrisons). With 5,600 it also wins against the strongest one. Levels 1 and 2 of the energy research
+already give more than that.
 
 With the same metal, a defense loses against the troops or fighters of its phase, but the attacker loses a large part of the army.
 

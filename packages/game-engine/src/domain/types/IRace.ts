@@ -15,7 +15,7 @@ type Colonizer = 'Colonizer'
 export type RaceTags =
   Aggressive | Defensive | Explorer | Trader | Scientist | Raiders | Stealth | Colonizer
 
-export const DEFAULT_FLEET_ENERGY = 100
+export const DEFAULT_FLEET_ENERGY = 1_000
 export const DEFAULT_ALLOWED_PLANETS = 4
 export const DEFAULT_TROOPS_POPULATION = 10
 export const DEFAULT_RESOURCE_NAME = 'metal'

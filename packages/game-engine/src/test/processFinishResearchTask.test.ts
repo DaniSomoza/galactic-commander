@@ -21,9 +21,9 @@ import {
 import calculateMaxPlayerEnergy from '../domain/units/calculateMaxPlayerEnergy'
 import calculateMaxPlayerPopulation from '../domain/units/calculateMaxPlayerPopulation'
 
-const ENERGY_VALUE_LEVEL_0 = pirates.baseFleetEnergy
-const ENERGY_VALUE_LEVEL_1 = 400
-const ENERGY_VALUE_LEVEL_2 = 1_000
+const ENERGY_VALUE_LEVEL_0 = 1_000
+const ENERGY_VALUE_LEVEL_1 = 4_000
+const ENERGY_VALUE_LEVEL_2 = 10_000
 
 const POPULATION_VALUE_LEVEL_0 = pirates.baseTroopsPopulation
 const POPULATION_VALUE_LEVEL_1 = 35

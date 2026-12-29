@@ -58,13 +58,27 @@ describe('placeSpecialPlanets', () => {
       coordinates: planets[index].coordinates,
       ownerId: null,
       isPrincipal: false,
-      resourceQuality: 100
+      resourceQuality: 1_000
     })
-    expect(arrakis.resources).toBeGreaterThanOrEqual(100)
-    expect(arrakis.resources).toBeLessThanOrEqual(10_000)
+    const others = special.filter((planet) => planet !== arrakis)
+    expect(others.every(({ resourceQuality }) => resourceQuality === 100)).toBe(true)
     expect(placed.filter(({ isSpecial }) => !isSpecial)).toEqual(
       planets.filter((_planet, i) => !placed[i].isSpecial)
     )
+  })
+
+  it.each([undefined, 250, 1_000])('with quality %s has the usual resources', (resourceQuality) => {
+    const planets = generatePlanets().slice(0, 1)
+    const content = [{ ...specialPlanets[1], resourceQuality }]
+    for (const [random, resources] of [
+      [0, 100],
+      [0.999999, 10_000]
+    ]) {
+      jest.spyOn(Math, 'random').mockReturnValue(random)
+      expect(placeSpecialPlanets(planets, content)).toMatchObject([
+        { resources, resourceQuality: resourceQuality ?? 100 }
+      ])
+    }
   })
 
   it('can use any planet and never the same one twice', () => {

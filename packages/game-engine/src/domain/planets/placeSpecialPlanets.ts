@@ -10,7 +10,7 @@ function placeSpecialPlanets(planets: IPlanet[], specialPlanets: ISpecialPlanet[
   const placed = [...planets]
   const freeIndexes = planets.map((_planet, index) => index)
 
-  for (const { name, description, imgUrl } of specialPlanets) {
+  for (const { name, description, imgUrl, resourceQuality } of specialPlanets) {
     const [index] = freeIndexes.splice(getRandomNumber(0, freeIndexes.length - 1), 1)
     placed[index] = {
       ...placed[index],
@@ -18,7 +18,8 @@ function placeSpecialPlanets(planets: IPlanet[], specialPlanets: ISpecialPlanet[
       description,
       imgUrl,
       isSpecial: true,
-      resourceQuality: SPECIAL_PLANET_QUALITY,
+      resourceQuality: resourceQuality ?? SPECIAL_PLANET_QUALITY,
+      // the quality only changes the production, not the initial resources
       resources: getInitialResources(SPECIAL_PLANET_QUALITY)
     }
   }
