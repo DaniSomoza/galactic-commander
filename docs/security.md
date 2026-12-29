@@ -176,7 +176,7 @@ files.
       only the job that publishes can write in GitHub.
 - [x] **A failed release leaves the game closed.** The web, the APIs and the engine are stopped, and two migrations cannot run at once.
 - [x] **The tests do not touch the data.** The smoke test only uses and deletes resources with its own name.
-- [ ] **The registration is open.** It must be restricted before opening the game to the internet. Not sharing the address is not a protection.
+- [ ] Registration is open. Verify rate limits per client IP and require email activation before login.
 - **Accepted risks**: `root` of the server, and anybody in the group `docker`, can read all the secrets. There are no backups. The public
   repository shows the content of the game, also the special planets.
 
