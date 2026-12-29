@@ -5,7 +5,7 @@ import {
   IRace
 } from '../../domain/types/IRace'
 const ELDERS_FLEET_ENERGY = 1_500
-const ELDERS_TROOPS_POPULATION = 50
+const ELDERS_TROOPS_POPULATION = 200
 const ELDERS_INTERGALACTIC_TRAVEL_THRESHOLD = 6
 const ELDERS_RESEARCH_BONUS = 20 // 20 %
 

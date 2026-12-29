@@ -22,10 +22,13 @@ import GroupIcon from '@mui/icons-material/Group'
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded'
 import AlarmIcon from '@mui/icons-material/Alarm'
 import StarsIcon from '@mui/icons-material/Stars'
+import PublicIcon from '@mui/icons-material/Public'
+import TerrainIcon from '@mui/icons-material/Terrain'
 
 import { UnitType } from 'game-api-microservice/src/types/Unit'
 import { PlayerType } from 'game-api-microservice/src/types/Player'
 import computedBonus from 'game-engine/src/domain/bonus/computedBonus'
+import calculateBuildDuration from 'game-engine/src/domain/units/calculateBuildDuration'
 
 import { ORGANIC_REGENERATION_RATE } from 'game-engine/src/domain/combat/combat'
 import { useTranslations } from '../../store/TranslationContext'
@@ -60,12 +63,28 @@ function UnitStats({ unit, player }: UnitStatsProps) {
   const cargoBonus = computedBonus(player.perks, 'FLEET_CARGO_BONUS')
   const cargo = unit.stats.cargo * (cargoBonus / 100)
 
-  const buildUnitBonus = computedBonus(player!.perks, 'TROOPS_TRAINING_BONUS')
-
-  const buildUnitDuration = millisToSeconds(unit.buildBaseTime * (100 / buildUnitBonus))
+  const buildUnitDuration = millisToSeconds(calculateBuildDuration(unit, 1, player.perks))
 
   return (
     <Paper variant="outlined">
+      {unit.type === 'DEFENSE' && (
+        <>
+          {/* what it can attack depends on where it is */}
+          <Tooltip title={translate(`${unit.subtype}_TOOLTIP`)} arrow>
+            <Stack direction={'row'} sx={{ gap: 0.5, padding: 1, alignItems: 'center' }}>
+              {unit.subtype === 'ORBITAL_DEFENSE' ? (
+                <PublicIcon fontSize="small" />
+              ) : (
+                <TerrainIcon fontSize="small" />
+              )}
+              <Typography sx={{ fontSize: 14 }}>{translate(unit.subtype)}</Typography>
+            </Stack>
+          </Tooltip>
+
+          <Divider />
+        </>
+      )}
+
       <Stack
         direction={'row'}
         sx={{

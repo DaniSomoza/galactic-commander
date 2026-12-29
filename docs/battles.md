@@ -180,7 +180,7 @@ the viewer cannot detect.
 | Optional whole-fleet stealth active        | Suppress the incoming fleet entirely, including the countdown, list counts and notifications                                                          |
 
 Unit invisibility and whole-fleet stealth are independent. The existing exploration report
-already checks `STEALTH_FLEETS_DETECTION_BONUS`. A future activatable detection special
+already checks `STEALTH_FLEETS_DETECTION_BONUS`, which nothing gives for now. A future activatable detection special
 would provide temporary unit detection only to selected races. An observer gains no
 detection by sending more probes. Whole-fleet stealth is an **optional balance proposal**,
 only through an activated special with a long cooldown. The existing Ghosts bonus must

@@ -1,5 +1,6 @@
 import pirates from '../assets/races/pirates'
 import races from '../assets/races/races'
+import specialPlanets from '../assets/planets/specialPlanets'
 import researches from '../assets/researches/researches'
 import units from '../assets/units/units'
 import { combatUnit } from '../domain/combat/combat'
@@ -75,6 +76,17 @@ describe('content of the races', () => {
         expect(level).toBeGreaterThan(0)
       }
     }
+  })
+
+  it.each(races)('$name starts with 25,000 resources', (race) => {
+    expect(race.baseResources).toBe(25_000)
+  })
+
+  it('gives no hero the detection of invisible units', () => {
+    const allUnits = [...units, ...specialPlanets.flatMap((planet) => planet.units)]
+    const detectors = allUnits.filter(({ bonus }) => bonus.STEALTH_FLEETS_DETECTION_BONUS)
+
+    expect(detectors).toEqual([])
   })
 
   it('has content for all the races that can be chosen', () => {

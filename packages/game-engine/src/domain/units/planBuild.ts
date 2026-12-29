@@ -1,10 +1,8 @@
 import completionTime from '../tasks/completionTime'
+import calculateBuildDuration from './calculateBuildDuration'
 import checkUnitRequirements from './checkUnitRequirements'
 import isHeroAlreadyBuild from './isHeroAlreadyBuild'
 import isValidUnitAmount from './isValidUnitAmount'
-import computedBonus from '../bonus/computedBonus'
-import { UnitTypes } from '../types/IUnit'
-import { IBonus } from '../types/IBonus'
 import { IPlanet } from '../types/IPlanet'
 import GameEngineError from '../errors/GameEngineError'
 import { IPlayer } from '../types/IPlayer'
@@ -69,15 +67,7 @@ export default function planBuild(
     })
   }
 
-  const buildBonusByType: Record<UnitTypes, keyof IBonus> = {
-    TROOP: 'TROOPS_TRAINING_BONUS',
-    SPACESHIP: 'FLEET_BUILDING_BONUS',
-    DEFENSE: 'DEFENSES_BUILDING_BONUS'
-  }
-
-  const buildUnitsBonus = computedBonus(player.perks, buildBonusByType[unit.type])
-  const duration = amount * unit.buildBaseTime * (100 / buildUnitsBonus)
-
+  const duration = calculateBuildDuration(unit, amount, player.perks)
   const executeTaskAt = completionTime(second, duration, 'INVALID_BUILD_DURATION')
 
   return { energy, resourceCost, duration, executeTaskAt }

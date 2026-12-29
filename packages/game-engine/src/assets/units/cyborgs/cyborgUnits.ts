@@ -1091,8 +1091,7 @@ const alphaLinkHero: IUnit = {
 
   bonus: {
     FLEET_BUILDING_BONUS: 20,
-    FLEET_ATTACK_BONUS: 15,
-    STEALTH_FLEETS_DETECTION_BONUS: true
+    FLEET_ATTACK_BONUS: 15
   }
 }
 

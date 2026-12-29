@@ -112,7 +112,6 @@ const numberSixHero: IUnit = {
   specials: [],
 
   bonus: {
-    STEALTH_FLEETS_DETECTION_BONUS: true,
     FLEET_BUILDING_BONUS: 15
   }
 }

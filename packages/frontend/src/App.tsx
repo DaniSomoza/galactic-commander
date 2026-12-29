@@ -7,8 +7,6 @@ import {
   GAME_CREATE_PLAYER_PATH,
   GAME_DASHBOARD_PATH,
   GAME_RESEARCHES_PATH,
-  GAME_RESOURCES_PATH,
-  GAME_SPECIALS_PATH,
   GAME_TROOPS_PATH,
   GAME_SHIPS_PATH,
   GAME_DEFENSES_PATH,
@@ -33,8 +31,6 @@ import CreatePlayerPage from './pages/game/CreatePlayer'
 import { AuthorizationProvider } from './store/AuthorizationContext'
 import GameDashboardPage from './pages/game/GameDashboardPage'
 import GameResearchPage from './pages/game/GameResearchPage'
-import GameResourcesPage from './pages/game/GameResourcesPage'
-import GameSpecialsPage from './pages/game/GameSpecialsPage'
 import GameTroopsPage from './pages/game/GameTroopsPage'
 import GameSpaceshipsPage from './pages/game/GameSpaceshipsPage'
 import GameDefensesPage from './pages/game/GameDefensesPage'
@@ -55,7 +51,7 @@ function App() {
         <AuthorizationProvider>
           <Header />
 
-          <div style={{ marginTop: '64px' }}>
+          <div style={{ paddingTop: '64px' }}>
             <RouterProvider router={AppRoutes} />
           </div>
         </AuthorizationProvider>
@@ -80,14 +76,6 @@ const AppRoutes = createBrowserRouter([
       {
         path: GAME_RESEARCHES_PATH,
         element: <GameResearchPage />
-      },
-      {
-        path: GAME_RESOURCES_PATH,
-        element: <GameResourcesPage />
-      },
-      {
-        path: GAME_SPECIALS_PATH,
-        element: <GameSpecialsPage />
       },
       {
         path: GAME_TROOPS_PATH,

@@ -111,7 +111,7 @@ ordinary planet for now.
 ## Players and races
 
 - A new player chooses a **race** and gets a random free **principal planet** (100% resource
-  quality and the race base resources, `10.000` by default).
+  quality and the race base resources, `25.000` by default).
 - The player gets the race bonus as a **perk**. Perks are the bonuses of the player, from races,
   researches, units, planets and specials (`player.perks`).
 - There are 7 races (`assets/races`). **Pirates**, **humans**, **cyborgs**, **fotox** and **ghosts** have their own researches,
@@ -120,13 +120,13 @@ ordinary planet for now.
 
 | Race     | Tags                            | Fleet energy | Troops population | Planets allowed | Bonus / particularities                   |
 | -------- | ------------------------------- | ------------ | ----------------- | --------------- | ----------------------------------------- |
-| Pirates  | Aggressive, Raiders             | 1.000        | 10                | 4               | +20% fleet capture, +10% troops attack    |
-| Cyborgs  | Aggressive, Colonizer, Explorer | 1.000        | 20                | 6               | +3 simultaneous fleets                    |
-| Elders   | Aggressive, Scientist           | 1.500        | 50                | 4               | +20% research speed                       |
-| Fotox    | Aggressive, Colonizer           | 1.000        | 10                | 5               | +10% hull regeneration (organic ships)    |
-| Ghosts   | Aggressive, Stealth             | 1.100        | 15                | 4               | `STEALTH_FLEETS_BONUS` configured         |
-| Humans   | Colonizer                       | 1.000        | 15                | 5               | +2 simultaneous fleets, +10% ship shields |
-| Saurians | Aggressive, Stealth             | 1.000        | 15                | 4               | none yet                                  |
+| Pirates  | Aggressive, Raiders             | 1.000        | 40                | 4               | +20% fleet capture, +10% troops attack    |
+| Cyborgs  | Aggressive, Colonizer, Explorer | 1.000        | 80                | 6               | +3 simultaneous fleets                    |
+| Elders   | Aggressive, Scientist           | 1.500        | 200               | 4               | +20% research speed                       |
+| Fotox    | Aggressive, Colonizer           | 1.000        | 40                | 5               | +10% hull regeneration (organic ships)    |
+| Ghosts   | Aggressive, Stealth             | 1.100        | 60                | 4               | `STEALTH_FLEETS_BONUS` configured         |
+| Humans   | Colonizer                       | 1.000        | 60                | 5               | +2 simultaneous fleets, +10% ship shields |
+| Saurians | Aggressive, Stealth             | 1.000        | 60                | 4               | none yet                                  |
 
 - **Fleet energy** and **troops population** are the base values (level 0 of the energy and
   population researches). They limit the spaceships and troops the player can have and grow
@@ -143,7 +143,7 @@ ordinary planet for now.
 
 - **Planets allowed** is the maximum number of planets of the player (`maxPlanetsAllowed`, plus
   `EXTRA_PLANETS_BONUS`; the principal planet counts toward the limit).
-- All the races start with `10.000` resources in the principal planet.
+- All the races start with `25.000` resources in the principal planet.
 
 ## Resources
 
@@ -566,7 +566,7 @@ quality, special flags and units grouped by player and location. Orbital cargo i
 
 - **Invisible units** are shown as _cloaked units_ (same card as any unit, with `???` as the
   amount): the report says that they exist but not which unit or how many. With
-  `STEALTH_FLEETS_DETECTION_BONUS` they are fully visible.
+  `STEALTH_FLEETS_DETECTION_BONUS` they are fully visible. Nothing gives that bonus for now.
 - The owner of the explored planet is not notified by the exploration report.
 
 The [observer rules](battles.md#battle-observers) cover battle reports.

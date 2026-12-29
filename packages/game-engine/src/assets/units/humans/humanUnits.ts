@@ -1041,8 +1041,7 @@ const aquilaHero: IUnit = {
 
   bonus: {
     FLEET_SHIELD_BONUS: 15,
-    FLEET_SPEED_BONUS: 10,
-    STEALTH_FLEETS_DETECTION_BONUS: true
+    FLEET_SPEED_BONUS: 10
   }
 }
 

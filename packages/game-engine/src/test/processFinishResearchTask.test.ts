@@ -26,8 +26,8 @@ const ENERGY_VALUE_LEVEL_1 = 4_000
 const ENERGY_VALUE_LEVEL_2 = 10_000
 
 const POPULATION_VALUE_LEVEL_0 = pirates.baseTroopsPopulation
-const POPULATION_VALUE_LEVEL_1 = 35
-const POPULATION_VALUE_LEVEL_2 = 79
+const POPULATION_VALUE_LEVEL_1 = 142
+const POPULATION_VALUE_LEVEL_2 = 323
 
 describe('process finish research task', () => {
   describe('finish bonus research task', () => {

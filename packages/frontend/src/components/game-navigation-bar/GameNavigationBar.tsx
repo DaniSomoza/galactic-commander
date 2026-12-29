@@ -13,11 +13,8 @@ import DashboardIcon from '@mui/icons-material/Dashboard'
 import TravelExploreIcon from '@mui/icons-material/TravelExplore'
 import PublicIcon from '@mui/icons-material/Public'
 import ScienceRoundedIcon from '@mui/icons-material/ScienceRounded'
-import LocalActivityIcon from '@mui/icons-material/LocalActivity'
-import DiamondIcon from '@mui/icons-material/Diamond'
 import GroupIcon from '@mui/icons-material/Group'
 import RocketIcon from '@mui/icons-material/Rocket'
-import RocketLaunchIcon from '@mui/icons-material/RocketLaunch'
 import FortIcon from '@mui/icons-material/Fort'
 import CorporateFareIcon from '@mui/icons-material/CorporateFare'
 import EmailIcon from '@mui/icons-material/Email'
@@ -37,9 +34,7 @@ import {
   GAME_PLANETS_PATH,
   GAME_RANKING_PATH,
   GAME_RESEARCHES_PATH,
-  GAME_RESOURCES_PATH,
   GAME_SHIPS_PATH,
-  GAME_SPECIALS_PATH,
   GAME_TROOPS_PATH,
   GAME_SETTINGS_PATH,
   GAME_BATTLE_CALCULATOR_PATH,
@@ -53,6 +48,8 @@ type GameNavigationBarProps = {
   drawerWidth: number
 }
 
+const HEADER_HEIGHT = '64px'
+
 function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
   const { translate } = useTranslations()
   const { unreadMessages } = useMessages()
@@ -64,10 +61,17 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
       sx={{
         width: drawerWidth,
         flexShrink: 0,
-        [`& .MuiDrawer-paper`]: { marginTop: '64px', width: drawerWidth, boxSizing: 'border-box' }
+        // below the header: with a margin the last sections are out of the screen, even with the scroll
+        [`& .MuiDrawer-paper`]: {
+          top: HEADER_HEIGHT,
+          height: `calc(100% - ${HEADER_HEIGHT})`,
+          width: drawerWidth,
+          boxSizing: 'border-box'
+        },
+        [`& .MuiListItemIcon-root`]: { minWidth: 36 }
       }}
     >
-      <List>
+      <List dense disablePadding>
         <ListItem disablePadding>
           <ListItemButton onClick={() => navigate(GAME_DASHBOARD_PATH)}>
             <ListItemIcon>
@@ -83,24 +87,6 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
               <ScienceRoundedIcon />
             </ListItemIcon>
             <ListItemText primary={translate('NAV_BAR_RESEARCHES')} />
-          </ListItemButton>
-        </ListItem>
-
-        <ListItem disablePadding>
-          <ListItemButton onClick={() => navigate(GAME_RESOURCES_PATH)}>
-            <ListItemIcon>
-              <DiamondIcon />
-            </ListItemIcon>
-            <ListItemText primary={translate('NAV_BAR_RESOURCES')} />
-          </ListItemButton>
-        </ListItem>
-
-        <ListItem disablePadding>
-          <ListItemButton onClick={() => navigate(GAME_SPECIALS_PATH)}>
-            <ListItemIcon>
-              <LocalActivityIcon />
-            </ListItemIcon>
-            <ListItemText primary={translate('NAV_BAR_SPECIALS')} />
           </ListItemButton>
         </ListItem>
 
@@ -150,16 +136,6 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
               <TravelExploreIcon />
             </ListItemIcon>
             <ListItemText primary={translate('NAV_BAR_PLANETS')} />
-          </ListItemButton>
-        </ListItem>
-
-        <ListItem disablePadding>
-          {/* <ListItemButton onClick={() => navigate(GAME_FLEETS_PATH)}> */}
-          <ListItemButton>
-            <ListItemIcon>
-              <RocketLaunchIcon />
-            </ListItemIcon>
-            <ListItemText primary={translate('NAV_BAR_FLEETS')} />
           </ListItemButton>
         </ListItem>
 

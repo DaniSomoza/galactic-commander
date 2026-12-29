@@ -9,7 +9,7 @@ import ghostUnits from '../units/ghosts/ghostUnits'
 
 const GHOSTS_INTERGALACTIC_TRAVEL_THRESHOLD = 6
 const GHOSTS_FLEET_ENERGY = 1_100
-const GHOSTS_TROOPS_POPULATION = 15
+const GHOSTS_TROOPS_POPULATION = 60
 
 const ghosts: IRace = {
   name: 'GHOSTS_RACE_NAME',
