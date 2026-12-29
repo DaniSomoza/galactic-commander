@@ -20,6 +20,8 @@ type PlanetCardProps = {
   children?: ReactNode
 }
 
+const UNEXPLORED_PLANET_NAME = { name: '???', description: 'FLEET_UNKNOWN', isSpecial: false }
+
 function PlanetCard({ disableBorder = false, planet, children }: PlanetCardProps) {
   const { translate } = useTranslations()
 
@@ -36,7 +38,7 @@ function PlanetCard({ disableBorder = false, planet, children }: PlanetCardProps
         >
           <Image
             src={planet.imgUrl}
-            alt={translate(planet.name)}
+            alt={translate(planet.name || 'FLEET_UNKNOWN')}
             height={'200px'}
             width={'200px'}
             border={!disableBorder}
@@ -44,20 +46,18 @@ function PlanetCard({ disableBorder = false, planet, children }: PlanetCardProps
           />
 
           {/* Planet name */}
-          {planet.isExplored && (
-            <Box
-              sx={{
-                position: 'absolute',
-                top: 20,
-                maxWidth: 200,
-                transform: 'translate(0, -50%)'
-              }}
-            >
-              <Paper variant="outlined">
-                <PlanetName planet={planet} />
-              </Paper>
-            </Box>
-          )}
+          <Box
+            sx={{
+              position: 'absolute',
+              top: 20,
+              maxWidth: 200,
+              transform: 'translate(0, -50%)'
+            }}
+          >
+            <Paper variant="outlined">
+              <PlanetName planet={planet.isExplored ? planet : UNEXPLORED_PLANET_NAME} />
+            </Paper>
+          </Box>
 
           {/* Planet resource quality */}
           {planet.isExplored && (

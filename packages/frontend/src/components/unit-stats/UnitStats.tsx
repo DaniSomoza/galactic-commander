@@ -30,7 +30,11 @@ import { PlayerType } from 'game-api-microservice/src/types/Player'
 import computedBonus from 'game-engine/src/domain/bonus/computedBonus'
 import calculateBuildDuration from 'game-engine/src/domain/units/calculateBuildDuration'
 
-import { ORGANIC_REGENERATION_RATE } from 'game-engine/src/domain/combat/combat'
+import {
+  combatUnit,
+  effective,
+  ORGANIC_REGENERATION_RATE
+} from 'game-engine/src/domain/combat/combat'
 import { useTranslations } from '../../store/TranslationContext'
 import { useTheme } from '../../store/ThemeContext'
 import formatNumber from '../../utils/formatNumber'
@@ -48,14 +52,11 @@ function UnitStats({ unit, player }: UnitStatsProps) {
   const { translate } = useTranslations()
   const { theme } = useTheme()
 
-  const attackBonus = computedBonus(player.perks, 'TROOPS_ATTACK_BONUS')
-  const attack = unit.stats.attack * (attackBonus / 100)
-
-  const shieldBonus = computedBonus(player.perks, 'TROOPS_SHIELD_BONUS')
-  const shield = unit.stats.shield * (shieldBonus / 100)
-
-  const healthBonus = computedBonus(player.perks, 'TROOPS_HEALTH_BONUS')
-  const health = unit.stats.health * (healthBonus / 100)
+  // the same values as in a battle, with the bonuses of its type
+  const { attack, shield, health } = effective(
+    combatUnit(unit),
+    player.perks.map(({ bonus }) => bonus)
+  )
 
   const speedBonus = computedBonus(player.perks, 'FLEET_SPEED_BONUS')
   const speed = unit.stats.speed * (speedBonus / 100)
