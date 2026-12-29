@@ -20,7 +20,7 @@ type PlanetCardProps = {
   children?: ReactNode
 }
 
-const UNEXPLORED_PLANET_NAME = { name: '???', description: 'FLEET_UNKNOWN', isSpecial: false }
+const UNEXPLORED_PLANET_NAME = { name: '??????', description: 'FLEET_UNKNOWN', isSpecial: false }
 
 function PlanetCard({ disableBorder = false, planet, children }: PlanetCardProps) {
   const { translate } = useTranslations()
