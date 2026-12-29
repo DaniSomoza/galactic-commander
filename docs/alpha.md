@@ -14,7 +14,7 @@ How to read the feature documents:
 ## Where we are
 
 - **Done:** all the rules of the game, five playable races, special planets, battles, alliances and the inbox.
-- **Missing to launch:** the server. Its configuration and its [guide](deployment.md) are ready. The
+- **Missing to launch:** the server. Its configuration and its [guide](deployment.md) are ready. The closed registration, the
   installation in the real server and the rehearsals are pending.
 - **Not needed to launch:** see [During the alpha](#during-the-alpha).
 
@@ -29,7 +29,7 @@ How to read the feature documents:
 | 12  | ✅ [Individual ranking](alpha/12-ranking.md)                               | Small  | Independent. It must be right before the first real point                                                                    |
 
 The number is the one of the document, not the order. One pull request for each feature. 13 can be divided: first the
-server, then rehearsals.
+server, then the closed registration, then rehearsals.
 
 ```mermaid
 flowchart LR
@@ -96,7 +96,7 @@ deep space. They stay in the [roadmap](roadmap.md).
 
 - [ ] HTTPS, domain and CORS checked from another network. MongoDB is not reachable.
 - [ ] New secrets, different from `.env.example`. `TRUST_PROXY=true`.
-- [ ] Activation email received in a real inbox.
+- [ ] Registration only for the invited people. Activation email received in a real inbox.
 - [ ] Data kept after recreating the containers and after restarting the server.
 
 **Data**
