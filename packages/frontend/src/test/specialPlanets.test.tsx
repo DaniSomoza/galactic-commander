@@ -67,4 +67,6 @@ it.each([true, false])('shows the star in the galaxy only if explored (%s)', (is
   )
   expect(screen.queryAllByTitle('Planeta especial')).toHaveLength(isExplored ? 1 : 0)
   expect(screen.queryAllByText('1000%')).toHaveLength(isExplored ? 1 : 0)
+  expect(screen.queryAllByText('Arrakis')).toHaveLength(isExplored ? 1 : 0)
+  expect(screen.queryAllByText('??????')).toHaveLength(isExplored ? 0 : 1)
 })

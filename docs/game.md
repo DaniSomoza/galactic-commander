@@ -54,13 +54,15 @@ and never come back.
 
 A quality above 100% only means more production: the garrison is the one of a planet of 100%.
 
-| Unit                 | Type    | Attack | Shield | Health | Points |
-| -------------------- | ------- | ------ | ------ | ------ | ------ |
-| Militia              | Troop   | 5      | 0      | 10     | 15     |
-| Colonial Guard       | Troop   | 10     | 0      | 15     | 30     |
-| Mercenary            | Troop   | 15     | 0      | 20     | 60     |
-| Patrol Fighter       | Fighter | 40     | 0      | 120    | 60     |
-| Colonial Interceptor | Fighter | 80     | 10     | 200    | 120    |
+| Unit                 | Type    | Attack | Shield | Health | Points | Energy |
+| -------------------- | ------- | ------ | ------ | ------ | ------ | ------ |
+| Militia              | Troop   | 5      | 0      | 10     | 15     | –      |
+| Colonial Guard       | Troop   | 10     | 0      | 15     | 30     | –      |
+| Mercenary            | Troop   | 15     | 0      | 20     | 60     | –      |
+| Patrol Fighter       | Fighter | 40     | 0      | 120    | 60     | 30     |
+| Colonial Interceptor | Fighter | 80     | 10     | 200    | 120    | 55     |
+
+The fighters can be [captured](battles.md#ship-capture), and then use the fleet energy of the table. The troops cannot.
 
 The weakest types are the most common. No race can build these units.
 

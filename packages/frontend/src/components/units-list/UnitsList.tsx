@@ -132,7 +132,11 @@ function UnitsList({ unitType }: UnitsListProp) {
                   >
                     <UnitStats unit={unit} player={player} />
 
-                    <UnitRequirements unitRequirements={unitRequirements} unitName={unit.name} />
+                    <UnitRequirements
+                      unitRequirements={unitRequirements}
+                      unit={unit}
+                      planetName={selectedPlanet.name}
+                    />
                   </Stack>
                 </Stack>
 

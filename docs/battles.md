@@ -245,7 +245,8 @@ The bonuses of the race and the heroes add up, to a maximum of 100%.
 
 - The side of the player must **win the battle**, or **win the orbit**: it is the only one with ships or orbital
   defenses left, even if the battle is a draw because troops or ground defenses resist on the surface.
-- Only normal ships (`isCapturable`). The ones of the special planets too.
+- Only normal ships (`isCapturable`). The ones of the special planets and the fighters of the
+  [initial garrisons](game.md#initial-garrisons) too.
   Never heroes, organic ships, troops or defenses.
 - It is calculated for each kind of ship and rounded down: with 20%, 9 destroyed frigates give 1.
 - Each player captures from the ships that the same player destroyed. Allies do not share the bonus.
@@ -254,7 +255,7 @@ The bonuses of the race and the heroes add up, to a maximum of 100%.
 A captured ship is a normal ship of its new owner. It can be captured again. It uses fleet energy, but the capture
 does not need free energy: a player over the limit cannot build ships, but can still capture more.
 The interface marks the ships of another race, so a pirate ship captured by another pirate has no mark. The ships of
-the special planets have no race. A player sees the mark on the ones that none of their planets gives. Battle and
+the special planets and of the initial garrisons have no race. A player sees the mark on the ones that none of their planets gives. Battle and
 exploration reports do not mark them, because that would reveal which planets the other player has. The ships captured
 in a battle are always listed in its report.
 
