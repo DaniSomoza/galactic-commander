@@ -32,6 +32,7 @@ it.each([
     { raceName: 'HUMANS_RACE_NAME' }
   ],
   ['of its own race', false, 'SPACESHIP_PIRATE_CRUISER_NAME', { raceName: 'PIRATES_RACE_NAME' }],
+  ['of a neutral garrison', true, 'SPACESHIP_INDEPENDENT_INTERCEPTOR_NAME', {}],
   ['of a foreign special planet', true, 'SPACESHIP_AURORA_NAME', { isSpecial: true }],
   ['of its special planet', false, 'SPACESHIP_STAR_DESTROYER_NAME', { isSpecial: true }]
 ])('a ship %s is marked as captured: %s', (_, marked, name, origin) => {

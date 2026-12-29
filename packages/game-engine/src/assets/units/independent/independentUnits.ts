@@ -1,7 +1,7 @@
 import { IUnit } from '../../../domain/types/IUnit'
 
-// Units of the initial garrisons. They have no race, so no player can build them. Their cost only
-// decides the points for destroying them.
+// Units of the initial garrisons. They have no race, so no player can build them, but the fighters
+// can be captured. Their cost only decides the points for destroying them.
 const base = {
   energyCost: 0,
   buildBaseTime: 0,
@@ -99,7 +99,10 @@ const patrolFighter: IUnit = {
   type: 'SPACESHIP',
   subtype: 'STAR_FIGHTER',
 
+  isCapturable: true,
+
   resourceCost: 60,
+  energyCost: 30,
 
   stats: {
     attack: 40,
@@ -121,7 +124,10 @@ const interceptor: IUnit = {
   type: 'SPACESHIP',
   subtype: 'STAR_FIGHTER',
 
+  isCapturable: true,
+
   resourceCost: 120,
+  energyCost: 55,
 
   stats: {
     attack: 80,

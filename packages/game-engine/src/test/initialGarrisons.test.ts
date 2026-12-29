@@ -177,6 +177,14 @@ it('appears in the exploration reports as an independent garrison', async () => 
   })
 })
 
+it('only its fighters can be captured, and they use energy', () => {
+  for (const { isCapturable, energyCost } of independentFighters) {
+    expect(isCapturable).toBe(true)
+    expect(energyCost).toBeGreaterThan(0)
+  }
+  expect(independentTroops.some(({ isCapturable }) => isCapturable)).toBe(false)
+})
+
 describe('on a neutral planet', () => {
   it('defeats a weak colonization', async () => {
     const context = await setup()
@@ -198,6 +206,36 @@ describe('on a neutral planet', () => {
     expect(await Message.countDocuments({ type: 'BATTLE_REPORT_MESSAGE', playerId })).toBe(1)
     // it is not an incident, unlike the units of a missing player
     expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('loses its fighters to a player with the capture bonus', async () => {
+    const context = await setup()
+    await makeInvincible()
+    await Player.updateOne(
+      { _id: context.player._id },
+      {
+        perks: [
+          { type: 'Race', sourceName: 'race', sourceId: 'race', bonus: { FLEET_CAPTURE_BONUS: 20 } }
+        ]
+      }
+    )
+    const units = await Unit.find({ name: independentUnits.map(({ name }) => name) })
+    await Surface.updateOne(
+      { planet: context.target._id, player: null },
+      { units: units.map(({ _id }) => ({ unit: _id, amount: 24 })) }
+    )
+    await send(context, strongFleet, 'COLONIZE_FLEET_TYPE')
+
+    const surface = await Surface.findOne({
+      planet: context.target._id,
+      player: context.player._id
+    }).populate<{ units: { unit: IUnit; amount: number }[] }>('units.unit')
+    const captured = surface!.units
+      .filter(({ unit }) => independentUnits.some(({ name }) => name === unit.name))
+      .map(({ unit, amount }) => [unit.name, amount])
+    expect(new Map(captured as [string, number][])).toEqual(
+      new Map(independentFighters.map(({ name }) => [name, 4]))
+    )
   })
 
   it('must be destroyed to conquer the planet', async () => {
