@@ -11,6 +11,7 @@ import { RaceType } from 'game-api-microservice/src/types/Race'
 
 import BonusLabel from '../bonus-label/BonusLabel'
 import { useTranslations } from '../../store/TranslationContext'
+import formatNumber from '../../utils/formatNumber'
 import raceTraits from '../../utils/raceTraits'
 
 type RaceDetailsProps = {
@@ -25,7 +26,7 @@ function RaceDetails({ race }: RaceDetailsProps) {
   const stats = [
     { label: 'CREATE_PLAYER_MAX_PLANETS', value: race.maxPlanetsAllowed },
     { label: 'CREATE_PLAYER_TROOPS_POPULATION', value: race.baseTroopsPopulation },
-    { label: 'CREATE_PLAYER_FLEET_ENERGY', value: race.baseFleetEnergy }
+    { label: 'CREATE_PLAYER_FLEET_ENERGY', value: formatNumber(race.baseFleetEnergy, true) }
   ]
 
   return (

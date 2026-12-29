@@ -23,7 +23,10 @@ function EnergyLabel() {
           player
             ? translate(
                 'GAME_PLAYER_STATS_ENERGY_TOOLTIP',
-                calculateCurrentPlayerEnergy(player, player.units, player.fleets),
+                formatNumber(
+                  calculateCurrentPlayerEnergy(player, player.units, player.fleets),
+                  true
+                ),
                 formatNumber(calculateMaxPlayerEnergy(player), true)
               )
             : ''

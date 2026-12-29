@@ -8,7 +8,7 @@ import { ghostResearches } from '../researches/researches'
 import ghostUnits from '../units/ghosts/ghostUnits'
 
 const GHOSTS_INTERGALACTIC_TRAVEL_THRESHOLD = 6
-const GHOSTS_FLEET_ENERGY = 110
+const GHOSTS_FLEET_ENERGY = 1_100
 const GHOSTS_TROOPS_POPULATION = 15
 
 const ghosts: IRace = {
