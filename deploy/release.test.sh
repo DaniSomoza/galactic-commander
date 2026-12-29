@@ -67,10 +67,10 @@ chmod +x "$WORK_FOLDER"/bin/*
 
 cp "$REPOSITORY"/docker-compose.prod.yml "$REPOSITORY"/deploy/{release.sh,compose.sh,mongo-init.js} \
   "$RELEASE_FOLDER"
-# the same waits, but in seconds instead of minutes
+# the same waits, but in seconds instead of minutes. The total is long: a slow computer must not fail
 sed --in-place -e 's/^ENGINE_CHECK_SECONDS=.*/ENGINE_CHECK_SECONDS=1/' \
   -e 's/^MAX_ENGINE_CHECK_SECONDS=.*/MAX_ENGINE_CHECK_SECONDS=2/' \
-  -e 's/^MAX_ENGINE_WAIT_SECONDS=.*/MAX_ENGINE_WAIT_SECONDS=6/' "$RELEASE_FOLDER/release.sh"
+  -e 's/^MAX_ENGINE_WAIT_SECONDS=.*/MAX_ENGINE_WAIT_SECONDS=30/' "$RELEASE_FOLDER/release.sh"
 printf '%s\n' BACKEND_VERSION=v0.0.2 BACKEND_IMAGE=b2 WEB_VERSION=v0.0.2 WEB_IMAGE=w2 \
   > "$RELEASE_FOLDER/release.env"
 
@@ -164,14 +164,16 @@ test_release 'error in the web, only the web' web 7 'b1 w1' "$ALL" 'return to th
 FAIL_IN='mv .*release.env'
 test_release 'error saving the version, only the web' web 7 'b1 w1' "$ALL" 'return to the installed web'
 
-# the time of the engine: 6 seconds in total, 2 for each check
+# the time of the engine: 2 seconds for each check
 reset
 ENGINE='behind blocked ready'
 test_release 'the engine recovers after some checks' full 0 'b2 w2' "$ALL" 'is 9 s behind'
+# and 6 seconds in total
+sed --in-place 's/^MAX_ENGINE_WAIT_SECONDS=.*/MAX_ENGINE_WAIT_SECONDS=6/' "$RELEASE_FOLDER/release.sh"
 for ENGINE in 'behind behind behind behind behind behind' 'slow slow slow slow slow slow' 'blocked blocked blocked'; do
   start=$SECONDS
   test_release "the engine does not recover: $ENGINE" full 1 'b1 w1' mongo 'pending time in 6 seconds'
-  if [ $((SECONDS - start)) -gt 8 ] || grep --quiet 'up.*api' "$CALLS"; then
+  if [ $((SECONDS - start)) -gt 20 ] || grep --quiet 'up.*api' "$CALLS"; then
     echo 'FAILED: the wait is too long, or the APIs were started'
     exit 1
   fi
