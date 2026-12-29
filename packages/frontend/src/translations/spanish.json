@@ -558,6 +558,8 @@
 
   "UNIT_AVAILABLE": "Unidad disponible",
   "UNIT_NOT_AVAILABLE": "Unidad no disponible",
+  "UNIT_SPECIAL_PLANET_TRAIN": "Puedes entrenar esta unidad aquí porque controlas {0}",
+  "UNIT_SPECIAL_PLANET_BUILD": "Puedes construir esta unidad aquí porque controlas {0}",
   "UNIT_REQUISITE_TOOLTIP": "{2}: nivel {0} de {1}",
   "UNIT_REQUISITE_COMPLETED_TOOLTIP": "{1}: nivel {0} alcanzado",
   "RESEARCH_RESOURCE_COST": "Coste: {0} recursos",

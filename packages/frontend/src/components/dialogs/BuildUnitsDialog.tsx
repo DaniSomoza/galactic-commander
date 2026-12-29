@@ -211,7 +211,11 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
                 }}
               >
                 {/* Requirements Part */}
-                <UnitRequirements unitRequirements={unitRequirements} unitName={unitToBuild.name} />
+                <UnitRequirements
+                  unitRequirements={unitRequirements}
+                  unit={unitToBuild}
+                  planetName={selectedPlanet!.name}
+                />
 
                 {/* Unit bonus */}
                 <UnitBonus bonus={unitToBuild.bonus} />

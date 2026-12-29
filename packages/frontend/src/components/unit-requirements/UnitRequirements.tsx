@@ -15,17 +15,20 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import MilitaryTechIcon from '@mui/icons-material/MilitaryTech'
 import WarningRoundedIcon from '@mui/icons-material/WarningRounded'
 
+import { UnitType } from 'game-api-microservice/src/types/Unit'
 import { CheckUnitRequirementsType } from 'game-engine/src/domain/units/checkUnitRequirements'
 
 import { useTranslations } from '../../store/TranslationContext'
 import { useTheme } from '../../store/ThemeContext'
 
 type UnitRequirementsProps = {
-  unitName: string
+  unit: Pick<UnitType, 'name' | 'type' | 'isSpecial'>
+  // the planet where the unit is built
+  planetName: string
   unitRequirements: CheckUnitRequirementsType
 }
 
-function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps) {
+function UnitRequirements({ unitRequirements, unit, planetName }: UnitRequirementsProps) {
   const { translate } = useTranslations()
   const { theme } = useTheme()
 
@@ -35,7 +38,7 @@ function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps)
 
   return (
     <Accordion>
-      <AccordionSummary expandIcon={<ExpandMoreIcon />} id={`unit-requirements-${unitName}`}>
+      <AccordionSummary expandIcon={<ExpandMoreIcon />} id={`unit-requirements-${unit.name}`}>
         <Stack
           direction={'row'}
           sx={{
@@ -67,6 +70,16 @@ function UnitRequirements({ unitRequirements, unitName }: UnitRequirementsProps)
             flexGrow: 1
           }}
         >
+          {/* the units of a special planet only need its control */}
+          {unit.isSpecial && (
+            <Typography sx={{ fontSize: 13 }}>
+              {translate(
+                unit.type === 'TROOP' ? 'UNIT_SPECIAL_PLANET_TRAIN' : 'UNIT_SPECIAL_PLANET_BUILD',
+                translate(planetName)
+              )}
+            </Typography>
+          )}
+
           <List disablePadding sx={{ display: 'flex', flexDirection: 'column', gap: 0.2 }}>
             {requirements.map(({ research, playerResearchLevel, level }) => {
               const isResearchCompleted = playerResearchLevel >= level
