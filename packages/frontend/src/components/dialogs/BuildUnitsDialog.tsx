@@ -102,7 +102,8 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
   const hasEnoughResources = planetResources >= resourceCost
   const isValidPopulation =
     unitToBuild.type !== 'TROOP' || maxPlayerPopulation >= predictedPopulation
-  const isValidEnergy = maxPlayerEnergy >= predictedEnergy
+  // like the engine: only ships need free energy, and the captures can exceed the limit
+  const isValidEnergy = unitToBuild.type !== 'SPACESHIP' || maxPlayerEnergy >= predictedEnergy
 
   const unitRequirements = checkUnitRequirements(unitToBuild, player!)
 
@@ -591,23 +592,17 @@ function getMaxAmountOfUnits({
 
   const maxAmountOfUnitsBasedOnResources = planetResources / resourceCost
 
-  const hasEnergy = energyCost !== 0
-  const availableEnergy = maxPlayerEnergy - currentEnergy
-  const maxAmountOfUnitsBasedOnEnergy = hasEnergy ? availableEnergy / energyCost : MAX_INPUT_AMOUNT
+  if (type === 'TROOP') {
+    const availablePopulation = Math.max(0, maxPlayerPopulation - currentPopulation)
 
-  const isTroop = type === 'TROOP'
-
-  if (isTroop) {
-    const maxAmountOfUnitsBasedOnPopulation = maxPlayerPopulation - currentPopulation
-
-    return Math.floor(
-      Math.min(
-        maxAmountOfUnitsBasedOnPopulation,
-        maxAmountOfUnitsBasedOnEnergy,
-        maxAmountOfUnitsBasedOnResources
-      )
-    )
+    return Math.floor(Math.min(availablePopulation, maxAmountOfUnitsBasedOnResources))
   }
 
-  return Math.floor(Math.min(maxAmountOfUnitsBasedOnEnergy, maxAmountOfUnitsBasedOnResources))
+  if (type === 'SPACESHIP' && energyCost !== 0) {
+    const availableEnergy = Math.max(0, maxPlayerEnergy - currentEnergy)
+
+    return Math.floor(Math.min(availableEnergy / energyCost, maxAmountOfUnitsBasedOnResources))
+  }
+
+  return Math.floor(maxAmountOfUnitsBasedOnResources)
 }
