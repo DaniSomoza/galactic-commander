@@ -21,15 +21,14 @@ import GroupIcon from '@mui/icons-material/Group'
 import RocketIcon from '@mui/icons-material/Rocket'
 import FortIcon from '@mui/icons-material/Fort'
 
-import { UnitType, UnitTypes } from 'game-api-microservice/src/types/Unit'
+import { UnitType } from 'game-api-microservice/src/types/Unit'
 import isHeroAlreadyBuild from 'game-engine/src/domain/units/isHeroAlreadyBuild'
-import computedBonus from 'game-engine/src/domain/bonus/computedBonus'
+import calculateBuildDuration from 'game-engine/src/domain/units/calculateBuildDuration'
 import calculateMaxPlayerEnergy from 'game-engine/src/domain/units/calculateMaxPlayerEnergy'
 import calculateCurrentPlayerEnergy from 'game-engine/src/domain/units/calculateCurrentPlayerEnergy'
 import calculateCurrentPlayerPopulation from 'game-engine/src/domain/units/calculateCurrentPlayerPopulation'
 import calculateMaxPlayerPopulation from 'game-engine/src/domain/units/calculateMaxPlayerPopulation'
 import checkUnitRequirements from 'game-engine/src/domain/units/checkUnitRequirements'
-import { IBonus } from 'game-engine/src/domain/types/IBonus'
 
 import { useBuildUnits } from '../../store/buildUnitsContext'
 import { usePlayer } from '../../store/PlayerContext'
@@ -127,14 +126,7 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
     setUnitToBuild(undefined)
   }
 
-  const buildUnitsPerk: Record<UnitTypes, keyof IBonus> = {
-    TROOP: 'TROOPS_TRAINING_BONUS',
-    SPACESHIP: 'TROOPS_TRAINING_BONUS',
-    DEFENSE: 'TROOPS_TRAINING_BONUS'
-  }
-
-  const buildUnitBonus = computedBonus(player!.perks, buildUnitsPerk[unitToBuild.type])
-  const buildUnitDuration = millisToSeconds(unitToBuild.buildBaseTime * (100 / buildUnitBonus))
+  const buildDuration = millisToSeconds(calculateBuildDuration(unitToBuild, amount, player!.perks))
 
   const amountOfUnitsInThePlanet =
     unitsInThePlanet.find(({ unit }) => unit.name === unitToBuild.name)?.amount || 0
@@ -429,7 +421,7 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
                       <Tooltip
                         title={translate(
                           'GAME_BUILD_UNITS_PAGE_BUILD_DURATION',
-                          formatTimer(buildUnitDuration * amount)
+                          formatTimer(buildDuration)
                         )}
                         arrow
                       >
@@ -452,7 +444,7 @@ function BuildUnitsDialog({ unitToBuild, isOpen, setUnitToBuild }: BuildUnitDial
                               textAlign: 'center'
                             }}
                           >
-                            {formatTimer(buildUnitDuration * amount)}
+                            {formatTimer(buildDuration)}
                           </Typography>
                         </Stack>
                       </Tooltip>

@@ -1,6 +1,6 @@
 # Catalog of the special planets
 
-The rules are in [the game](game.md#special-planets). There are 31 planets with 59 units, 24 of them heroes. All the values are
+The rules are in [the game](game.md#special-planets). There are 31 planets with 60 units, 25 of them heroes. All the values are
 provisional until the alpha is played. Only the owner builds these units, only on that planet and without researches, so they
 are useful from the first day. Their limits are the metal, the energy, the population and a single production line.
 
@@ -16,7 +16,7 @@ Criteria:
 - Arrakis has 1,000% of [resource quality](game.md#special-planets), and the others 100%. It starts with the resources and the
   garrison of any other special planet.
 - Only heroes give bonuses. Most are between 5% and 30%. The strongest one is the 40% of troop attack of the Lisan al Gaib.
-  A few are not a percentage, like extra planets, extra fleets or seeing invisible units.
+  A few are not a percentage, like extra planets or extra fleets.
 - The images of all except Arrakis are provisional.
 
 ## Planets
@@ -29,7 +29,7 @@ Criteria:
 | Vulcan          | Star Trek              | D'Kyr Cruiser, Spock ⭐                         |
 | Caladan         | Dune                   | Atreides Soldier, Ornithopter, Lady Jessica ⭐  |
 | Giedi Prime     | Dune                   | Harkonnen Soldier, Baron Harkonnen ⭐           |
-| Salusa Secundus | Dune                   | Sardaukar                                       |
+| Salusa Secundus | Dune                   | Sardaukar, Duncan Idaho ⭐                      |
 | Terminus        | Foundation             | Nuclear Force Field, Hari Seldon ⭐             |
 | Planet Vegeta   | Dragon Ball            | Saiyan Warrior, Prince Vegeta ⭐                |
 | Taranis         | Stargate               | Aurora Battleship                               |
@@ -117,11 +117,12 @@ Criteria:
 | Spock                   | Vulcan          | Troop   | 2,000  | 120    | 60     | 300    | +20% research speed, +10% ship shields                | –                          |
 | Lady Jessica            | Caladan         | Troop   | 2,000  | 160    | 90     | 280    | +15% troop health, +15% population                    | –                          |
 | Baron Harkonnen         | Giedi Prime     | Troop   | 2,500  | 60     | 150    | 400    | +20% production, +10% troop training                  | –                          |
+| Duncan Idaho            | Salusa Secundus | Troop   | 3,000  | 280    | 60     | 500    | +20% troop attack, +10% troop training                | –                          |
 | Hari Seldon             | Terminus        | Troop   | 3,000  | 1      | 50     | 100    | +25% research speed, +10% production                  | –                          |
 | Prince Vegeta           | Planet Vegeta   | Troop   | 3,000  | 270    | 60     | 550    | +25% troop attack, +10% troop health                  | pierces shields            |
 | Thor, Supreme Commander | Othala          | Troop   | 3,000  | 80     | 150    | 200    | +15% ship shields, +10% ship attack                   | –                          |
 | Guild Navigator         | Junction        | Troop   | 3,000  | 20     | 50     | 250    | +25% ship speed, +1 fleet                             | –                          |
-| Number Six              | Caprica         | Troop   | 2,500  | 150    | 40     | 350    | sees invisible units, +15% ship building              | –                          |
+| Number Six              | Caprica         | Troop   | 2,500  | 150    | 40     | 350    | +15% ship building                                    | –                          |
 | Roy Batty               | Tannhäuser Gate | Troop   | 3,000  | 270    | 60     | 600    | +15% troop attack, all troops pierce shields          | pierces shields            |
 | Babylon 5               | Epsilon III     | Station | 45,000 | 14,500 | 17,000 | 49,000 | +1 fleet, +10% ship shields, +10% production          | –                          |
 | Londo Mollari           | Epsilon III     | Troop   | 2,500  | 90     | 60     | 300    | +15% production, +15% troop training                  | –                          |

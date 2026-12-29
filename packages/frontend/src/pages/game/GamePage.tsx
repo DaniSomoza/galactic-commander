@@ -55,7 +55,7 @@ function GamePage() {
     }
   }, [sessionToken, status, navigate])
 
-  const drawerWidth = 210
+  const drawerWidth = 200
 
   return (
     <>

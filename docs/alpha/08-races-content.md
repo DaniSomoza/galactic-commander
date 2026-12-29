@@ -10,12 +10,12 @@ units and heroes. Most images are pending: they come in another pull request.
 - A unit is balanced with everything: attack, life, speed, capacities, abilities, metal, build time and, above all, energy.
 - Each race unlocks units and heroes in the early, mid and late game. Some races are better in one phase, but all stay competitive.
 - **Only heroes give bonuses.** Each race has its own heroes, and some are better than others.
-- The ghosts start with 1,100 of energy and 15 of population.
+- The ghosts start with 1,100 of energy and 60 of population.
 - The humans get +2 fleets, +10% ship shields and more population.
 - The regeneration of the fotox recovers each round a part of the hull lost by the whole group, so ships can come
   back. Any organic ship recovers 10%, and the fotox add another 10%.
 - Stealth fleets have their own pull request. The bonus of the ghosts stays.
-- [Capturing ships](../battles.md#ship-capture): 20% for the pirates, and 10% more with each of three heroes, one of each phase.
+- [Capturing ships](../battles.md#ship-capture): 20% for the pirates, 20% more with the Queen Anne's Revenge and 10% more with the Stellar Spectre.
 
 ## Race selection
 
@@ -33,7 +33,7 @@ Checked in the code on 2026-12-25.
 | Hero (`isHero`)                      | ✅     | One per player. Its bonus applies to the whole player                                                          |
 | Bonus of the unit (`bonus`)          | ✅     | Given to the player, **multiplied by the amount** of units                                                     |
 | Shield piercing                      | ✅     | The damage ignores the shield                                                                                  |
-| Invisible                            | 🟡     | Hidden in reports and incoming fleets, but not in battle. A hero of each of the other races can detect it      |
+| Invisible                            | 🟡     | Hidden in reports and incoming fleets, but not in battle. No hero gives the bonus to detect it for now         |
 | Organic (ships)                      | ✅     | No shield. Its group recovers part of the lost hull between rounds: [rules](../combat-rounds.md#organic-ships) |
 | Ground / orbital defense             | ✅     | Each one has its own [targets](../combat-rounds.md#who-can-attack-whom)                                        |
 | Star fighter / cruiser               | ✅     | Can attack troops and be attacked by them. Fighters travel in carriers                                         |
@@ -148,7 +148,7 @@ less base population has better troops, and the cyborgs, with the double, have w
 The first troops are always better for the same metal and the same training time.
 **8. Defenses** use only metal and time. With the same metal as the attacker they lose, but do a lot of damage.
 
-**9. Heroes** have around twice the points of their energy, and 1–4 bonuses. The pirate heroes give the largest ones, because
+**9. Heroes** have around twice the points of their energy, and 1–4 bonuses, except the Queen Anne's Revenge with 7. The pirate heroes give the largest ones, because
 their ships are the weakest. Troop heroes and defenses do not use energy. The Whydah is an exception: it only has
 the combat points of a Brigantine for its energy, because it exists to move the first troops.
 
@@ -241,14 +241,14 @@ defenders for their metal.
 | -------------------- | --------------- | --------- | ------- | ------ | ------ | ------ | ------- | --------------------------------------------------------------- |
 | Captain Aurelio Kane | Troop           | 7.0 hours | 1,000   | 0      | 110    | 50     | 240     | +20% troop training, +10% troop health                          |
 | Captain Marcus Varn  | Troop           | 4.0 days  | 3,000   | 0      | 220    | 80     | 650     | +20% troop attack, +10% troop health. Pierces shields, airborne |
-| Aquila               | Frigate         | 5.9 days  | 20,000  | 3,500  | 8,100  | 7,500  | 22,500  | +15% ship shields, +10% ship speed, sees invisible units        |
+| Aquila               | Frigate         | 5.9 days  | 20,000  | 3,500  | 8,100  | 7,500  | 22,500  | +15% ship shields, +10% ship speed                              |
 | Terra Invicta        | Station         | 13.9 days | 100,000 | 15,000 | 53,500 | 53,000 | 160,000 | +10% ship shields, +10% ship health, +1 planet                  |
 | Aegis                | Orbital defense | 12.7 days | 50,000  | 0      | 13,000 | 12,500 | 28,000  | +20% defense shields, +10% defense attack                       |
 
 ### Pirates
 
 They live from capturing. Their troops, heroes and cargo are good. Their ships are fast, but weaker and slower to build than the others.
-The Whydah moves their first troops and fighters before the Brigantine. They have no destroyers and no orbital defenses, and Libertalia gives them a battle station in the mid game.
+The Whydah moves their first troops and fighters before the Brigantine. They have no destroyers and no orbital defenses.
 
 | Ship                     | Kind    | Unlocked   | Metal  | Seconds | Energy | Attack | Shield | Health | Speed  | Cargo | Fighters | Troops |
 | ------------------------ | ------- | ---------- | ------ | ------- | ------ | ------ | ------ | ------ | ------ | ----- | -------- | ------ |
@@ -268,18 +268,16 @@ The Whydah moves their first troops and fighters before the Brigantine. They hav
 | Corsairs            | Troop          | 7.1 days  | 125   | 300     | 25     | 4      | 21     | airborne |
 | Pirate Laser Cannon | Ground defense | 5 minutes | 200   | 140     | 42     | 6      | 75     | –        |
 
-| Hero                 | Kind    | Unlocked   | Metal  | Energy | Attack | Shield | Health | Bonus                                                                               |
-| -------------------- | ------- | ---------- | ------ | ------ | ------ | ------ | ------ | ----------------------------------------------------------------------------------- |
-| Jack Spacerow        | Troop   | 16.1 hours | 1,125  | 0      | 130    | 50     | 250    | +30% troop attack, +15% troop health, +10% troop shields                            |
-| Blackbeard           | Troop   | 2.5 days   | 2,800  | 0      | 230    | 80     | 750    | +35% troop attack, +25% troop health, +15% troop shields                            |
-| Luna Bane            | Troop   | 1.8 days   | 2,800  | 0      | 200    | 80     | 700    | +35% troop attack, +25% troop health, +15% troop shields                            |
-| Henry Every          | Troop   | 16.1 hours | 1,125  | 0      | 130    | 50     | 250    | +30% troop attack, +15% troop health, +10% troop shields                            |
-| The Whydah           | Frigate | 4 minutes  | 600    | 200    | 160    | 40     | 560    | +10% cargo. Carries 20 troops and 6 fighters                                        |
-| The Fancy            | Fighter | 5.2 hours  | 1,200  | 300    | 890    | 185    | 2,500  | +10% ship attack, +10% ship speed, +10% ship capture                                |
-| Libertalia           | Station | 5.1 days   | 40,000 | 6,000  | 11,000 | 3,100  | 41,000 | +1 fleet, +10% production, sees invisible units                                     |
-| Queen Anne's Revenge | Frigate | 5.1 days   | 20,000 | 5,000  | 6,600  | 1,700  | 22,500 | +15% ship attack, +10% ship shields, +20% cargo, +25% ship speed, +10% ship capture |
-| Royal Fortune        | Frigate | 8.7 days   | 30,000 | 8,000  | 18,000 | 4,650  | 61,500 | +30% ship attack, +10% ship shields, +10% cargo, +35% ship speed                    |
-| The Stellar Spectre  | Frigate | 12.7 days  | 50,000 | 10,000 | 23,000 | 5,900  | 78,000 | +30% ship attack, +10% ship shields, +35% ship speed, +10% ship capture             |
+| Hero                 | Kind    | Unlocked   | Metal  | Energy | Attack | Shield | Health | Bonus                                                                                                          |
+| -------------------- | ------- | ---------- | ------ | ------ | ------ | ------ | ------ | -------------------------------------------------------------------------------------------------------------- |
+| Jack Spacerow        | Troop   | 16.1 hours | 1,125  | 0      | 130    | 50     | 250    | +30% troop attack, +15% troop health, +10% troop shields                                                       |
+| Blackbeard           | Troop   | 2.5 days   | 2,800  | 0      | 230    | 80     | 750    | +35% troop attack, +25% troop health, +15% troop shields                                                       |
+| Luna Bane            | Troop   | 1.8 days   | 2,800  | 0      | 200    | 80     | 700    | +35% troop attack, +25% troop health, +15% troop shields                                                       |
+| Henry Every          | Troop   | 16.1 hours | 1,125  | 0      | 130    | 50     | 250    | +30% troop attack, +15% troop health, +10% troop shields                                                       |
+| The Whydah           | Frigate | 4 minutes  | 600    | 200    | 160    | 40     | 560    | +10% cargo. Carries 20 troops and 6 fighters                                                                   |
+| Queen Anne's Revenge | Frigate | 5.1 days   | 20,000 | 5,000  | 6,600  | 1,700  | 22,500 | +25% ship attack, +10% ship shields, +20% cargo, +35% ship speed, +20% ship capture, +1 fleet, +10% production |
+| Royal Fortune        | Frigate | 8.7 days   | 30,000 | 8,000  | 18,000 | 4,650  | 61,500 | +30% ship attack, +10% ship shields, +10% cargo, +35% ship speed                                               |
+| The Stellar Spectre  | Frigate | 12.7 days  | 50,000 | 10,000 | 23,000 | 5,900  | 78,000 | +30% ship attack, +10% ship shields, +35% ship speed, +10% ship capture                                        |
 
 ### Cyborgs
 
@@ -319,7 +317,7 @@ strong troops, in the late game.
 | Unit Zero                 | Troop     | 6.5 hours | 850    | 0      | 90     | 30     | 210    | +25% troop training                                         |
 | The Oracle                | Troop     | 4.0 days  | 2,600  | 0      | 190    | 60     | 620    | +15% population, +10% troop attack                          |
 | Nova, the First Replicant | Troop     | 12.0 days | 4,500  | 0      | 270    | 80     | 860    | +20% troop attack, +15% troop health. Pierces shields       |
-| Alpha Link                | Carrier   | 5.4 days  | 12,000 | 2,000  | 780    | 930    | 8,350  | +20% ship building, +15% ship attack, sees invisible units  |
+| Alpha Link                | Carrier   | 5.4 days  | 12,000 | 2,000  | 780    | 930    | 8,350  | +20% ship building, +15% ship attack                        |
 | Doomsday                  | Destroyer | 12.9 days | 45,000 | 6,000  | 28,000 | 8,300  | 75,000 | all ships pierce shields, +20% ship attack. Pierces shields |
 
 ### Fotox
@@ -354,12 +352,12 @@ do not have the three shield researches. Little cargo. Their other researches ta
 | Explosive Spores | Orbital defense | 5 minutes | 270   | 120     | 160    | 0      | 440    | –       |
 | Solar Flower     | Orbital defense | 1.5 days  | 1,350 | 600     | 700    | 0      | 2,000  | –       |
 
-| Hero               | Kind    | Unlocked  | Metal  | Energy | Attack | Shield | Health  | Bonus                                                     |
-| ------------------ | ------- | --------- | ------ | ------ | ------ | ------ | ------- | --------------------------------------------------------- |
-| Xal, the Firstborn | Troop   | 6.9 hours | 1,100  | 0      | 130    | 0      | 310     | +20% troop health                                         |
-| Matriarch Nhea     | Troop   | 4.1 days  | 3,000  | 0      | 210    | 0      | 760     | +20% population, +10% troop health recovery               |
-| Leviathan          | Frigate | 5.1 days  | 20,000 | 3,500  | 5,550  | 0      | 20,500  | +10% ship health, +10% hull recovery                      |
-| Living Aurora      | Station | 14.0 days | 90,000 | 14,000 | 30,000 | 0      | 120,000 | +5% ship attack, +10% hull recovery, sees invisible units |
+| Hero               | Kind    | Unlocked  | Metal  | Energy | Attack | Shield | Health  | Bonus                                       |
+| ------------------ | ------- | --------- | ------ | ------ | ------ | ------ | ------- | ------------------------------------------- |
+| Xal, the Firstborn | Troop   | 6.9 hours | 1,100  | 0      | 130    | 0      | 310     | +20% troop health                           |
+| Matriarch Nhea     | Troop   | 4.1 days  | 3,000  | 0      | 210    | 0      | 760     | +20% population, +10% troop health recovery |
+| Leviathan          | Frigate | 5.1 days  | 20,000 | 3,500  | 5,550  | 0      | 20,500  | +10% ship health, +10% hull recovery        |
+| Living Aurora      | Station | 14.0 days | 90,000 | 14,000 | 30,000 | 0      | 120,000 | +5% ship attack, +10% hull recovery         |
 
 ### Ghosts
 
@@ -419,9 +417,10 @@ The names of units and researches cannot be repeated between races.
 
 ## Open decisions
 
-1. The humans start with 15 of population (+50%). Is that the extra population, or also add a bonus? _Today: only the 15._
+1. The humans start with 60 of population (+50%). Is that the extra population, or also add a bonus? _Today: only the 60._
 2. ✅ Which troops are airborne, and their price: decided by the owner, see above.
-3. Pirates have a battle station in the mid game with a hero, Libertalia. _Added as a proposal, to be confirmed._
+3. ✅ The pirates do not have a battle station in the mid game: the owner removed the Libertalia and the Fancy, and their
+   bonuses are now of the Queen Anne's Revenge.
 
 ## Tests
 

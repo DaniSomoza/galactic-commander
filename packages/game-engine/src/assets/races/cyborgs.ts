@@ -8,7 +8,7 @@ import { cyborgResearches } from '../researches/researches'
 import cyborgUnits from '../units/cyborgs/cyborgUnits'
 
 // their droids are weak, so they need more of them
-const CYBORGS_TROOPS_POPULATION = 20
+const CYBORGS_TROOPS_POPULATION = 80
 const CYBORGS_ALLOWED_PLANETS = 6
 const CYBORGS_INTERGALACTIC_TRAVEL_THRESHOLD = 14
 const CYBORGS_MAX_FLEETS_ALLOWED_BONUS = 3

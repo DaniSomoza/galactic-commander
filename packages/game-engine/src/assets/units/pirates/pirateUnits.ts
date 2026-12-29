@@ -705,11 +705,13 @@ const pirateQueenAnneRevengeHero: IUnit = {
   specials: [],
 
   bonus: {
-    FLEET_ATTACK_BONUS: 15,
+    FLEET_ATTACK_BONUS: 25,
     FLEET_SHIELD_BONUS: 10,
     FLEET_CARGO_BONUS: 20,
-    FLEET_SPEED_BONUS: 25,
-    FLEET_CAPTURE_BONUS: 10
+    FLEET_SPEED_BONUS: 35,
+    FLEET_CAPTURE_BONUS: 20,
+    MAX_FLEETS_ALLOWED_BONUS: 1,
+    RESOURCE_PRODUCTION_BONUS: 10
   }
 }
 
@@ -973,113 +975,6 @@ const pirateWhydahHero: IUnit = {
   }
 }
 
-// The Fancy (Star Fighter Hero)
-const pirateFancyHero: IUnit = {
-  name: 'SPACESHIP_PIRATE_FANCY_HERO_NAME',
-  description: 'SPACESHIP_PIRATE_FANCY_HERO_DESCRIPTION',
-
-  raceName: 'PIRATES_RACE_NAME',
-
-  type: 'SPACESHIP',
-  subtype: 'STAR_FIGHTER',
-
-  resourceCost: 1_200,
-  energyCost: 300,
-  buildBaseTime: 1_350_000,
-
-  stats: {
-    attack: 890,
-    shield: 185,
-    health: 2_500,
-    speed: 120,
-    cargo: 1_450,
-    starFighterCapacity: 0,
-    troopsCapacity: 0
-  },
-
-  isHero: true,
-  isInvisible: false,
-  isOrganic: false,
-  isCapturable: false,
-  isKamikaze: false,
-  isAirborne: false,
-  isSpecial: false,
-  hasShieldPiercing: false,
-
-  requirements: {
-    researches: [
-      { level: 4, research: PIRATE_FLEET_ATTACK_RESEARCH },
-      { level: 3, research: PIRATE_FLEET_SHIELD_RESEARCH },
-      { level: 4, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 5, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 5, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 5, research: PIRATE_FLEET_SPEED_RESEARCH }
-    ]
-  },
-
-  specials: [],
-
-  bonus: {
-    FLEET_ATTACK_BONUS: 10,
-    FLEET_SPEED_BONUS: 10,
-    FLEET_CAPTURE_BONUS: 10
-  }
-}
-
-// Libertalia (Battle Station Hero)
-const pirateLibertaliaHero: IUnit = {
-  name: 'SPACESHIP_PIRATE_LIBERTALIA_HERO_NAME',
-  description: 'SPACESHIP_PIRATE_LIBERTALIA_HERO_DESCRIPTION',
-
-  raceName: 'PIRATES_RACE_NAME',
-
-  type: 'SPACESHIP',
-  subtype: 'BATTLE_STATION',
-
-  resourceCost: 40_000,
-  energyCost: 6_000,
-  buildBaseTime: 45_000_000,
-
-  stats: {
-    attack: 11_000,
-    shield: 3_100,
-    health: 41_000,
-    speed: 360,
-    cargo: 7_350,
-    starFighterCapacity: 74,
-    troopsCapacity: 145
-  },
-
-  isHero: true,
-  isInvisible: false,
-  isOrganic: false,
-  isCapturable: false,
-  isKamikaze: false,
-  isAirborne: false,
-  isSpecial: false,
-  hasShieldPiercing: false,
-
-  requirements: {
-    researches: [
-      { level: 11, research: PIRATE_FLEET_ATTACK_RESEARCH },
-      { level: 9, research: PIRATE_FLEET_SHIELD_RESEARCH },
-      { level: 11, research: PIRATE_FLEET_HULL_RESEARCH },
-      { level: 12, research: PIRATE_FLEET_ENERGY_RESEARCH },
-      { level: 11, research: PIRATE_FLEET_BUILDING_RESEARCH },
-      { level: 11, research: PIRATE_FLEET_SPEED_RESEARCH },
-      { level: 10, research: PIRATE_FLEET_CARGO_RESEARCH }
-    ]
-  },
-
-  specials: [],
-
-  bonus: {
-    MAX_FLEETS_ALLOWED_BONUS: 1,
-    RESOURCE_PRODUCTION_BONUS: 10,
-    STEALTH_FLEETS_DETECTION_BONUS: true
-  }
-}
-
 // Pirate Defense (Defense)
 const pirateLaserCannon: IUnit = {
   name: 'DEFENSE_PIRATE_LASER_CANNON_NAME',
@@ -1147,8 +1042,6 @@ const pirateSpaceships: IUnit[] = [
   pirateGalleon,
   pirateWanderingHideout,
   pirateWhydahHero,
-  pirateFancyHero,
-  pirateLibertaliaHero,
   pirateQueenAnneRevengeHero,
   pirateRoyalFortuneHero,
   pirateStellarSpectreHero

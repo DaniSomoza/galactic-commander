@@ -13,7 +13,8 @@ import AlarmIcon from '@mui/icons-material/Alarm'
 import { UnitType, UnitTypes } from 'game-api-microservice/src/types/Unit'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 import { PlayerType } from 'game-api-microservice/src/types/Player'
-import computedBonus from 'game-engine/src/domain/bonus/computedBonus'
+import getSecond from 'game-engine/src/domain/shared/getSecond'
+import calculateBuildDuration from 'game-engine/src/domain/units/calculateBuildDuration'
 
 import { usePlayer } from '../../store/PlayerContext'
 import Loader from '../loader/Loader'
@@ -21,7 +22,6 @@ import { useTranslations } from '../../store/TranslationContext'
 import UnitCard from '../unit-card/UnitCard'
 import formatTimestamp from '../../utils/formatTimestamp'
 import formatTimer from '../../utils/formatTimer'
-import millisToSeconds from '../../utils/millisToSeconds'
 import { useBuildUnits } from '../../store/buildUnitsContext'
 
 type BuildUnitsQueueProps = {
@@ -45,6 +45,8 @@ function BuildUnitsQueue({ unitType }: BuildUnitsQueueProps) {
   const queue = selectedPlanet.unitBuild[path[unitType]].queue
   const showQueue = queue.length > 0
 
+  const queueItems = getQueueItems(selectedPlanet.unitBuild[path[unitType]], units, player.perks)
+
   return (
     <Paper variant="outlined">
       {showQueue ? (
@@ -56,9 +58,7 @@ function BuildUnitsQueue({ unitType }: BuildUnitsQueueProps) {
             overflowX: 'auto'
           }}
         >
-          {queue.map(({ unitName, amount }, index) => {
-            const unit = units.find((unit) => unit.name === unitName)
-
+          {queueItems.map(({ unit, amount, startBuildTime, endBuildTime }, index) => {
             const showNextArrow = index < queue.length - 1
 
             return (
@@ -70,7 +70,13 @@ function BuildUnitsQueue({ unitType }: BuildUnitsQueueProps) {
                   gap: 1
                 }}
               >
-                <QueueItem index={index} unit={unit!} amount={amount} player={player} />
+                <QueueItem
+                  index={index}
+                  unit={unit}
+                  amount={amount}
+                  startBuildTime={startBuildTime}
+                  endBuildTime={endBuildTime}
+                />
 
                 {showNextArrow && <ArrowRightAltRoundedIcon sx={{ transform: 'rotate(180deg)' }} />}
               </Stack>
@@ -105,12 +111,13 @@ export default BuildUnitsQueue
 
 type QueueItemProps = {
   index: number
-  unit: UnitType
+  unit?: UnitType
   amount: number
-  player: PlayerType
+  startBuildTime: number
+  endBuildTime: number
 }
 
-function QueueItem({ unit, amount, player, index }: QueueItemProps) {
+function QueueItem({ unit, amount, index, startBuildTime, endBuildTime }: QueueItemProps) {
   const { translate } = useTranslations()
 
   const { removeBuildUnitsFromQueue } = useBuildUnits()
@@ -121,13 +128,7 @@ function QueueItem({ unit, amount, player, index }: QueueItemProps) {
     return <Skeleton variant="rounded" height={'200px'} width={'200px'} />
   }
 
-  const buildUnitBonus = computedBonus(player.perks, 'TROOPS_TRAINING_BONUS')
-  const buildUnitDuration = millisToSeconds(unit.buildBaseTime * (100 / buildUnitBonus))
-  const countdown = buildUnitDuration * amount
-
-  async function removeFromQueue(index: number) {
-    await removeBuildUnitsFromQueue(index, unit.type)
-  }
+  const countdown = (endBuildTime - getSecond(Date.now())) / 1_000
 
   return (
     <Tooltip title={translate(unit.name)} arrow>
@@ -154,10 +155,22 @@ function QueueItem({ unit, amount, player, index }: QueueItemProps) {
             >
               <Paper variant="outlined">
                 <Tooltip
-                  title={translate(
-                    'BUILD_UNITS_QUEUE_END_DATE_TOOLTIP',
-                    formatTimestamp(countdown || 0)
-                  )}
+                  title={
+                    <div>
+                      <div>
+                        {translate(
+                          'BUILD_UNITS_QUEUE_START_DATE_TOOLTIP',
+                          formatTimestamp(startBuildTime)
+                        )}
+                      </div>
+                      <div>
+                        {translate(
+                          'BUILD_UNITS_QUEUE_END_DATE_TOOLTIP',
+                          formatTimestamp(endBuildTime)
+                        )}
+                      </div>
+                    </div>
+                  }
                   arrow
                 >
                   <Stack
@@ -199,7 +212,7 @@ function QueueItem({ unit, amount, player, index }: QueueItemProps) {
                 >
                   <IconButton
                     size="small"
-                    onClick={() => removeFromQueue(index)}
+                    onClick={() => removeBuildUnitsFromQueue(index, unit.type)}
                     aria-label={translate('BUILD_UNITS_QUEUE_REMOVE_ITEM_TOOLTIP')}
                     color="inherit"
                     sx={{ fontSize: '14px' }}
@@ -239,4 +252,24 @@ function QueueItem({ unit, amount, player, index }: QueueItemProps) {
       </div>
     </Tooltip>
   )
+}
+
+// Each item starts when the previous one ends, and the first one after the active build.
+function getQueueItems(
+  { queue, activeBuild }: PlanetType['unitBuild'][keyof PlanetType['unitBuild']],
+  units: UnitType[],
+  perks: PlayerType['perks']
+) {
+  let endBuildTime = activeBuild?.executeTaskAt || getSecond(Date.now())
+
+  return queue.map(({ unitName, amount }) => {
+    const unit = units.find((unit) => unit.name === unitName)
+    const startBuildTime = endBuildTime
+
+    if (unit) {
+      endBuildTime = getSecond(startBuildTime + calculateBuildDuration(unit, amount, perks))
+    }
+
+    return { unit, amount, startBuildTime, endBuildTime }
+  })
 }

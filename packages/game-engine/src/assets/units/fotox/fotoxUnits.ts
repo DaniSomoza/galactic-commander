@@ -1020,8 +1020,7 @@ const livingAuroraHero: IUnit = {
 
   bonus: {
     FLEET_ATTACK_BONUS: 5,
-    FLEET_HULL_REGENERATION_BONUS: 10,
-    STEALTH_FLEETS_DETECTION_BONUS: true
+    FLEET_HULL_REGENERATION_BONUS: 10
   }
 }
 

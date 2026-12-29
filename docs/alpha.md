@@ -64,19 +64,19 @@ They do not block the start:
 | Candidate                             | What happens today                                                                                                                        |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | **Fleets blocked after an error**     | If an arrival is rejected, its fleet stays in flight and uses a slot. The diagnostics will detect it. The owner needs a way to recover it |
-| **Empty sections**                    | Resources, Specials and Settings are in the menu without content, and the dashboard shows an empty box. Hide them                         |
+| **Empty sections**                    | The dashboard shows an empty box. Hide it                                                                                                 |
 | **"Schedule" buttons without effect** | They appear for researches and units but do nothing. Hide them or connect them to the API, which already accepts a date                   |
 | **Way to send feedback**              | There is none. An external channel is enough for a few friends                                                                            |
 
 ### Can wait
 
-| Candidate                                 | What happens today                                                                                                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Cancel scheduled orders**               | The player sees the pending orders in [Logs](game.md#logs), but cannot cancel them                                                                           |
-| **Forgotten password**                    | There is no way to recover an account. The owner can do it by hand                                                                                           |
-| **Bonuses without effect**                | `STEALTH_FLEETS_BONUS` (ghosts), `INTERGALACTIC_TRAVEL_BONUS` and the intergalactic threshold of each race are not used. Implement them or stop showing them |
-| **Failure messages of researches/builds** | When a queued or scheduled one is rejected, the player only sees it in Logs. Fleets do send a message                                                        |
-| **Size of the universe**                  | There are 2,880 planets whatever the number of players. A few friends may take long to meet                                                                  |
+| Candidate                                 | What happens today                                                                                                                                                                                                |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cancel scheduled orders**               | The player sees the pending orders in [Logs](game.md#logs), but cannot cancel them                                                                                                                                |
+| **Forgotten password**                    | There is no way to recover an account. The owner can do it by hand                                                                                                                                                |
+| **Bonuses without effect**                | `STEALTH_FLEETS_BONUS` (ghosts), `STEALTH_FLEETS_DETECTION_BONUS` (nothing gives it), `INTERGALACTIC_TRAVEL_BONUS` and the intergalactic threshold of each race are not used. Implement them or stop showing them |
+| **Failure messages of researches/builds** | When a queued or scheduled one is rejected, the player only sees it in Logs. Fleets do send a message                                                                                                             |
+| **Size of the universe**                  | There are 2,880 planets whatever the number of players. A few friends may take long to meet                                                                                                                       |
 
 Not proposed for the alpha: activatable specials, counterattacks, chat, more languages, moons and
 deep space. They stay in the [roadmap](roadmap.md).
