@@ -253,15 +253,15 @@ unloaded, carried away or dropped by ships that lose capacity. See [battle settl
 
 Fleet types (`domain/types/IFleet.ts`):
 
-| Fleet type                   | Status      | Rules                                                                                                                                    |
-| ---------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Explore planet               | implemented | exactly **one probe**, no resources; creates an exploration report and the planet becomes explored by the player; then the probe returns |
-| Deploy units                 | implemented | one-way flight to an explored planet, including planets outside your colonies                                                            |
-| Colonize                     | implemented | a deployment fleet with at least one troop can settle an explored, unowned planet if a slot is available at arrival                      |
-| [Attack](#attack)            | implemented | fight at an explored planet and return with eligible loot                                                                                |
-| Transport resources          | implemented | deposit a specified amount and return with the remainder                                                                                 |
-| [Conquer](#conquest)         | implemented | deploy at an explored planet and take it after 24 hours, with troops at the end                                                          |
-| Pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                            |
+| Fleet type                   | Status      | Rules                                                                                                                                         |
+| ---------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Explore planet               | implemented | exactly **one probe**, no resources; the planet becomes explored by the player and the probe returns; see the [reports](#exploration-reports) |
+| Deploy units                 | implemented | one-way flight to an explored planet, including planets outside your colonies                                                                 |
+| Colonize                     | implemented | a deployment fleet with at least one troop can settle an explored, unowned planet if a slot is available at arrival                           |
+| [Attack](#attack)            | implemented | fight at an explored planet and return with eligible loot                                                                                     |
+| Transport resources          | implemented | deposit a specified amount and return with the remainder                                                                                      |
+| [Conquer](#conquest)         | implemented | deploy at an explored planet and take it after 24 hours, with troops at the end                                                               |
+| Pirate attack, counterattack | planned     | see the [roadmap](roadmap.md)                                                                                                                 |
 
 ## Attack
 
@@ -540,7 +540,9 @@ immediate and cannot be scheduled. Returns and local missions cannot be recalled
 ## Automatic exploration
 
 An exploration can be automatic. When the probe returns, it leaves again in the same second for the
-next planet, without the player doing anything. Each trip is a normal exploration, with its report.
+next planet, without the player doing anything. It is for discovering planets, so it only reports the
+relevant ones: a trip has an [exploration report](#exploration-reports) if, at its arrival, the planet is
+special or has an owner. The other planets are explored too, but without a message.
 
 - **First planet:** the one chosen by the player.
 - **Next planets:** in the order of the coordinates (`1:1:1:1`, `1:1:1:2`...). Planets already explored
@@ -555,6 +557,7 @@ next planet, without the player doing anything. Each trip is a normal exploratio
   player leaves before, and can take the last slot or probe. The first trip of an automatic exploration
   is also an order of the player.
 - **Turning it off:** the player can do it at any moment of the trip. The probe completes it and lands.
+  If it had not arrived yet, that trip is a manual exploration and always has a report.
   [Recalling the fleet](#recalling-a-fleet) also turns it off.
 - Several can run at once, each one with its own probe and slot.
 - If the origin is lost, the probe stays in orbit there, as any other return.
@@ -562,8 +565,11 @@ next planet, without the player doing anything. Each trip is a normal exploratio
 
 ## Exploration reports
 
-When an explore fleet arrives, the player receives an **exploration report** (a message) with a
-snapshot of the planet at that moment: name, coordinates, owner and race, resources, resource
+A manual exploration always creates an **exploration report** (a message), for any planet. An
+[automatic one](#automatic-exploration) only does it if the planet is special or has an owner. To get
+the details of another planet, explore it manually.
+
+The report has a snapshot of the planet at that moment: name, coordinates, owner and race, resources, resource
 quality, special flags and units grouped by player and location. Orbital cargo is private.
 
 - **Invisible units** are shown as _cloaked units_ (same card as any unit, with `???` as the
@@ -641,7 +647,8 @@ The **result** is separate from the status. The status only tells if the order c
 completed task. A flight shows if it explored, delivered, colonized, started a conquest or returned, and the battle with its
 losses and loot. After a battle it also shows how the fleet ended: **destroyed** if nobody survived, or **on the surface**
 if there were survivors without a place in a ship. A conquest can start even if the fleet that
-ordered it was destroyed, thanks to an ally, so the log shows both things. It has a link to the battle or exploration report
+ordered it was destroyed, thanks to an ally, so the log shows both things. An automatic exploration without
+report is also in the log as explored. It has a link to the battle or exploration report
 while the player keeps that message. Each task has an identifier that can be copied to report a problem.
 
 ## Server status

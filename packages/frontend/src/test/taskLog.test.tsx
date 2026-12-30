@@ -128,6 +128,15 @@ it('only downloads an exploration report when the player opens it', async () => 
   ).toBeInTheDocument()
 })
 
+it('shows an exploration without report', async () => {
+  getTasks.mockResolvedValue(answer([{ ...flight, result: { outcome: 'EXPLORED' } }]))
+  open()
+  expect(await screen.findByTitle('Completada')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('Llegada de flota'))
+  expect(screen.getAllByText('Explorado').length).toBeGreaterThan(0)
+  expect(screen.queryByRole('button', { name: /Informe/ })).not.toBeInTheDocument()
+})
+
 it('has no link to a report that the player has deleted', async () => {
   // the server does not send the id of a deleted message
   const gone = { ...flight, result: { battle: 'WON' as const } }

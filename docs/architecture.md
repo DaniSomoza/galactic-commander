@@ -132,6 +132,10 @@ chooses the next planet at that moment, so it knows the probes that have really 
 player why the exploration stopped. Each continuation has its own transaction: a failure does not undo
 the arrivals, and the pending task runs in the next cycle.
 
+`settleArrival` always discovers the planet. `shouldCreateExplorationReport` decides if it also creates the
+report, with the fleet and the planet of that moment. If not, the units, the orbit and the players of the
+report are not read, no message is saved and the result of the task has no `explorationMessageId`.
+
 `POST /fleet/explorePlanet/stop` takes the finish task of the flight and only clears `isAutomatic`.
 
 At each second, finishes precede starts. In one transaction, `processArrivals`

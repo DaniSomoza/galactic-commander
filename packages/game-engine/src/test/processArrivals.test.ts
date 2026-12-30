@@ -52,7 +52,10 @@ async function expectConservedUnits(
   expect(remaining + casualties).toBe(initial)
 }
 
-test('one battle includes deployment, passive defense and a probe, even on replay', async () => {
+test.each([
+  ['a probe', false],
+  ['an automatic probe', true]
+])('one battle includes deployment, defense and %s, even on replay', async (_, isAutomatic) => {
   const ctx = await getFleetTestContext()
   const { player, toPlanet, fromPlanet, state } = ctx
   const other = await PlayerModel.create({
@@ -100,6 +103,7 @@ test('one battle includes deployment, passive defense and a probe, even on repla
   const tasks = await getTaskModel().find({ status: 'PENDING' })
   expect(tasks).toHaveLength(3)
   expect(new Set(tasks.map((t) => t.executeTaskAt)).size).toBe(1)
+  await FleetModel.updateOne({ fleetType: 'EXPLORE_FLEET_TYPE' }, { isAutomatic })
   await processTestTasks(tasks, state)
   await processTestTasks(tasks, state)
   const reports = await MessageModel.find({ type: 'BATTLE_REPORT_MESSAGE' })
@@ -122,7 +126,7 @@ test('one battle includes deployment, passive defense and a probe, even on repla
   })
   expect(done.find(({ result }) => !result?.battle)).toMatchObject({
     status: 'PROCESSED',
-    result: { outcome: 'EXPLORED', explorationMessageId: expect.any(String) }
+    result: { outcome: 'EXPLORED' }
   })
   expect(reports[0].data).toEqual(reports[1].data)
   const report = await readReport(reports[0].data)
@@ -141,7 +145,10 @@ test('one battle includes deployment, passive defense and a probe, even on repla
   expect(await PlayerUnitsModel.findOne({ planet: toPlanet._id, player: id })).toMatchObject({
     units: [{ amount: 1 }]
   })
-  expect(await MessageModel.countDocuments({ type: 'EXPLORATION_REPORT_MESSAGE' })).toBe(1)
+  // the planet is neutral and ordinary
+  expect(await MessageModel.countDocuments({ type: 'EXPLORATION_REPORT_MESSAGE' })).toBe(
+    isAutomatic ? 0 : 1
+  )
 })
 
 test('rollback preserves the fleet and only surviving ships return after the landing party dies', async () => {
