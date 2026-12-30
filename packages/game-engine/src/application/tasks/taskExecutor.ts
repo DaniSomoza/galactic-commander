@@ -1,6 +1,6 @@
 import { recordTask } from '../../infrastructure/metrics/engineMetrics'
 import { countFailure } from '../../infrastructure/metrics/engineStats'
-import { ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
+import { ITaskDocument, ITaskTypeDocument } from '../../infrastructure/mongodb/models/TaskModel'
 import taskRepository from '../../infrastructure/mongodb/repositories/taskRepository'
 import { TaskType, ERROR_TASK_STATUS, PROCESSED_TASK_STATUS } from '../../domain/types/ITask'
 import { failureContext, logger, taskContext } from '../../infrastructure/logging/engineLogger'
@@ -30,10 +30,21 @@ export function recordTaskFailure(
   })
 }
 
+function recordRejection(
+  context: ReturnType<typeof taskContext>,
+  errorCode: ITaskDocument['errorCode'],
+  durationMs: number,
+  attempts: number
+) {
+  recordTask(context.taskType, 'rejected', context.lagMs, durationMs, attempts)
+  logger.warn({ ...context, event: 'task_rejected', errorCode, durationMs, attempts })
+}
+
 export default async function executeTask<T extends TaskType>(
   task: ITaskTypeDocument<T>,
   second: number,
   transact: Transaction,
+  batch: ITaskDocument[],
   invalid?: GameEngineError
 ) {
   const started = Date.now()
@@ -88,21 +99,18 @@ export default async function executeTask<T extends TaskType>(
     }
     const reason = rejection
     stage = 'onError'
-    await transact(async () => {
+    const rejectedItems = await transact(async () => {
       // A malformed payload must never reach an error handler either.
-      if (!invalid) {
-        await TASK_HANDLER[task.type].onError?.(task, reason, second)
-      }
+      const items = invalid
+        ? undefined
+        : await TASK_HANDLER[task.type].onError?.(task, reason, second, batch)
       await complete(reason)
+      return items ?? []
     })
-    recordTask(task.type, 'rejected', context.lagMs, Date.now() - started, attempts)
-    logger.warn({
-      ...context,
-      event: 'task_rejected',
-      errorCode: reason.code,
-      durationMs: Date.now() - started,
-      attempts
-    })
+    recordRejection(context, reason.code, Date.now() - started, attempts)
+    for (const item of rejectedItems) {
+      recordRejection(taskContext(item, second), item.errorCode, item.processingDuration ?? 0, 1)
+    }
   } catch (error) {
     if (error instanceof TaskAlreadyProcessedError) {
       recordTask(task.type, 'skipped', context.lagMs, Date.now() - started, attempts)

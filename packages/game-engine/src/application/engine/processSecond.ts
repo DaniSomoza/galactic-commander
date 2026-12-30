@@ -17,7 +17,7 @@ export default async function processSecond(
     const invalid = validateTask(task)
 
     if (invalid) {
-      await executeTask(task, second, transact, invalid)
+      await executeTask(task, second, transact, batch, invalid)
     } else {
       batch.push(task)
     }
@@ -36,7 +36,7 @@ export default async function processSecond(
     const phase = batch.filter((task) => task.type === type)
     phase.sort((a, b) => a._id.toString().localeCompare(b._id.toString()))
     for (const task of phase) {
-      const children = await executeTask(task, second, transact)
+      const children = await executeTask(task, second, transact, batch)
       for (const child of children) {
         if (child.parentTaskId === task._id.toString() && child.executeTaskAt === second) {
           batch.push(child)

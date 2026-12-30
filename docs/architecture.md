@@ -201,9 +201,9 @@ at the last completed second, before a battle or a build that is already due.
 | `NEW_PLAYER_TASK`             | `processCreateNewPlayerTask`  |                                                      |
 | `UPDATE_RESEARCH_QUEUE`       | `updateResearchQueue`         |                                                      |
 | `UPDATE_BUILD_UNITS_QUEUE`    | `updateBuildUnitsQueue`       |                                                      |
-| `START_RESEARCH_TASK`         | `processStartResearchTask`    | next research of the queue (no resources)            |
+| `START_RESEARCH_TASK`         | `processStartResearchTask`    | first research of the queue that the rules accept    |
 | `FINISH_RESEARCH_TASK`        | `processFinishResearchTask`   |                                                      |
-| `START_BUILD_UNITS_TASK_TYPE` | `processStartBuildUnitsTask`  | next units of the build queue (resources, amount...) |
+| `START_BUILD_UNITS_TASK_TYPE` | `processStartBuildUnitsTask`  | first units of the build queue that the rules accept |
 | `FINISH_BUILD_UNITS_TASK`     | `processFinishBuildUnitsTask` |                                                      |
 | `CANCEL_RESEARCH_TASK`        | `cancelResearch`              |                                                      |
 | `CANCEL_BUILD_UNITS_TASK`     | `cancelBuildUnits`            |                                                      |
@@ -259,6 +259,26 @@ restores the item to the front of the same queue in one transaction. Builds keep
 original amount, planet and unit category. The active operation's finish resumes the queue.
 Direct orders that encounter a busy slot are rejected without changing the queue. See
 [late retries and stale edits](tech-debt.md) for limitations.
+
+#### Consecutive rejections
+
+When a start is rejected, `onError` checks the next items of the queue in memory
+(`findNextStart`, with `planResearch` or `planBuild`) until one can start or the queue ends. The
+player, the planet and the inventory are read once, because a rejection does not change them. One
+transaction saves the queue, an `ERROR` task for each rejected item and the pending start of the
+valid one, which is a normal task and validates everything again. So the cost in MongoDB depends on
+the number of queues, not on the number of rejections.
+
+The rejected items never were pending, but their records are the same as before: data, error,
+`fromQueue`, `correlationId` and a parent, which is the previous attempt. Their metrics and logs
+are written after the commit.
+
+Before, the rest of the second ran between two attempts, and it could change the result of the next
+one. `canCheckQueue` keeps that order. If the batch has other work of the same player (another queue,
+a cancellation, a departure) or any arrival, `onError` takes only one item and the others wait for the
+next batch. An arrival delays them one batch. Two queues of the same player that fail in the same
+second still advance one item per batch, because they can compete for the same resources, energy or
+population.
 
 Before scheduling a finish, the engine checks the calculated duration and timestamp.
 Non-finite or negative durations and unsafe timestamps are domain errors. Fractional build
