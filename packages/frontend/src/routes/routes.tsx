@@ -22,5 +22,7 @@ export const GAME_TASKS_PATH = 'tasks'
 
 export const GAME_SERVER_STATUS_PATH = 'server-status'
 
+export const GAME_CHANGELOG_PATH = 'changelog'
+
 // tools
 export const GAME_BATTLE_CALCULATOR_PATH = 'battle-calculator'
