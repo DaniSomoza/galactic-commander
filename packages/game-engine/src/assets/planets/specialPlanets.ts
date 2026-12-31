@@ -32,7 +32,8 @@ import magratheaUnits from '../units/specials/magratheaUnits'
 import aiurUnits from '../units/specials/aiurUnits'
 
 // Placed on random planets when the universe is created. Their coordinates are secret.
-// The images of an ordinary planet are provisional.
+// The images of an ordinary planet are provisional. To change one, its file goes in public/planets/special of the frontend.
+// The planets of a game that already started also need a migration.
 const specialPlanets: ISpecialPlanet[] = [
   {
     name: 'PLANET_ARRAKIS_NAME',
@@ -44,31 +45,31 @@ const specialPlanets: ISpecialPlanet[] = [
   {
     name: 'PLANET_KAMINO_NAME',
     description: 'PLANET_KAMINO_DESCRIPTION',
-    imgUrl: '/planets/planet_100_1.jpg',
+    imgUrl: '/planets/special/kamino.jpeg',
     units: kaminoUnits
   },
   {
     name: 'PLANET_CORUSCANT_NAME',
     description: 'PLANET_CORUSCANT_DESCRIPTION',
-    imgUrl: '/planets/planet_100_2.jpg',
+    imgUrl: '/planets/special/coruscant.jpeg',
     units: coruscantUnits
   },
   {
     name: 'PLANET_VULCAN_NAME',
     description: 'PLANET_VULCAN_DESCRIPTION',
-    imgUrl: '/planets/planet_100_3.jpg',
+    imgUrl: '/planets/special/vulcan.jpeg',
     units: vulcanUnits
   },
   {
     name: 'PLANET_CALADAN_NAME',
     description: 'PLANET_CALADAN_DESCRIPTION',
-    imgUrl: '/planets/planet_100_4.jpg',
+    imgUrl: '/planets/special/caladan.jpeg',
     units: caladanUnits
   },
   {
     name: 'PLANET_GIEDI_PRIME_NAME',
     description: 'PLANET_GIEDI_PRIME_DESCRIPTION',
-    imgUrl: '/planets/planet_100_5.jpg',
+    imgUrl: '/planets/special/giedi_prime.jpeg',
     units: giediPrimeUnits
   },
   {
