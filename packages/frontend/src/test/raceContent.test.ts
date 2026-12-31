@@ -1,5 +1,6 @@
 import fotoxUnits from 'game-engine/src/assets/units/fotox/fotoxUnits'
 import units from 'game-engine/src/assets/units/units'
+import fotox from 'game-engine/src/assets/races/fotox'
 import races from 'game-engine/src/assets/races/races'
 
 import english from '../translations/english.json'
@@ -31,15 +32,17 @@ it('describes every available race in both languages', () => {
   expect(keys.filter((key) => !(key in spanish))).toEqual([])
 })
 
-it('has the file of the image of every unit', () => {
-  const files = import.meta.glob('/public/**/*.jpeg')
-  const images = units.map(({ name }) => getImage(name))
+it('has the file of the image of every unit and research', () => {
+  const files = import.meta.glob(['/public/**/*.jpeg', '/public/**/*.jpg'])
+  const images = [...units, ...content].map(({ name }) => getImage(name))
 
   expect(images.filter((image) => !(`/public${image}` in files))).toEqual([])
 })
 
-it('has an image of every unit of the fotox', () => {
-  const pending = fotoxUnits.filter(({ name }) => getImage(name) === '/placeholder.jpeg')
+it('has an image of every unit and research of the fotox', () => {
+  const pending = [...fotoxUnits, ...fotox.researches].filter(
+    ({ name }) => getImage(name) === '/placeholder.jpeg'
+  )
 
   expect(pending).toEqual([])
 })
