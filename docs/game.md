@@ -182,7 +182,9 @@ units (`domain/bonus/upgradeBonus.ts`).
 - Each race has its own researches (`assets/researches`). Researching a level costs resources and
   time, both growing with the level (`domain/research/calculateResearchDuration.ts`,
   `domain/resources/calculateResearchResourceCost.ts`); `RESEARCH_BONUS` reduces the duration.
-- Only one research at a time per player, with a **queue** of next researches.
+- Only one research at a time per player, with a **queue** of next researches. When a research of the
+  queue cannot start (not enough resources), it is rejected and the next one is tried in the same
+  second. The rejected ones do not wait or return to the queue, and each one is in the task log.
   All research costs are paid from the principal planet, regardless of the selected colony.
 - Some researches unlock units (unit requirements), give bonuses, or increase the troops
   population (`isTroopsPopulationResearch`) or the fleet energy (`isFleetEnergyResearch`).
@@ -201,7 +203,11 @@ Units are built on a planet and belong to the race (or are special units):
   grow with researches and bonuses).
 - Each planet has 3 build lines (troops, spaceships, defenses), each one with one active build and
   a queue. Building costs `resourceCost × amount` and takes
-  `buildBaseTime × amount` reduced by the building bonuses.
+  `buildBaseTime × amount` reduced by the building bonuses. The items that cannot be built are
+  rejected like in the queue of researches.
+- The lists of troops, spaceships and defenses show the units that can be built on the planet and, after
+  them, the other units of the player on its surface (captured, or brought from a special planet). These
+  have no requirements or build buttons.
 - Units with a bonus give it to the player multiplied by the amount of units built (e.g. heroes).
 - Finished researches and units give **points** to the player (`Point` model), see the [ranking](#ranking).
 

@@ -11,7 +11,7 @@ async function processStartFleetTaskError(
 ) {
   const fleetErrorMessage = await createFleetErrorMessage(task, error.message, second, task.data)
 
-  return fleetErrorMessage?.save()
+  await fleetErrorMessage?.save()
 }
 
 export default processStartFleetTaskError

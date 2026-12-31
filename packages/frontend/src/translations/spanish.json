@@ -583,7 +583,6 @@
   "INVISIBLE_UNIT_TOOLTIP": "Invisible",
   "ORGANIC_SHIP_TOOLTIP": "Orgánica: no tiene escudo. En cada ronda de combate, su grupo recupera el {0}% del casco perdido, más tus bonificaciones, y pueden volver naves destruidas",
   "ORGANIC_UNIT_TOOLTIP": "Orgánica",
-  "OTHER_SHIPS_IN_THE_PLANET": "Otras naves en el planeta",
   "SHIP_CAPTURED_TOOLTIP": "Nave capturada",
   "NO_CAPTURABLE_UNIT_TOOLTIP": "No se puede capturar",
   "AIRBORNE_UNIT_TOOLTIP": "Aerotransportada: al aterrizar dispara en la primera ronda de combate. Las demás tropas esperan a la segunda",
