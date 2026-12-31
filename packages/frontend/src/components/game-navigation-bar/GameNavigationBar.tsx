@@ -19,6 +19,7 @@ import FortIcon from '@mui/icons-material/Fort'
 import CorporateFareIcon from '@mui/icons-material/CorporateFare'
 import EmailIcon from '@mui/icons-material/Email'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
+import CampaignIcon from '@mui/icons-material/Campaign'
 import GitHubIcon from '@mui/icons-material/GitHub'
 import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded'
 import CalculateRoundedIcon from '@mui/icons-material/CalculateRounded'
@@ -39,8 +40,10 @@ import {
   GAME_SETTINGS_PATH,
   GAME_BATTLE_CALCULATOR_PATH,
   GAME_TASKS_PATH,
-  GAME_SERVER_STATUS_PATH
+  GAME_SERVER_STATUS_PATH,
+  GAME_CHANGELOG_PATH
 } from '../../routes/routes'
+import { currentVersion } from '../../data/changelog'
 import { useTranslations } from '../../store/TranslationContext'
 import { useNavigationMenu } from '../../store/NavigationMenuContext'
 import { useMessages } from '../../store/MessagesContext'
@@ -182,15 +185,11 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
         <Divider />
 
         <ListItem disablePadding>
-          <ListItemButton
-            onClick={() =>
-              window.open('https://github.com/DaniSomoza/galactic-commander', '_blank')
-            }
-          >
+          <ListItemButton onClick={() => navigate(GAME_CHANGELOG_PATH)}>
             <ListItemIcon>
-              <GitHubIcon />
+              <CampaignIcon />
             </ListItemIcon>
-            <ListItemText primary={translate('NAV_BAR_CODE')} />
+            <ListItemText primary={translate('NAV_BAR_CHANGELOG')} />
             <Paper variant="outlined">
               <Typography
                 variant="caption"
@@ -201,9 +200,22 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
                   paddingRight: 0.8
                 }}
               >
-                v0.0.1
+                {currentVersion}
               </Typography>
             </Paper>
+          </ListItemButton>
+        </ListItem>
+
+        <ListItem disablePadding>
+          <ListItemButton
+            onClick={() =>
+              window.open('https://github.com/DaniSomoza/galactic-commander', '_blank')
+            }
+          >
+            <ListItemIcon>
+              <GitHubIcon />
+            </ListItemIcon>
+            <ListItemText primary={translate('NAV_BAR_CODE')} />
           </ListItemButton>
         </ListItem>
 
