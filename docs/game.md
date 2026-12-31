@@ -149,7 +149,8 @@ Special planets show the star of the heroes and a description. Each one has its 
 ## Resources
 
 - The planets of the player are always on the right of the screen (over the page in a narrow one), the principal
-  one first. Pressing one selects it. A remote garrison does not grant control. Selecting a planet changes the local balance, production
+  one first. Each one shows a small image of the troop, spaceship and defense that it is building. Pressing one
+  selects it. A remote garrison does not grant control. Selecting a planet changes the local balance, production
   quality, stationed units, build queues and default fleet origin. Switching planets leaves
   production running. The selection survives player data refreshes and falls back to the
   principal planet when the selected colony is lost.

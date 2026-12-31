@@ -1448,6 +1448,7 @@
   "TASK_LOG_FATE_LANDED": "On the surface",
   "TASK_LOG_REQUESTED_UNITS": "Requested units",
   "TASK_LOG_REQUESTED_CARGO": "Requested resources",
+  "PLANETS_BAR_BUILD": "Under construction: {0} × {1}. Ends: {2}",
   "PLANETS_BAR_SELECT": "Select the planet {0} ({1})",
   "HEADER_OPEN_MENU": "Open the menu",
   "HEADER_CLOSE_MENU": "Close the menu"

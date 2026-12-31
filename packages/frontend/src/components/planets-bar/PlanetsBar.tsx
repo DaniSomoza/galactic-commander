@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 
 import { HEADER_HEIGHT } from '../../constants'
+import useBuildsRefresh from '../../hooks/useBuildsRefresh'
 import { usePlayer } from '../../store/PlayerContext'
 import { usePlayerResources } from '../../store/PlayerResourcesContext'
 import { useTranslations } from '../../store/TranslationContext'
@@ -17,13 +18,14 @@ import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import formatNumber from '../../utils/formatNumber'
 import AbandonPlanetButton from '../abandon-planet/AbandonPlanetButton'
 import AbandonPlanetDialog from '../abandon-planet/AbandonPlanetDialog'
+import PlanetBuilds from '../planet-builds/PlanetBuilds'
 import PlanetCard from '../planet-card/PlanetCard'
 
 // Planets of the player, to choose the selected one. It is a column on the right of the screen, or a
 // row over the page if the screen is narrow.
 function PlanetsBar() {
   const { translate } = useTranslations()
-  const { player, selectedPlanet, selectPlanet } = usePlayer()
+  const { player, selectedPlanet, selectPlanet, loadPlayer } = usePlayer()
   const { resources } = usePlayerResources()
   // Kept here, so the dialog can explain an error after the planet leaves the list.
   const [planetToAbandon, setPlanetToAbandon] = useState<PlanetType>()
@@ -31,6 +33,14 @@ function PlanetsBar() {
   // the principal planet is the first one
   const planets = [...(player?.planets.colonies ?? [])].sort(
     (a, b) => Number(b.isPrincipal) - Number(a.isPrincipal)
+  )
+
+  const selectedAddress = selectedPlanet && formatCoordinatesLabel(selectedPlanet.coordinates)
+
+  // BuildUnitsProvider already refreshes the builds of the selected planet
+  useBuildsRefresh(
+    planets.filter((planet) => formatCoordinatesLabel(planet.coordinates) !== selectedAddress),
+    loadPlayer
   )
 
   return (
@@ -58,8 +68,7 @@ function PlanetsBar() {
 
       {planets.map((planet) => {
         const address = formatCoordinatesLabel(planet.coordinates)
-        const isSelected =
-          !!selectedPlanet && address === formatCoordinatesLabel(selectedPlanet.coordinates)
+        const isSelected = address === selectedAddress
         const balance = resources[address]
 
         return (
@@ -86,6 +95,7 @@ function PlanetsBar() {
               }}
             >
               <PlanetCard planet={planet}>
+                <PlanetBuilds planet={planet} />
                 {balance !== undefined && (
                   <Box sx={{ position: 'absolute', right: 0, bottom: 0, padding: 1 }}>
                     <Paper variant="outlined">
