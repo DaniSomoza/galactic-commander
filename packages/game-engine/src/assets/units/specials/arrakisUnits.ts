@@ -90,7 +90,7 @@ const sandworm: IUnit = {
 
   resourceCost: 900,
   energyCost: 100,
-  buildBaseTime: 150_000,
+  buildBaseTime: 1_800_000,
 
   stats: {
     attack: 280,

@@ -12,7 +12,7 @@ game engine when their time arrives, even if the player is offline.
 - Each deployment hosts one game. Each account chooses a race and has one player.
 - The map has `3 galaxies × 8 sectors × 10 systems × 12 planets` (2.880 planets), see
   `domain/types/IPlanet.ts`. Planet coordinates are written `galaxy:sector:system:planet` (`1:2:3:4`).
-- Every planet has a **resource quality** (10% - 100%, and 1.000% on [Arrakis](#special-planets)) and an amount of **resources** (one
+- Every planet has a **resource quality** (10% - 100%, and more on the [special planets](#special-planets)) and an amount of **resources** (one
   resource type for now, `metal`).
 - A planet can be **explored** by a player (`exploredBy`). Unexplored planets are shown hidden in
   the galaxy view (no name, no data).
@@ -83,13 +83,13 @@ fiction universes. The [catalog](special-planets.md) has all their units and val
 
 - **Place:** random and secret, decided when the universe is created. A player discovers it by
   exploring it. It is never a principal planet.
-- **Production:** 100% of resource quality, unless its content sets another one (`resourceQuality` in
-  `assets/planets/specialPlanets.ts`). Only **Arrakis** does: 1.000%, like ten planets of 100%. It produces 10 resources per
-  second, 36.000 per hour and 864.000 per day, before the bonuses of its owner.
+- **Production:** 200% of resource quality, unless its content sets another one (`resourceQuality` in
+  `assets/planets/specialPlanets.ts`). Only **Arrakis** does: 300%, like three planets of 100%. It produces 3 resources per
+  second, 10.800 per hour and 259.200 per day, before the bonuses of its owner.
 - The quality belongs to the planet. It does not change with the owner and gives nothing to the other planets of the player. The
   normal rules apply: a neutral planet produces without bonuses, and the ones of an owner only count while they own it.
 - **Start:** the initial resources (100 - 10.000) and the [initial garrison](#initial-garrisons) are always those of a planet of
-  100%, also on Arrakis.
+  100%.
 - **Building:** only the owner, only on that planet, and without researches. The units use
   population and energy like the others. Allies do not share them.
 - **Bonus:** the planet itself gives none. It comes from its heroes, while the player has them. Not every planet has a hero.

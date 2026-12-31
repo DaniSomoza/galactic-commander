@@ -2,7 +2,9 @@ import getInitialResources from './getInitialResources'
 import getRandomNumber from '../shared/getRandomNumber'
 import { IPlanet, ISpecialPlanet } from '../types/IPlanet'
 
-export const SPECIAL_PLANET_QUALITY = 100
+export const SPECIAL_PLANET_QUALITY = 200
+// the quality only changes the production: they start with the resources of a planet of 100%
+const INITIAL_RESOURCES_QUALITY = 100
 
 // Turns random planets of a new universe into the special ones. Any planet can be chosen, once.
 // Their units are linked later, because they do not exist in the database yet.
@@ -19,8 +21,7 @@ function placeSpecialPlanets(planets: IPlanet[], specialPlanets: ISpecialPlanet[
       imgUrl,
       isSpecial: true,
       resourceQuality: resourceQuality ?? SPECIAL_PLANET_QUALITY,
-      // the quality only changes the production, not the initial resources
-      resources: getInitialResources(SPECIAL_PLANET_QUALITY)
+      resources: getInitialResources(INITIAL_RESOURCES_QUALITY)
     }
   }
 
