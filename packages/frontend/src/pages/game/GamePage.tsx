@@ -161,7 +161,7 @@ function GamePage() {
             </Stack>
 
             {/* Own flights, deployed units and incoming fleets */}
-            <FleetsOverview isVisible={showFleets} showEmptyMessage={isFleetsSection} />
+            <FleetsOverview isVisible={showFleets} isFleetsSection={isFleetsSection} />
 
             {/* current selected Page */}
             <Box component="main">

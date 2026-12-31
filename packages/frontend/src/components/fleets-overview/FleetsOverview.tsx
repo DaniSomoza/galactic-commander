@@ -11,6 +11,7 @@ import { useTranslations } from '../../store/TranslationContext'
 import useIncomingFleets from '../../hooks/useIncomingFleets'
 import usePolling from '../../hooks/usePolling'
 import { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
+import getGarrisons from '../../utils/getGarrisons'
 import getDeployments, { Deployment } from '../../utils/getDeployments'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import ActiveFleet from '../active-fleet/ActiveFleet'
@@ -20,21 +21,22 @@ import DeployedUnits from './DeployedUnits'
 import IncomingFleet from './IncomingFleet'
 import ForeignUnits from './ForeignUnits'
 import PlanetConquest from './PlanetConquest'
+import PlanetUnitsCard from './PlanetUnitsCard'
 
 const REFRESH_INTERVAL = 15_000
 const ARRIVAL_REFRESH_DELAY = 2_000
 
 type FleetsOverviewProps = {
   isVisible: boolean
-  // the section of the fleets has no other content
-  showEmptyMessage?: boolean
+  // it also shows the units on the planets of the player, and a message without fleets
+  isFleetsSection?: boolean
 }
 
 // Fleet overview of the main interface: own flights, units deployed on foreign planets, fleets
 // of other players heading to or leaving planets of the player (or where it has units) and units
 // of other players already there.
 // Where it is not visible, it still refreshes the player.
-function FleetsOverview({ isVisible, showEmptyMessage = false }: FleetsOverviewProps) {
+function FleetsOverview({ isVisible, isFleetsSection = false }: FleetsOverviewProps) {
   const { translate } = useTranslations()
   const { player, selectedPlanet } = usePlayer()
   const { fleets } = useFleet()
@@ -59,6 +61,7 @@ function FleetsOverview({ isVisible, showEmptyMessage = false }: FleetsOverviewP
   }
 
   const deployments = getDeployments(player)
+  const garrisons = isFleetsSection ? getGarrisons(player) : []
   const arriving = incomingFleets.filter((fleet) => fleet.direction === 'incoming')
   const leaving = incomingFleets.filter((fleet) => fleet.direction === 'outgoing')
 
@@ -68,7 +71,7 @@ function FleetsOverview({ isVisible, showEmptyMessage = false }: FleetsOverviewP
 
   return (
     <>
-      {showEmptyMessage && isEmpty && isLoaded && !isOutdated && (
+      {isFleetsSection && isEmpty && isLoaded && !isOutdated && (
         <Paper variant="outlined" sx={{ padding: 2 }}>
           <Typography variant="body2" color="textSecondary">
             {translate('FLEETS_OVERVIEW_EMPTY')}
@@ -139,6 +142,22 @@ function FleetsOverview({ isVisible, showEmptyMessage = false }: FleetsOverviewP
         <FleetsSection title={translate('FLEETS_OVERVIEW_FOREIGN', foreignUnits.length)}>
           {foreignUnits.map((units) => (
             <ForeignUnits key={units.id} foreignUnits={units} />
+          ))}
+        </FleetsSection>
+      )}
+
+      {garrisons.length > 0 && (
+        <FleetsSection title={translate('FLEETS_OVERVIEW_GARRISONS', garrisons.length)}>
+          {garrisons.map(({ planet, units }) => (
+            <PlanetUnitsCard
+              key={formatCoordinatesLabel(planet.coordinates)}
+              testId="garrison"
+              planet={planet}
+              isOrbit={false}
+              units={units}
+              player={player}
+              details={[]}
+            />
           ))}
         </FleetsSection>
       )}

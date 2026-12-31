@@ -1153,6 +1153,7 @@
   "FLEETS_OVERVIEW_EMPTY": "No hay flotas en vuelo, unidades en otros planetas ni flotas de otros jugadores. Envía tus flotas desde la sección Galaxia.",
   "FLEETS_OVERVIEW_IN_FLIGHT": "Flotas en vuelo ({0})",
   "FLEETS_OVERVIEW_DEPLOYED": "Unidades desplegadas en otros planetas ({0})",
+  "FLEETS_OVERVIEW_GARRISONS": "Unidades en tus planetas ({0})",
   "FLEETS_OVERVIEW_INCOMING": "Flotas entrantes ({0})",
   "FLEETS_OVERVIEW_OUTGOING": "Flotas salientes ({0})",
   "FLEETS_OVERVIEW_OUTDATED": "No se han podido actualizar las flotas: la información puede estar desactualizada.",

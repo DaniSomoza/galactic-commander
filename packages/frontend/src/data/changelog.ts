@@ -2,6 +2,14 @@
 // add the new ones at the beginning.
 export const changelog = [
   {
+    version: 'v0.0.4',
+    date: '2026-12-31',
+    title: 'Las unidades de tus planetas en la sección de flotas',
+    changes: [
+      'La sección Flotas también muestra las unidades que tienes en cada uno de tus planetas.'
+    ]
+  },
+  {
     version: 'v0.0.3',
     date: '2026-12-31',
     title: 'Nueva sección de flotas e imágenes de los planetas especiales',

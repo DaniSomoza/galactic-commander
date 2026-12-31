@@ -37,10 +37,10 @@ vi.mock('../components/active-units-build/ActiveUnitsBuild', () => nothing)
 vi.mock('../components/planets-bar/PlanetsBar', () => nothing)
 vi.mock('../components/messages-button/MessagesButton', () => nothing)
 vi.mock('../components/fleets-overview/FleetsOverview', () => ({
-  default: ({ isVisible, showEmptyMessage }: Record<string, boolean>) => (
+  default: ({ isVisible, isFleetsSection }: Record<string, boolean>) => (
     <>
       {isVisible && <p>fleets</p>}
-      {showEmptyMessage && <p>empty message</p>}
+      {isFleetsSection && <p>empty message</p>}
     </>
   )
 }))

@@ -162,10 +162,10 @@ vi.mock('../endpoints/game/galaxyEndpoints', () => ({
   getGalaxy: async () => ({ data: { planets: [target] } })
 }))
 
-function renderOverview(isVisible = true, showEmptyMessage = false) {
+function renderOverview(isVisible = true, isFleetsSection = false) {
   render(
     <TranslationsProvider>
-      <FleetsOverview isVisible={isVisible} showEmptyMessage={showEmptyMessage} />
+      <FleetsOverview isVisible={isVisible} isFleetsSection={isFleetsSection} />
     </TranslationsProvider>
   )
 }
@@ -380,6 +380,69 @@ it('keeps the error when the probe arrives before its automatic exploration is t
   reject(new Error())
   expect(await screen.findByText(/^No se ha podido apagar/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /^Apagar la exploración automática/ })).toBeEnabled()
+})
+
+describe('the units on the planets of the player', () => {
+  const garrisons = () => screen.queryByRole('region', { name: /^Unidades en tus planetas/ })
+  const second = {
+    ...home,
+    isPrincipal: false,
+    name: 'Second',
+    coordinates: { ...home.coordinates, planet: 5 }
+  }
+  const cannon = { ...probe, type: 'DEFENSE', name: 'Cannon' }
+
+  beforeEach(() => {
+    army = {
+      planets: {
+        principal: home,
+        colonies: [{ ...away, isPrincipal: false }, second, { ...home, isPrincipal: true }]
+      },
+      units: [
+        {
+          planet: second,
+          units: [
+            { unit: troop, amount: 12 },
+            { unit: cannon, amount: 4 },
+            { unit: fighter, amount: 0 }
+          ]
+        },
+        { planet: away, units: [{ unit: probe, amount: 0 }] },
+        ...surface
+      ],
+      fleets: []
+    }
+  })
+
+  it('shows them in the section of the fleets, without the empty planets', () => {
+    renderOverview(true, true)
+    expect(garrisons()).toHaveAccessibleName('Unidades en tus planetas (2)')
+
+    // the principal planet is the first one
+    const [first, last] = within(garrisons()!)
+      .getAllByTestId('garrison')
+      .map((card) => within(card))
+    expect(first.getByAltText('Base')).toBeInTheDocument()
+    expect(last.getByText('12')).toBeInTheDocument()
+    fireEvent.click(last.getByRole('button', { name: 'Ver las unidades en Second' }))
+    expect(last.getByAltText('Trooper')).toBeInTheDocument()
+    expect(last.getByAltText('Cannon')).toBeInTheDocument()
+    expect(last.queryByAltText('Fighter')).not.toBeInTheDocument()
+
+    // the units on the planets of others are still apart
+    expect(section(/Unidades desplegadas en otros planetas \(1\)/)).toBeDefined()
+  })
+
+  it('does not show them in the other sections', () => {
+    renderOverview()
+    expect(garrisons()).toBeNull()
+  })
+
+  it('does not show the section without units', () => {
+    army = { units: [], fleets: [] }
+    renderOverview(true, true)
+    expect(garrisons()).toBeNull()
+  })
 })
 
 const message = () => screen.queryByText(/^No hay flotas en vuelo/)
