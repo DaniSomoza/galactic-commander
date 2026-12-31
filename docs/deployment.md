@@ -525,7 +525,16 @@ is stopped for using too much memory, `sudo docker inspect --format '{{.State.OO
 
 ## Publish a version
 
-Only the owner does it, from an updated `main`:
+Only the owner does it. First, add the version at the beginning of
+[`changelog.ts`](../packages/frontend/src/data/changelog.ts) and merge it into `main`. The game shows it in **What's new** and
+in the menu. It needs:
+
+- the version, the same as the tag
+- the date of publication
+- a short title
+- the changes that matter to the players, in Spanish and without technical details
+
+Then, from an updated `main`:
 
 ```bash
 git tag v0.0.1 && git push origin v0.0.1
