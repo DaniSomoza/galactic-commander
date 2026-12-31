@@ -3,6 +3,7 @@ import { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { vi } from 'vitest'
 
+import { NavigationMenuProvider } from '../store/NavigationMenuContext'
 import GamePage from '../pages/game/GamePage'
 import * as routes from '../routes/routes'
 
@@ -47,7 +48,11 @@ function renderSection(path: string) {
     [{ path: '/', element: <GamePage />, children: sections.map((path) => ({ path })) }],
     { initialEntries: [path] }
   )
-  render(<RouterProvider router={router} />)
+  render(
+    <NavigationMenuProvider>
+      <RouterProvider router={router} />
+    </NavigationMenuProvider>
+  )
   return router
 }
 

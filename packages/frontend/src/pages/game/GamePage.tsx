@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
+import Backdrop from '@mui/material/Backdrop'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 
@@ -26,6 +27,7 @@ import { BuildUnitsProvider, useBuildUnits } from '../../store/buildUnitsContext
 import ActiveResearch from '../../components/active-research/ActiveResearch'
 import ActiveUnitsBuild from '../../components/active-units-build/ActiveUnitsBuild'
 import DefensesLabel from '../../components/defenses-label/DefensesLabel'
+import { useNavigationMenu } from '../../store/NavigationMenuContext'
 import { FleetProvider } from '../../store/FleetContext'
 import { MessagesProvider } from '../../store/MessagesContext'
 import ConnectionError from '../../components/connection-error/ConnectionError'
@@ -49,6 +51,7 @@ function GamePage() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   useScrollToTop()
+  const { isSmallScreen, isMenuOpen, closeMenu } = useNavigationMenu()
 
   const { status, retry } = usePlayerStatus()
 
@@ -76,13 +79,21 @@ function GamePage() {
   return (
     <>
       {/* Game Navigation Left Bar */}
+      {isSmallScreen && (
+        <Backdrop
+          open={isMenuOpen}
+          onClick={closeMenu}
+          sx={{ zIndex: (theme) => theme.zIndex.appBar - 1 }}
+        />
+      )}
       <GameNavigationBar drawerWidth={DRAWER_WIDTH} />
 
       <Stack
         sx={{
           flexDirection: { xs: 'column-reverse', lg: 'row' },
           alignItems: { lg: 'flex-start' },
-          paddingLeft: `${DRAWER_WIDTH}px`
+          // the menu is over the page in the small screens
+          paddingLeft: { md: `${DRAWER_WIDTH}px` }
         }}
       >
         {/* Player game stats */}

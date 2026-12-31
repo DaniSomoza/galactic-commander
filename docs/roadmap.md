@@ -31,18 +31,18 @@ scheduled tasks processed by the game engine, so players can plan their moves ah
 
 ### Players and game content
 
-| Item                                                               | Status                                                |
-| ------------------------------------------------------------------ | ----------------------------------------------------- |
-| Select a race, player dashboard                                    | ✅                                                    |
-| Races, researches and units as code (migrations)                   | ✅                                                    |
-| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                                    |
-| Content of humans, cyborgs, fotox and ghosts                       | 🟡 images pending: [alpha](alpha/08-races-content.md) |
-| Content of saurians and elders (after the alpha, disabled today)   | ⬜                                                    |
-| Special planets with their units and heroes (31)                   | 🟡 images pending: [catalog](special-planets.md)      |
-| Initial neutral garrisons                                          | ✅ [game rules](game.md#initial-garrisons)            |
-| Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet)          |
-| More galaxies depending on the number of players ❓                | ⬜                                                    |
-| Moons, deep space ❓                                               | ⬜                                                    |
+| Item                                                               | Status                                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------- |
+| Select a race, player dashboard                                    | ✅                                                         |
+| Races, researches and units as code (migrations)                   | ✅                                                         |
+| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                                         |
+| Content of humans, cyborgs, fotox and ghosts                       | 🟡 some images pending: [alpha](alpha/08-races-content.md) |
+| Content of saurians and elders (after the alpha, disabled today)   | ⬜                                                         |
+| Special planets with their units and heroes (31)                   | 🟡 images pending: [catalog](special-planets.md)           |
+| Initial neutral garrisons                                          | ✅ [game rules](game.md#initial-garrisons)                 |
+| Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet)               |
+| More galaxies depending on the number of players ❓                | ⬜                                                         |
+| Moons, deep space ❓                                               | ⬜                                                         |
 
 ### Researches and units
 
@@ -145,6 +145,7 @@ the player (new task types to activate and to restore them).
 | Messages inbox, exploration reports, fleet error messages                                     | ✅                                                |
 | Schedule tasks                                                                                | 🟡 fleets only (researches and units: UI pending) |
 | Fleets overview only in the sections that use it, and planets of the player always in sight   | ✅                                                |
+| Units in order of unlock, and side menu with a button in the small screens                    | ✅                                                |
 | Player tasks section ([Logs](game.md#logs)): see the tasks, cancel scheduled orders           | 🟡 cancel pending                                 |
 | Planets section                                                                               | ✅ [rules](game.md#planets-section)               |
 | Dashboard page                                                                                | 🟡 only the bonuses and the fleets                |

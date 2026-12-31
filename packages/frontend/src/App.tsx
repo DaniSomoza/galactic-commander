@@ -29,6 +29,7 @@ import ActivateUserPage from './pages/auth/ActivateUserPage'
 import GamePage from './pages/game/GamePage'
 import CreatePlayerPage from './pages/game/CreatePlayer'
 import { AuthorizationProvider } from './store/AuthorizationContext'
+import { NavigationMenuProvider } from './store/NavigationMenuContext'
 import GameDashboardPage from './pages/game/GameDashboardPage'
 import GameResearchPage from './pages/game/GameResearchPage'
 import GameTroopsPage from './pages/game/GameTroopsPage'
@@ -49,11 +50,13 @@ function App() {
     <TranslationsProvider>
       <ThemeProvider>
         <AuthorizationProvider>
-          <Header />
+          <NavigationMenuProvider>
+            <Header />
 
-          <div style={{ paddingTop: '64px' }}>
-            <RouterProvider router={AppRoutes} />
-          </div>
+            <div style={{ paddingTop: '64px' }}>
+              <RouterProvider router={AppRoutes} />
+            </div>
+          </NavigationMenuProvider>
         </AuthorizationProvider>
       </ThemeProvider>
     </TranslationsProvider>

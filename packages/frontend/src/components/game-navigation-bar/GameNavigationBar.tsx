@@ -42,6 +42,7 @@ import {
   GAME_SERVER_STATUS_PATH
 } from '../../routes/routes'
 import { useTranslations } from '../../store/TranslationContext'
+import { useNavigationMenu } from '../../store/NavigationMenuContext'
 import { useMessages } from '../../store/MessagesContext'
 import { HEADER_HEIGHT } from '../../constants'
 
@@ -53,10 +54,13 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
   const { translate } = useTranslations()
   const { unreadMessages } = useMessages()
   const navigate = useNavigate()
+  const { isSmallScreen, isMenuOpen, closeMenu } = useNavigationMenu()
 
   return (
     <Drawer
-      variant="permanent"
+      // persistent and not temporary: the button of the header has to work while the menu is open
+      variant={isSmallScreen ? 'persistent' : 'permanent'}
+      open={isMenuOpen}
       sx={{
         width: drawerWidth,
         flexShrink: 0,
@@ -65,12 +69,13 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
           top: HEADER_HEIGHT,
           height: `calc(100% - ${HEADER_HEIGHT})`,
           width: drawerWidth,
-          boxSizing: 'border-box'
+          boxSizing: 'border-box',
+          zIndex: (theme) => theme.zIndex.appBar - 1
         },
         [`& .MuiListItemIcon-root`]: { minWidth: 36 }
       }}
     >
-      <List dense disablePadding>
+      <List dense disablePadding onClick={closeMenu}>
         <ListItem disablePadding>
           <ListItemButton onClick={() => navigate(GAME_DASHBOARD_PATH)}>
             <ListItemIcon>
