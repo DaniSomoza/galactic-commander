@@ -18,7 +18,7 @@ Criteria:
   garrison of a planet of 100%.
 - Only heroes give bonuses. Most are between 5% and 30%. The strongest one is the 40% of troop attack of the Lisan al Gaib.
   A few are not a percentage, like extra planets or extra fleets.
-- Arrakis, Kamino, Coruscant, Vulcan, Caladan and Giedi Prime have their own image. The others are provisional.
+- The planets from Arrakis to Epsilon III have their own image. The images of the others are provisional.
 
 ## Planets
 

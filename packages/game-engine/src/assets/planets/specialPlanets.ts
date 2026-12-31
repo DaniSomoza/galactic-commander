@@ -75,61 +75,61 @@ const specialPlanets: ISpecialPlanet[] = [
   {
     name: 'PLANET_SALUSA_SECUNDUS_NAME',
     description: 'PLANET_SALUSA_SECUNDUS_DESCRIPTION',
-    imgUrl: '/planets/planet_100_6.jpg',
+    imgUrl: '/planets/special/salusa_secundus.jpeg',
     units: salusaSecundusUnits
   },
   {
     name: 'PLANET_TERMINUS_NAME',
     description: 'PLANET_TERMINUS_DESCRIPTION',
-    imgUrl: '/planets/planet_100_7.jpg',
+    imgUrl: '/planets/special/terminus.jpeg',
     units: terminusUnits
   },
   {
     name: 'PLANET_VEGETA_NAME',
     description: 'PLANET_VEGETA_DESCRIPTION',
-    imgUrl: '/planets/planet_100_8.jpg',
+    imgUrl: '/planets/special/vegeta.jpeg',
     units: vegetaUnits
   },
   {
     name: 'PLANET_TARANIS_NAME',
     description: 'PLANET_TARANIS_DESCRIPTION',
-    imgUrl: '/planets/planet_100_9.jpg',
+    imgUrl: '/planets/special/taranis.jpeg',
     units: taranisUnits
   },
   {
     name: 'PLANET_OTHALA_NAME',
     description: 'PLANET_OTHALA_DESCRIPTION',
-    imgUrl: '/planets/planet_100_10.jpg',
+    imgUrl: '/planets/special/othala.jpeg',
     units: othalaUnits
   },
   {
     name: 'PLANET_ATHOS_NAME',
     description: 'PLANET_ATHOS_DESCRIPTION',
-    imgUrl: '/planets/planet_100_8.jpg',
+    imgUrl: '/planets/special/athos.jpeg',
     units: athosUnits
   },
   {
     name: 'PLANET_JUNCTION_NAME',
     description: 'PLANET_JUNCTION_DESCRIPTION',
-    imgUrl: '/planets/planet_100_11.jpg',
+    imgUrl: '/planets/special/junction.jpeg',
     units: junctionUnits
   },
   {
     name: 'PLANET_CAPRICA_NAME',
     description: 'PLANET_CAPRICA_DESCRIPTION',
-    imgUrl: '/planets/planet_100_12.jpg',
+    imgUrl: '/planets/special/caprica.jpeg',
     units: capricaUnits
   },
   {
     name: 'PLANET_TANNHAUSER_GATE_NAME',
     description: 'PLANET_TANNHAUSER_GATE_DESCRIPTION',
-    imgUrl: '/planets/planet_100_13.jpg',
+    imgUrl: '/planets/special/tannhauser_gate.jpeg',
     units: tannhauserGateUnits
   },
   {
     name: 'PLANET_EPSILON_III_NAME',
     description: 'PLANET_EPSILON_III_DESCRIPTION',
-    imgUrl: '/planets/planet_100_14.jpg',
+    imgUrl: '/planets/special/epsilon_iii.jpeg',
     units: epsilonIiiUnits
   },
   {
