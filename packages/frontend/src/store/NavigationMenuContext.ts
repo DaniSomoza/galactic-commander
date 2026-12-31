@@ -10,6 +10,9 @@ type NavigationMenuContextValue = {
   isMenuOpen: boolean
   toggleMenu: () => void
   closeMenu: () => void
+  // Place of the header for the button of the messages, see MessagesButton.
+  messagesSlot: HTMLElement | null
+  setMessagesSlot: (slot: HTMLElement | null) => void
 }
 
 export const NavigationMenuContext = createContext<NavigationMenuContextValue | null>(null)

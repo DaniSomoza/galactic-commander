@@ -9,6 +9,7 @@ function NavigationMenuProvider({ children }: PropsWithChildren) {
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'), { defaultMatches: true })
   const [isMenuAvailable, setIsMenuAvailable] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
+  const [messagesSlot, setMessagesSlot] = useState<HTMLElement | null>(null)
 
   const registerMenu = useCallback(() => {
     setIsMenuAvailable(true)
@@ -24,7 +25,9 @@ function NavigationMenuProvider({ children }: PropsWithChildren) {
     registerMenu,
     isMenuOpen: isDesktop || isOpen,
     toggleMenu: () => setIsOpen((wasOpen) => !wasOpen),
-    closeMenu: () => setIsOpen(false)
+    closeMenu: () => setIsOpen(false),
+    messagesSlot,
+    setMessagesSlot
   }
 
   return <NavigationMenuContext.Provider value={value}>{children}</NavigationMenuContext.Provider>

@@ -8,8 +8,6 @@ import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import IconButton from '@mui/material/IconButton'
 import NotificationsIcon from '@mui/icons-material/Notifications'
-import Badge from '@mui/material/Badge'
-import MailIcon from '@mui/icons-material/Mail'
 import MenuIcon from '@mui/icons-material/Menu'
 import CloseIcon from '@mui/icons-material/Close'
 
@@ -21,7 +19,8 @@ import { useTranslations } from '../../store/TranslationContext'
 function Header() {
   const { translate, language, setLanguage } = useTranslations()
   const { sessionToken, user } = useAuthorization()
-  const { isSmallScreen, isMenuAvailable, isMenuOpen, toggleMenu } = useNavigationMenu()
+  const { isSmallScreen, isMenuAvailable, isMenuOpen, toggleMenu, setMessagesSlot } =
+    useNavigationMenu()
 
   return (
     <AppBar position="fixed" component="header">
@@ -92,23 +91,12 @@ function Header() {
                 aria-label={translate('HEADER_NOTIFICATIONS_TOOLTIP')}
                 color="inherit"
               >
-                <Badge badgeContent={2} color="info">
-                  <NotificationsIcon fontSize="small" />
-                </Badge>
+                <NotificationsIcon fontSize="small" />
               </IconButton>
             </Tooltip>
 
-            <Tooltip title={translate('HEADER_MESSAGES_TOOLTIP')} arrow>
-              <IconButton
-                size="medium"
-                aria-label={translate('HEADER_MESSAGES_TOOLTIP')}
-                color="inherit"
-              >
-                <Badge badgeContent={4} color="info">
-                  <MailIcon fontSize="small" />
-                </Badge>
-              </IconButton>
-            </Tooltip>
+            {/* the pages of the game show here the button of the messages */}
+            <Box ref={setMessagesSlot} />
 
             {sessionToken && (
               <Stack
@@ -121,7 +109,7 @@ function Header() {
               >
                 {user ? (
                   <Tooltip title={`Logged as ${user.username}`} arrow>
-                    <IconButton size="medium" aria-label="show 4 new mails" color="inherit">
+                    <IconButton size="medium" color="inherit">
                       <Avatar src="https://mui.com/static/images/avatar/1.jpg" />
                     </IconButton>
                   </Tooltip>

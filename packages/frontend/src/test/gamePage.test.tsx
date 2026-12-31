@@ -35,6 +35,7 @@ vi.mock('../components/defenses-label/DefensesLabel', () => nothing)
 vi.mock('../components/active-research/ActiveResearch', () => nothing)
 vi.mock('../components/active-units-build/ActiveUnitsBuild', () => nothing)
 vi.mock('../components/planets-bar/PlanetsBar', () => nothing)
+vi.mock('../components/messages-button/MessagesButton', () => nothing)
 vi.mock('../components/fleets-overview/FleetsOverview', () => ({
   default: ({ isVisible, showEmptyMessage }: Record<string, boolean>) => (
     <>
