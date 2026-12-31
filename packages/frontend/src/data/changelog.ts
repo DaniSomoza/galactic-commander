@@ -9,6 +9,7 @@ export const changelog = [
       'La nueva sección Flotas reúne tus flotas en vuelo, tus unidades en otros planetas, las conquistas y las flotas de otros jugadores, incluidos los ataques entrantes.',
       'Las flotas ya no se muestran en Naves. Siguen en Inicio (antes Dashboard), Galaxia y Planetas.',
       'Cada planeta especial tiene su propia imagen. Los mensajes antiguos conservan la anterior.',
+      'Cada uno de tus planetas muestra en pequeño la tropa, la nave y la defensa que está construyendo.',
       'Corregido: con una conexión lenta, tus flotas, recursos o construcciones podían volver a mostrar datos antiguos durante unos segundos.'
     ]
   },
