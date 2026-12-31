@@ -135,61 +135,61 @@ const specialPlanets: ISpecialPlanet[] = [
   {
     name: 'PLANET_CORELLIA_NAME',
     description: 'PLANET_CORELLIA_DESCRIPTION',
-    imgUrl: '/planets/planet_100_15.jpg',
+    imgUrl: '/planets/special/corellia.jpeg',
     units: corelliaUnits
   },
   {
     name: 'PLANET_KUAT_NAME',
     description: 'PLANET_KUAT_DESCRIPTION',
-    imgUrl: '/planets/planet_100_16.jpg',
+    imgUrl: '/planets/special/kuat.jpeg',
     units: kuatUnits
   },
   {
     name: 'PLANET_HOTH_NAME',
     description: 'PLANET_HOTH_DESCRIPTION',
-    imgUrl: '/planets/planet_100_17.jpg',
+    imgUrl: '/planets/special/hoth.jpeg',
     units: hothUnits
   },
   {
     name: 'PLANET_QONOS_NAME',
     description: 'PLANET_QONOS_DESCRIPTION',
-    imgUrl: '/planets/planet_100_18.jpg',
+    imgUrl: '/planets/special/qonos.jpeg',
     units: qonosUnits
   },
   {
     name: 'PLANET_CYBERTRON_NAME',
     description: 'PLANET_CYBERTRON_DESCRIPTION',
-    imgUrl: '/planets/planet_100_19.jpg',
+    imgUrl: '/planets/special/cybertron.jpeg',
     units: cybertronUnits
   },
   {
     name: 'PLANET_PANDORA_NAME',
     description: 'PLANET_PANDORA_DESCRIPTION',
-    imgUrl: '/planets/planet_100_20.jpg',
+    imgUrl: '/planets/special/pandora.jpeg',
     units: pandoraUnits
   },
   {
     name: 'PLANET_LV_426_NAME',
     description: 'PLANET_LV_426_DESCRIPTION',
-    imgUrl: '/planets/planet_100_1.jpg',
+    imgUrl: '/planets/special/lv_426.jpeg',
     units: lv426Units
   },
   {
     name: 'PLANET_KLENDATHU_NAME',
     description: 'PLANET_KLENDATHU_DESCRIPTION',
-    imgUrl: '/planets/planet_100_2.jpg',
+    imgUrl: '/planets/special/klendathu.jpeg',
     units: klendathuUnits
   },
   {
     name: 'PLANET_GALLIFREY_NAME',
     description: 'PLANET_GALLIFREY_DESCRIPTION',
-    imgUrl: '/planets/planet_100_3.jpg',
+    imgUrl: '/planets/special/gallifrey.jpeg',
     units: gallifreyUnits
   },
   {
     name: 'PLANET_SKARO_NAME',
     description: 'PLANET_SKARO_DESCRIPTION',
-    imgUrl: '/planets/planet_100_4.jpg',
+    imgUrl: '/planets/special/skaro.jpeg',
     units: skaroUnits
   },
   {
