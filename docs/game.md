@@ -107,8 +107,7 @@ fiction universes. The [catalog](special-planets.md) has all their units and val
 - Nothing is removed if the player is left above a limit. To get the hero back, the player must recover the
   planet and pay for it again. The new owner can build it at once.
 
-Special planets show the star of the heroes and a description. Some of them have their own image. The others use the
-image of an ordinary planet for now.
+Special planets show the star of the heroes and a description. Each one has its own image.
 
 ## Players and races
 

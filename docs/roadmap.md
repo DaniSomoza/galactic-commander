@@ -38,7 +38,7 @@ scheduled tasks processed by the game engine, so players can plan their moves ah
 | Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                                         |
 | Content of humans, cyborgs, fotox and ghosts                       | 🟡 some images pending: [alpha](alpha/08-races-content.md) |
 | Content of saurians and elders (after the alpha, disabled today)   | ⬜                                                         |
-| Special planets with their units and heroes (31)                   | 🟡 5 images pending: [catalog](special-planets.md)         |
+| Special planets with their units and heroes (31)                   | ✅ [catalog](special-planets.md)                           |
 | Initial neutral garrisons                                          | ✅ [game rules](game.md#initial-garrisons)                 |
 | Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet)               |
 | More galaxies depending on the number of players ❓                | ⬜                                                         |

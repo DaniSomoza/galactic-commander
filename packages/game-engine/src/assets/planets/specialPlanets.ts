@@ -32,8 +32,7 @@ import magratheaUnits from '../units/specials/magratheaUnits'
 import aiurUnits from '../units/specials/aiurUnits'
 
 // Placed on random planets when the universe is created. Their coordinates are secret.
-// The images of an ordinary planet are provisional. To change one, its file goes in public/planets/special of the frontend.
-// The planets of a game that already started also need a migration.
+// The image is saved with the planet: a new one also needs a migration for the game that already started.
 const specialPlanets: ISpecialPlanet[] = [
   {
     name: 'PLANET_ARRAKIS_NAME',
@@ -195,31 +194,31 @@ const specialPlanets: ISpecialPlanet[] = [
   {
     name: 'PLANET_REACH_NAME',
     description: 'PLANET_REACH_DESCRIPTION',
-    imgUrl: '/planets/planet_100_5.jpg',
+    imgUrl: '/planets/special/reach.jpeg',
     units: reachUnits
   },
   {
     name: 'PLANET_HYPERION_NAME',
     description: 'PLANET_HYPERION_DESCRIPTION',
-    imgUrl: '/planets/planet_100_6.jpg',
+    imgUrl: '/planets/special/hyperion.jpeg',
     units: hyperionUnits
   },
   {
     name: 'PLANET_SOLARIS_NAME',
     description: 'PLANET_SOLARIS_DESCRIPTION',
-    imgUrl: '/planets/planet_100_7.jpg',
+    imgUrl: '/planets/special/solaris.jpeg',
     units: solarisUnits
   },
   {
     name: 'PLANET_MAGRATHEA_NAME',
     description: 'PLANET_MAGRATHEA_DESCRIPTION',
-    imgUrl: '/planets/planet_100_8.jpg',
+    imgUrl: '/planets/special/magrathea.jpeg',
     units: magratheaUnits
   },
   {
     name: 'PLANET_AIUR_NAME',
     description: 'PLANET_AIUR_DESCRIPTION',
-    imgUrl: '/planets/planet_100_9.jpg',
+    imgUrl: '/planets/special/aiur.jpeg',
     units: aiurUnits
   }
 ]
