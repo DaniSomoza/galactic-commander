@@ -2,49 +2,31 @@ import { useEffect } from 'react'
 
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
 
-import { RETRY_INTERVAL } from '../constants'
 import getActiveBuilds from '../utils/getActiveBuilds'
-import waitTaskToFinish from '../utils/waitTaskToFinish'
 
+// The engine finishes a build after its second: load the player a moment later
+const BUILD_REFRESH_DELAY = 2_000
 // the browser runs a longer timer at once
 const MAX_TIMER = 2 ** 31 - 1
 
-// Loads the player when the next build of these planets finishes. Then the following one is the next.
+// Loads the player once when the next build of these planets ends. If the engine is late, or the
+// request fails, the refresh of FleetsOverview shows the result some seconds later.
 function useBuildsRefresh(planets: PlanetType[], loadPlayer: () => Promise<unknown>) {
-  const [nextBuild] = planets
-    .flatMap(getActiveBuilds)
-    .sort((a, b) => a.executeTaskAt - b.executeTaskAt)
-  const { taskId, executeTaskAt = 0 } = nextBuild ?? {}
+  // Infinity without builds. It does not change while the same build is late, so there is no loop.
+  const nextEnd = Math.min(
+    ...planets.flatMap(getActiveBuilds).map(({ executeTaskAt }) => executeTaskAt)
+  )
 
   useEffect(() => {
-    if (!taskId) {
+    const delay = Math.max(nextEnd - Date.now(), 0) + BUILD_REFRESH_DELAY
+    if (delay > MAX_TIMER) {
       return
     }
-    let isCurrent = true
-    let timer: ReturnType<typeof setTimeout>
-
-    async function refresh(taskId: string) {
-      try {
-        await waitTaskToFinish(taskId)
-        if (isCurrent) {
-          await loadPlayer()
-        }
-      } catch {
-        // temporary error, try again
-        if (isCurrent) {
-          timer = setTimeout(() => refresh(taskId), RETRY_INTERVAL)
-        }
-      }
-    }
-
-    const delay = Math.max(executeTaskAt - Date.now(), 0)
-    timer = setTimeout(() => refresh(taskId), Math.min(delay, MAX_TIMER))
-
-    return () => {
-      isCurrent = false
-      clearTimeout(timer)
-    }
-  }, [taskId, executeTaskAt, loadPlayer])
+    const timer = setTimeout(() => {
+      loadPlayer().catch(() => undefined)
+    }, delay)
+    return () => clearTimeout(timer)
+  }, [nextEnd, loadPlayer])
 }
 
 export default useBuildsRefresh

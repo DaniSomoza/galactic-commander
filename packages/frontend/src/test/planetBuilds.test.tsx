@@ -1,22 +1,23 @@
 import { act, render, screen, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { vi } from 'vitest'
 
 import PlanetsBar from '../components/planets-bar/PlanetsBar'
-import { RETRY_INTERVAL } from '../constants'
 import { TranslationsProvider } from '../store/TranslationContext'
 import formatTimestamp from '../utils/formatTimestamp'
 
 const mocks = vi.hoisted(() => ({
-  waitTaskToFinish: vi.fn(),
+  getTask: vi.fn(),
   loadPlayer: vi.fn(),
-  colonies: [] as object[]
+  colonies: [] as object[],
+  selected: 0
 }))
 
-vi.mock('../utils/waitTaskToFinish', () => ({ default: mocks.waitTaskToFinish }))
+vi.mock('../endpoints/game/taskEndpoints', () => ({ getTask: mocks.getTask }))
 vi.mock('../store/PlayerContext', () => ({
   usePlayer: () => ({
     // like the API, the principal planet is also a colony, in another object
-    selectedPlanet: structuredClone(mocks.colonies[0]),
+    selectedPlanet: structuredClone(mocks.colonies[mocks.selected]),
     loadPlayer: mocks.loadPlayer,
     player: { planets: { colonies: mocks.colonies }, units: [], fleets: [] }
   })
@@ -47,14 +48,22 @@ const page = () => (
     <PlanetsBar />
   </TranslationsProvider>
 )
+// a new snapshot of the player, always with new objects
+const update = (rerender: (ui: ReactNode) => void, colonies: object[]) => {
+  mocks.colonies = structuredClone(colonies)
+  rerender(page())
+}
 const advance = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000))
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW })
   mocks.loadPlayer.mockReset().mockResolvedValue(undefined)
-  mocks.waitTaskToFinish.mockReset().mockResolvedValue({ status: 'PROCESSED' })
+  mocks.getTask.mockReset()
+  mocks.selected = 0
 })
 afterEach(() => {
+  // the state of a task is never asked
+  expect(mocks.getTask).not.toHaveBeenCalled()
   vi.useRealTimers()
 })
 
@@ -89,39 +98,129 @@ it('shows the image of what each planet is building, only the active builds', ()
   expect(screen.getByLabelText(`En construcción: Aguijón × 5. Termina: ${end}`)).toBeInTheDocument()
 })
 
-it('loads the player when a build of a planet that is not selected finishes', async () => {
-  mocks.colonies = [
-    planet(1, { troops: build(LARVA, 5, 'selected') }),
-    planet(2, { troops: build(LARVA, 30, 'last'), defenses: build(MAW, 10, 'first') })
-  ]
-  const { rerender } = render(page())
+// The player is loaded 2 seconds after the end of a build
+describe('the refresh of the planets that are not selected', () => {
+  const home = planet(1, {})
+  const DAY = 24 * 60 * 60
 
-  // the one of the selected planet is of BuildUnitsProvider
-  await advance(9)
-  expect(mocks.waitTaskToFinish).not.toHaveBeenCalled()
-  await advance(1)
-  expect(mocks.waitTaskToFinish.mock.calls).toEqual([['first']])
-  expect(mocks.loadPlayer).toHaveBeenCalledTimes(1)
+  it('loads the player once when a build ends', async () => {
+    mocks.colonies = [home, planet(2, { troops: build(LARVA, 10) })]
+    const { rerender } = render(page())
 
-  mocks.colonies = [planet(1, {}), planet(2, { troops: build(LARVA, 30, 'last') })]
-  rerender(page())
-  await advance(19)
-  expect(mocks.loadPlayer).toHaveBeenCalledTimes(1)
-  await advance(1)
-  expect(mocks.waitTaskToFinish).toHaveBeenLastCalledWith('last')
-  expect(mocks.loadPlayer).toHaveBeenCalledTimes(2)
-})
+    await advance(11)
+    expect(mocks.loadPlayer).not.toHaveBeenCalled()
+    await advance(1)
+    expect(mocks.loadPlayer).toHaveBeenCalledTimes(1)
 
-it('tries again after a temporary error, and stops when it leaves the page', async () => {
-  mocks.colonies = [planet(1, {}), planet(2, { troops: build(LARVA, 1) })]
-  mocks.loadPlayer.mockRejectedValue(new Error('network'))
-  const { unmount } = render(page())
+    update(rerender, [home, planet(2, {})])
+    await advance(60)
+    expect(mocks.loadPlayer).toHaveBeenCalledTimes(1)
+  })
 
-  await advance(1)
-  expect(mocks.loadPlayer).toHaveBeenCalledTimes(1)
-  await advance(RETRY_INTERVAL / 1000)
-  expect(mocks.loadPlayer).toHaveBeenCalledTimes(2)
-  unmount()
-  await advance(RETRY_INTERVAL / 1000)
-  expect(mocks.loadPlayer).toHaveBeenCalledTimes(2)
+  it('cancels the timer when the planet is selected', async () => {
+    mocks.colonies = [home, planet(2, { troops: build(LARVA, 10) })]
+    const { rerender } = render(page())
+
+    await advance(11)
+    mocks.selected = 1
+    rerender(page())
+    await advance(60)
+    expect(mocks.loadPlayer).not.toHaveBeenCalled()
+  })
+
+  it('cancels the timer when it leaves the page', async () => {
+    mocks.colonies = [home, planet(2, { troops: build(LARVA, 10) })]
+    const { unmount } = render(page())
+
+    await advance(11)
+    unmount()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it.each([
+    ['cancelled', {}, 0],
+    ['replaced', { troops: build(LARVA, 30, 'new') }, 1]
+  ])('does not load the player for a build that was %s', async (_, unitBuild, loads) => {
+    mocks.colonies = [home, planet(2, { troops: build(LARVA, 10) })]
+    const { rerender } = render(page())
+
+    await advance(5)
+    update(rerender, [home, planet(2, unitBuild)])
+    await advance(26)
+    expect(mocks.loadPlayer).not.toHaveBeenCalled()
+    await advance(1)
+    expect(mocks.loadPlayer).toHaveBeenCalledTimes(loads)
+  })
+
+  it('loads the player once for the builds that end in the same second', async () => {
+    mocks.colonies = [
+      home,
+      planet(2, { troops: build(LARVA, 10, 'a'), defenses: build(MAW, 10, 'b') }),
+      planet(3, { spaceships: build(STINGER, 10, 'c') })
+    ]
+    const { rerender } = render(page())
+
+    await advance(12)
+    // the engine still has to finish one of them
+    update(rerender, [home, planet(2, {}), planet(3, { spaceships: build(STINGER, 10, 'c') })])
+    await advance(60)
+    expect(mocks.loadPlayer).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not repeat the request while the engine is late', async () => {
+    const colonies = [home, planet(2, { troops: build(LARVA, 10) })]
+    mocks.colonies = colonies
+    const { rerender } = render(page())
+    mocks.loadPlayer.mockImplementation(async () => update(rerender, colonies))
+
+    await advance(12)
+    expect(mocks.loadPlayer).toHaveBeenCalledTimes(1)
+    // the periodic refresh of the player also brings the same build
+    for (let times = 0; times < 4; times++) {
+      update(rerender, colonies)
+      await advance(15)
+    }
+    expect(mocks.loadPlayer).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not try again after an error', async () => {
+    mocks.colonies = [home, planet(2, { troops: build(LARVA, 10) })]
+    mocks.loadPlayer.mockRejectedValue(new Error('network'))
+    render(page())
+
+    await advance(60)
+    expect(mocks.loadPlayer).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not ask before the end of a build that is longer than the limit of a timer', async () => {
+    mocks.colonies = [home, planet(2, { troops: build(LARVA, 30 * DAY) })]
+    render(page())
+
+    await advance(29 * DAY)
+    expect(mocks.loadPlayer).not.toHaveBeenCalled()
+  })
+
+  it('leaves the builds of the selected planet to BuildUnitsProvider', async () => {
+    mocks.colonies = [planet(1, { troops: build(LARVA, 10) }), planet(2, {})]
+    render(page())
+
+    await advance(60)
+    expect(mocks.loadPlayer).not.toHaveBeenCalled()
+  })
+
+  it('follows the next build of the queue', async () => {
+    mocks.colonies = [home, planet(2, { troops: build(LARVA, 10) })]
+    const { rerender } = render(page())
+    await advance(12)
+    expect(screen.getByLabelText(/En construcción: Larva Fotox/)).toBeInTheDocument()
+
+    update(rerender, [home, planet(2, { spaceships: build(STINGER, 40) })])
+    expect(screen.queryByLabelText(/Larva Fotox/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/En construcción: Aguijón/)).toBeInTheDocument()
+
+    await advance(29)
+    expect(mocks.loadPlayer).toHaveBeenCalledTimes(1)
+    await advance(1)
+    expect(mocks.loadPlayer).toHaveBeenCalledTimes(2)
+  })
 })
