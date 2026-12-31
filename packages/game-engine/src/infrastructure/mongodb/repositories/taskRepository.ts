@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 
-import getTaskModel from '../models/TaskModel'
+import getTaskModel, { ITaskDocument } from '../models/TaskModel'
 import {
   CANCELLED_TASK_STATUS,
   ERROR_TASK_STATUS,
@@ -125,6 +125,13 @@ async function saveTask<T extends TaskType>(task: ITask<T>) {
   return new Task(task).save()
 }
 
+// Queue items that the engine rejected before they were pending tasks.
+async function saveRejectedTasks(tasks: ITaskDocument[]) {
+  if (tasks.length) {
+    await getTaskModel<TaskType>().insertMany(tasks)
+  }
+}
+
 // The last one with this status.
 async function findNewPlayerTaskByUsername(
   username: string,
@@ -204,6 +211,7 @@ const taskRepository = {
   findPlayerTasks,
   findPlayerTasksByIds,
   saveTask,
+  saveRejectedTasks,
   hasPendingQueueWork,
   findTaskById,
   createPlayerTask: saveTask<NewPlayerTaskType>,

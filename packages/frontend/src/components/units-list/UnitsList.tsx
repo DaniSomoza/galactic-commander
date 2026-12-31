@@ -39,20 +39,19 @@ function UnitsList({ unitType }: UnitsListProp) {
   const { player, isPlayerLoading, selectedPlanet } = usePlayer()
   const { unitsInThePlanet } = useFleet()
 
-  const units = player && selectedPlanet ? [...selectedPlanet.units, ...player.race.units] : []
-
   if (!player || isPlayerLoading || !selectedPlanet) {
     return <Loader isLoading />
   }
 
-  // captured, or brought from a special planet: they cannot be built here
-  const otherShips = unitsInThePlanet.filter(
-    ({ unit, amount }) =>
-      unit.type === unitType &&
-      unit.type === 'SPACESHIP' &&
-      amount > 0 &&
-      !units.some(({ name }) => name === unit.name)
-  )
+  const catalog = [...selectedPlanet.units, ...player.race.units]
+  const catalogNames = new Set(catalog.map(({ name }) => name))
+
+  // captured, or brought from another planet: the player can use them, but not build them here
+  const otherUnits = unitsInThePlanet
+    .filter(({ unit, amount }) => amount > 0 && !catalogNames.has(unit.name))
+    .map(({ unit }) => unit)
+
+  const units = [...catalog, ...otherUnits].filter((unit) => unit.type === unitType)
 
   const activeBuildUnits = selectedPlanet.unitBuild[path[unitType]].activeBuild
 
@@ -65,100 +64,84 @@ function UnitsList({ unitType }: UnitsListProp) {
           marginTop: 1
         }}
       >
-        {otherShips.length > 0 && (
-          <Paper variant="outlined" component="section" sx={{ padding: 1 }}>
-            <Typography component="h2" variant="subtitle1" sx={{ marginBottom: 1 }}>
-              {translate('OTHER_SHIPS_IN_THE_PLANET')}
-            </Typography>
-            <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-              {otherShips.map(({ unit, amount }) => (
-                <UnitCard
-                  key={unit.name}
-                  unit={unit}
-                  amount={amount}
-                  height={140}
-                  width={140}
-                  isAvailable
-                  isCaptured={isPlayerCapturedShip(unit, player)}
-                />
-              ))}
-            </Stack>
-          </Paper>
-        )}
+        {units.map((unit) => {
+          // only the units of the catalogue can be built here
+          const unitRequirements = catalogNames.has(unit.name)
+            ? checkUnitRequirements(unit, player)
+            : undefined
+          const unitInThePlanet = unitsInThePlanet.find(
+            (unitInThePlanet) => unitInThePlanet.unit.name === unit.name
+          )
+          const amount = unitInThePlanet?.amount || 0
 
-        {units
-          .filter((unit) => unit.type === unitType)
-          .map((unit) => {
-            const unitRequirements = checkUnitRequirements(unit, player)
-            const unitInThePlanet = unitsInThePlanet.find(
-              (unitInThePlanet) => unitInThePlanet.unit.name === unit.name
-            )
-            const amount = unitInThePlanet?.amount || 0
+          return (
+            <Paper key={unit.name} variant="outlined">
+              <Stack direction={'row'}>
+                <Box>
+                  {/* Image Part */}
+                  <UnitCard
+                    disableBorder
+                    unit={unit}
+                    amount={amount}
+                    height={230}
+                    width={230}
+                    isAvailable={!unitRequirements || unitRequirements.isUnitAvailable}
+                    isCaptured={isPlayerCapturedShip(unit, player)}
+                  />
 
-            return (
-              <Paper key={unit.name} variant="outlined">
-                <Stack direction={'row'}>
-                  <Box>
-                    {/* Image Part */}
-                    <UnitCard
-                      disableBorder
-                      unit={unit}
-                      amount={amount}
-                      height={230}
-                      width={230}
-                      isAvailable={unitRequirements.isUnitAvailable}
-                    />
+                  {/* Unit bonus Part */}
+                  {Object.keys(unit.bonus).length > 0 && (
+                    <Box
+                      sx={{
+                        padding: 1,
+                        paddingBottom: 0
+                      }}
+                    >
+                      <UnitBonus bonus={unit.bonus} />
+                    </Box>
+                  )}
+                </Box>
 
-                    {/* Unit bonus Part */}
-                    {Object.keys(unit.bonus).length > 0 && (
-                      <Box
-                        sx={{
-                          padding: 1,
-                          paddingBottom: 0
-                        }}
-                      >
-                        <UnitBonus bonus={unit.bonus} />
-                      </Box>
-                    )}
-                  </Box>
+                {/* stats Part */}
+                <Stack
+                  sx={{
+                    alignItems: 'flex-start',
+                    gap: 1,
+                    padding: 1
+                  }}
+                >
+                  <UnitStats unit={unit} player={player} />
 
-                  {/* stats Part */}
-                  <Stack
-                    sx={{
-                      alignItems: 'flex-start',
-                      gap: 1,
-                      padding: 1
-                    }}
-                  >
-                    <UnitStats unit={unit} player={player} />
-
+                  {unitRequirements && (
                     <UnitRequirements
                       unitRequirements={unitRequirements}
                       unit={unit}
                       planetName={selectedPlanet.name}
                     />
-                  </Stack>
+                  )}
                 </Stack>
+              </Stack>
 
-                {/* description Part */}
-                <Box
-                  sx={{
-                    padding: 1
-                  }}
-                >
-                  <Paper variant="outlined">
-                    <Typography
-                      sx={{
-                        padding: 1,
-                        fontSize: 13
-                      }}
-                    >
-                      {translate(unit.description)}
-                    </Typography>
-                  </Paper>
-                </Box>
+              {/* description Part */}
+              <Box
+                sx={{
+                  padding: 1
+                }}
+              >
+                <Paper variant="outlined">
+                  <Typography
+                    sx={{
+                      padding: 1,
+                      fontSize: 13
+                    }}
+                  >
+                    {translate(unit.description)}
+                  </Typography>
+                </Paper>
+              </Box>
 
-                {/* action buttons Part */}
+              {/* action buttons Part */}
+              {unitRequirements && (
                 <Stack
                   direction={'row'}
                   sx={{
@@ -191,9 +174,10 @@ function UnitsList({ unitType }: UnitsListProp) {
                     </Button>
                   )}
                 </Stack>
-              </Paper>
-            )
-          })}
+              )}
+            </Paper>
+          )
+        })}
       </Stack>
 
       {unitToBuild && (

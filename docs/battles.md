@@ -99,7 +99,7 @@ Record outbound exploration probes separately as observers before counting sides
 | Colonization                 | Yes          | Fight for the sender's side                 | Evaluate the claim or return survivors             |
 | Deployment                   | No           | Reinforce the sender's side on arrival      | Land at home or stay in orbit with cargo           |
 | Returning leg of any mission | No           | Same as deployment                          | Apply deployment rules at the original origin      |
-| Outbound exploration         | No           | Observe only                                | Report after settlement and return the probe       |
+| Outbound exploration         | No           | Observe only                                | Explore after settlement and return the probe      |
 | Transport resources          | No           | Fight for the sender                        | Deposit surviving cargo up to the order and return |
 | Conquest arrival             | No           | Same as deployment                          | Stay deployed and start the countdown if allowed   |
 | Conquest expiry              | Yes          | It has no units of its own. Everyone fights | Transfer the planet or fail                        |
@@ -128,8 +128,8 @@ reports and mission rights remain attributable to individual players. Diplomacy 
 
 An outbound **exploration** probe arriving at the battle planet in the exact simulation
 second grants its sender access to the battle report. Use the arrival time, regardless of
-when the worker processes it. A probe one second early or late gets only its normal
-exploration report. A probe carried on a different mission does not grant observation.
+when the worker processes it. A probe one second early or late only has its normal
+[exploration report](game.md#exploration-reports), if any. A probe carried on a different mission does not grant observation.
 
 - Record each observer and their probe in the arrival group. Keep probes out of the
   combat input. They cannot trigger a fight, create a side, be targeted, take losses,
@@ -140,7 +140,7 @@ exploration report. A probe carried on a different mission does not grant observ
 - Deliver one battle report per encounter and recipient, including on retries. Several
   probes from the same player give no additional access. List that player once with the
   observing probes. If their garrison also fights, show both roles. Only their combat
-  forces affect the result. Each exploration still has its own normal report.
+  forces affect the result. Each exploration keeps its own [rules for the exploration report](game.md#exploration-reports).
 - Combatants and observers see who observed and the probe unit used. They can inspect
   sides, players, initial forces, every unit type and count including invisible units, effective stats,
   **all active bonuses of each participating player at the battle second**, rounds,
