@@ -43,15 +43,34 @@ function UnitsList({ unitType }: UnitsListProp) {
     return <Loader isLoading />
   }
 
-  const catalog = [...selectedPlanet.units, ...player.race.units]
+  const catalog = [...selectedPlanet.units, ...player.race.units].filter(
+    (unit) => unit.type === unitType
+  )
   const catalogNames = new Set(catalog.map(({ name }) => name))
 
   // captured, or brought from another planet: the player can use them, but not build them here
   const otherUnits = unitsInThePlanet
-    .filter(({ unit, amount }) => amount > 0 && !catalogNames.has(unit.name))
-    .map(({ unit }) => unit)
+    .filter(
+      ({ unit, amount }) => unit.type === unitType && amount > 0 && !catalogNames.has(unit.name)
+    )
+    .map(({ unit }) => ({ unit, unitRequirements: undefined }))
 
-  const units = [...catalog, ...otherUnits].filter((unit) => unit.type === unitType)
+  // First the unlocked units and then the locked ones. In each group, first the unit that needs more
+  // research levels. Units with the same levels keep the order of the catalogue.
+  const catalogUnits = catalog
+    .map((unit) => {
+      const unitRequirements = checkUnitRequirements(unit, player)
+      const requiredLevels = unitRequirements.requirements.reduce(
+        (total, { level }) => total + level,
+        0
+      )
+      return { unit, unitRequirements, requiredLevels }
+    })
+    .sort(
+      (a, b) =>
+        Number(b.unitRequirements.isUnitAvailable) - Number(a.unitRequirements.isUnitAvailable) ||
+        b.requiredLevels - a.requiredLevels
+    )
 
   const activeBuildUnits = selectedPlanet.unitBuild[path[unitType]].activeBuild
 
@@ -64,11 +83,8 @@ function UnitsList({ unitType }: UnitsListProp) {
           marginTop: 1
         }}
       >
-        {units.map((unit) => {
-          // only the units of the catalogue can be built here
-          const unitRequirements = catalogNames.has(unit.name)
-            ? checkUnitRequirements(unit, player)
-            : undefined
+        {/* only the units of the catalogue have requirements, because only they can be built here */}
+        {[...catalogUnits, ...otherUnits].map(({ unit, unitRequirements }) => {
           const unitInThePlanet = unitsInThePlanet.find(
             (unitInThePlanet) => unitInThePlanet.unit.name === unit.name
           )

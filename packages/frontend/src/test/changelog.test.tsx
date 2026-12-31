@@ -6,6 +6,7 @@ import GameNavigationBar from '../components/game-navigation-bar/GameNavigationB
 import { changelog } from '../data/changelog'
 import GameChangelogPage from '../pages/game/GameChangelogPage'
 import { GAME_CHANGELOG_PATH } from '../routes/routes'
+import NavigationMenuProvider from '../store/NavigationMenuProvider'
 import { TranslationsProvider } from '../store/TranslationContext'
 
 vi.mock('../store/MessagesContext', () => ({ useMessages: () => ({ unreadMessages: 0 }) }))
@@ -19,11 +20,13 @@ function renderGame() {
   render(
     <MemoryRouter>
       <TranslationsProvider>
-        <GameNavigationBar drawerWidth={200} />
-        <Routes>
-          <Route path="/" element={null} />
-          <Route path={GAME_CHANGELOG_PATH} element={<GameChangelogPage />} />
-        </Routes>
+        <NavigationMenuProvider>
+          <GameNavigationBar drawerWidth={200} />
+          <Routes>
+            <Route path="/" element={null} />
+            <Route path={GAME_CHANGELOG_PATH} element={<GameChangelogPage />} />
+          </Routes>
+        </NavigationMenuProvider>
       </TranslationsProvider>
     </MemoryRouter>
   )

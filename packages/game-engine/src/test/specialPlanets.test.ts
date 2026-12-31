@@ -58,10 +58,10 @@ describe('placeSpecialPlanets', () => {
       coordinates: planets[index].coordinates,
       ownerId: null,
       isPrincipal: false,
-      resourceQuality: 1_000
+      resourceQuality: 300
     })
     const others = special.filter((planet) => planet !== arrakis)
-    expect(others.every(({ resourceQuality }) => resourceQuality === 100)).toBe(true)
+    expect(others.every(({ resourceQuality }) => resourceQuality === 200)).toBe(true)
     expect(placed.filter(({ isSpecial }) => !isSpecial)).toEqual(
       planets.filter((_planet, i) => !placed[i].isSpecial)
     )
@@ -76,7 +76,7 @@ describe('placeSpecialPlanets', () => {
     ]) {
       jest.spyOn(Math, 'random').mockReturnValue(random)
       expect(placeSpecialPlanets(planets, content)).toMatchObject([
-        { resources, resourceQuality: resourceQuality ?? 100 }
+        { resources, resourceQuality: resourceQuality ?? 200 }
       ])
     }
   })

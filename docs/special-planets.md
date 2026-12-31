@@ -12,9 +12,10 @@ Criteria:
 - **Defenses** resist more than those of the races for the same metal.
 - The troops of Arrakis, Fremen and Lisan al Gaib, have no shield, as in Dune. They have more attack and a little more health
   instead, for about the same strength, and are built 20% faster. The Sandworm has no shield either, and more attack.
+- The Sandworm is slow to build (30 minutes each one), because its amount has no limit.
 - Two units of Arrakis keep their energy cost: 500 the Lisan al Gaib and 100 each Sandworm.
-- Arrakis has 1,000% of [resource quality](game.md#special-planets), and the others 100%. It starts with the resources and the
-  garrison of any other special planet.
+- Arrakis has 300% of [resource quality](game.md#special-planets), and the others 200%. They start with the resources and the
+  garrison of a planet of 100%.
 - Only heroes give bonuses. Most are between 5% and 30%. The strongest one is the 40% of troop attack of the Lisan al Gaib.
   A few are not a percentage, like extra planets or extra fleets.
 - The images of all except Arrakis are provisional.
@@ -101,7 +102,7 @@ Criteria:
 | Defense              | Planet    | Kind            | Metal | Seconds | Attack | Shield | Health | Ability         |
 | -------------------- | --------- | --------------- | ----- | ------- | ------ | ------ | ------ | --------------- |
 | Echo Base Turret     | Hoth      | Ground defense  | 800   | 400     | 220    | 100    | 450    | –               |
-| Sandworm             | Arrakis   | Ground defense  | 900   | 150     | 280    | 0      | 600    | organic         |
+| Sandworm             | Arrakis   | Ground defense  | 900   | 1,800   | 280    | 0      | 600    | organic         |
 | Plasma Bug           | Klendathu | Orbital defense | 1,000 | 400     | 900    | 0      | 1,500  | organic         |
 | Nuclear Force Field  | Terminus  | Orbital defense | 2,500 | 1,200   | 700    | 7,000  | 1,500  | –               |
 | Living Ocean         | Solaris   | Ground defense  | 2,500 | 900     | 500    | 0      | 2,600  | organic         |

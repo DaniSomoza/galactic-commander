@@ -79,7 +79,7 @@ describe('galaxy', () => {
     expect(await readGalaxy()).toMatchObject({
       name,
       description,
-      resourceQuality: 1_000,
+      resourceQuality,
       isSpecial: true,
       units: []
     })

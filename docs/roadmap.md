@@ -1,8 +1,9 @@
 # Roadmap
 
 Where the project is going, so new features are designed with the final game in mind. This
-document has the **real status** (checked against the code on 2026-12-27) and the **design
-direction** of every area. The plan of the next version is in [alpha.md](alpha.md).
+document has the **real status** (checked against the code on 2026-12-31) and the **design
+direction** of every area. The version 0.0.1 is in production, with real players, since 2026-12-30. Its plan
+and the next version are in [alpha.md](alpha.md).
 
 > Priorities are decided by the project owner. Do not start a roadmap item that was not requested:
 > use this document to design the requested feature so it fits the next ones (e.g. a new fleet
@@ -30,28 +31,28 @@ scheduled tasks processed by the game engine, so players can plan their moves ah
 
 ### Players and game content
 
-| Item                                                               | Status                                                |
-| ------------------------------------------------------------------ | ----------------------------------------------------- |
-| Select a race, player dashboard                                    | ✅                                                    |
-| Races, researches and units as code (migrations)                   | ✅                                                    |
-| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                                    |
-| Content of humans, cyborgs, fotox and ghosts                       | 🟡 images pending: [alpha](alpha/08-races-content.md) |
-| Content of saurians and elders (after the alpha, disabled today)   | ⬜                                                    |
-| Special planets with their units and heroes (31)                   | 🟡 images pending: [catalog](special-planets.md)      |
-| Initial neutral garrisons                                          | ✅ [game rules](game.md#initial-garrisons)            |
-| Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet)          |
-| More galaxies depending on the number of players ❓                | ⬜                                                    |
-| Moons, deep space ❓                                               | ⬜                                                    |
+| Item                                                               | Status                                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------- |
+| Select a race, player dashboard                                    | ✅                                                         |
+| Races, researches and units as code (migrations)                   | ✅                                                         |
+| Pirates content (researches, troops, spaceships, defenses, heroes) | ✅                                                         |
+| Content of humans, cyborgs, fotox and ghosts                       | 🟡 some images pending: [alpha](alpha/08-races-content.md) |
+| Content of saurians and elders (after the alpha, disabled today)   | ⬜                                                         |
+| Special planets with their units and heroes (31)                   | 🟡 images pending: [catalog](special-planets.md)           |
+| Initial neutral garrisons                                          | ✅ [game rules](game.md#initial-garrisons)                 |
+| Abandon planets                                                    | ✅ [game rules](game.md#abandoning-a-planet)               |
+| More galaxies depending on the number of players ❓                | ⬜                                                         |
+| Moons, deep space ❓                                               | ⬜                                                         |
 
 ### Researches and units
 
-| Item                                                                       | Status                               |
-| -------------------------------------------------------------------------- | ------------------------------------ |
-| Researches with levels, queue and bonuses                                  | ✅                                   |
-| Build troops, spaceships, defenses and heroes (queues, population, energy) | ✅                                   |
-| Points for researches, units and battles (`Point` model)                   | 🟡 only shown in the alliance roster |
-| Cancel researches and builds                                               | ✅                                   |
-| Population of defenses ❓                                                  | ⬜                                   |
+| Item                                                                       | Status                              |
+| -------------------------------------------------------------------------- | ----------------------------------- |
+| Researches with levels, queue and bonuses                                  | ✅                                  |
+| Build troops, spaceships, defenses and heroes (queues, population, energy) | ✅                                  |
+| Points for researches, units and battles (`Point` model)                   | ✅ in the ranking and the alliances |
+| Cancel researches and builds                                               | ✅                                  |
+| Population of defenses ❓                                                  | ⬜                                  |
 
 ### Fleets
 
@@ -143,9 +144,11 @@ the player (new task types to activate and to restore them).
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Messages inbox, exploration reports, fleet error messages                                     | ✅                                                |
 | Schedule tasks                                                                                | 🟡 fleets only (researches and units: UI pending) |
+| Fleets overview only in the sections that use it, and planets of the player always in sight   | ✅                                                |
+| Units in order of unlock, and side menu with a button in the small screens                    | ✅                                                |
 | Player tasks section ([Logs](game.md#logs)): see the tasks, cancel scheduled orders           | 🟡 cancel pending                                 |
 | Planets section                                                                               | ✅ [rules](game.md#planets-section)               |
-| Dashboard page                                                                                | 🟡 only the bonuses                               |
+| Dashboard page                                                                                | 🟡 only the bonuses and the fleets                |
 | Resources and specials pages                                                                  | ⬜ not in the menu                                |
 | Settings page                                                                                 | ✅                                                |
 | Session, open registration, email activation and login                                        | ✅ [alpha](alpha/10-session-and-registration.md)  |
@@ -174,7 +177,7 @@ the player (new task types to activate and to restore them).
 | Linter and tests GitHub actions                       | ✅                                               |
 | Sonar                                                 | ⬜                                               |
 | Test environments per pull request (Coolify previews) | ⬜ nothing in the repository yet                 |
-| First release: production environment                 | 🚧 [prepared](deployment.md), not deployed yet   |
+| First release: production environment                 | ✅ [v0.0.1](deployment.md), on 2026-12-30        |
 | Engine diagnostics and server status                  | ✅ [alpha](alpha/11-engine-status.md)            |
 | Stop and start the server                             | ⬜ [after 0.0.1](alpha/14-server-maintenance.md) |
 | CDN for images and assets                             | ⬜                                               |
@@ -190,5 +193,5 @@ the player (new task types to activate and to restore them).
   are new message types with snapshot data.
 - **Bonuses drive the differences between races**: prefer a new bonus in `IBonus` +
   `computedBonus` over race specific code.
-- **Content is data** — Update the assets and, from the start of the alpha, add a
-  [migration](development.md#migrations). Only new mechanics should require new code.
+- **Content is data** — Update the assets and add a [migration](development.md#migrations), because there are
+  real players. Only new mechanics should require new code.

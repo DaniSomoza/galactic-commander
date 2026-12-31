@@ -616,7 +616,7 @@
   "SPACESHIP_INDEPENDENT_INTERCEPTOR_NAME": "Interceptor Colonial",
   "SPACESHIP_INDEPENDENT_INTERCEPTOR_DESCRIPTION": "El mejor caza que puede permitirse una colonia independiente. Rápido y bien armado, despega en cuanto una flota hostil entra en órbita.",
   "PLANET_ARRAKIS_NAME": "Arrakis",
-  "PLANET_ARRAKIS_DESCRIPTION": "Un mundo de dunas sin fin, donde el agua vale más que el oro. Su especia hace que produzca diez veces más recursos que el planeta común más rico. Quien lo controla puede reclutar a sus guerreros y a su héroe, y despertar a lo que duerme bajo la arena.",
+  "PLANET_ARRAKIS_DESCRIPTION": "Un mundo de dunas sin fin, donde el agua vale más que el oro. Su especia hace que produzca tres veces más recursos que el planeta común más rico. Quien lo controla puede reclutar a sus guerreros y a su héroe, y despertar a lo que duerme bajo la arena.",
   "TROOP_FREMEN_NAME": "Fremen",
   "TROOP_FREMEN_DESCRIPTION": "Guerreros curtidos por el desierto más duro de la galaxia. Atacan sin hacer ruido y resisten donde otros ejércitos se rinden. Solo se reclutan en Arrakis.",
   "TROOP_LISAN_AL_GAIB_HERO_NAME": "Lisan al Gaib",
@@ -1444,5 +1444,8 @@
   "TASK_LOG_LANDED": "Supervivientes sin sitio en la flota, en la superficie",
   "TASK_LOG_FATE_LANDED": "En la superficie",
   "TASK_LOG_REQUESTED_UNITS": "Unidades solicitadas",
-  "TASK_LOG_REQUESTED_CARGO": "Recursos solicitados"
+  "TASK_LOG_REQUESTED_CARGO": "Recursos solicitados",
+  "PLANETS_BAR_SELECT": "Seleccionar el planeta {0} ({1})",
+  "HEADER_OPEN_MENU": "Abrir el menú",
+  "HEADER_CLOSE_MENU": "Cerrar el menú"
 }

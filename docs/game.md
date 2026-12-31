@@ -12,7 +12,7 @@ game engine when their time arrives, even if the player is offline.
 - Each deployment hosts one game. Each account chooses a race and has one player.
 - The map has `3 galaxies × 8 sectors × 10 systems × 12 planets` (2.880 planets), see
   `domain/types/IPlanet.ts`. Planet coordinates are written `galaxy:sector:system:planet` (`1:2:3:4`).
-- Every planet has a **resource quality** (10% - 100%, and 1.000% on [Arrakis](#special-planets)) and an amount of **resources** (one
+- Every planet has a **resource quality** (10% - 100%, and more on the [special planets](#special-planets)) and an amount of **resources** (one
   resource type for now, `metal`).
 - A planet can be **explored** by a player (`exploredBy`). Unexplored planets are shown hidden in
   the galaxy view (no name, no data).
@@ -83,13 +83,13 @@ fiction universes. The [catalog](special-planets.md) has all their units and val
 
 - **Place:** random and secret, decided when the universe is created. A player discovers it by
   exploring it. It is never a principal planet.
-- **Production:** 100% of resource quality, unless its content sets another one (`resourceQuality` in
-  `assets/planets/specialPlanets.ts`). Only **Arrakis** does: 1.000%, like ten planets of 100%. It produces 10 resources per
-  second, 36.000 per hour and 864.000 per day, before the bonuses of its owner.
+- **Production:** 200% of resource quality, unless its content sets another one (`resourceQuality` in
+  `assets/planets/specialPlanets.ts`). Only **Arrakis** does: 300%, like three planets of 100%. It produces 3 resources per
+  second, 10.800 per hour and 259.200 per day, before the bonuses of its owner.
 - The quality belongs to the planet. It does not change with the owner and gives nothing to the other planets of the player. The
   normal rules apply: a neutral planet produces without bonuses, and the ones of an owner only count while they own it.
 - **Start:** the initial resources (100 - 10.000) and the [initial garrison](#initial-garrisons) are always those of a planet of
-  100%, also on Arrakis.
+  100%.
 - **Building:** only the owner, only on that planet, and without researches. The units use
   population and energy like the others. Allies do not share them.
 - **Bonus:** the planet itself gives none. It comes from its heroes, while the player has them. Not every planet has a hero.
@@ -149,8 +149,8 @@ ordinary planet for now.
 
 ## Resources
 
-- The planet selector lists the principal planet once and each owned colony. A remote
-  garrison does not grant control. Selecting a planet changes the local balance, production
+- The planets of the player are always on the right of the screen (over the page in a narrow one), the principal
+  one first. Pressing one selects it. A remote garrison does not grant control. Selecting a planet changes the local balance, production
   quality, stationed units, build queues and default fleet origin. Switching planets leaves
   production running. The selection survives player data refreshes and falls back to the
   principal planet when the selected colony is lost.
@@ -207,7 +207,8 @@ Units are built on a planet and belong to the race (or are special units):
   rejected like in the queue of researches.
 - The lists of troops, spaceships and defenses show the units that can be built on the planet and, after
   them, the other units of the player on its surface (captured, or brought from a special planet). These
-  have no requirements or build buttons.
+  have no requirements or build buttons. The units that the player already unlocked are the first ones. In each
+  group, the units that need more research levels go before.
 - Units with a bonus give it to the player multiplied by the amount of units built (e.g. heroes).
 - Finished researches and units give **points** to the player (`Point` model), see the [ranking](#ranking).
 
@@ -442,7 +443,7 @@ the same second, the first task wins.
 
 ## Abandoning a planet
 
-The player can give up a colony from the image of the selected planet or from the
+The player can give up a colony from its image in the list of planets or from the
 [planets section](#planets-section). It is immediate, cannot be
 scheduled and cannot be undone. The principal planet cannot be abandoned.
 

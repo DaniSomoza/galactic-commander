@@ -94,14 +94,14 @@ async function lastReportedResources() {
 
 // seconds, bonus of the owner, resources
 it.each([
-  [1, 100, 10],
-  [60, 100, 600],
-  [3_600, 100, 36_000],
-  [86_400, 100, 864_000],
-  [2_592_000, 100, 25_920_000],
-  [1, 110, 11],
-  [1, 150, 15],
-  [1, 200, 20]
+  [1, 100, 3],
+  [60, 100, 180],
+  [3_600, 100, 10_800],
+  [86_400, 100, 259_200],
+  [2_592_000, 100, 7_776_000],
+  [1, 110, 3.3],
+  [1, 150, 4.5],
+  [1, 200, 6]
 ])('Arrakis produces in %i seconds with a bonus of %i%%: %i', (seconds, bonus, expected) => {
   const { resourceQuality } = specialPlanets[0]
   const resources = calculateResourceProduction(seconds * 1_000, 0, 0, resourceQuality!, bonus)

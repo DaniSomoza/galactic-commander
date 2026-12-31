@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 
-import GamePlanetSection from '../components/game-planet-section/GamePlanetSection'
+import PlanetsBar from '../components/planets-bar/PlanetsBar'
 import { TranslationsProvider } from '../store/TranslationContext'
 
 const mocks = vi.hoisted(() => ({
@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 const coordinates = { galaxy: 1, sector: 1, system: 1, planet: 2 }
 const colony = {
   name: 'Colony',
+  isExplored: true,
   imgUrl: '/colony.png',
   isPrincipal: false,
   resourceQuality: 50,
@@ -54,12 +55,12 @@ vi.mock('../store/PlayerResourcesContext', () => ({
 
 const page = () => (
   <TranslationsProvider>
-    <GamePlanetSection />
+    <PlanetsBar />
   </TranslationsProvider>
 )
 function renderPlanet(planet: object = colony) {
   mocks.selectedPlanet = planet
-  mocks.colonies = [principal, colony]
+  mocks.colonies = [planet]
   return render(page())
 }
 const openButton = () => screen.queryByRole('button', { name: 'Abandonar el planeta 1:1:1:2' })

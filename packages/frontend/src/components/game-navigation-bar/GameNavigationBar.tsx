@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import Drawer from '@mui/material/Drawer'
 import List from '@mui/material/List'
@@ -45,22 +46,27 @@ import {
 } from '../../routes/routes'
 import { currentVersion } from '../../data/changelog'
 import { useTranslations } from '../../store/TranslationContext'
+import { useNavigationMenu } from '../../store/NavigationMenuContext'
 import { useMessages } from '../../store/MessagesContext'
+import { HEADER_HEIGHT } from '../../constants'
 
 type GameNavigationBarProps = {
   drawerWidth: number
 }
 
-const HEADER_HEIGHT = '64px'
-
 function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
   const { translate } = useTranslations()
   const { unreadMessages } = useMessages()
   const navigate = useNavigate()
+  const { isSmallScreen, isMenuOpen, closeMenu, registerMenu } = useNavigationMenu()
+
+  useEffect(registerMenu, [registerMenu])
 
   return (
     <Drawer
-      variant="permanent"
+      // persistent and not temporary: the button of the header has to work while the menu is open
+      variant={isSmallScreen ? 'persistent' : 'permanent'}
+      open={isMenuOpen}
       sx={{
         width: drawerWidth,
         flexShrink: 0,
@@ -69,12 +75,13 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
           top: HEADER_HEIGHT,
           height: `calc(100% - ${HEADER_HEIGHT})`,
           width: drawerWidth,
-          boxSizing: 'border-box'
+          boxSizing: 'border-box',
+          zIndex: (theme) => theme.zIndex.appBar - 1
         },
         [`& .MuiListItemIcon-root`]: { minWidth: 36 }
       }}
     >
-      <List dense disablePadding>
+      <List dense disablePadding onClick={closeMenu}>
         <ListItem disablePadding>
           <ListItemButton onClick={() => navigate(GAME_DASHBOARD_PATH)}>
             <ListItemIcon>

@@ -114,11 +114,12 @@ it('shows the captured ships with the others, only to use them', () => {
   expectOnlyToUse(humanFrigate, '23', true)
   expect(screen.queryByText('Otras naves en el planeta')).not.toBeInTheDocument()
 
-  // after the catalogue, which keeps its order
-  const catalog = pirates.units.filter((unit) => unit.type === 'SPACESHIP')
+  // after the catalogue
   const names = screen.getAllByRole('img').map((image) => image.getAttribute('alt'))
-  expect(names).toEqual(
-    [...catalog, patrol, interceptor, humanFrigate].map(({ name }) => translations[name])
+  const catalog = pirates.units.filter((unit) => unit.type === 'SPACESHIP')
+  expect(names).toHaveLength(catalog.length + 3)
+  expect(names.slice(-3)).toEqual(
+    [patrol, interceptor, humanFrigate].map(({ name }) => translations[name])
   )
 })
 
@@ -174,4 +175,53 @@ it('shows a unit of the catalogue once, with its requirements and its controls',
   // the player does not have its researches
   expect(card.getByText('Unidad no disponible')).toBeInTheDocument()
   expect(card.getByRole('button', { name: 'Construir' })).toBeDisabled()
+})
+
+it.each<[UnitTypes, string]>([
+  ['TROOP', 'TROOP_PIRATE_BLACKBEARD_HERO_NAME'],
+  ['SPACESHIP', 'SPACESHIP_PIRATE_BRIGANTINE_NAME'],
+  ['DEFENSE', 'DEFENSE_SANDWORM_NAME']
+])('orders the units of type %s: unlocked, and then by required levels', (type, unlockedName) => {
+  const list = getList(type, {}, arrakis)
+  const { player, selectedPlanet } = mockPlayer()
+  const catalog = [...arrakisUnits, ...pirates.units].filter((unit) => unit.type === type)
+  // the researches of this unit, which are also enough for some weaker ones
+  const researched = findUnit(catalog, unlockedName).requirements.researches
+  mockPlayer.mockReturnValue({ player: { ...player, researches: { researched } }, selectedPlanet })
+  render(list)
+
+  const isUnlocked = (unit: Unit) =>
+    arrakisUnits.includes(unit) ||
+    unit.requirements.researches.every(({ research, level }) =>
+      researched.some((done) => done.research.name === research.name && done.level >= level)
+    )
+  const getLevels = (unit: Unit) =>
+    unit.requirements.researches.reduce((total, { level }) => total + level, 0)
+  // from the most to the least levels, and then the position in the catalogue
+  const order = (units: Unit[]) =>
+    [...units].sort(
+      (a, b) => getLevels(b) - getLevels(a) || catalog.indexOf(a) - catalog.indexOf(b)
+    )
+  const expected = [
+    ...order(catalog.filter(isUnlocked)),
+    ...order(catalog.filter((unit) => !isUnlocked(unit)))
+  ]
+
+  const names = screen.getAllByRole('img').map((image) => image.getAttribute('alt'))
+  expect(names).toEqual(expected.map(({ name }) => translations[name]))
+  for (const unit of catalog) {
+    const isLocked = getUnit(unit).queryByText('Unidad no disponible') !== null
+    expect(isLocked).toBe(!isUnlocked(unit))
+  }
+})
+
+it('keeps the order of the catalogue for the units with the same required levels', () => {
+  render(getList('TROOP', {}))
+  const names = screen.getAllByRole('img').map((image) => image.getAttribute('alt'))
+  const getPosition = (name: string) => names.indexOf(translations[name])
+
+  // both need 32 levels
+  expect(getPosition('TROOP_PIRATE_HENRY_EVERY_HERO_NAME')).toBe(
+    getPosition('TROOP_PIRATE_JACK_SPACEROW_HERO_NAME') + 1
+  )
 })

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { vi } from 'vitest'
 import { TranslationsProvider } from '../store/TranslationContext'
 import FleetsOverview from '../components/fleets-overview/FleetsOverview'
@@ -157,10 +157,10 @@ vi.mock('../endpoints/game/galaxyEndpoints', () => ({
   getGalaxy: async () => ({ data: { planets: [target] } })
 }))
 
-function renderOverview() {
+function renderOverview(isVisible = true) {
   render(
     <TranslationsProvider>
-      <FleetsOverview />
+      <FleetsOverview isVisible={isVisible} />
     </TranslationsProvider>
   )
 }
@@ -211,6 +211,19 @@ it('lists deployments on other planets and moves them from their planet', () => 
     'aria-pressed',
     'true'
   )
+})
+
+it('keeps refreshing the player in the sections that do not show it', async () => {
+  vi.useFakeTimers()
+  try {
+    loadPlayer.mockClear()
+    renderOverview(false)
+    await act(() => vi.advanceTimersByTimeAsync(15_000))
+    expect(loadPlayer).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it('moves mobile fighters from a foreign surface without an orbit', () => {
@@ -345,7 +358,7 @@ it('keeps the error when the probe arrives before its automatic exploration is t
   fleets = [outbound]
   const { rerender } = render(
     <TranslationsProvider>
-      <FleetsOverview />
+      <FleetsOverview isVisible />
     </TranslationsProvider>
   )
   let reject: (error: Error) => void = () => undefined
@@ -356,7 +369,7 @@ it('keeps the error when the probe arrives before its automatic exploration is t
   fleets = [{ ...outbound, taskId: 'return-task', isReturning: true }]
   rerender(
     <TranslationsProvider>
-      <FleetsOverview />
+      <FleetsOverview isVisible />
     </TranslationsProvider>
   )
   reject(new Error())
