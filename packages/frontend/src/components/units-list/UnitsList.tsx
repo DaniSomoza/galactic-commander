@@ -44,11 +44,11 @@ function UnitsList({ unitType }: UnitsListProp) {
   }
 
   const catalog = [...selectedPlanet.units, ...player.race.units]
-  const isInCatalog = (unit: UnitType) => catalog.some(({ name }) => name === unit.name)
+  const catalogNames = new Set(catalog.map(({ name }) => name))
 
   // captured, or brought from another planet: the player can use them, but not build them here
   const otherUnits = unitsInThePlanet
-    .filter(({ unit, amount }) => amount > 0 && !isInCatalog(unit))
+    .filter(({ unit, amount }) => amount > 0 && !catalogNames.has(unit.name))
     .map(({ unit }) => unit)
 
   const units = [...catalog, ...otherUnits].filter((unit) => unit.type === unitType)
@@ -65,8 +65,10 @@ function UnitsList({ unitType }: UnitsListProp) {
         }}
       >
         {units.map((unit) => {
-          const canBeBuiltHere = isInCatalog(unit)
-          const unitRequirements = checkUnitRequirements(unit, player)
+          // only the units of the catalogue can be built here
+          const unitRequirements = catalogNames.has(unit.name)
+            ? checkUnitRequirements(unit, player)
+            : undefined
           const unitInThePlanet = unitsInThePlanet.find(
             (unitInThePlanet) => unitInThePlanet.unit.name === unit.name
           )
@@ -83,7 +85,7 @@ function UnitsList({ unitType }: UnitsListProp) {
                     amount={amount}
                     height={230}
                     width={230}
-                    isAvailable={!canBeBuiltHere || unitRequirements.isUnitAvailable}
+                    isAvailable={!unitRequirements || unitRequirements.isUnitAvailable}
                     isCaptured={isPlayerCapturedShip(unit, player)}
                   />
 
@@ -110,7 +112,7 @@ function UnitsList({ unitType }: UnitsListProp) {
                 >
                   <UnitStats unit={unit} player={player} />
 
-                  {canBeBuiltHere && (
+                  {unitRequirements && (
                     <UnitRequirements
                       unitRequirements={unitRequirements}
                       unit={unit}
@@ -139,7 +141,7 @@ function UnitsList({ unitType }: UnitsListProp) {
               </Box>
 
               {/* action buttons Part */}
-              {canBeBuiltHere && (
+              {unitRequirements && (
                 <Stack
                   direction={'row'}
                   sx={{
