@@ -41,9 +41,9 @@ import {
   GAME_TASKS_PATH,
   GAME_SERVER_STATUS_PATH
 } from '../../routes/routes'
-import { HEADER_HEIGHT } from '../../constants'
 import { useTranslations } from '../../store/TranslationContext'
 import { useMessages } from '../../store/MessagesContext'
+import { HEADER_HEIGHT } from '../../constants'
 
 type GameNavigationBarProps = {
   drawerWidth: number
