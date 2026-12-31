@@ -1,3 +1,4 @@
+import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 
@@ -26,14 +27,35 @@ function OwnPlanetUnits({ planet, player, onSend }: OwnPlanetUnitsProps) {
   )
   const units = garrison?.units.filter(({ amount }) => amount > 0) ?? []
 
+  const heading = (
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="body2" noWrap>
+        {translate(planet.name || 'FLEET_UNKNOWN')}
+      </Typography>
+      <Typography variant="caption" color="textSecondary" component="p">
+        {translate(
+          planet.isPrincipal ? 'EXPLORATION_REPORT_PRINCIPAL_PLANET' : 'FLEETS_OVERVIEW_COLONY'
+        )}
+      </Typography>
+    </Box>
+  )
+
   if (units.length === 0) {
     return (
       <Paper
         data-testid="own-planet"
-        sx={{ display: 'flex', alignItems: 'center', gap: 1.5, paddingX: 1.5, paddingY: 0.75 }}
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'auto repeat(2, minmax(0, 1fr))',
+          alignItems: 'center',
+          gap: 1.5,
+          paddingX: 1.5,
+          paddingY: 0.75
+        }}
       >
         <FleetPlanetImage planet={planet} />
-        <Typography variant="body2" color="textSecondary">
+        {heading}
+        <Typography variant="body2" color="textSecondary" sx={{ textAlign: 'right' }}>
           {translate('FLEETS_OVERVIEW_PLANET_EMPTY')}
         </Typography>
       </Paper>
@@ -44,16 +66,19 @@ function OwnPlanetUnits({ planet, player, onSend }: OwnPlanetUnitsProps) {
     <PlanetUnitsCard
       testId="own-planet"
       planet={planet}
+      heading={heading}
       units={units}
       player={player}
       details={[]}
-      action={
-        <SendUnitsButton
-          text={translate('SEND_FLEET_LABEL')}
-          label={translate('FLEET_SEND_FROM', formatCoordinatesLabel(planet.coordinates))}
-          canLeave={units.some(({ unit }) => unit.type === 'SPACESHIP')}
-          onClick={onSend}
-        />
+      footer={
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', padding: 1.5, paddingTop: 0 }}>
+          <SendUnitsButton
+            text={translate('SEND_FLEET_LABEL')}
+            label={translate('FLEET_SEND_FROM', formatCoordinatesLabel(planet.coordinates))}
+            canLeave={units.some(({ unit }) => unit.type === 'SPACESHIP')}
+            onClick={onSend}
+          />
+        </Box>
       }
     />
   )

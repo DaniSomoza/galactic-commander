@@ -18,7 +18,8 @@ import { AmountOfUnitsLabel, FleetTypeLabel } from '../active-fleet/FleetLabels'
 
 type PlanetUnitsCardProps = {
   planet: PlanetType
-  // not given on the planets of the player, where the units are always on the surface
+  // in place of the location, on the planets of the player: the units are always on the surface
+  heading?: ReactNode
   isOrbit?: boolean
   units: FleetUnitsType[]
   // the owner, to mark the captured ships
@@ -29,6 +30,8 @@ type PlanetUnitsCardProps = {
   color?: 'success' | 'error'
   tooltip?: string
   action?: ReactNode
+  // always visible, below the units
+  footer?: ReactNode
   testId: string
 }
 
@@ -37,6 +40,7 @@ type PlanetUnitsCardProps = {
 // the expand button.
 function PlanetUnitsCard({
   planet,
+  heading,
   isOrbit,
   units,
   player,
@@ -45,6 +49,7 @@ function PlanetUnitsCard({
   color,
   tooltip,
   action,
+  footer,
   testId
 }: PlanetUnitsCardProps) {
   const { translate } = useTranslations()
@@ -65,15 +70,15 @@ function PlanetUnitsCard({
       >
         <FleetPlanetImage planet={planet} />
 
-        <Box sx={{ display: 'flex' }}>
-          {isOrbit !== undefined && (
+        {heading ?? (
+          <Box sx={{ display: 'flex' }}>
             <FleetTypeLabel
               fleetType={isOrbit ? 'ORBIT' : 'SURFACE'}
               color={color}
               tooltip={tooltip}
             />
-          )}
-        </Box>
+          </Box>
+        )}
 
         <AmountOfUnitsLabel fleetUnits={units} invisibleUnits={invisibleUnits} />
 
@@ -105,6 +110,8 @@ function PlanetUnitsCard({
           />
         </Box>
       </Collapse>
+
+      {footer}
     </Paper>
   )
 }

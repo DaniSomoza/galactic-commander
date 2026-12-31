@@ -1154,6 +1154,7 @@
   "FLEETS_OVERVIEW_IN_FLIGHT": "Flotas en vuelo ({0})",
   "FLEETS_OVERVIEW_DEPLOYED": "Unidades desplegadas en otros planetas ({0})",
   "FLEETS_OVERVIEW_PLANETS": "Unidades en tus planetas ({0})",
+  "FLEETS_OVERVIEW_COLONY": "Colonia",
   "FLEETS_OVERVIEW_PLANET_EMPTY": "No hay unidades desplegadas en este planeta",
   "FLEET_SEND_FROM": "Enviar flota desde {0}",
   "FLEETS_OVERVIEW_INCOMING": "Flotas entrantes ({0})",
