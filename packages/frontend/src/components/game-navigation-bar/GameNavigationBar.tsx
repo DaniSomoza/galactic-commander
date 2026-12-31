@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import Drawer from '@mui/material/Drawer'
 import List from '@mui/material/List'
@@ -57,7 +58,9 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
   const { translate } = useTranslations()
   const { unreadMessages } = useMessages()
   const navigate = useNavigate()
-  const { isSmallScreen, isMenuOpen, closeMenu } = useNavigationMenu()
+  const { isSmallScreen, isMenuOpen, closeMenu, registerMenu } = useNavigationMenu()
+
+  useEffect(registerMenu, [registerMenu])
 
   return (
     <Drawer

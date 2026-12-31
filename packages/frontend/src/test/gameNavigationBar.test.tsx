@@ -4,7 +4,7 @@ import { vi } from 'vitest'
 
 import GameNavigationBar from '../components/game-navigation-bar/GameNavigationBar'
 import Header from '../components/header/Header'
-import { NavigationMenuProvider } from '../store/NavigationMenuContext'
+import NavigationMenuProvider from '../store/NavigationMenuProvider'
 import { TranslationsProvider } from '../store/TranslationContext'
 
 vi.mock('../store/MessagesContext', () => ({ useMessages: () => ({ unreadMessages: 0 }) }))

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router'
+import { matchPath, Outlet, useLocation, useNavigate } from 'react-router'
 import Backdrop from '@mui/material/Backdrop'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
@@ -51,6 +51,7 @@ function GamePage() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   useScrollToTop()
+  const showFleets = SECTIONS_WITH_FLEETS.some((path) => matchPath(path, pathname))
   const { isSmallScreen, isMenuOpen, closeMenu } = useNavigationMenu()
 
   const { status, retry } = usePlayerStatus()
@@ -157,7 +158,7 @@ function GamePage() {
             </Stack>
 
             {/* Own flights, deployed units and incoming fleets */}
-            <FleetsOverview isVisible={SECTIONS_WITH_FLEETS.includes(pathname)} />
+            <FleetsOverview isVisible={showFleets} />
 
             {/* current selected Page */}
             <Box component="main">

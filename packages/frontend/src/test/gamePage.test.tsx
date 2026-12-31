@@ -3,7 +3,7 @@ import { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { vi } from 'vitest'
 
-import { NavigationMenuProvider } from '../store/NavigationMenuContext'
+import NavigationMenuProvider from '../store/NavigationMenuProvider'
 import GamePage from '../pages/game/GamePage'
 import * as routes from '../routes/routes'
 
@@ -58,10 +58,33 @@ function renderSection(path: string) {
 
 const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
-it.each(sections)('shows the fleets only in the sections that use them: %s', (path) => {
+const withFleets = ['/', '/ships', '/galaxies', '/planets']
+const withoutFleets = sections.filter((path) => !withFleets.includes(path))
+const withFinalSlash = (paths: string[]) =>
+  paths.filter((path) => path !== '/').flatMap((path) => [path, `${path}/`])
+
+it.each(['/', ...withFinalSlash(withFleets)])('shows the fleets in %s', (path) => {
   renderSection(path)
-  const isVisible = ['/', '/ships', '/galaxies', '/planets'].includes(path)
-  expect(screen.queryAllByText('fleets')).toHaveLength(isVisible ? 1 : 0)
+  expect(screen.getByText('fleets')).toBeInTheDocument()
+})
+
+it.each(withFinalSlash(withoutFleets))('hides the fleets in %s', (path) => {
+  renderSection(path)
+  expect(screen.queryByText('fleets')).not.toBeInTheDocument()
+})
+
+it('shows and hides the fleets when the section changes', async () => {
+  const router = renderSection('/researches')
+  for (const [path, isVisible] of [
+    ['/ships/', true],
+    ['/troops', false],
+    ['/', true],
+    ['/defenses/', false],
+    ['/planets', true]
+  ] as const) {
+    await act(() => router.navigate(path))
+    expect(screen.queryAllByText('fleets')).toHaveLength(isVisible ? 1 : 0)
+  }
 })
 
 it('goes to the top when the section changes', async () => {

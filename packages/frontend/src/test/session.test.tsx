@@ -402,3 +402,66 @@ it('tells the result of the activation', async () => {
   await open('/user/activate', server)
   expect(await screen.findByText(/no es válido/)).toBeInTheDocument()
 })
+
+describe('the button of the menu in a small screen', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined
+    }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const OPEN = { name: 'Abrir el menú' }
+  const CLOSE = { name: 'Cerrar el menú' }
+
+  function expectNoButton() {
+    expect(screen.queryByRole('button', OPEN)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', CLOSE)).not.toBeInTheDocument()
+  }
+
+  it.each(['/login', '/register', '/user/activate'])('is not in %s', async (path) => {
+    await open(path, () => undefined)
+    expect(window.location.pathname).toBe(path)
+    expectNoButton()
+  })
+
+  it('is not in the creation of the player', async () => {
+    const race = { name: 'PIRATES_RACE_NAME', isAvailable: true, tags: [], perks: [] }
+    const server: Server = ({ path }) =>
+      path === '/player' ? notFound : { status: 200, data: { races: [race] } }
+    await open('/create-player', server, 'valid')
+    await waitFor(() => expect(sentTo('/player')).not.toHaveLength(0))
+    expect(window.location.pathname).toBe('/create-player')
+    expectNoButton()
+  })
+
+  it('goes away, with the menu closed, if the game discovers that there is no player', async () => {
+    const { answer, send } = pendingAnswer()
+    await open('/', ({ path }) => (path === '/player' ? answer : undefined), 'valid')
+    fireEvent.click(await screen.findByRole('button', OPEN))
+    await send(notFound)
+    await waitFor(() => expect(window.location.pathname).toBe('/create-player'))
+    expectNoButton()
+  })
+
+  it('opens the menu of a player, which is closed after a new login', async () => {
+    const login = { status: 200, data: { sessionToken: 'second', user: { username: 'Nebula' } } }
+    const server: Server = ({ path }) =>
+      path === '/user/session' ? login : path === '/player' ? player : undefined
+    await open('/settings', server, 'first')
+    fireEvent.click(await screen.findByRole('button', OPEN))
+    expect(screen.getByRole('button', CLOSE)).toBeInTheDocument()
+    expect(screen.getByText('Novedades')).toBeVisible()
+
+    fireEvent.click(screen.getByText('Logout'))
+    await waitFor(() => expect(window.location.pathname).toBe('/login'))
+    expectNoButton()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByRole('button', OPEN)).toBeInTheDocument()
+    expect(screen.queryByRole('button', CLOSE)).not.toBeInTheDocument()
+    expect(screen.getByText('Novedades')).not.toBeVisible()
+  })
+})

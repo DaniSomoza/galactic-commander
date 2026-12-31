@@ -21,12 +21,12 @@ import { useTranslations } from '../../store/TranslationContext'
 function Header() {
   const { translate, language, setLanguage } = useTranslations()
   const { sessionToken, user } = useAuthorization()
-  const { isSmallScreen, isMenuOpen, toggleMenu } = useNavigationMenu()
+  const { isSmallScreen, isMenuAvailable, isMenuOpen, toggleMenu } = useNavigationMenu()
 
   return (
     <AppBar position="fixed" component="header">
       <Toolbar>
-        {sessionToken && isSmallScreen && (
+        {isMenuAvailable && isSmallScreen && (
           <IconButton
             edge="start"
             onClick={toggleMenu}
