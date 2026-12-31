@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 
 import { PlayerType } from 'game-api-microservice/src/types/Player'
 import { PlanetType } from 'game-api-microservice/src/types/Planet'
@@ -69,28 +69,53 @@ function PlayerProvider({ children }: PlayerProviderProps) {
     }
   }, [sessionToken])
 
+  // Requests to load the player, in the order that they start
+  const lastStarted = useRef(0)
+  const lastApplied = useRef(0)
+
+  const ignorePendingRequests = useCallback(() => {
+    lastApplied.current = lastStarted.current
+  }, [])
+
+  // When the session changes, the pending requests are of the previous one. It is a cleanup because
+  // it runs before the effects of the children, which start the requests of the new session.
+  useEffect(() => ignorePendingRequests, [sessionToken, ignorePendingRequests])
+
   const loadPlayer = useCallback(async () => {
     if (sessionToken) {
+      const request = ++lastStarted.current
+      // An answer is ignored if a newer one was applied before. It does not matter if a newer request
+      // is still pending: with a slow server there can always be one.
+      const canApply = () => {
+        const isValid = request > lastApplied.current
+        if (isValid) {
+          lastApplied.current = request
+        }
+        return isValid
+      }
+
       const response = await getPlayer().catch((error) => {
         // without a player, the server says if it was already ordered (e.g. before a reload)
-        if (isPlayerNotFound(error)) {
+        if (isPlayerNotFound(error) && canApply()) {
           setCreatePlayerTaskId(getCreatePlayerTaskId(error))
         }
         throw error
       })
       const { player } = response.data
 
-      setPendingQueueWork(response.data.pendingQueueWork)
-      selectPlanet((current) =>
-        current &&
-        player.planets.colonies.some(
-          (planet) => formatCoordinatesLabel(planet.coordinates) === current
+      if (canApply()) {
+        setPendingQueueWork(response.data.pendingQueueWork)
+        selectPlanet((current) =>
+          current &&
+          player.planets.colonies.some(
+            (planet) => formatCoordinatesLabel(planet.coordinates) === current
+          )
+            ? current
+            : ''
         )
-          ? current
-          : ''
-      )
-      setPlayer(player)
-      setIsPlayerLoading(false)
+        setPlayer(player)
+        setIsPlayerLoading(false)
+      }
 
       return { player }
     }

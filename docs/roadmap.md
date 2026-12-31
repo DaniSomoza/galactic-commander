@@ -144,7 +144,7 @@ the player (new task types to activate and to restore them).
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | Messages inbox, exploration reports, fleet error messages                                     | ✅                                                |
 | Schedule tasks                                                                                | 🟡 fleets only (researches and units: UI pending) |
-| Fleets overview only in the sections that use it, and planets of the player always in sight   | ✅                                                |
+| Fleets section, and planets of the player always in sight                                     | ✅                                                |
 | Units in order of unlock, and side menu with a button in the small screens                    | ✅                                                |
 | Player tasks section ([Logs](game.md#logs)): see the tasks, cancel scheduled orders           | 🟡 cancel pending                                 |
 | Planets section                                                                               | ✅ [rules](game.md#planets-section)               |

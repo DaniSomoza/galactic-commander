@@ -13,6 +13,7 @@ import {
   GAME_ALLIANCE_PATH,
   GAME_GALAXIES_PATH,
   GAME_PLANETS_PATH,
+  GAME_FLEETS_PATH,
   GAME_MESSAGES_PATH,
   GAME_RANKING_PATH,
   GAME_SETTINGS_PATH,
@@ -105,6 +106,10 @@ const AppRoutes = createBrowserRouter([
       {
         path: GAME_PLANETS_PATH,
         element: <GamePlanetsPage />
+      },
+      {
+        // GamePage shows the fleets, because other sections have them too
+        path: GAME_FLEETS_PATH
       },
       {
         path: GAME_MESSAGES_PATH,

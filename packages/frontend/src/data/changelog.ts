@@ -2,6 +2,16 @@
 // add the new ones at the beginning.
 export const changelog = [
   {
+    version: 'v0.0.3',
+    date: '2026-12-31',
+    title: 'Nueva sección de flotas',
+    changes: [
+      'La nueva sección Flotas reúne tus flotas en vuelo, tus unidades en otros planetas, las conquistas y las flotas de otros jugadores, incluidos los ataques entrantes.',
+      'Las flotas ya no se muestran en Naves. Siguen en Inicio (antes Dashboard), Galaxia y Planetas.',
+      'Corregido: con una conexión lenta, tus flotas, recursos o construcciones podían volver a mostrar datos antiguos durante unos segundos.'
+    ]
+  },
+  {
     version: 'v0.0.2',
     date: '2026-12-31',
     title: 'Menos mensajes de exploración y cambios en los planetas especiales',

@@ -32,8 +32,9 @@ it('shows only the sections with content', () => {
   renderMenu()
 
   expect(screen.getByText('Investigaciones')).toBeInTheDocument()
+  expect(screen.getByText('Flotas')).toBeInTheDocument()
   expect(screen.getByText('Simular Batallas')).toBeInTheDocument()
-  for (const section of ['Recursos', 'Especiales', 'Flotas']) {
+  for (const section of ['Recursos', 'Especiales']) {
     expect(screen.queryByText(section)).not.toBeInTheDocument()
   }
 })
