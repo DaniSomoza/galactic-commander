@@ -225,6 +225,9 @@ function SecondDetails({ stats }: { stats: SecondStats }) {
       <FleetDetails
         units={[]}
         details={[
+          ...(stats.version
+            ? [{ label: translate('SERVER_STATUS_VERSION'), value: stats.version }]
+            : []),
           {
             label: translate('SERVER_STATUS_STARTED_AT'),
             value: formatTimestamp(stats.startedAt)

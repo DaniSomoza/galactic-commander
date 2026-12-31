@@ -1288,6 +1288,7 @@
   "SERVER_STATUS_BLOCKED_SECOND": "Second that the engine cannot complete, with the work of all its attempts",
   "SERVER_STATUS_LAST_DAY_HELP": "The totals include whole hours from {0}. The slowest seconds are the ones recorded in the last 24 hours. The 20 slowest of each hour are kept for 30 days",
   "SERVER_STATUS_TOTAL_HELP": "The totals and maximums are from the whole game. The 20 slowest seconds of each hour are kept for 30 days",
+  "SERVER_STATUS_VERSION": "Game version",
   "SERVER_STATUS_STARTED_AT": "Processed at",
   "SERVER_STATUS_FAILURES": "Failed attempts",
 

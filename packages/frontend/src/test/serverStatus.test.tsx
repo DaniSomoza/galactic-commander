@@ -155,6 +155,17 @@ it('separates the last day from the whole game', async () => {
   expect(screen.queryByText('Transacciones repetidas')).toBeNull()
 })
 
+it('shows the version that processed each second, if it is known', async () => {
+  const slowest = [
+    { ...second, version: 'v0.0.2' },
+    { ...second, second: 1_000 }
+  ]
+  getServerStatus.mockResolvedValue(answer({ lastDay: { ...empty, slowest } }))
+  await open()
+  expect(screen.getAllByText('Versión del juego')).toHaveLength(1)
+  expect(screen.getByText('v0.0.2')).toBeInTheDocument()
+})
+
 it('does not keep an old status when the server stops answering, and recovers', async () => {
   getServerStatus.mockResolvedValueOnce(answer()).mockRejectedValueOnce(new Error('no server'))
   await open()

@@ -65,6 +65,7 @@ const failure = (_id: string, attempts: number, lastFailedAt = now): IEngineFail
 
 const second = (durationMs: number, endedAt = now): SecondStats => ({
   second: now,
+  version: 'v0.0.2',
   startedAt: endedAt,
   endedAt,
   durationMs,

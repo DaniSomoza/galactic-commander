@@ -3,7 +3,7 @@
 # Do not run it directly: deploy/compose.sh adds the environment files, and deploy/release.sh updates
 # the version in the right order. The guide is docs/deployment.md.
 #
-# - ${...} comes from /etc/galactic/production.env (secrets) and release.env (images).
+# - ${...} comes from /etc/galactic/production.env (secrets) and release.env (version and images).
 # - Each service only receives the variables that it needs.
 # - Only the service web publishes ports.
 
@@ -113,6 +113,8 @@ services:
       MONGO_URI: mongodb://game_app:${GAME_MONGO_PASSWORD:?GAME_MONGO_PASSWORD is required}@mongo:27017/game?authSource=game&replicaSet=rs0
       MONGO_GAME_DB: game
       ENGINE_LOG_LEVEL: ${ENGINE_LOG_LEVEL:?ENGINE_LOG_LEVEL is required}
+      # the server status shows the version that processed each second
+      GAME_VERSION: ${BACKEND_VERSION:?BACKEND_VERSION is required}
     networks: [database]
     depends_on: *needs-mongo
     # the clock of the engine advances

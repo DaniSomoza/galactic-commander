@@ -9,6 +9,8 @@ export type EngineRecord = { value: number; second: number }
 // repeats the tasks that were not confirmed. All of them are added here.
 export type SecondStats = {
   second: number
+  // version of the game that did the last work. Without it in local, and before the v0.0.2
+  version?: string
   // real time of the first and the last work
   startedAt: number
   endedAt: number

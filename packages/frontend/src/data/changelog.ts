@@ -17,6 +17,7 @@ export const changelog = [
       'La investigación y las construcciones en curso aparecen en una sola fila, y cada sección se abre desde arriba.',
       'En el móvil, el menú lateral se abre y se cierra con un botón.',
       'Nuevas imágenes de las unidades Fotox y de las unidades neutrales.',
+      'El estado del servidor muestra la versión del juego en cada uno de los segundos más lentos.',
       'Puedes consultar los cambios de cada versión en Novedades.'
     ]
   },

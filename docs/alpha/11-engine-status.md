@@ -58,7 +58,9 @@ confirmed.
 - the lag when its first work started and when the last one ended;
 - **repeated transactions**: times that MongoDB repeated a transaction. One transaction with 500 arrivals that is
   repeated once is 1, not 500. The production of resources counts too;
-- **failed attempts**: times that an unexpected exception stopped the second. The next cycle tries it again.
+- **failed attempts**: times that an unexpected exception stopped the second. The next cycle tries it again;
+- the **version of the game**, from `GAME_VERSION`. If an update restarts the engine in the middle of a second, it is the
+  version that did its last work. The seconds from before the v0.0.2 do not have it, and neither does the local environment.
 
 The second is closed when the clock of the engine passes it, at the end of a cycle, as it cannot have more tasks. Only then it is
 one sample of the histogram, the maximums and the slowest seconds, in the real hour when its last work ended.

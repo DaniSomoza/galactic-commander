@@ -115,6 +115,24 @@ describe('the measures of a second', () => {
     })
   })
 
+  it('saves the version of the game that did the last work of the second', async () => {
+    const work = (version: string | undefined, second: number) => {
+      jest.replaceProperty(process, 'env', { ...process.env, GAME_VERSION: version })
+      return measureSecond(second, async () => {})
+    }
+    await work(undefined, START)
+    await work('v0.0.1', START + 1_000)
+    await work('v0.0.1', START + 2_000)
+    // an update restarted the engine before the end of the second
+    await work('v0.0.2', START + 2_000)
+    await completeAndSave()
+
+    const [hour] = await getHours()
+    const versions = hour.slowest.map(({ second, version }) => [second - START, version])
+    expect(Object.fromEntries(versions)).toEqual({ 0: undefined, 1000: 'v0.0.1', 2000: 'v0.0.2' })
+    expect(hour.slowest.find(({ second }) => second === START)).not.toHaveProperty('version')
+  })
+
   it('counts the tasks of a second by type and result, without their data', async () => {
     await addTask(START)
     await addTask(START)

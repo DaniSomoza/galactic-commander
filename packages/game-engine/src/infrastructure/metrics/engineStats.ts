@@ -117,6 +117,9 @@ export async function measureSecond(second: number, processSecond: () => Promise
     battleUnits: 0
   }
   const stats = current
+  if (process.env.GAME_VERSION) {
+    stats.version = process.env.GAME_VERSION
+  }
   try {
     await processSecond()
   } catch (error) {
