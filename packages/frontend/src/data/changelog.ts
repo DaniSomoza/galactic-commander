@@ -7,6 +7,7 @@ export const changelog = [
     title: 'Nueva sección de flotas e imágenes de los planetas especiales',
     changes: [
       'La nueva sección Flotas reúne tus flotas en vuelo, tus unidades en otros planetas, las conquistas y las flotas de otros jugadores, incluidos los ataques entrantes.',
+      'El sobre de la barra superior muestra tus mensajes sin leer y abre la sección Mensajes.',
       'Nuevas imágenes de las 16 investigaciones de los Fotox.',
       'Las flotas ya no se muestran en Naves. Siguen en Inicio (antes Dashboard), Galaxia y Planetas.',
       'Cada planeta especial tiene su propia imagen. Los mensajes antiguos conservan la anterior.',

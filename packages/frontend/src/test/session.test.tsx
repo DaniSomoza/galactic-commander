@@ -132,7 +132,7 @@ const sentTo = (path: string) => requests.filter((request) => request.path === p
 const useFakeTimers = () => vi.useFakeTimers({ shouldAdvanceTime: true })
 const wait = (time: number) => act(() => vi.advanceTimersByTimeAsync(time))
 
-const AVATAR = { name: 'show 4 new mails' }
+const AVATAR = { name: /^Logged as/ }
 
 async function expectUser(username: string) {
   fireEvent.mouseOver(await screen.findByRole('button', AVATAR))

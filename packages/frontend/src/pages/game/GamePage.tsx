@@ -18,6 +18,7 @@ import {
   LOGIN_PATH
 } from '../../routes/routes'
 import GameNavigationBar from '../../components/game-navigation-bar/GameNavigationBar'
+import MessagesButton from '../../components/messages-button/MessagesButton'
 import PlanetsBar from '../../components/planets-bar/PlanetsBar'
 import FleetsLabel from '../../components/fleets-label/FleetsLabel'
 import PlanetsLabel from '../../components/planets-label/PlanetsLabel'
@@ -89,6 +90,7 @@ function GamePage() {
         />
       )}
       <GameNavigationBar drawerWidth={DRAWER_WIDTH} />
+      <MessagesButton />
 
       <Stack
         sx={{

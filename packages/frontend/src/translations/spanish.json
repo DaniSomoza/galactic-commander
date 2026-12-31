@@ -136,7 +136,7 @@
   "SIM_CLEAR": "Borrar historial",
   "HEADER_SERVER_TIME_TOOLTIP": "Hora del Servidor de juego",
   "HEADER_NOTIFICATIONS_TOOLTIP": "Mostrar las notificaciones del juego",
-  "HEADER_MESSAGES_TOOLTIP": "Mostar mensajes",
+  "HEADER_MESSAGES_TOOLTIP": "Mostrar mensajes",
   "HEADER_SELECT_LANGUAGE_TOOLTIP": "Cambiar Idioma",
 
   "GAME_PLAYER_STATS_FLEETS_TOOLTIP": "{0}/{1} flotas en vuelo",

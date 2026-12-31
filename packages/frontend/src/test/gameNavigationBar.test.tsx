@@ -1,32 +1,45 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router'
 import { vi } from 'vitest'
 
 import GameNavigationBar from '../components/game-navigation-bar/GameNavigationBar'
 import Header from '../components/header/Header'
+import MessagesButton from '../components/messages-button/MessagesButton'
 import NavigationMenuProvider from '../store/NavigationMenuProvider'
 import { TranslationsProvider } from '../store/TranslationContext'
 
-vi.mock('../store/MessagesContext', () => ({ useMessages: () => ({ unreadMessages: 0 }) }))
+const messages = vi.hoisted(() => ({ unreadMessages: 0 }))
+vi.mock('../store/MessagesContext', () => ({ useMessages: () => messages }))
 vi.mock('../store/AuthorizationContext', () => ({
   useAuthorization: () => ({ sessionToken: 'token' })
 }))
 vi.mock('../components/server-time-label/ServerTimeLabel', () => ({ default: () => null }))
 
-function renderMenu() {
+const Address = () => <output>{useLocation().pathname}</output>
+
+function renderMenu(isGamePage = true) {
   render(
     <MemoryRouter>
       <TranslationsProvider>
         <NavigationMenuProvider>
           <Header />
-          <GameNavigationBar drawerWidth={200} />
+          {isGamePage && (
+            <>
+              <GameNavigationBar drawerWidth={200} />
+              <MessagesButton />
+            </>
+          )}
+          <Address />
         </NavigationMenuProvider>
       </TranslationsProvider>
     </MemoryRouter>
   )
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  messages.unreadMessages = 0
+})
 
 it('shows only the sections with content', () => {
   renderMenu()
@@ -69,4 +82,36 @@ it('opens and closes with the button in a small screen, and closes after choosin
   fireEvent.click(screen.getByLabelText('Abrir el menú'))
   fireEvent.click(screen.getByText('Investigaciones'))
   expect(isOpen()).toBe(false)
+})
+
+it.each([
+  [0, ''],
+  [3, '3'],
+  [120, '99+']
+])('shows the unread messages in the header, and opens the inbox: %s', (unread, badge) => {
+  messages.unreadMessages = unread
+  renderMenu()
+
+  const link = within(screen.getByRole('banner')).getByRole('link', {
+    name: `Mostrar mensajes (${unread} mensajes sin leer)`
+  })
+  expect(link.textContent).toBe(badge)
+  // without messages there is no indicator
+  expect(link.querySelector('.MuiBadge-invisible') !== null).toBe(unread === 0)
+
+  fireEvent.click(link)
+  expect(screen.getByRole('status')).toHaveTextContent('/messages')
+})
+
+it('does not show an indicator of notifications', () => {
+  renderMenu()
+
+  expect(screen.getByLabelText('Mostrar las notificaciones del juego')).toHaveTextContent(/^$/)
+})
+
+it('does not show the messages out of the pages of the game', () => {
+  renderMenu(false)
+
+  expect(screen.getByLabelText('Mostrar las notificaciones del juego')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /mensajes/ })).not.toBeInTheDocument()
 })

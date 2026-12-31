@@ -627,7 +627,8 @@ pages. The open page is updated every 30 seconds, and a new message never change
 becomes empty after deleting its messages, the inbox goes to the new last page. The player can mark all the messages as
 read, also the ones of the other pages.
 
-The navigation bar shows the unread messages of the whole inbox, in every section. It is updated every 30 seconds.
+The navigation bar and the envelope of the header, which opens the inbox, show the unread messages of the whole
+inbox, in every section. They are updated every 30 seconds.
 Nothing is updated while the browser tab is hidden, and everything is updated when the player comes back to it.
 
 ## Ranking
