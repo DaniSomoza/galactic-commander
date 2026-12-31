@@ -9,7 +9,7 @@ const path = require('node:path')
 
 const dist = path.resolve(process.argv[2] ?? 'dist')
 const RUNS = Number(process.env.BENCH_RUNS ?? 10)
-// the scenarios with many players are slow, so they have fewer runs
+// the scenarios with many players or long queues are slow, so they have fewer runs
 const CROWD_RUNS = Number(process.env.BENCH_CROWD_RUNS ?? 3)
 const load = (file) => require(path.join(dist, file))
 
@@ -23,6 +23,12 @@ const scenarios = [
     { kinds: [kind], rejections: 100, valid: 0 },
     { kinds: [kind], rejections: 99, valid: 1 }
   ]),
+  // the longest ones are over the limit of rejections of a transaction
+  ...['research', 'troops'].flatMap((kind) => [
+    { kinds: [kind], rejections: 150, valid: 1 },
+    { kinds: [kind], rejections: 1000, valid: 1 },
+    { kinds: [kind], rejections: 6000, valid: 1 }
+  ]),
   // two queues of the same player compete for the same resources
   { kinds: ['research', 'troops'], rejections: 20, valid: 0 },
   { kinds: ['research'], rejections: 20, valid: 0, players: 20 },
@@ -30,6 +36,8 @@ const scenarios = [
   { kinds: ['research'], rejections: 50, valid: 0, players: 50 },
   { kinds: ['troops'], rejections: 50, valid: 0, players: 50 }
 ].map((scenario) => ({ players: 1, ...scenario }))
+
+const isSlow = ({ players, rejections }) => players > 1 || rejections > 100
 
 const UNITS = {
   troops: { type: 'TROOP', cheap: 'TROOP_PIRATE_CADET_NAME' },
@@ -45,6 +53,7 @@ function resetCounters() {
     committed: 0,
     aborted: 0,
     batches: 0,
+    longestTransactionMs: 0,
     secondMs: 0,
     processed: 0,
     rejected: 0
@@ -53,11 +62,20 @@ function resetCounters() {
 
 // Count the work with the functions that the engine itself uses.
 function observe() {
-  mongoose.connection.getClient().on('commandStarted', ({ commandName, command }) => {
+  const client = mongoose.connection.getClient()
+  let transactionStart
+  client.on('commandStarted', ({ commandName, command }) => {
+    transactionStart = command.startTransaction ? performance.now() : transactionStart
     counters.commands++
     counters.started += command.startTransaction ? 1 : 0
     counters.committed += commandName === 'commitTransaction' ? 1 : 0
     counters.aborted += commandName === 'abortTransaction' ? 1 : 0
+  })
+  client.on('commandSucceeded', ({ commandName }) => {
+    if (commandName === 'commitTransaction') {
+      const duration = Math.round(performance.now() - transactionStart)
+      counters.longestTransactionMs = Math.max(counters.longestTransactionMs, duration)
+    }
   })
   const taskRepository = load('infrastructure/mongodb/repositories/taskRepository').default
   const { getPendingTasks } = taskRepository
@@ -209,9 +227,14 @@ async function run() {
         .collection(collection.name)
         .updateOne({}, { $set: { lastProcessedTime: second - 1000 } })
       resetCounters()
-      const start = performance.now()
-      await cycle()
-      const cycleMs = performance.now() - start
+      const pending = { status: 'PENDING', executeTaskAt: second }
+      let cycleMs = 0
+      // the longest queues can need several cycles
+      do {
+        const start = performance.now()
+        await cycle()
+        cycleMs += performance.now() - start
+      } while (await db.collection('tasks').countDocuments(pending))
 
       // Both builds must reach the same state, with a record of every rejection.
       const queues = scenario.players * kinds.length
@@ -221,9 +244,12 @@ async function run() {
         await tasks.countDocuments({ ...inTheSecond, status: 'ERROR' }),
         queues * rejections
       )
-      assert.equal(await tasks.countDocuments({ status: 'PENDING', executeTaskAt: second }), 0)
       assert.equal(counters.rejected, queues * rejections)
-      assert.equal(counters.processed, queues * (1 + valid))
+      // a slow build can also finish the valid item, in a later second
+      assert.equal(
+        await tasks.countDocuments({ ...inTheSecond, status: 'PROCESSED' }),
+        queues * (1 + valid)
+      )
       return { ...counters, cycleMs }
     }
 
@@ -232,7 +258,7 @@ async function run() {
     const results = []
     for (const scenario of scenarios) {
       const samples = []
-      for (let i = 0; i < (scenario.players > 1 ? CROWD_RUNS : RUNS); i++) {
+      for (let i = 0; i < (isSlow(scenario) ? CROWD_RUNS : RUNS); i++) {
         samples.push(await measure(scenario))
       }
       const times = (key) => samples.map((sample) => sample[key])
@@ -250,6 +276,7 @@ async function run() {
         committed,
         aborted,
         batches,
+        longestTransactionP50: percentile(times('longestTransactionMs'), 0.5),
         processed,
         rejected
       })

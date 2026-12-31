@@ -69,6 +69,9 @@ export function canCheckQueue(task: ITaskTypeDocument<StartTaskType>, batch: ITa
   })
 }
 
+// Limits the time and the size of a transaction. The queues can be longer.
+export const MAX_QUEUE_REJECTIONS_PER_BATCH = 200
+
 type QueueCheck<Type extends StartTaskType> = {
   takeNext: (parent: ParentTask) => ITask<Type> | undefined
   // throws the reason if the item cannot start
@@ -76,9 +79,10 @@ type QueueCheck<Type extends StartTaskType> = {
   continueErrors: GameErrorCode[]
 }
 
-// Takes items until one can start, or the queue ends. A rejection does not change the state of the
-// player, so all of them use the data that the caller has loaded. The start is still a pending task,
-// which validates everything again. Each rejected item keeps its own record for the task log.
+// Takes items until one can start, the queue ends or the limit is reached. A rejection does not change
+// the state of the player, so all of them use the data that the caller has loaded. The next item is
+// still a pending task, which validates everything: after the limit, it is one without checking, and
+// the queue continues from it in the next batch. Each rejected item keeps its own record for the task log.
 export function findNextStart<Type extends StartTaskType>(
   parent: ParentTask,
   second: number,
@@ -86,7 +90,7 @@ export function findNextStart<Type extends StartTaskType>(
 ) {
   const rejected: ITaskTypeDocument<Type>[] = []
   let next = takeNext(parent)
-  while (next) {
+  while (next && rejected.length < MAX_QUEUE_REJECTIONS_PER_BATCH) {
     const startedAt = Date.now()
     const error = findRejection(checkStart, next.data)
     if (!error) {

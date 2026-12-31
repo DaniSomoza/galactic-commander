@@ -11,6 +11,7 @@ import { BuildUnitsQueueType, UnitTypes } from '../domain/types/IUnit'
 import { TaskType } from '../domain/types/ITask'
 import { buildUnitsType } from '../domain/units/buildQueues'
 import { logger } from '../infrastructure/logging/engineLogger'
+import { startMetrics } from '../infrastructure/metrics/engineMetrics'
 import { closeSecondsBefore, saveEngineStats } from '../infrastructure/metrics/engineStats'
 import EngineHourModel from '../infrastructure/mongodb/models/EngineHourModel'
 import EngineState from '../infrastructure/mongodb/models/EngineState'
@@ -290,19 +291,6 @@ describe('the research queue', () => {
     expect(queued!.errorCode).toBe('PLAYER_ALREADY_RESEARCHING')
     expect((await getPlayer()).researches.queue).toEqual([EXPENSIVE, CHEAP])
   })
-
-  it('completes a queue longer than the batches of a cycle', async () => {
-    await setResources(100)
-    await finishResearch([...Array(150).fill(EXPENSIVE), CHEAP])
-    const getPendingTasks = jest.spyOn(taskRepository, 'getPendingTasks')
-
-    await gameEngine()
-
-    expect(await TaskModel.countDocuments({ status: 'ERROR' })).toBe(150)
-    expect((await getPlayer()).researches.activeResearch).toBeTruthy()
-    // the rejections, and the start of the valid one
-    expect(getPendingTasks).toHaveBeenCalledTimes(2)
-  })
 })
 
 describe('the build queues', () => {
@@ -397,6 +385,107 @@ describe('the build queues', () => {
     for (const planet of [await getPlanet(), await getPlanet(colony)]) {
       expect(unitQueue(planet.unitBuild.spaceships.queue)).toEqual([[PROBE, 1]])
     }
+  })
+})
+
+describe.each([
+  {
+    name: 'researches',
+    expensive: EXPENSIVE,
+    cheap: CHEAP,
+    finish: finishResearch as (queue: string[]) => ReturnType<typeof saveTask>,
+    getQueue: async () => [...(await getPlayer()).researches.queue]
+  },
+  {
+    name: 'builds',
+    expensive: CRUISER,
+    cheap: PROBE,
+    finish: (queue: string[]) =>
+      finishBuild(
+        'SPACESHIP',
+        queue.map((name) => [name, 1])
+      ),
+    getQueue: async () =>
+      (await getPlanet()).unitBuild.spaceships.queue.map(({ unitName }) => unitName)
+  }
+])('a long queue of $name', ({ expensive, cheap, finish, getQueue }) => {
+  const LIMIT = continueQueue.MAX_QUEUE_REJECTIONS_PER_BATCH
+
+  // Every item has one record, linked to the previous one, and only the valid one is paid.
+  async function expectStarted(
+    finishTask: Awaited<ReturnType<typeof saveTask>>,
+    rejections: number
+  ) {
+    const starts = await getStarts()
+    expect(starts).toHaveLength(rejections + 1)
+    expect(starts.pop()).toEqual([cheap, 'PROCESSED'])
+    expect(
+      starts.every(([name, code]) => name === expensive && code === 'NO_RESOURCES_AVAILABLE')
+    ).toBe(true)
+    const tasks = await TaskModel.find({
+      type: { $in: ['START_RESEARCH_TASK', 'START_BUILD_UNITS_TASK_TYPE'] }
+    }).sort({ _id: 1 })
+    const ids = [finishTask, ...tasks].map(({ _id }) => String(_id))
+    expect(tasks.map(({ parentTaskId }) => parentTaskId)).toEqual(ids.slice(0, -1))
+    expect(new Set(tasks.map(({ correlationId }) => correlationId))).toEqual(
+      new Set([finishTask.correlationId])
+    )
+    expect(tasks.every(({ fromQueue }) => fromQueue)).toBe(true)
+    expect(await getQueue()).toEqual([expensive, cheap])
+    expect((await getPlanet()).resources).toBe(0)
+    // the finish of the valid one
+    expect(await TaskModel.countDocuments({ status: 'PENDING' })).toBe(1)
+  }
+
+  // Each batch has the start that was pending and the items that are rejected with it.
+  it.each([
+    ['the last one of a block', LIMIT, [LIMIT - 1], 2],
+    ['the first one after a block', LIMIT + 1, [LIMIT], 2],
+    ['the second one after a block', LIMIT + 2, [LIMIT, 0], 3],
+    ['after several blocks', 2 * LIMIT + 50, [LIMIT, LIMIT, 47], 4]
+  ])('starts the valid item when it is %s', async (_, rejections, blocks, batches) => {
+    await setResources(100)
+    const finishTask = await finish([...Array(rejections).fill(expensive), cheap, expensive, cheap])
+    const save = jest.spyOn(taskRepository, 'saveRejectedTasks')
+    const getPendingTasks = jest.spyOn(taskRepository, 'getPendingTasks')
+
+    await gameEngine()
+
+    expect(save.mock.calls.map(([rejected]) => rejected.length)).toEqual(blocks)
+    expect(getPendingTasks).toHaveBeenCalledTimes(batches)
+    await expectStarted(finishTask, rejections)
+  })
+
+  it.each([20, 50, 100, 150])('rejects %s items in only one batch', async (rejections) => {
+    await finish(Array(rejections).fill(expensive))
+    const getPendingTasks = jest.spyOn(taskRepository, 'getPendingTasks')
+
+    await gameEngine()
+
+    expect(getPendingTasks).toHaveBeenCalledTimes(1)
+    expect(await TaskModel.countDocuments({ status: 'ERROR' })).toBe(rejections)
+    expect(await TaskModel.countDocuments({ status: 'PENDING' })).toBe(0)
+    expect(await getQueue()).toEqual([])
+  })
+
+  it('continues after an interruption between two blocks', async () => {
+    await setResources(100)
+    const rejections = LIMIT + 50
+    const finishTask = await finish([...Array(rejections).fill(expensive), cheap, expensive, cheap])
+    const { getPendingTasks } = taskRepository
+    jest
+      .spyOn(taskRepository, 'getPendingTasks')
+      .mockImplementationOnce(getPendingTasks)
+      .mockRejectedValueOnce(new Error('interrupted'))
+
+    await gameEngine()
+    // the first block is saved, and the next item is a pending start
+    expect(await TaskModel.countDocuments({ status: 'ERROR' })).toBe(LIMIT + 1)
+    expect(await TaskModel.countDocuments({ status: 'PENDING' })).toBe(1)
+    expect(await getQueue()).toHaveLength(rejections - (LIMIT + 2) + 3)
+
+    await gameEngine()
+    await expectStarted(finishTask, rejections)
   })
 })
 
@@ -730,6 +819,65 @@ describe('the integrity of the rejections', () => {
       errorCode: 'NO_RESOURCES_AVAILABLE',
       simulationSecond: SECOND
     })
+  })
+})
+
+describe('the metrics of the rejections', () => {
+  it.each([
+    ['', 0],
+    [', also when MongoDB repeats the transaction', 1]
+  ])('have the time of a block and its attempts once%s', async (_, retries) => {
+    closeSecondsBefore(Infinity)
+    await saveEngineStats()
+    await EngineHourModel.deleteMany({})
+    await startMetrics()()
+    await finishResearch(Array(20).fill(EXPENSIVE))
+    // the clock advances every time that it is read
+    let now = SECOND
+    jest.spyOn(Date, 'now').mockImplementation(() => now++)
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => {})
+    const info = jest.spyOn(logger, 'info').mockImplementation(() => {})
+    const { saveRejectedTasks } = taskRepository
+    const save = jest.spyOn(taskRepository, 'saveRejectedTasks')
+    if (retries) {
+      save.mockImplementationOnce(async (tasks) => {
+        await saveRejectedTasks(tasks)
+        const error = new mongo.MongoServerError({ message: 'write conflict' })
+        error.addErrorLabel('TransientTransactionError')
+        throw error
+      })
+    }
+
+    await gameEngine()
+    closeSecondsBefore(Infinity)
+    await startMetrics()()
+
+    type Entry = { event: string; durationMs: number; attempts: number; totalTaskMs: number }
+    const logs = [...info.mock.calls, ...warn.mock.calls].map(([entry]) => entry as never as Entry)
+    const [metrics] = logs.filter(({ event }) => event === 'engine_metrics')
+    const [finished] = logs.filter(({ event }) => event === 'task_processed')
+    const [first, ...items] = logs.filter(({ event }) => event === 'task_rejected')
+    expect(items).toHaveLength(19)
+    expect(items.every(({ durationMs, attempts }) => durationMs > 0 && attempts === 0)).toBe(true)
+    expect(metrics).toMatchObject({ processed: 1, rejected: 20, handlerAttempts: 2 })
+    // the logs read the clock a little later
+    expect(metrics.totalTaskMs).toBeLessThanOrEqual(finished.durationMs + first.durationMs)
+
+    const stored = await TaskModel.find({ status: 'ERROR' })
+    expect(stored).toHaveLength(20)
+    expect(stored.every(({ processingDuration }) => processingDuration! > 0)).toBe(true)
+    const [hour] = await EngineHourModel.find().lean()
+    expect(hour).toMatchObject({ processed: 1, rejected: 20, seconds: 1 })
+    expect(hour.slowest).toMatchObject([
+      {
+        second: SECOND,
+        tasks: 21,
+        rejected: 20,
+        retries,
+        tasksByType: { FINISH_RESEARCH_TASK: 1, START_RESEARCH_TASK: 20 }
+      }
+    ])
+    expect(hour.slowest[0].durationMs).toBeGreaterThanOrEqual(metrics.totalTaskMs)
   })
 })
 

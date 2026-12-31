@@ -30,14 +30,20 @@ export function recordTaskFailure(
   })
 }
 
-function recordRejection(
-  context: ReturnType<typeof taskContext>,
-  errorCode: ITaskDocument['errorCode'],
-  durationMs: number,
-  attempts: number
-) {
-  recordTask(context.taskType, 'rejected', context.lagMs, durationMs, attempts)
-  logger.warn({ ...context, event: 'task_rejected', errorCode, durationMs, attempts })
+// The items of a queue that were rejected with a task. The task already has the time of all of them,
+// and they did not run a handler.
+function recordRejectedItems(items: ITaskDocument[], second: number) {
+  for (const item of items) {
+    const context = taskContext(item, second)
+    recordTask(item.type, 'rejected', context.lagMs, 0, 0)
+    logger.warn({
+      ...context,
+      event: 'task_rejected',
+      errorCode: item.errorCode,
+      durationMs: item.processingDuration,
+      attempts: 0
+    })
+  }
 }
 
 export default async function executeTask<T extends TaskType>(
@@ -107,10 +113,15 @@ export default async function executeTask<T extends TaskType>(
       await complete(reason)
       return items ?? []
     })
-    recordRejection(context, reason.code, Date.now() - started, attempts)
-    for (const item of rejectedItems) {
-      recordRejection(taskContext(item, second), item.errorCode, item.processingDuration ?? 0, 1)
-    }
+    recordTask(task.type, 'rejected', context.lagMs, Date.now() - started, attempts)
+    logger.warn({
+      ...context,
+      event: 'task_rejected',
+      errorCode: reason.code,
+      durationMs: Date.now() - started,
+      attempts
+    })
+    recordRejectedItems(rejectedItems, second)
   } catch (error) {
     if (error instanceof TaskAlreadyProcessedError) {
       recordTask(task.type, 'skipped', context.lagMs, Date.now() - started, attempts)

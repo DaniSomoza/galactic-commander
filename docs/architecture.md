@@ -266,12 +266,20 @@ When a start is rejected, `onError` checks the next items of the queue in memory
 (`findNextStart`, with `planResearch` or `planBuild`) until one can start or the queue ends. The
 player, the planet and the inventory are read once, because a rejection does not change them. One
 transaction saves the queue, an `ERROR` task for each rejected item and the pending start of the
-valid one, which is a normal task and validates everything again. So the cost in MongoDB depends on
-the number of queues, not on the number of rejections.
+valid one, which is a normal task and validates everything again. This needs far fewer queries and
+transactions, but the documents written, the memory and the logs still depend on the number of
+rejections.
+
+A transaction rejects at most `MAX_QUEUE_REJECTIONS_PER_BATCH` items of the queue, besides the task
+itself. After them, the next item is a pending start without checking and the rest stays in the queue.
+The next batch continues from it, in the same simulation second. Each block is committed alone, so
+after a failure only the last one is repeated. The queues have no limit of length.
 
 The rejected items never were pending, but their records are the same as before: data, error,
 `fromQueue`, `correlationId` and a parent, which is the previous attempt. Their metrics and logs
-are written after the commit.
+are written after the commit. The duration of the first task includes the whole block, so the metrics
+count the other rejections without time or handler attempts. Their logs have the time of their own
+check and `attempts: 0`.
 
 Before, the rest of the second ran between two attempts, and it could change the result of the next
 one. `canCheckQueue` keeps that order. If the batch has other work of the same player (another queue,
