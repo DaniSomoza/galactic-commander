@@ -1,7 +1,10 @@
+import fotoxUnits from 'game-engine/src/assets/units/fotox/fotoxUnits'
+import units from 'game-engine/src/assets/units/units'
 import races from 'game-engine/src/assets/races/races'
 
 import english from '../translations/english.json'
 import spanish from '../translations/spanish.json'
+import getImage from '../utils/getImage'
 import raceTraits from '../utils/raceTraits'
 
 const content = races.flatMap((race) => [...race.researches, ...race.units])
@@ -26,4 +29,17 @@ it('describes every available race in both languages', () => {
 
   expect(keys.filter((key) => !(key in english))).toEqual([])
   expect(keys.filter((key) => !(key in spanish))).toEqual([])
+})
+
+it('has the file of the image of every unit', () => {
+  const files = import.meta.glob('/public/**/*.jpeg')
+  const images = units.map(({ name }) => getImage(name))
+
+  expect(images.filter((image) => !(`/public${image}` in files))).toEqual([])
+})
+
+it('has an image of every troop and spaceship of the fotox', () => {
+  const pending = fotoxUnits.filter(({ name }) => getImage(name) === '/placeholder.jpeg')
+
+  expect(pending.every(({ type }) => type === 'DEFENSE')).toBe(true)
 })

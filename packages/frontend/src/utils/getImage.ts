@@ -24,6 +24,11 @@ const unitImages: Record<string, string> = {
   TROOP_PIRATE_BLACKBEARD_HERO_NAME: '/units/pirates/troops/pirate_blackbeard_unit.jpeg',
   TROOP_PIRATE_LUNA_BANE_HERO_NAME: '/units/pirates/troops/pirate_luna_bane_unit.jpeg',
   TROOP_PIRATE_HENRY_EVERY_HERO_NAME: '/units/pirates/troops/pirate_henry_every_unit.jpeg',
+  TROOP_FOTOX_LARVA_NAME: '/units/fotox/troops/fotox_larva_unit.jpeg',
+  TROOP_FOTOX_WARRIOR_NAME: '/units/fotox/troops/fotox_warrior_unit.jpeg',
+  TROOP_FOTOX_TITAN_NAME: '/units/fotox/troops/fotox_titan_unit.jpeg',
+  TROOP_FOTOX_XAL_HERO_NAME: '/units/fotox/troops/fotox_xal_unit.jpeg',
+  TROOP_FOTOX_NHEA_HERO_NAME: '/units/fotox/troops/fotox_nhea_unit.jpeg',
   // spaceships
   SPACESHIP_HUMAN_IMPERIAL_PROBE_NAME: '/units/humans/spaceships/human_imperial_probe_unit.jpeg',
   SPACESHIP_HUMAN_IMPERIAL_FIGHTER_NAME:
@@ -45,8 +50,32 @@ const unitImages: Record<string, string> = {
     '/units/pirates/spaceships/pirate_royal_fortune_unit.jpeg',
   SPACESHIP_PIRATE_THE_STELLAR_SPECTRE_HERO_NAME:
     '/units/pirates/spaceships/pirate_stellar_spectre_unit.jpeg',
+  SPACESHIP_FOTOX_WANDERING_EYE_NAME: '/units/fotox/spaceships/fotox_wandering_eye_unit.jpeg',
+  SPACESHIP_FOTOX_STINGER_NAME: '/units/fotox/spaceships/fotox_stinger_unit.jpeg',
+  SPACESHIP_FOTOX_STAR_MANTIS_NAME: '/units/fotox/spaceships/fotox_star_mantis_unit.jpeg',
+  SPACESHIP_FOTOX_SOLAR_HORNET_NAME: '/units/fotox/spaceships/fotox_solar_hornet_unit.jpeg',
+  SPACESHIP_FOTOX_PREDATOR_NAME: '/units/fotox/spaceships/fotox_predator_unit.jpeg',
+  SPACESHIP_FOTOX_ALPHA_PREDATOR_NAME: '/units/fotox/spaceships/fotox_alpha_predator_unit.jpeg',
+  SPACESHIP_FOTOX_STAR_JELLYFISH_NAME: '/units/fotox/spaceships/fotox_star_jellyfish_unit.jpeg',
+  SPACESHIP_FOTOX_NAUTILUS_NAME: '/units/fotox/spaceships/fotox_nautilus_unit.jpeg',
+  SPACESHIP_FOTOX_STAR_KRAKEN_NAME: '/units/fotox/spaceships/fotox_star_kraken_unit.jpeg',
+  SPACESHIP_FOTOX_BEHEMOTH_NAME: '/units/fotox/spaceships/fotox_behemoth_unit.jpeg',
+  SPACESHIP_FOTOX_SUN_EATER_NAME: '/units/fotox/spaceships/fotox_sun_eater_unit.jpeg',
+  SPACESHIP_FOTOX_WANDERING_NEST_NAME: '/units/fotox/spaceships/fotox_wandering_nest_unit.jpeg',
+  SPACESHIP_FOTOX_GREAT_NEST_NAME: '/units/fotox/spaceships/fotox_great_nest_unit.jpeg',
+  SPACESHIP_FOTOX_LIVING_WORLD_NAME: '/units/fotox/spaceships/fotox_living_world_unit.jpeg',
+  SPACESHIP_FOTOX_LEVIATHAN_HERO_NAME: '/units/fotox/spaceships/fotox_leviathan_unit.jpeg',
+  SPACESHIP_FOTOX_LIVING_AURORA_HERO_NAME: '/units/fotox/spaceships/fotox_living_aurora_unit.jpeg',
   // defenses
   DEFENSE_PIRATE_LASER_CANNON_NAME: '/units/pirates/defenses/pirate_laser_cannon_unit.jpeg',
+  // neutral planets
+  TROOP_INDEPENDENT_MILITIA_NAME: '/units/independent/troops/independent_militia_unit.jpeg',
+  TROOP_INDEPENDENT_GUARD_NAME: '/units/independent/troops/independent_guard_unit.jpeg',
+  TROOP_INDEPENDENT_MERCENARY_NAME: '/units/independent/troops/independent_mercenary_unit.jpeg',
+  SPACESHIP_INDEPENDENT_PATROL_FIGHTER_NAME:
+    '/units/independent/spaceships/independent_patrol_fighter_unit.jpeg',
+  SPACESHIP_INDEPENDENT_INTERCEPTOR_NAME:
+    '/units/independent/spaceships/independent_interceptor_unit.jpeg',
   // special planets
   TROOP_FREMEN_NAME: '/units/specials/troops/fremen_unit.jpeg',
   TROOP_LISAN_AL_GAIB_HERO_NAME: '/units/specials/troops/lisan_al_gaib_unit.jpeg',

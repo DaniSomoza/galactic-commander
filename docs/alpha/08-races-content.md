@@ -409,7 +409,8 @@ shield piercing.
 
 ## Pending
 
-1. The images of the units, heroes and researches, in another pull request.
+1. The images of the units, heroes and researches. The troops and spaceships of the fotox are ready, but not
+   their defenses.
 2. The owner reviews the units of the cyborgs, fotox and ghosts, and the new ones of the humans and pirates.
 3. The balance after playing the alpha.
 

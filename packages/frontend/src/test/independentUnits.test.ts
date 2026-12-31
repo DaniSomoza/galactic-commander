@@ -9,5 +9,5 @@ it.each(independentUnits)('$name has translations and an image', ({ name, descri
     expect(translations[name]).toBeTruthy()
     expect(translations[description]).toBeTruthy()
   }
-  expect(getImage(name)).toBe('/placeholder.jpeg')
+  expect(getImage(name)).not.toBe('/placeholder.jpeg')
 })
