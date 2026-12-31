@@ -18,7 +18,7 @@ Criteria:
   garrison of a planet of 100%.
 - Only heroes give bonuses. Most are between 5% and 30%. The strongest one is the 40% of troop attack of the Lisan al Gaib.
   A few are not a percentage, like extra planets or extra fleets.
-- The images of all except Arrakis are provisional.
+- Each planet has its own image.
 
 ## Planets
 

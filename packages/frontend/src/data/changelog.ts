@@ -4,11 +4,12 @@ export const changelog = [
   {
     version: 'v0.0.3',
     date: '2026-12-31',
-    title: 'Nueva sección de flotas',
+    title: 'Nueva sección de flotas e imágenes de los planetas especiales',
     changes: [
       'La nueva sección Flotas reúne tus flotas en vuelo, tus unidades en otros planetas, las conquistas y las flotas de otros jugadores, incluidos los ataques entrantes.',
       'Nuevas imágenes de las 16 investigaciones de los Fotox.',
       'Las flotas ya no se muestran en Naves. Siguen en Inicio (antes Dashboard), Galaxia y Planetas.',
+      'Cada planeta especial tiene su propia imagen. Los mensajes antiguos conservan la anterior.',
       'Corregido: con una conexión lenta, tus flotas, recursos o construcciones podían volver a mostrar datos antiguos durante unos segundos.'
     ]
   },
