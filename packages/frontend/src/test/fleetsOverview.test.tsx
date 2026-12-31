@@ -382,16 +382,16 @@ it('keeps the error when the probe arrives before its automatic exploration is t
   expect(screen.getByRole('button', { name: /^Apagar la exploración automática/ })).toBeEnabled()
 })
 
-describe('the message of the section without fleets', () => {
-  const message = () => screen.queryByText(/^No hay flotas en vuelo/)
-  const nothing = { data: { fleets: [], foreignUnits: [], conquests: [] } } as unknown as Awaited<
-    ReturnType<typeof getIncomingFleets>
-  >
-  const removeFleets = () => {
-    fleets = []
-    army = { units: [{ planet: home, units }], fleets: [] }
-  }
+const message = () => screen.queryByText(/^No hay flotas en vuelo/)
+const nothing = { data: { fleets: [], foreignUnits: [], conquests: [] } } as unknown as Awaited<
+  ReturnType<typeof getIncomingFleets>
+>
+const removeFleets = () => {
+  fleets = []
+  army = { units: [{ planet: home, units }], fleets: [] }
+}
 
+describe('the message of the section without fleets', () => {
   it('waits for the fleets of the other players', async () => {
     removeFleets()
     vi.mocked(getIncomingFleets).mockResolvedValueOnce(nothing)
@@ -421,5 +421,102 @@ describe('the message of the section without fleets', () => {
     renderOverview()
     await act(async () => {})
     expect(message()).toBeNull()
+  })
+})
+
+describe('the refreshes that overlap', () => {
+  type Response = Awaited<ReturnType<typeof getIncomingFleets>>
+  const attack = { data: { ...nothing.data, fleets: [incoming[0]] } } as unknown as Response
+  const deployment = { data: { ...nothing.data, fleets: [incoming[1]] } } as unknown as Response
+
+  const warning = () => screen.queryByText(/^No se han podido actualizar las flotas/)
+  // the fleets of the other players that the section shows
+  const owners = () => ['raider', 'friend'].filter((name) => screen.queryAllByText(name).length)
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+
+  let responses: { resolve: (response: Response) => void; reject: (error: Error) => void }[]
+  const answer = (refresh: number, response: Response) =>
+    act(async () => responses[refresh].resolve(response))
+  const fail = (refresh: number) => act(async () => responses[refresh].reject(new Error('network')))
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    removeFleets()
+    responses = []
+    vi.mocked(getIncomingFleets).mockImplementation(
+      () => new Promise((resolve, reject) => responses.push({ resolve, reject }))
+    )
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.mocked(getIncomingFleets).mockImplementation(
+      async () => ({ data: { fleets: incoming, foreignUnits, conquests } }) as unknown as Response
+    )
+  })
+
+  async function renderTwoRefreshes() {
+    renderOverview(true, true)
+    await wait(15_000)
+    expect(responses).toHaveLength(2)
+  }
+
+  it('keeps the warning when an old refresh ends well after a newer error', async () => {
+    // the second refresh fails with the player, before it asks for the fleets
+    loadPlayer
+      .mockImplementationOnce(() => new Promise((resolve) => setTimeout(resolve, 8_000, undefined)))
+      .mockRejectedValueOnce(new Error('network'))
+    renderOverview(true, true)
+    await wait(15_000)
+    expect(responses).toHaveLength(1)
+    expect(warning()).toBeInTheDocument()
+
+    await answer(0, attack)
+    expect(warning()).toBeInTheDocument()
+    expect(message()).toBeNull()
+  })
+
+  it('keeps the data when an old refresh fails after a newer one that ended well', async () => {
+    await renderTwoRefreshes()
+    await answer(1, attack)
+    await fail(0)
+    expect(owners()).toEqual(['raider'])
+    expect(warning()).toBeNull()
+  })
+
+  it('keeps the data of the newest refresh when they end in the opposite order', async () => {
+    await renderTwoRefreshes()
+    await answer(1, attack)
+    await answer(0, deployment)
+    expect(owners()).toEqual(['raider'])
+  })
+
+  it('does not hide an attack with an old refresh without fleets', async () => {
+    await renderTwoRefreshes()
+    await answer(1, attack)
+    await answer(0, nothing)
+    expect(owners()).toEqual(['raider'])
+    expect(message()).toBeNull()
+  })
+
+  it('keeps the last data with the warning after an error, and recovers', async () => {
+    renderOverview(true, true)
+    await wait(0)
+    await answer(0, attack)
+    await wait(15_000)
+    await fail(1)
+    expect(owners()).toEqual(['raider'])
+    expect(warning()).toBeInTheDocument()
+
+    await wait(15_000)
+    await answer(2, nothing)
+    expect(owners()).toEqual([])
+    expect(warning()).toBeNull()
+    expect(message()).toBeInTheDocument()
+  })
+
+  it('shows an attack with a slow server, although a newer refresh is in progress', async () => {
+    await renderTwoRefreshes()
+    await answer(0, attack)
+    expect(owners()).toEqual(['raider'])
   })
 })

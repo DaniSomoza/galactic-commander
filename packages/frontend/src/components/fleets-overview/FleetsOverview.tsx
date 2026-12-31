@@ -36,27 +36,12 @@ type FleetsOverviewProps = {
 // Where it is not visible, it still refreshes the player.
 function FleetsOverview({ isVisible, showEmptyMessage = false }: FleetsOverviewProps) {
   const { translate } = useTranslations()
-  const { player, selectedPlanet, loadPlayer } = usePlayer()
+  const { player, selectedPlanet } = usePlayer()
   const { fleets } = useFleet()
-  const { incomingFleets, foreignUnits, conquests, loadIncomingFleets } = useIncomingFleets()
+  const { incomingFleets, foreignUnits, conquests, isLoaded, isOutdated, refreshFleets } =
+    useIncomingFleets()
   const [movingFrom, setMovingFrom] = useState<Deployment>()
   const [result, setResult] = useState<ExplorePlanetResult>()
-
-  const [isLoaded, setIsLoaded] = useState(false)
-  const [isOutdated, setIsOutdated] = useState(false)
-
-  // Other players can change the units of the player at any time (battles, loot...): reload the
-  // player too, not only the fleets of other players. On error, keep the data but say it.
-  const refreshFleets = useCallback(async () => {
-    try {
-      await loadPlayer()
-      await loadIncomingFleets()
-      setIsLoaded(true)
-      setIsOutdated(false)
-    } catch {
-      setIsOutdated(true)
-    }
-  }, [loadPlayer, loadIncomingFleets])
 
   usePolling(refreshFleets, REFRESH_INTERVAL)
 
