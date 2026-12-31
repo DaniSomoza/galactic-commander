@@ -588,7 +588,7 @@ The [observer rules](battles.md#battle-observers) cover battle reports.
 The main interface shows the player's flights, the units deployed on other planets (with a
 button to move them), the [incoming and outgoing fleets](battles.md#incoming-fleets-and-visibility)
 of other players and the units of other players already on the player's planets and deployments.
-The section **Fleets** also shows the units of the player on each of its own planets. Whole-fleet stealth remains an optional special, separate from invisible units.
+The section **Fleets** shows first the planets of the player with their units and a button to send a fleet from them. Whole-fleet stealth remains an optional special, separate from invisible units.
 
 ## Alliances
 

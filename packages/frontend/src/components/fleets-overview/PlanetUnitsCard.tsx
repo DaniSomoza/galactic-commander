@@ -18,7 +18,8 @@ import { AmountOfUnitsLabel, FleetTypeLabel } from '../active-fleet/FleetLabels'
 
 type PlanetUnitsCardProps = {
   planet: PlanetType
-  isOrbit: boolean
+  // not given on the planets of the player, where the units are always on the surface
+  isOrbit?: boolean
   units: FleetUnitsType[]
   // the owner, to mark the captured ships
   player?: PlayerType
@@ -65,11 +66,13 @@ function PlanetUnitsCard({
         <FleetPlanetImage planet={planet} />
 
         <Box sx={{ display: 'flex' }}>
-          <FleetTypeLabel
-            fleetType={isOrbit ? 'ORBIT' : 'SURFACE'}
-            color={color}
-            tooltip={tooltip}
-          />
+          {isOrbit !== undefined && (
+            <FleetTypeLabel
+              fleetType={isOrbit ? 'ORBIT' : 'SURFACE'}
+              color={color}
+              tooltip={tooltip}
+            />
+          )}
         </Box>
 
         <AmountOfUnitsLabel fleetUnits={units} invisibleUnits={invisibleUnits} />

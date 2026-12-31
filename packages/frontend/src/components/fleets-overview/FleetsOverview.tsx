@@ -5,14 +5,15 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
+import { PlanetType } from 'game-api-microservice/src/types/Planet'
+
 import { usePlayer } from '../../store/PlayerContext'
 import { useFleet } from '../../store/FleetContext'
 import { useTranslations } from '../../store/TranslationContext'
 import useIncomingFleets from '../../hooks/useIncomingFleets'
 import usePolling from '../../hooks/usePolling'
 import { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
-import getGarrisons from '../../utils/getGarrisons'
-import getDeployments, { Deployment } from '../../utils/getDeployments'
+import getDeployments from '../../utils/getDeployments'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import ActiveFleet from '../active-fleet/ActiveFleet'
 import SendFleetDialog from '../dialogs/SendFleetDialog'
@@ -20,15 +21,15 @@ import ResultSnackbar from '../result-snackbar/ResultSnackbar'
 import DeployedUnits from './DeployedUnits'
 import IncomingFleet from './IncomingFleet'
 import ForeignUnits from './ForeignUnits'
+import OwnPlanetUnits from './OwnPlanetUnits'
 import PlanetConquest from './PlanetConquest'
-import PlanetUnitsCard from './PlanetUnitsCard'
 
 const REFRESH_INTERVAL = 15_000
 const ARRIVAL_REFRESH_DELAY = 2_000
 
 type FleetsOverviewProps = {
   isVisible: boolean
-  // it also shows the units on the planets of the player, and a message without fleets
+  // it also shows the planets of the player with their units, and a message without fleets
   isFleetsSection?: boolean
 }
 
@@ -42,7 +43,7 @@ function FleetsOverview({ isVisible, isFleetsSection = false }: FleetsOverviewPr
   const { fleets } = useFleet()
   const { incomingFleets, foreignUnits, conquests, isLoaded, isOutdated, refreshFleets } =
     useIncomingFleets()
-  const [movingFrom, setMovingFrom] = useState<Deployment>()
+  const [movingFrom, setMovingFrom] = useState<PlanetType>()
   const [result, setResult] = useState<ExplorePlanetResult>()
 
   usePolling(refreshFleets, REFRESH_INTERVAL)
@@ -61,7 +62,10 @@ function FleetsOverview({ isVisible, isFleetsSection = false }: FleetsOverviewPr
   }
 
   const deployments = getDeployments(player)
-  const garrisons = isFleetsSection ? getGarrisons(player) : []
+  // the principal planet is the first one, as in PlanetsBar
+  const planets = [...player.planets.colonies].sort(
+    (a, b) => Number(b.isPrincipal) - Number(a.isPrincipal)
+  )
   const arriving = incomingFleets.filter((fleet) => fleet.direction === 'incoming')
   const leaving = incomingFleets.filter((fleet) => fleet.direction === 'outgoing')
 
@@ -71,6 +75,19 @@ function FleetsOverview({ isVisible, isFleetsSection = false }: FleetsOverviewPr
 
   return (
     <>
+      {isFleetsSection && (
+        <FleetsSection title={translate('FLEETS_OVERVIEW_PLANETS', planets.length)}>
+          {planets.map((planet) => (
+            <OwnPlanetUnits
+              key={formatCoordinatesLabel(planet.coordinates)}
+              planet={planet}
+              player={player}
+              onSend={() => setMovingFrom(planet)}
+            />
+          ))}
+        </FleetsSection>
+      )}
+
       {isFleetsSection && isEmpty && isLoaded && !isOutdated && (
         <Paper variant="outlined" sx={{ padding: 2 }}>
           <Typography variant="body2" color="textSecondary">
@@ -116,7 +133,7 @@ function FleetsOverview({ isVisible, isFleetsSection = false }: FleetsOverviewPr
             <DeployedUnits
               key={`${formatCoordinatesLabel(deployment.planet.coordinates)}-${deployment.cargo === undefined ? 'surface' : 'orbit'}`}
               deployment={deployment}
-              onMove={() => setMovingFrom(deployment)}
+              onMove={() => setMovingFrom(deployment.planet)}
             />
           ))}
         </FleetsSection>
@@ -146,26 +163,10 @@ function FleetsOverview({ isVisible, isFleetsSection = false }: FleetsOverviewPr
         </FleetsSection>
       )}
 
-      {garrisons.length > 0 && (
-        <FleetsSection title={translate('FLEETS_OVERVIEW_GARRISONS', garrisons.length)}>
-          {garrisons.map(({ planet, units }) => (
-            <PlanetUnitsCard
-              key={formatCoordinatesLabel(planet.coordinates)}
-              testId="garrison"
-              planet={planet}
-              isOrbit={false}
-              units={units}
-              player={player}
-              details={[]}
-            />
-          ))}
-        </FleetsSection>
-      )}
-
       {movingFrom && (
         <SendFleetDialog
           target={selectedPlanet}
-          initialOrigin={formatCoordinatesLabel(movingFrom.planet.coordinates)}
+          initialOrigin={formatCoordinatesLabel(movingFrom.coordinates)}
           player={player}
           onClose={() => setMovingFrom(undefined)}
           onSent={(message) => {

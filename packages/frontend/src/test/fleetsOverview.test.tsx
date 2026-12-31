@@ -383,20 +383,20 @@ it('keeps the error when the probe arrives before its automatic exploration is t
 })
 
 describe('the units on the planets of the player', () => {
-  const garrisons = () => screen.queryByRole('region', { name: /^Unidades en tus planetas/ })
-  const second = {
-    ...home,
-    isPrincipal: false,
-    name: 'Second',
-    coordinates: { ...home.coordinates, planet: 5 }
-  }
+  const second = { ...home, name: 'Second', coordinates: { ...home.coordinates, planet: 5 } }
+  const third = { ...home, name: 'Third', coordinates: { ...home.coordinates, planet: 7 } }
   const cannon = { ...probe, type: 'DEFENSE', name: 'Cannon' }
+  const planetCards = () => screen.getAllByTestId('own-planet').map((card) => within(card))
 
   beforeEach(() => {
     army = {
       planets: {
         principal: home,
-        colonies: [{ ...away, isPrincipal: false }, second, { ...home, isPrincipal: true }]
+        colonies: [
+          { ...second, isPrincipal: false },
+          { ...third, isPrincipal: false },
+          { ...home, isPrincipal: true }
+        ]
       },
       units: [
         {
@@ -407,21 +407,19 @@ describe('the units on the planets of the player', () => {
             { unit: fighter, amount: 0 }
           ]
         },
-        { planet: away, units: [{ unit: probe, amount: 0 }] },
+        { planet: third, units: [{ unit: probe, amount: 0 }] },
         ...surface
       ],
       fleets: []
     }
   })
 
-  it('shows them in the section of the fleets, without the empty planets', () => {
+  it('shows all the planets before the fleets, the principal one first', async () => {
     renderOverview(true, true)
-    expect(garrisons()).toHaveAccessibleName('Unidades en tus planetas (2)')
+    await screen.findByRole('region', { name: /^Flotas entrantes/ })
+    expect(screen.getAllByRole('region')[0]).toHaveAccessibleName('Unidades en tus planetas (3)')
 
-    // the principal planet is the first one
-    const [first, last] = within(garrisons()!)
-      .getAllByTestId('garrison')
-      .map((card) => within(card))
+    const [first, last, empty] = planetCards()
     expect(first.getByAltText('Base')).toBeInTheDocument()
     expect(last.getByText('12')).toBeInTheDocument()
     fireEvent.click(last.getByRole('button', { name: 'Ver las unidades en Second' }))
@@ -429,19 +427,27 @@ describe('the units on the planets of the player', () => {
     expect(last.getByAltText('Cannon')).toBeInTheDocument()
     expect(last.queryByAltText('Fighter')).not.toBeInTheDocument()
 
-    // the units on the planets of others are still apart
-    expect(section(/Unidades desplegadas en otros planetas \(1\)/)).toBeDefined()
+    expect(empty.getByAltText('Third')).toBeInTheDocument()
+    expect(empty.getByText('No hay unidades desplegadas en este planeta')).toBeInTheDocument()
+    expect(empty.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('sends a fleet from a planet with ships', () => {
+    renderOverview(true, true)
+    const [withShips, withoutShips] = planetCards()
+    expect(withoutShips.getByRole('button', { name: 'Enviar flota desde 1:1:1:5' })).toBeDisabled()
+
+    fireEvent.click(withShips.getByRole('button', { name: 'Enviar flota desde 1:1:1:1' }))
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getByRole('button', { name: 'Origen Base · 1:1:1:1' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
   })
 
   it('does not show them in the other sections', () => {
     renderOverview()
-    expect(garrisons()).toBeNull()
-  })
-
-  it('does not show the section without units', () => {
-    army = { units: [], fleets: [] }
-    renderOverview(true, true)
-    expect(garrisons()).toBeNull()
+    expect(screen.queryByTestId('own-planet')).toBeNull()
   })
 })
 

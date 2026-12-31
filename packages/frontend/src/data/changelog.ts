@@ -6,7 +6,7 @@ export const changelog = [
     date: '2026-12-31',
     title: 'Las unidades de tus planetas en la sección de flotas',
     changes: [
-      'La sección Flotas también muestra las unidades que tienes en cada uno de tus planetas.'
+      'La sección Flotas muestra primero tus planetas con las unidades que hay en cada uno, y puedes enviar una flota desde ellos.'
     ]
   },
   {
