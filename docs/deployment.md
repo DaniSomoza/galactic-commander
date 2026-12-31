@@ -355,6 +355,7 @@ of the local environment. These values are fixed in `docker-compose.prod.yml`, b
 | Variable                         | Value                                                                                               |
 | -------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `FRONTEND_ORIGIN`                | `https://` + `DOMAIN`                                                                               |
+| `GAME_VERSION`                   | `BACKEND_VERSION` of `release.env`. The server status shows it                                      |
 | `TRUST_PROXY`                    | `true`: auth is only reachable through Caddy                                                        |
 | `MONGO_INITDB_ROOT_USERNAME`     | `admin`                                                                                             |
 | `MONGO_AUTH_DB`, `MONGO_GAME_DB` | `auth` and `game`. Another name would be an empty database                                          |

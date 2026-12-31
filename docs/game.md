@@ -662,7 +662,7 @@ while the player keeps that message. Each task has an identifier that can be cop
 
 Any player can see if the game works: green, yellow (more than 2 seconds late) or red (more than 30 seconds late, or
 blocked by a task, with the second that it cannot complete). The page also shows how long the engine takes to process the seconds with tasks, and the slowest
-ones with their tasks, battles and units. It never says who fights or where. See
+ones with their version of the game, tasks, battles and units. It never says who fights or where. See
 [how it works](alpha/11-engine-status.md).
 
 ## Battle simulator

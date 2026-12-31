@@ -133,6 +133,8 @@ planets=$(count_planets)
 [ "$planets" -gt 0 ] || fail 'there are no planets'
 [ "$(docker inspect --format '{{.Config.Image}}' galactic-smoke-web-1)" = \
   "$(sed -n 's/^WEB_IMAGE=//p' "$RELEASE_FOLDER/release.env")" ] || fail 'the image is not the one of the release'
+[ "$(docker exec galactic-smoke-game-engine-1 printenv GAME_VERSION)" = "$VERSION" ] ||
+  fail 'the engine does not know its version'
 
 echo '==> public addresses'
 check_url 200 / '<div id="root">'

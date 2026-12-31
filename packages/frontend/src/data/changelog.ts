@@ -2,6 +2,26 @@
 // add the new ones at the beginning.
 export const changelog = [
   {
+    version: 'v0.0.2',
+    date: '2026-12-31',
+    title: 'Menos mensajes de exploración y cambios en los planetas especiales',
+    changes: [
+      'La exploración automática solo envía informes de planetas especiales o con dueño. La manual siempre envía un informe.',
+      'Se han eliminado los informes de exploración anteriores, incluidos los manuales. Los planetas siguen explorados.',
+      'Los planetas especiales producen recursos al 200 %, salvo Arrakis, que pasa del 1000 % al 300 %.',
+      'El tiempo base de construcción de cada gusano de arena de Arrakis sube a 30 minutos.',
+      'Las unidades desbloqueadas aparecen primero. Las capturadas o traídas de planetas especiales se muestran en la misma lista.',
+      'Las colas de investigación y construcción avanzan más rápido cuando se rechazan varias órdenes seguidas.',
+      'Tus planetas están siempre a la vista, a la derecha de la pantalla: pulsa uno para seleccionarlo.',
+      'Las flotas, incluidos los ataques entrantes, solo se muestran en Dashboard, Naves, Galaxia y Planetas.',
+      'La investigación y las construcciones en curso aparecen en una sola fila, y cada sección se abre desde arriba.',
+      'En el móvil, el menú lateral se abre y se cierra con un botón.',
+      'Nuevas imágenes de las unidades Fotox y de las unidades neutrales.',
+      'El estado del servidor muestra la versión del juego en cada uno de los segundos más lentos.',
+      'Puedes consultar los cambios de cada versión en Novedades.'
+    ]
+  },
+  {
     version: 'v0.0.1',
     date: '2026-12-30',
     title: 'Lanzamiento de la primera alfa',
