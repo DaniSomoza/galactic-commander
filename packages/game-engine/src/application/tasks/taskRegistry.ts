@@ -45,12 +45,14 @@ export type TaskHandler<Type extends TaskType> = (
 ) => Promise<ITaskDocument[]>
 
 // optional handler executed when a task fails (example: notify the player). The changes of the
-// failed task were rolled back: it runs in a new transaction together with the ERROR status
+// failed task were rolled back: it runs in a new transaction together with the ERROR status.
+// The batch has the tasks of this second. It returns the queue items that it also rejected.
 export type TaskErrorHandler<Type extends TaskType> = (
   task: ITaskTypeDocument<Type>,
   error: GameEngineError,
-  second: number
-) => Promise<unknown>
+  second: number,
+  batch: ITaskDocument[]
+) => Promise<ITaskDocument[] | void>
 
 // These tasks can share a battle, so processArrivals settles them together.
 export type ArrivalPhaseTaskType = FinishFleetTaskType | FinishConquestTaskType

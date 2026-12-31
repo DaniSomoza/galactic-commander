@@ -180,7 +180,9 @@ describe('engine transactions', () => {
     it('does not store the error of a task that is not pending anymore', async () => {
       const state = await engineRepository.getState()
 
-      const onError = jest.fn(async () => MessageModel.create(createTestMessage()))
+      const onError = jest.fn(async () => {
+        await MessageModel.create(createTestMessage())
+      })
       TASK_HANDLER[NEW_PLAYER_TASK_TYPE] = {
         ...originalNewPlayerHandler,
         handler: async () => {
@@ -216,11 +218,10 @@ describe('engine transactions', () => {
           throw new GameEngineError('INVALID_RACE')
         },
         onError: async () => {
-          const message = await MessageModel.create(createTestMessage())
+          await MessageModel.create(createTestMessage())
           if (fail) {
             throw new Error('test error handler error')
           }
-          return message
         }
       }
       const task = await createNewPlayerTestTask()
@@ -279,7 +280,8 @@ describe('engine transactions', () => {
         PLAYER_TEST_1_PIRATE.user.username
       ))!
 
-      await PlanetModel.updateOne({ _id: player.planets.principal._id }, { resources: 0 })
+      // enough for the research of the queue, but not for the first one
+      await PlanetModel.updateOne({ _id: player.planets.principal._id }, { resources: 100 })
       await PlayerModel.updateOne(
         { _id: player._id },
         { 'researches.queue': [PIRATE_COMPUTING_RESEARCH.name] }
