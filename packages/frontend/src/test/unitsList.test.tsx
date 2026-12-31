@@ -114,11 +114,12 @@ it('shows the captured ships with the others, only to use them', () => {
   expectOnlyToUse(humanFrigate, '23', true)
   expect(screen.queryByText('Otras naves en el planeta')).not.toBeInTheDocument()
 
-  // after the catalogue, which keeps its order
-  const catalog = pirates.units.filter((unit) => unit.type === 'SPACESHIP')
+  // after the catalogue
   const names = screen.getAllByRole('img').map((image) => image.getAttribute('alt'))
-  expect(names).toEqual(
-    [...catalog, patrol, interceptor, humanFrigate].map(({ name }) => translations[name])
+  const catalog = pirates.units.filter((unit) => unit.type === 'SPACESHIP')
+  expect(names).toHaveLength(catalog.length + 3)
+  expect(names.slice(-3)).toEqual(
+    [patrol, interceptor, humanFrigate].map(({ name }) => translations[name])
   )
 })
 
@@ -174,4 +175,30 @@ it('shows a unit of the catalogue once, with its requirements and its controls',
   // the player does not have its researches
   expect(card.getByText('Unidad no disponible')).toBeInTheDocument()
   expect(card.getByRole('button', { name: 'Construir' })).toBeDisabled()
+})
+
+it('shows first the available units, and in each group the ones with more requirements', () => {
+  const list = getList('SPACESHIP', {})
+  const { player, selectedPlanet } = mockPlayer()
+  // the researches of the brigantine, which are also enough for some weaker ships
+  const brigantine = findUnit(pirates.units, 'SPACESHIP_PIRATE_BRIGANTINE_NAME')
+  const researched = brigantine.requirements.researches
+  mockPlayer.mockReturnValue({ player: { ...player, researches: { researched } }, selectedPlanet })
+  render(list)
+
+  const ships = screen.getAllByRole('img').map((image) => {
+    return pirates.units.find(({ name }) => translations[name] === image.getAttribute('alt'))!
+  })
+  const getLevels = (units: Unit[]) =>
+    units.map(({ requirements }) => requirements.researches.reduce((sum, r) => sum + r.level, 0))
+  const isAvailable = (unit: Unit) => getUnit(unit).queryByText('Unidad no disponible') === null
+  const firstLocked = ships.findIndex((ship) => !isAvailable(ship))
+
+  expect(ships[0]).toBe(brigantine)
+  expect(firstLocked).toBeGreaterThan(1)
+  expect(ships.slice(firstLocked).some(isAvailable)).toBe(false)
+  for (const group of [ships.slice(0, firstLocked), ships.slice(firstLocked)]) {
+    const levels = getLevels(group)
+    expect(levels).toEqual([...levels].sort((a, b) => b - a))
+  }
 })

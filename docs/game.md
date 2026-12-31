@@ -207,7 +207,8 @@ Units are built on a planet and belong to the race (or are special units):
   rejected like in the queue of researches.
 - The lists of troops, spaceships and defenses show the units that can be built on the planet and, after
   them, the other units of the player on its surface (captured, or brought from a special planet). These
-  have no requirements or build buttons.
+  have no requirements or build buttons. The units that the player already unlocked are the first ones. In each
+  group, the units that need more research levels go before.
 - Units with a bonus give it to the player multiplied by the amount of units built (e.g. heroes).
 - Finished researches and units give **points** to the player (`Point` model), see the [ranking](#ranking).
 
@@ -442,7 +443,7 @@ the same second, the first task wins.
 
 ## Abandoning a planet
 
-The player can give up a colony from the image of the selected planet or from the
+The player can give up a colony from its image in the list of planets or from the
 [planets section](#planets-section). It is immediate, cannot be
 scheduled and cannot be undone. The principal planet cannot be abandoned.
 

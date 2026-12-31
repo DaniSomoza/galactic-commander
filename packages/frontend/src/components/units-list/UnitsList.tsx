@@ -19,6 +19,7 @@ import UnitRequirements from '../../components/unit-requirements/UnitRequirement
 import UnitBonus from '../../components/unit-bonus/UnitBonus'
 import UnitCard from '../../components/unit-card/UnitCard'
 import isPlayerCapturedShip from '../../utils/isPlayerCapturedShip'
+import sortUnitsByUnlock from '../../utils/sortUnitsByUnlock'
 import { useFleet } from '../../store/FleetContext'
 
 type UnitsListProp = {
@@ -51,7 +52,10 @@ function UnitsList({ unitType }: UnitsListProp) {
     .filter(({ unit, amount }) => amount > 0 && !catalogNames.has(unit.name))
     .map(({ unit }) => unit)
 
-  const units = [...catalog, ...otherUnits].filter((unit) => unit.type === unitType)
+  const units = [
+    ...sortUnitsByUnlock(catalog, (unit) => checkUnitRequirements(unit, player).isUnitAvailable),
+    ...otherUnits
+  ].filter((unit) => unit.type === unitType)
 
   const activeBuildUnits = selectedPlanet.unitBuild[path[unitType]].activeBuild
 
