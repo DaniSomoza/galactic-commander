@@ -161,7 +161,7 @@
   "RECALL_FLEET_CONFIRM": "Interrumpir flota",
   "RECALL_FLEET_ERROR": "No se ha podido interrumpir la flota. Puede que ya haya llegado.",
   "AUTOMATIC_EXPLORATION": "Exploración automática",
-  "AUTOMATIC_EXPLORATION_RULES": "Al volver, la sonda sale hacia el siguiente planeta sin explorar por orden de coordenadas, hasta el último del mapa. Ocupa un hueco de flota todo el tiempo. Se para si no puede salir y recibes un mensaje.",
+  "AUTOMATIC_EXPLORATION_RULES": "Al volver, la sonda sale hacia el siguiente planeta sin explorar por orden de coordenadas, hasta el último del mapa. Solo recibirás informes de planetas especiales o con propietario. Ocupa un hueco de flota durante la exploración. Recibirás un mensaje cuando termine o se detenga.",
   "AUTOMATIC_EXPLORATION_STOPPED": "La exploración automática se ha parado antes de ir a {0}",
   "AUTOMATIC_EXPLORATION_FINISHED": "La exploración automática ha terminado en {0}",
   "STOP_EXPLORATION_BUTTON": "Apagar la exploración automática. La sonda termina su viaje",

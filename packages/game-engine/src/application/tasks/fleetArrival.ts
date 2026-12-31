@@ -4,6 +4,7 @@ import addTaskResult from './addTaskResult'
 import scheduleFlight from './scheduleFlight'
 import getFleetDuration from '../../domain/fleets/getFleetDuration'
 import localMission from '../../domain/fleets/localMission'
+import shouldCreateExplorationReport from '../../domain/fleets/shouldCreateExplorationReport'
 import staysAtDestination from '../../domain/fleets/staysAtDestination'
 import staysOnPlanet from '../../domain/fleets/staysOnPlanet'
 import { station } from './fleetStation'
@@ -115,12 +116,11 @@ export async function settleArrival(arrival: Arrival, second: number, battle?: B
   if (!toPlanet) {
     throw new GameEngineError('INVALID_TO_PLANET')
   }
+  const isReported =
+    fleet.fleetType === 'EXPLORE_FLEET_TYPE' && shouldCreateExplorationReport(fleet, toPlanet)
   let player = arrival.player
   // Claims need current colony slots and reports need post-battle bonuses.
-  if (
-    !fleet.isReturning &&
-    (fleet.fleetType === 'COLONIZE_FLEET_TYPE' || fleet.fleetType === 'EXPLORE_FLEET_TYPE')
-  ) {
+  if (!fleet.isReturning && (fleet.fleetType === 'COLONIZE_FLEET_TYPE' || isReported)) {
     const current = await playerRepository.findForFlight(fleet.playerId)
     if (!current) {
       throw new GameEngineError('INVALID_PLAYER')
@@ -167,8 +167,12 @@ export async function settleArrival(arrival: Arrival, second: number, battle?: B
   const executeTaskAt =
     duration === null ? null : tryCompletionTime(second, Math.max(1000, duration))
   if (fleet.fleetType === 'EXPLORE_FLEET_TYPE') {
-    const report = await recordExploration({ fleet, player, fromPlanet, toPlanet, second })
-    addTaskResult(task, { outcome: 'EXPLORED', explorationMessageId: String(report._id) })
+    await discoverPlanet(toPlanet, fleet.playerId)
+    addTaskResult(task, { outcome: 'EXPLORED' })
+    if (isReported) {
+      const report = await saveExplorationReport({ fleet, player, fromPlanet, toPlanet, second })
+      addTaskResult(task, { explorationMessageId: String(report._id) })
+    }
   }
   if (executeTaskAt === null) {
     addTaskResult(task, { reason: FLEET_ERRORS.RETURN_STRANDED })
@@ -226,15 +230,21 @@ function colonizationFailure(
   }
 }
 
-async function recordExploration({
+async function discoverPlanet(planet: IPlanetDocument, playerId: string) {
+  planet.isExplored = true
+  if (!planet.exploredBy.includes(playerId)) {
+    planet.exploredBy.push(playerId)
+  }
+  await planet.save()
+}
+
+async function saveExplorationReport({
   fleet,
   player,
   fromPlanet,
   toPlanet,
   second
 }: Omit<Arrival, 'task'> & { second: number }) {
-  toPlanet.isExplored = true
-  // create the exploration report
   const unitsInThePlanet = await playerUnitsRepository.findUnitsInThePlanet(String(toPlanet._id))
   const orbit = await fleetRepository.findOrbit(String(toPlanet._id))
   const ids = orbit.map((fleet) => fleet.playerId)
@@ -257,15 +267,5 @@ async function recordExploration({
     fromPlanetCoordinates: fromPlanet.coordinates,
     second
   })
-
-  const isAlreadyExplored = toPlanet.exploredBy.some(
-    (exploredPlayer) => exploredPlayer === player._id.toString()
-  )
-
-  if (!isAlreadyExplored) {
-    toPlanet.exploredBy.push(player._id.toString())
-  }
-
-  await toPlanet.save()
   return explorationReport.save()
 }

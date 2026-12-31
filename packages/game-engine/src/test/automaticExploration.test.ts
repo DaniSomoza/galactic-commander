@@ -12,25 +12,36 @@ import {
   STOP_EXPLORATION_TASK_TYPE
 } from '../domain/types/ITask'
 import { FleetTypes } from '../domain/types/IFleet'
+import { ExplorationReportMessageData } from '../domain/types/IMessage'
 import EngineState from '../infrastructure/mongodb/models/EngineState'
 import Fleet, { IFleetDocument } from '../infrastructure/mongodb/models/FleetModel'
 import Message from '../infrastructure/mongodb/models/MessageModel'
 import Planet, { IPlanetDocument } from '../infrastructure/mongodb/models/PlanetModel'
-import Player from '../infrastructure/mongodb/models/PlayerModel'
+import Player, { IPlayerDocument } from '../infrastructure/mongodb/models/PlayerModel'
 import Surface from '../infrastructure/mongodb/models/PlayerUnitsModel'
+import Unit from '../infrastructure/mongodb/models/UnitModel'
+import messageRepository from '../infrastructure/mongodb/repositories/messageRepository'
+import fleetRepository from '../infrastructure/mongodb/repositories/fleetRepository'
 import planetRepository from '../infrastructure/mongodb/repositories/planetRepository'
+import playerRepository from '../infrastructure/mongodb/repositories/playerRepository'
+import playerUnitsRepository from '../infrastructure/mongodb/repositories/playerUnitsRepository'
 import getTaskModel, { ITaskDocument } from '../infrastructure/mongodb/models/TaskModel'
 import {
   addUnitsToPlanet,
   createStartFleetTestTask,
   getFleetTestContext
 } from './helpers/fleetTestHelpers'
-import { testRaceProbeUnit } from './mocks/unitMocks'
+import { testInvisibleUnit, testRaceProbeUnit, testRaceSpaceshipUnit } from './mocks/unitMocks'
 
 const tasks = getTaskModel()
 const probe = { unitName: testRaceProbeUnit.name, amount: 1 }
 
-type Target = Partial<IPlanetCoordinates> & { isExplored?: boolean; isSpecial?: boolean }
+type Target = Partial<IPlanetCoordinates> & {
+  isExplored?: boolean
+  isSpecial?: boolean
+  ownerId?: string
+  resources?: number
+}
 
 // A map with the origin (1:1:1:1) and the given planets, by default unexplored.
 async function setup(targets: Target[], { probes = 1, slots = 10 } = {}) {
@@ -44,16 +55,20 @@ async function setup(targets: Target[], { probes = 1, slots = 10 } = {}) {
     { coordinates: { galaxy: 1, sector: 1, system: 1, planet: 1 }, exploredBy: [playerId] }
   )
   const planets: IPlanetDocument[] = []
-  for (const { isExplored = false, isSpecial = false, ...coordinates } of targets) {
+  for (const target of targets) {
+    const { isExplored = false, isSpecial = false, ownerId = null, resources = 0 } = target
+    const { galaxy = 1, sector = 1, system = 1, planet = 2 } = target
     planets.push(
       await Planet.create({
         ...template,
         _id: undefined,
-        ownerId: null,
+        ownerId,
+        resources,
         isPrincipal: false,
         isSpecial,
+        isExplored,
         exploredBy: isExplored ? [playerId] : [],
-        coordinates: { galaxy: 1, sector: 1, system: 1, planet: 2, ...coordinates }
+        coordinates: { galaxy, sector, system, planet }
       })
     )
   }
@@ -93,6 +108,8 @@ const flights = () => Fleet.find({ isFinished: false, isStationed: false }).sort
 const flight = () => Fleet.findOne({ isFinished: false, isStationed: false }).orFail()
 const target = async () => String((await flight()).toPlanet)
 const errors = () => Message.find({ type: 'FLEET_ERROR_MESSAGE' }).lean()
+const reports = () => Message.find({ type: 'EXPLORATION_REPORT_MESSAGE' }).sort({ createdAt: 1 })
+const explorations = () => tasks.find({ 'result.outcome': 'EXPLORED' }).sort({ executeTaskAt: 1 })
 
 // Processes the next arrival, with everything that happens in its second.
 async function land(extra: ITaskDocument[] = []) {
@@ -157,10 +174,9 @@ it('explores the next planets by coordinates, skips the explored ones and ends w
   }
 
   expect(await flights()).toHaveLength(0)
-  // one report per trip, all unread
-  const reports = await Message.find({ type: 'EXPLORATION_REPORT_MESSAGE' }).lean()
-  expect(reports).toHaveLength(4)
-  expect(reports.every(({ isRead }) => !isRead)).toBe(true)
+  // only the special planet has a report
+  expect(await explorations()).toHaveLength(4)
+  expect(await reports()).toMatchObject([{ isRead: false, data: { planet: { isSpecial: true } } }])
   const [message, ...others] = await errors()
   expect(others).toEqual([])
   expect(message).toMatchObject({
@@ -377,7 +393,7 @@ describe('recovery', () => {
     tasks.find({ type: CONTINUE_EXPLORATION_TASK_TYPE, status: 'PENDING' })
 
   it('continues exactly once after a failure between the return and the next departure', async () => {
-    const { playerId, planets, send } = await setup([{ planet: 2 }, { planet: 3 }])
+    const { playerId, planets, send } = await setup([{ planet: 2, isSpecial: true }, { planet: 3 }])
     const probesAtHome = async () =>
       (await Surface.findOne({ player: playerId }))!.units[0]?.amount ?? 0
     await send(0)
@@ -410,15 +426,43 @@ describe('recovery', () => {
     expect(await probesAtHome()).toBe(0)
     expect(await pendingContinuations()).toEqual([])
     expect(await errors()).toEqual([])
-    expect(await Message.countDocuments({ type: 'EXPLORATION_REPORT_MESSAGE' })).toBe(1)
+    expect(await reports()).toHaveLength(1)
+  })
+
+  it.each([
+    ['with', true, 1],
+    ['without', false, 0]
+  ])('explores exactly once after a failed arrival %s report', async (_, isSpecial, amount) => {
+    const { playerId, planets, send } = await setup([{ planet: 2, isSpecial }])
+    await send(0)
+    const outbound = await flight()
+
+    // the planet and the report are already written
+    const failure = new Error('interrupted')
+    jest.spyOn(Fleet.prototype, 'save').mockRejectedValueOnce(failure)
+    await expect(land()).rejects.toThrow(failure)
+    expect(await Planet.findById(planets[0]._id).lean()).toMatchObject({
+      isExplored: false,
+      exploredBy: []
+    })
+    expect(await Message.countDocuments()).toBe(0)
+    expect(await explorations()).toEqual([])
+    expect((await flights()).map(({ id }) => id)).toEqual([outbound.id])
+
+    await land()
+    await run(await explorations(), outbound.arriveAt)
+    expect((await Planet.findById(planets[0]._id))!.exploredBy).toEqual([playerId])
+    expect(await reports()).toHaveLength(amount)
+    expect(await explorations()).toHaveLength(1)
+    expect((await flights()).map(({ isReturning }) => isReturning)).toEqual([true])
   })
 })
 
 describe('turning it off', () => {
   it.each([
-    ['on the way out', 0],
-    ['on the way back', 1]
-  ])('%s, the probe completes the trip and does not leave again', async (_, landings) => {
+    ['on the way out', 0, 1],
+    ['on the way back', 1, 0]
+  ])('%s, the probe completes the trip and does not leave again', async (_, landings, amount) => {
     const { send, playerId } = await setup([{ planet: 2 }, { planet: 3 }])
     await send(0)
     for (let i = 0; i < landings; i++) {
@@ -433,7 +477,8 @@ describe('turning it off', () => {
     }
     expect(await flights()).toHaveLength(0)
     expect(await errors()).toEqual([])
-    expect(await Message.countDocuments({ type: 'EXPLORATION_REPORT_MESSAGE' })).toBe(1)
+    // it is a normal exploration if it was turned off before the arrival
+    expect(await reports()).toHaveLength(amount)
     expect((await Surface.findOne({ player: playerId }))!.units[0].amount).toBe(1)
   })
 
@@ -483,7 +528,10 @@ describe('turning it off', () => {
 })
 
 it('processes the pending trips in order after the engine was stopped', async () => {
-  const { send, planets, state, playerId } = await setup([{ planet: 2 }, { planet: 3 }])
+  const { send, planets, state, playerId } = await setup([
+    { planet: 2, isSpecial: true },
+    { planet: 3, isSpecial: true }
+  ])
   await send(0)
   await EngineState.updateOne({}, { lastProcessedTime: state.lastProcessedTime })
   await gameEngine()
@@ -491,8 +539,193 @@ it('processes the pending trips in order after the engine was stopped', async ()
   for (const { _id } of planets) {
     expect((await Planet.findById(_id))!.exploredBy).toEqual([playerId])
   }
-  expect(await Message.countDocuments({ type: 'EXPLORATION_REPORT_MESSAGE' })).toBe(2)
+  expect(await reports()).toHaveLength(2)
   expect(await errors()).toHaveLength(1)
+})
+
+describe('exploration reports', () => {
+  const ships = [{ unitName: testRaceSpaceshipUnit.name, amount: 4 }]
+
+  afterEach(() => jest.restoreAllMocks())
+
+  function createOtherPlayer(player: IPlayerDocument) {
+    return Player.create({
+      ...player.toObject(),
+      _id: undefined,
+      user: { username: 'other', email: 'other@example.org' }
+    })
+  }
+
+  async function addGarrison(planet: IPlanetDocument) {
+    await addUnitsToPlanet(null, planet, ships)
+  }
+
+  async function addOtherPlayerUnits(planet: IPlanetDocument, player: IPlayerDocument) {
+    const other = await createOtherPlayer(player)
+    await addUnitsToPlanet(other, planet, ships)
+    const { _id: unit } = await Unit.findOne({ name: testRaceSpaceshipUnit.name }).orFail()
+    await Fleet.create({
+      playerId: other.id,
+      units: [{ unit, amount: 2 }],
+      resources: 0,
+      fromPlanet: planet,
+      toPlanet: planet,
+      startedAt: 1,
+      arriveAt: 1,
+      duration: 0,
+      isStationed: true,
+      fleetType: 'DEPLOY_FLEET_TYPE'
+    })
+  }
+
+  async function giveToOther(planet: IPlanetDocument, player: IPlayerDocument) {
+    const other = await createOtherPlayer(player)
+    await Planet.updateOne({ _id: planet._id }, { ownerId: other.id })
+  }
+
+  async function giveToSender(planet: IPlanetDocument, player: IPlayerDocument) {
+    await Planet.updateOne({ _id: planet._id }, { ownerId: String(player._id) })
+  }
+
+  async function loseOwner(planet: IPlanetDocument) {
+    await Planet.updateOne({ _id: planet._id }, { ownerId: null })
+  }
+
+  type Prepare = (planet: IPlanetDocument, player: IPlayerDocument) => Promise<void>
+
+  // [planet, target, reports of an automatic exploration, what happens during the trip]
+  const cases: [string, Target, number, Prepare?][] = [
+    ['an empty neutral planet', {}, 0],
+    ['a neutral planet with a garrison', {}, 0, addGarrison],
+    ['a neutral planet with resources', { resources: 5000 }, 0],
+    ['a neutral planet with units of a player', {}, 0, addOtherPlayerUnits],
+    ['a special planet', { isSpecial: true }, 1],
+    ['a special planet with an owner', { isSpecial: true }, 1, giveToOther],
+    ['a planet of another player', {}, 1, giveToOther],
+    ['a planet of the sender', {}, 1, giveToSender],
+    ['a planet that loses its owner', { ownerId: 'a'.repeat(24) }, 0, loseOwner]
+  ]
+
+  describe.each(cases)('%s', (_name, planet, automaticReports, prepare) => {
+    it.each([
+      ['a manual', false, 1],
+      ['an automatic', true, automaticReports]
+    ])('%s exploration', async (_type, isAutomatic, amount) => {
+      const { planets, player, playerId, send } = await setup([planet])
+      await send(0, isAutomatic)
+      await prepare?.(planets[0], player)
+      await land()
+
+      const messages = await reports()
+      expect(messages).toHaveLength(amount)
+      // nobody else receives a message
+      expect(messages.every((message) => message.playerId === playerId)).toBe(true)
+      expect(await Message.countDocuments()).toBe(amount)
+      const [task] = await explorations()
+      expect(task).toMatchObject({ status: 'PROCESSED', errorCode: null })
+      expect(task.result).toEqual({
+        outcome: 'EXPLORED',
+        ...(amount && { explorationMessageId: messages[0].id })
+      })
+      expect(await Planet.findById(planets[0]._id)).toMatchObject({
+        isExplored: true,
+        exploredBy: [playerId]
+      })
+      expect(await flight()).toMatchObject({ isReturning: true, isAutomatic })
+    })
+  })
+
+  it('a complete route only reports the special planet and the one with an owner', async () => {
+    const { player, planets, playerId, send } = await setup([
+      { planet: 2 },
+      { planet: 3 },
+      { planet: 4, isSpecial: true },
+      { planet: 5 },
+      { planet: 6 }
+    ])
+    await addGarrison(planets[1])
+    await giveToOther(planets[3], player)
+    // from the time when every trip had a report
+    const old = await Message.create({
+      playerId,
+      type: 'EXPLORATION_REPORT_MESSAGE',
+      isRead: true,
+      createdAt: 1,
+      data: { fleetId: 'old' }
+    })
+
+    await send(0)
+    for (const { _id } of planets) {
+      expect(await target()).toBe(String(_id))
+      await land()
+      expect((await flight()).isReturning).toBe(true)
+      await land()
+    }
+
+    expect(await flights()).toHaveLength(0)
+    expect(await Planet.countDocuments({ exploredBy: [playerId] })).toBe(6)
+    const [first, ...recent] = await reports()
+    expect(first.toObject()).toEqual(old.toObject())
+    expect(recent).toMatchObject([
+      { isRead: false, data: { planet: { coordinates: { planet: 4 } } } },
+      { isRead: false, data: { planet: { coordinates: { planet: 5 } } } }
+    ])
+    const results = (await explorations()).map(({ result }) => result)
+    expect(results).toEqual([
+      { outcome: 'EXPLORED' },
+      { outcome: 'EXPLORED' },
+      { outcome: 'EXPLORED', explorationMessageId: recent[0].id },
+      { outcome: 'EXPLORED', explorationMessageId: recent[1].id },
+      { outcome: 'EXPLORED' }
+    ])
+    // the two reports and the end of the exploration
+    expect(await messageRepository.countUnreadMessages(playerId)).toBe(3)
+    const ends = await errors()
+    expect(ends.map(({ data }) => data)).toMatchObject([
+      { errorDetails: FLEET_ERRORS.NO_PLANETS_TO_EXPLORE, isAutomatic: true }
+    ])
+  })
+
+  it('a manual exploration reports a planet discovered by an automatic one', async () => {
+    const { planets, playerId, send } = await setup([{ planet: 2 }])
+    await send(0)
+    await land()
+    await land()
+    expect(await reports()).toHaveLength(0)
+
+    await send(0, false)
+    await land()
+    expect(await reports()).toHaveLength(1)
+    expect((await Planet.findById(planets[0]._id))!.exploredBy).toEqual([playerId])
+  })
+
+  it('hides the invisible units', async () => {
+    const { planets, send } = await setup([{ planet: 2, isSpecial: true }])
+    await addUnitsToPlanet(null, planets[0], [{ unitName: testInvisibleUnit.name, amount: 7 }])
+    await send(0)
+    await land()
+    const [{ data }] = await reports()
+    expect((data as ExplorationReportMessageData).units).toMatchObject([
+      { units: [], invisibleUnits: 1 }
+    ])
+    expect(JSON.stringify(data)).not.toContain(testInvisibleUnit.name)
+  })
+
+  it('does not read the data of a report that is not created', async () => {
+    const { planets, send } = await setup([{ planet: 2 }])
+    await addGarrison(planets[0])
+    await send(0)
+    const garrisons = jest.spyOn(playerUnitsRepository, 'findUnitsInThePlanet')
+    const orbits = jest.spyOn(fleetRepository, 'findOrbit')
+    const sender = jest.spyOn(playerRepository, 'findForFlight')
+    const participants = jest.spyOn(playerRepository, 'findFlightPlayers')
+    await land()
+    expect(garrisons).not.toHaveBeenCalled()
+    expect(orbits).not.toHaveBeenCalled()
+    expect(sender).not.toHaveBeenCalled()
+    // the senders of the arrivals
+    expect(participants).toHaveBeenCalledTimes(1)
+  })
 })
 
 it('is only valid in explorations', async () => {
