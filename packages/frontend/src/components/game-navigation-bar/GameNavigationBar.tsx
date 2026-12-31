@@ -17,6 +17,7 @@ import ScienceRoundedIcon from '@mui/icons-material/ScienceRounded'
 import GroupIcon from '@mui/icons-material/Group'
 import RocketIcon from '@mui/icons-material/Rocket'
 import FortIcon from '@mui/icons-material/Fort'
+import FlightTakeoffRoundedIcon from '@mui/icons-material/FlightTakeoffRounded'
 import CorporateFareIcon from '@mui/icons-material/CorporateFare'
 import EmailIcon from '@mui/icons-material/Email'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
@@ -31,6 +32,7 @@ import {
   GAME_ALLIANCE_PATH,
   GAME_DASHBOARD_PATH,
   GAME_DEFENSES_PATH,
+  GAME_FLEETS_PATH,
   GAME_GALAXIES_PATH,
   GAME_MESSAGES_PATH,
   GAME_PLANETS_PATH,
@@ -146,6 +148,15 @@ function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
               <TravelExploreIcon />
             </ListItemIcon>
             <ListItemText primary={translate('NAV_BAR_PLANETS')} />
+          </ListItemButton>
+        </ListItem>
+
+        <ListItem disablePadding>
+          <ListItemButton onClick={() => navigate(GAME_FLEETS_PATH)}>
+            <ListItemIcon>
+              <FlightTakeoffRoundedIcon />
+            </ListItemIcon>
+            <ListItemText primary={translate('NAV_BAR_FLEETS')} />
           </ListItemButton>
         </ListItem>
 

@@ -12,9 +12,9 @@ import { PlayerResourcesProvider } from '../../store/PlayerResourcesContext'
 import {
   GAME_CREATE_PLAYER_PATH,
   GAME_DASHBOARD_PATH,
+  GAME_FLEETS_PATH,
   GAME_GALAXIES_PATH,
   GAME_PLANETS_PATH,
-  GAME_SHIPS_PATH,
   LOGIN_PATH
 } from '../../routes/routes'
 import GameNavigationBar from '../../components/game-navigation-bar/GameNavigationBar'
@@ -41,9 +41,9 @@ const CONTENT_WIDTH = 848
 
 const SECTIONS_WITH_FLEETS = [
   GAME_DASHBOARD_PATH,
-  `/${GAME_SHIPS_PATH}`,
   `/${GAME_GALAXIES_PATH}`,
-  `/${GAME_PLANETS_PATH}`
+  `/${GAME_PLANETS_PATH}`,
+  `/${GAME_FLEETS_PATH}`
 ]
 
 function GamePage() {
@@ -52,6 +52,7 @@ function GamePage() {
   const { pathname } = useLocation()
   useScrollToTop()
   const showFleets = SECTIONS_WITH_FLEETS.some((path) => matchPath(path, pathname))
+  const isFleetsSection = !!matchPath(`/${GAME_FLEETS_PATH}`, pathname)
   const { isSmallScreen, isMenuOpen, closeMenu } = useNavigationMenu()
 
   const { status, retry } = usePlayerStatus()
@@ -158,7 +159,7 @@ function GamePage() {
             </Stack>
 
             {/* Own flights, deployed units and incoming fleets */}
-            <FleetsOverview isVisible={showFleets} />
+            <FleetsOverview isVisible={showFleets} showEmptyMessage={isFleetsSection} />
 
             {/* current selected Page */}
             <Box component="main">

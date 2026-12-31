@@ -134,14 +134,19 @@ vi.mock('../store/PlayerContext', () => ({
       planets: { principal: home, colonies: [home] },
       race: { maxPlanetsAllowed: 5 },
       perks: [],
-      units: surface,
-      fleets: [{ isStationed: true, toPlanet: away, units, resources: 250 }, flight]
+      ...army
     }
   })
 }))
+const allUnits = {
+  units: surface,
+  fleets: [{ isStationed: true, toPlanet: away, units, resources: 250 }, flight]
+}
+let army: object = allUnits
 const stopExploration = vi.fn()
 let fleets: object[] = [flight]
 beforeEach(() => {
+  army = allUnits
   fleets = [flight]
 })
 vi.mock('../store/FleetContext', () => ({
@@ -157,10 +162,10 @@ vi.mock('../endpoints/game/galaxyEndpoints', () => ({
   getGalaxy: async () => ({ data: { planets: [target] } })
 }))
 
-function renderOverview(isVisible = true) {
+function renderOverview(isVisible = true, showEmptyMessage = false) {
   render(
     <TranslationsProvider>
-      <FleetsOverview isVisible={isVisible} />
+      <FleetsOverview isVisible={isVisible} showEmptyMessage={showEmptyMessage} />
     </TranslationsProvider>
   )
 }
@@ -375,4 +380,46 @@ it('keeps the error when the probe arrives before its automatic exploration is t
   reject(new Error())
   expect(await screen.findByText(/^No se ha podido apagar/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /^Apagar la exploración automática/ })).toBeEnabled()
+})
+
+describe('the message of the section without fleets', () => {
+  const message = () => screen.queryByText(/^No hay flotas en vuelo/)
+  const nothing = { data: { fleets: [], foreignUnits: [], conquests: [] } } as unknown as Awaited<
+    ReturnType<typeof getIncomingFleets>
+  >
+  const removeFleets = () => {
+    fleets = []
+    army = { units: [{ planet: home, units }], fleets: [] }
+  }
+
+  it('waits for the fleets of the other players', async () => {
+    removeFleets()
+    vi.mocked(getIncomingFleets).mockResolvedValueOnce(nothing)
+    renderOverview(true, true)
+    expect(message()).toBeNull()
+    await waitFor(() => expect(message()).toBeInTheDocument())
+  })
+
+  it('does not appear with an incoming attack', async () => {
+    removeFleets()
+    renderOverview(true, true)
+    expect(await screen.findByText(/^Flotas entrantes/)).toBeInTheDocument()
+    expect(message()).toBeNull()
+  })
+
+  it('does not appear if the fleets could not be loaded', async () => {
+    removeFleets()
+    vi.mocked(getIncomingFleets).mockRejectedValueOnce(new Error())
+    renderOverview(true, true)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(message()).toBeNull()
+  })
+
+  it('does not appear in the other sections', async () => {
+    removeFleets()
+    vi.mocked(getIncomingFleets).mockResolvedValueOnce(nothing)
+    renderOverview()
+    await act(async () => {})
+    expect(message()).toBeNull()
+  })
 })

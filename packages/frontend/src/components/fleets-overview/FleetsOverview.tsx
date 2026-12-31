@@ -24,11 +24,17 @@ import PlanetConquest from './PlanetConquest'
 const REFRESH_INTERVAL = 15_000
 const ARRIVAL_REFRESH_DELAY = 2_000
 
+type FleetsOverviewProps = {
+  isVisible: boolean
+  // the section of the fleets has no other content
+  showEmptyMessage?: boolean
+}
+
 // Fleet overview of the main interface: own flights, units deployed on foreign planets, fleets
 // of other players heading to or leaving planets of the player (or where it has units) and units
 // of other players already there.
 // Where it is not visible, it still refreshes the player.
-function FleetsOverview({ isVisible }: { isVisible: boolean }) {
+function FleetsOverview({ isVisible, showEmptyMessage = false }: FleetsOverviewProps) {
   const { translate } = useTranslations()
   const { player, selectedPlanet, loadPlayer } = usePlayer()
   const { fleets } = useFleet()
@@ -36,6 +42,7 @@ function FleetsOverview({ isVisible }: { isVisible: boolean }) {
   const [movingFrom, setMovingFrom] = useState<Deployment>()
   const [result, setResult] = useState<ExplorePlanetResult>()
 
+  const [isLoaded, setIsLoaded] = useState(false)
   const [isOutdated, setIsOutdated] = useState(false)
 
   // Other players can change the units of the player at any time (battles, loot...): reload the
@@ -44,6 +51,7 @@ function FleetsOverview({ isVisible }: { isVisible: boolean }) {
     try {
       await loadPlayer()
       await loadIncomingFleets()
+      setIsLoaded(true)
       setIsOutdated(false)
     } catch {
       setIsOutdated(true)
@@ -69,8 +77,20 @@ function FleetsOverview({ isVisible }: { isVisible: boolean }) {
   const arriving = incomingFleets.filter((fleet) => fleet.direction === 'incoming')
   const leaving = incomingFleets.filter((fleet) => fleet.direction === 'outgoing')
 
+  const isEmpty = [fleets, deployments, incomingFleets, foreignUnits, conquests].every(
+    (list) => list.length === 0
+  )
+
   return (
     <>
+      {showEmptyMessage && isEmpty && isLoaded && !isOutdated && (
+        <Paper variant="outlined" sx={{ padding: 2 }}>
+          <Typography variant="body2" color="textSecondary">
+            {translate('FLEETS_OVERVIEW_EMPTY')}
+          </Typography>
+        </Paper>
+      )}
+
       {isOutdated && (
         <Alert severity="warning" variant="outlined">
           {translate('FLEETS_OVERVIEW_OUTDATED')}

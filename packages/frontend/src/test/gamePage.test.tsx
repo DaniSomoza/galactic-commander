@@ -36,7 +36,12 @@ vi.mock('../components/active-research/ActiveResearch', () => nothing)
 vi.mock('../components/active-units-build/ActiveUnitsBuild', () => nothing)
 vi.mock('../components/planets-bar/PlanetsBar', () => nothing)
 vi.mock('../components/fleets-overview/FleetsOverview', () => ({
-  default: ({ isVisible }: { isVisible: boolean }) => isVisible && <p>fleets</p>
+  default: ({ isVisible, showEmptyMessage }: Record<string, boolean>) => (
+    <>
+      {isVisible && <p>fleets</p>}
+      {showEmptyMessage && <p>empty message</p>}
+    </>
+  )
 }))
 
 const sections = Object.entries(routes)
@@ -58,7 +63,7 @@ function renderSection(path: string) {
 
 const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 
-const withFleets = ['/', '/ships', '/galaxies', '/planets']
+const withFleets = ['/', '/galaxies', '/planets', '/fleets']
 const withoutFleets = sections.filter((path) => !withFleets.includes(path))
 const withFinalSlash = (paths: string[]) =>
   paths.filter((path) => path !== '/').flatMap((path) => [path, `${path}/`])
@@ -76,8 +81,8 @@ it.each(withFinalSlash(withoutFleets))('hides the fleets in %s', (path) => {
 it('shows and hides the fleets when the section changes', async () => {
   const router = renderSection('/researches')
   for (const [path, isVisible] of [
-    ['/ships/', true],
-    ['/troops', false],
+    ['/fleets/', true],
+    ['/ships', false],
     ['/', true],
     ['/defenses/', false],
     ['/planets', true]
@@ -85,6 +90,11 @@ it('shows and hides the fleets when the section changes', async () => {
     await act(() => router.navigate(path))
     expect(screen.queryAllByText('fleets')).toHaveLength(isVisible ? 1 : 0)
   }
+})
+
+it.each(sections)('says that there are no fleets only in its section: %s', (path) => {
+  renderSection(path)
+  expect(screen.queryAllByText('empty message')).toHaveLength(path === '/fleets' ? 1 : 0)
 })
 
 it('goes to the top when the section changes', async () => {

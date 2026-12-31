@@ -155,7 +155,7 @@ that same battle. B still observes. Another probe arriving at 12:00:06 cannot se
 
 ## Incoming fleets and visibility
 
-**Fleet overview.** The dashboard, the ships, the galaxy and the planets sections list the player's flights, its units deployed on other
+**Fleet overview.** The Fleets, dashboard, galaxy and planets sections list the player's flights, its units deployed on other
 planets and the incoming fleets of other players (`GET /fleet/incoming`). It shows an incoming
 foreign fleet once it has departed if the viewer owns the destination or has at least one unit
 stationed there, on the surface or in orbit. A foreign fleet leaving such a planet is shown as

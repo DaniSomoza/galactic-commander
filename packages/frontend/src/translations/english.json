@@ -199,6 +199,7 @@
   "NAV_BAR_ALLIANCE": "Alliance",
   "NAV_BAR_GALAXY": "Galaxy",
   "NAV_BAR_PLANETS": "Planets",
+  "NAV_BAR_FLEETS": "Fleets",
   "PLANETS_TAB_OWN": "Own",
   "PLANETS_TAB_ALLY": "Allied",
   "PLANETS_TAB_ENEMY": "Enemy",
@@ -1149,6 +1150,7 @@
 
   "NAV_BAR_UNREAD_MESSAGES": "{0} unread messages",
   "FLEET_MOVE": "Move units",
+  "FLEETS_OVERVIEW_EMPTY": "There are no fleets in flight, units on other planets or fleets of other players. Send your fleets from the Galaxy section.",
   "FLEETS_OVERVIEW_IN_FLIGHT": "Fleets in flight ({0})",
   "FLEETS_OVERVIEW_DEPLOYED": "Units deployed on other planets ({0})",
   "FLEETS_OVERVIEW_INCOMING": "Incoming fleets ({0})",
