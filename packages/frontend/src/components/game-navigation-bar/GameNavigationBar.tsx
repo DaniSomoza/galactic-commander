@@ -41,14 +41,13 @@ import {
   GAME_TASKS_PATH,
   GAME_SERVER_STATUS_PATH
 } from '../../routes/routes'
+import { HEADER_HEIGHT } from '../../constants'
 import { useTranslations } from '../../store/TranslationContext'
 import { useMessages } from '../../store/MessagesContext'
 
 type GameNavigationBarProps = {
   drawerWidth: number
 }
-
-const HEADER_HEIGHT = '64px'
 
 function GameNavigationBar({ drawerWidth }: GameNavigationBarProps) {
   const { translate } = useTranslations()

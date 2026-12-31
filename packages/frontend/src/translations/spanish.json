@@ -1442,5 +1442,6 @@
   "TASK_LOG_LANDED": "Supervivientes sin sitio en la flota, en la superficie",
   "TASK_LOG_FATE_LANDED": "En la superficie",
   "TASK_LOG_REQUESTED_UNITS": "Unidades solicitadas",
-  "TASK_LOG_REQUESTED_CARGO": "Recursos solicitados"
+  "TASK_LOG_REQUESTED_CARGO": "Recursos solicitados",
+  "PLANETS_BAR_SELECT": "Seleccionar el planeta {0} ({1})"
 }

@@ -149,8 +149,8 @@ ordinary planet for now.
 
 ## Resources
 
-- The planet selector lists the principal planet once and each owned colony. A remote
-  garrison does not grant control. Selecting a planet changes the local balance, production
+- The planets of the player are always on the right of the screen (over the page in a narrow one), the principal
+  one first. Pressing one selects it. A remote garrison does not grant control. Selecting a planet changes the local balance, production
   quality, stationed units, build queues and default fleet origin. Switching planets leaves
   production running. The selection survives player data refreshes and falls back to the
   principal planet when the selected colony is lost.

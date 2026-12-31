@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import PlanetSelector from '../components/planet-selector/PlanetSelector'
-import GamePlanetSection from '../components/game-planet-section/GamePlanetSection'
+import PlanetsBar from '../components/planets-bar/PlanetsBar'
 import { PlayerResourcesProvider } from '../store/PlayerResourcesContext'
 import { TranslationsProvider } from '../store/TranslationContext'
 import { vi } from 'vitest'
@@ -98,6 +97,8 @@ it('switches local balances and queues, retains global research and follows fres
     return {
       coordinates: { galaxy: 1, sector: 1, system: 1, planet: index },
       name,
+      isExplored: true,
+      isPrincipal: name === 'Home',
       imgUrl: '/planet.jpg',
       resources,
       resourceQuality: 0,
@@ -128,7 +129,7 @@ it('switches local balances and queues, retains global research and follows fres
     }
   })
   getPlayer
-    .mockResolvedValueOnce(snapshot([home, colony]))
+    .mockResolvedValueOnce(snapshot([colony, home]))
     .mockResolvedValueOnce(snapshot([home, planet(2, 'Colony', 350, 5)]))
     .mockResolvedValueOnce(snapshot([home]))
   render(
@@ -137,8 +138,7 @@ it('switches local balances and queues, retains global research and follows fres
         <PlayerResourcesProvider>
           <ResearchProvider>
             <BuildUnitsProvider>
-              <PlanetSelector />
-              <GamePlanetSection />
+              <PlanetsBar />
               <QueueView />
             </BuildUnitsProvider>
           </ResearchProvider>
@@ -149,9 +149,15 @@ it('switches local balances and queues, retains global research and follows fres
   const refresh = () => fireEvent.click(screen.getByText('Load'))
   refresh()
   expect(await screen.findByText('400')).toBeInTheDocument()
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Planeta' }))
-  expect(screen.getAllByRole('option')).toHaveLength(2)
-  fireEvent.click(screen.getByRole('option', { name: /Colony/ }))
+  const planets = screen.getAllByRole('button', { name: /Seleccionar el planeta/ })
+  expect(planets.map((planet) => planet.getAttribute('aria-label'))).toEqual([
+    'Seleccionar el planeta Home (1:1:1:1)',
+    'Seleccionar el planeta Colony (1:1:1:2)'
+  ])
+  const isPressed = () => planets.map((planet) => planet.getAttribute('aria-pressed'))
+  expect(isPressed()).toEqual(['true', 'false'])
+  fireEvent.click(planets[1])
+  expect(isPressed()).toEqual(['false', 'true'])
   expect(await screen.findByText('3 / 4')).toBeInTheDocument()
   expect(screen.getByText('0')).toBeInTheDocument()
   expect(screen.getByText('Attack / Hull')).toBeInTheDocument()

@@ -93,6 +93,34 @@ function PlanetCard({ disableBorder = false, planet, children }: PlanetCardProps
             </Box>
           )}
 
+          {/* Planet Coordinates label */}
+          <Box
+            sx={{
+              position: 'absolute',
+              bottom: 0,
+              left: '50%',
+              padding: 1,
+              transform: 'translateX(-50%)'
+            }}
+          >
+            <Paper variant="outlined">
+              <Tooltip title={translate('GAME_PLAYER_PLANET_COORDINATES_TOOLTIP')} arrow>
+                <Typography
+                  variant="body1"
+                  sx={{
+                    fontSize: 12,
+                    fontWeight: 500,
+                    padding: 0.5,
+                    paddingLeft: 0.8,
+                    paddingRight: 0.8
+                  }}
+                >
+                  {planetLabel}
+                </Typography>
+              </Tooltip>
+            </Paper>
+          </Box>
+
           {children}
         </Stack>
       </Paper>

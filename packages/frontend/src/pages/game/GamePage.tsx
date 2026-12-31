@@ -1,23 +1,27 @@
 import { useEffect } from 'react'
-import { Outlet, useNavigate } from 'react-router'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
-import Container from '@mui/material/Container'
-import Skeleton from '@mui/material/Skeleton'
 
 import { useAuthorization } from '../../store/AuthorizationContext'
 import { GameInfoProvider } from '../../store/GameInfoContext'
 import { PlayerProvider } from '../../store/PlayerContext'
 import { ResearchProvider } from '../../store/ResearchContext'
 import { PlayerResourcesProvider } from '../../store/PlayerResourcesContext'
-import { GAME_CREATE_PLAYER_PATH, LOGIN_PATH } from '../../routes/routes'
+import {
+  GAME_CREATE_PLAYER_PATH,
+  GAME_DASHBOARD_PATH,
+  GAME_GALAXIES_PATH,
+  GAME_PLANETS_PATH,
+  GAME_SHIPS_PATH,
+  LOGIN_PATH
+} from '../../routes/routes'
 import GameNavigationBar from '../../components/game-navigation-bar/GameNavigationBar'
-import PlanetSelector from '../../components/planet-selector/PlanetSelector'
+import PlanetsBar from '../../components/planets-bar/PlanetsBar'
 import FleetsLabel from '../../components/fleets-label/FleetsLabel'
 import PlanetsLabel from '../../components/planets-label/PlanetsLabel'
 import PopulationLabel from '../../components/population-label/PopulationLabel'
 import EnergyLabel from '../../components/energy-label/EnergyLabel'
-import GamePlanetSection from '../../components/game-planet-section/GamePlanetSection'
 import { BuildUnitsProvider, useBuildUnits } from '../../store/buildUnitsContext'
 import ActiveResearch from '../../components/active-research/ActiveResearch'
 import ActiveUnitsBuild from '../../components/active-units-build/ActiveUnitsBuild'
@@ -26,11 +30,25 @@ import { FleetProvider } from '../../store/FleetContext'
 import { MessagesProvider } from '../../store/MessagesContext'
 import ConnectionError from '../../components/connection-error/ConnectionError'
 import usePlayerStatus from '../../hooks/usePlayerStatus'
+import useScrollToTop from '../../hooks/useScrollToTop'
 import FleetsOverview from '../../components/fleets-overview/FleetsOverview'
+
+const DRAWER_WIDTH = 200
+// four cards in a row, with their gaps
+const CONTENT_WIDTH = 848
+
+const SECTIONS_WITH_FLEETS = [
+  GAME_DASHBOARD_PATH,
+  `/${GAME_SHIPS_PATH}`,
+  `/${GAME_GALAXIES_PATH}`,
+  `/${GAME_PLANETS_PATH}`
+]
 
 function GamePage() {
   const { sessionToken } = useAuthorization()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  useScrollToTop()
 
   const { status, retry } = usePlayerStatus()
 
@@ -55,27 +73,25 @@ function GamePage() {
     }
   }, [sessionToken, status, navigate])
 
-  const drawerWidth = 200
-
   return (
     <>
       {/* Game Navigation Left Bar */}
-      <GameNavigationBar drawerWidth={drawerWidth} />
+      <GameNavigationBar drawerWidth={DRAWER_WIDTH} />
 
-      {/* Player game stats */}
-      <Box
+      <Stack
         sx={{
-          paddingLeft: `${drawerWidth}px`,
-          maxWidth: '880px',
-          margin: '0 auto'
+          flexDirection: { xs: 'column-reverse', lg: 'row' },
+          alignItems: { lg: 'flex-start' },
+          paddingLeft: `${DRAWER_WIDTH}px`
         }}
       >
-        <Box
-          sx={{
-            padding: 2
-          }}
-        >
-          <Stack direction="column" spacing={2}>
+        {/* Player game stats */}
+        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+          <Stack
+            direction="column"
+            spacing={2}
+            sx={{ maxWidth: CONTENT_WIDTH, margin: '0 auto', padding: 1 }}
+          >
             {status === 'ERROR' && <ConnectionError onRetry={retry} />}
 
             <Stack
@@ -87,11 +103,6 @@ function GamePage() {
                 alignItems: 'flex-end'
               }}
             >
-              <PlanetSelector />
-
-              {/* separator */}
-              <div style={{ flexGrow: 1 }} />
-
               <DefensesLabel />
 
               <FleetsLabel />
@@ -103,24 +114,12 @@ function GamePage() {
               <EnergyLabel />
             </Stack>
 
-            {/* Player current actions Bar */}
-            <Stack direction="row" spacing={2}>
-              <Box component="section">
-                <GamePlanetSection />
-              </Box>
-
+            {/* Research of the player and builds of the selected planet */}
+            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
               <Box component="section">
                 <ActiveResearch />
               </Box>
 
-              <Box component="section">
-                {/* TODO: game stats? */}
-                <Skeleton variant="rounded" height={'200px'} width={'200px'} />
-              </Box>
-            </Stack>
-
-            {/* Player current planet actions Bar */}
-            <Stack direction="row" spacing={2}>
               {/* Troops build */}
               <Box component="section">
                 <ActiveUnitsBuild
@@ -147,15 +146,17 @@ function GamePage() {
             </Stack>
 
             {/* Own flights, deployed units and incoming fleets */}
-            <FleetsOverview />
-          </Stack>
+            <FleetsOverview isVisible={SECTIONS_WITH_FLEETS.includes(pathname)} />
 
-          {/* current selected Page */}
-          <Container sx={{ marginTop: 2 }} component="main" disableGutters>
-            <Outlet />
-          </Container>
+            {/* current selected Page */}
+            <Box component="main">
+              <Outlet />
+            </Box>
+          </Stack>
         </Box>
-      </Box>
+
+        <PlanetsBar />
+      </Stack>
     </>
   )
 }

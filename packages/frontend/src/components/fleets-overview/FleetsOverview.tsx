@@ -27,7 +27,8 @@ const ARRIVAL_REFRESH_DELAY = 2_000
 // Fleet overview of the main interface: own flights, units deployed on foreign planets, fleets
 // of other players heading to or leaving planets of the player (or where it has units) and units
 // of other players already there.
-function FleetsOverview() {
+// Where it is not visible, it still refreshes the player.
+function FleetsOverview({ isVisible }: { isVisible: boolean }) {
   const { translate } = useTranslations()
   const { player, selectedPlanet, loadPlayer } = usePlayer()
   const { fleets } = useFleet()
@@ -60,7 +61,7 @@ function FleetsOverview() {
   }, [refreshFleets])
   useEffect(() => () => clearTimeout(arrivalRefresh.current), [])
 
-  if (!player || !selectedPlanet) {
+  if (!isVisible || !player || !selectedPlanet) {
     return null
   }
 
