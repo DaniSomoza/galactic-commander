@@ -409,8 +409,7 @@ shield piercing.
 
 ## Pending
 
-1. The images of the units, heroes and researches. The troops and spaceships of the fotox are ready, but not
-   their defenses.
+1. The images of the units, heroes and researches. The units of the fotox are ready.
 2. The owner reviews the units of the cyborgs, fotox and ghosts, and the new ones of the humans and pirates.
 3. The balance after playing the alpha.
 

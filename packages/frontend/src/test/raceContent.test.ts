@@ -38,8 +38,8 @@ it('has the file of the image of every unit', () => {
   expect(images.filter((image) => !(`/public${image}` in files))).toEqual([])
 })
 
-it('has an image of every troop and spaceship of the fotox', () => {
+it('has an image of every unit of the fotox', () => {
   const pending = fotoxUnits.filter(({ name }) => getImage(name) === '/placeholder.jpeg')
 
-  expect(pending.every(({ type }) => type === 'DEFENSE')).toBe(true)
+  expect(pending).toEqual([])
 })

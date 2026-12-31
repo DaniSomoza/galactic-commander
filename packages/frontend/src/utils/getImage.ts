@@ -67,6 +67,10 @@ const unitImages: Record<string, string> = {
   SPACESHIP_FOTOX_LEVIATHAN_HERO_NAME: '/units/fotox/spaceships/fotox_leviathan_unit.jpeg',
   SPACESHIP_FOTOX_LIVING_AURORA_HERO_NAME: '/units/fotox/spaceships/fotox_living_aurora_unit.jpeg',
   // defenses
+  DEFENSE_FOTOX_VENOMOUS_SPINES_NAME: '/units/fotox/defenses/fotox_venomous_spines_unit.jpeg',
+  DEFENSE_FOTOX_EARTH_MAW_NAME: '/units/fotox/defenses/fotox_earth_maw_unit.jpeg',
+  DEFENSE_FOTOX_EXPLOSIVE_SPORES_NAME: '/units/fotox/defenses/fotox_explosive_spores_unit.jpeg',
+  DEFENSE_FOTOX_SOLAR_FLOWER_NAME: '/units/fotox/defenses/fotox_solar_flower_unit.jpeg',
   DEFENSE_PIRATE_LASER_CANNON_NAME: '/units/pirates/defenses/pirate_laser_cannon_unit.jpeg',
   // neutral planets
   TROOP_INDEPENDENT_MILITIA_NAME: '/units/independent/troops/independent_militia_unit.jpeg',
