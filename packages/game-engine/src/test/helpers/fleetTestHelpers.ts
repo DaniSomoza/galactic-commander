@@ -38,15 +38,16 @@ export async function getFleetTestContext(): Promise<FleetTestContext> {
   return { state, player, fromPlanet, toPlanet }
 }
 
+// Without a player, they are an independent garrison.
 export async function addUnitsToPlanet(
-  player: IPlayerDocument,
+  player: IPlayerDocument | null,
   planet: IPlanetDocument,
   units: { unitName: string; amount: number }[]
 ) {
   const allUnits = await unitRepository.findUnits()
 
   const playerUnits = new PlayerUnitsModel({
-    player,
+    ...(player && { player }),
     planet,
     units: units.map(({ unitName, amount }) => ({
       unit: allUnits.find((unit) => unit.name === unitName)!,

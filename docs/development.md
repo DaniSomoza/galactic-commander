@@ -68,6 +68,11 @@ The script checks that every pending task completed. Compare the same script
 on both builds with other workloads stopped.
 Local timings vary and do not predict sustained throughput or large battles.
 
+`node scripts/benchmarkQueues.cjs [build]`, from `packages/game-engine`, measures the
+[queues with rejected items](architecture.md#consecutive-rejections): time, commands, transactions and
+batches. Pass the path of another `dist` to compare two builds. `BENCH_RUNS` and `BENCH_CROWD_RUNS`
+change the number of runs.
+
 ## Recipes
 
 ### New game rule or formula

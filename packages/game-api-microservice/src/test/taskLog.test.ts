@@ -178,14 +178,18 @@ it('only links the reports whose message is still in the inbox of the player', a
   await save({ ...task, result: { reportId: foreignBattle } }, 'PROCESSED', 4000)
   await save({ ...task, result: { explorationMessageId } }, 'PROCESSED', 3000)
   await save({ ...task, result: { explorationMessageId: foreignExploration } }, 'PROCESSED', 2000)
+  // an automatic exploration without report
+  await save({ ...task, result: { outcome: 'EXPLORED' } }, 'PROCESSED', 1000)
 
   const { tasks } = await read()
   expect(tasks.map(({ result }) => [result.reportId, result.explorationMessageId])).toEqual([
     [battle, undefined],
     [undefined, undefined],
     [undefined, explorationMessageId],
+    [undefined, undefined],
     [undefined, undefined]
   ])
+  expect(tasks[4].result.outcome).toBe('EXPLORED')
 })
 
 it('shows what left in a departure, and what was requested only if it is different', async () => {
