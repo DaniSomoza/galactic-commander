@@ -151,7 +151,7 @@ it('does not restore resources, units and researches with an old answer', async 
 
 it('keeps a new fleet when an answer from before it arrives late', async () => {
   // the overview starts the first request
-  render(page(<FleetsOverview isVisible showEmptyMessage />))
+  render(page(<FleetsOverview isVisible isFleetsSection />))
   load()
   await answer(1, answerWith({ fleets: [flight] }))
   expect(screen.getByText('Flotas en vuelo (1)')).toBeInTheDocument()

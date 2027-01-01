@@ -1,6 +1,3 @@
-import Button from '@mui/material/Button'
-import Tooltip from '@mui/material/Tooltip'
-
 import isMobileFighter from 'game-engine/src/domain/fleets/isMobileFighter'
 
 import { usePlayer } from '../../store/PlayerContext'
@@ -10,6 +7,7 @@ import formatNumber from '../../utils/formatNumber'
 import { Deployment } from '../../utils/getDeployments'
 import { FleetDetail } from '../active-fleet/FleetDetails'
 import PlanetUnitsCard from './PlanetUnitsCard'
+import SendUnitsButton from './SendUnitsButton'
 
 type DeployedUnitsProps = {
   deployment: Deployment
@@ -40,20 +38,12 @@ function DeployedUnits({ deployment, onMove }: DeployedUnitsProps) {
       player={player}
       details={details}
       action={
-        <Tooltip title={canMove ? '' : translate('FLEET_MOVE_NEEDS_SHIPS')} arrow>
-          <span>
-            <Button
-              size="small"
-              variant="outlined"
-              sx={{ fontSize: 11, lineHeight: 1.5, paddingX: 1, paddingY: 0.25, minWidth: 0 }}
-              disabled={!canMove}
-              aria-label={translate('FLEET_MOVE_FROM', address)}
-              onClick={onMove}
-            >
-              {translate('FLEET_MOVE')}
-            </Button>
-          </span>
-        </Tooltip>
+        <SendUnitsButton
+          text={translate('FLEET_MOVE')}
+          label={translate('FLEET_MOVE_FROM', address)}
+          canLeave={canMove}
+          onClick={onMove}
+        />
       }
     />
   )

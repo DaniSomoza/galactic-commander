@@ -5,13 +5,15 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 
+import { PlanetType } from 'game-api-microservice/src/types/Planet'
+
 import { usePlayer } from '../../store/PlayerContext'
 import { useFleet } from '../../store/FleetContext'
 import { useTranslations } from '../../store/TranslationContext'
 import useIncomingFleets from '../../hooks/useIncomingFleets'
 import usePolling from '../../hooks/usePolling'
 import { ExplorePlanetResult } from '../../hooks/useExplorePlanet'
-import getDeployments, { Deployment } from '../../utils/getDeployments'
+import getDeployments from '../../utils/getDeployments'
 import formatCoordinatesLabel from '../../utils/formatPlanetCoordinates'
 import ActiveFleet from '../active-fleet/ActiveFleet'
 import SendFleetDialog from '../dialogs/SendFleetDialog'
@@ -19,6 +21,7 @@ import ResultSnackbar from '../result-snackbar/ResultSnackbar'
 import DeployedUnits from './DeployedUnits'
 import IncomingFleet from './IncomingFleet'
 import ForeignUnits from './ForeignUnits'
+import OwnPlanetUnits from './OwnPlanetUnits'
 import PlanetConquest from './PlanetConquest'
 
 const REFRESH_INTERVAL = 15_000
@@ -26,21 +29,21 @@ const ARRIVAL_REFRESH_DELAY = 2_000
 
 type FleetsOverviewProps = {
   isVisible: boolean
-  // the section of the fleets has no other content
-  showEmptyMessage?: boolean
+  // it also shows the planets of the player with their units, and a message without fleets
+  isFleetsSection?: boolean
 }
 
 // Fleet overview of the main interface: own flights, units deployed on foreign planets, fleets
 // of other players heading to or leaving planets of the player (or where it has units) and units
 // of other players already there.
 // Where it is not visible, it still refreshes the player.
-function FleetsOverview({ isVisible, showEmptyMessage = false }: FleetsOverviewProps) {
+function FleetsOverview({ isVisible, isFleetsSection = false }: FleetsOverviewProps) {
   const { translate } = useTranslations()
   const { player, selectedPlanet } = usePlayer()
   const { fleets } = useFleet()
   const { incomingFleets, foreignUnits, conquests, isLoaded, isOutdated, refreshFleets } =
     useIncomingFleets()
-  const [movingFrom, setMovingFrom] = useState<Deployment>()
+  const [movingFrom, setMovingFrom] = useState<PlanetType>()
   const [result, setResult] = useState<ExplorePlanetResult>()
 
   usePolling(refreshFleets, REFRESH_INTERVAL)
@@ -59,6 +62,10 @@ function FleetsOverview({ isVisible, showEmptyMessage = false }: FleetsOverviewP
   }
 
   const deployments = getDeployments(player)
+  // the principal planet is the first one, as in PlanetsBar
+  const planets = [...player.planets.colonies].sort(
+    (a, b) => Number(b.isPrincipal) - Number(a.isPrincipal)
+  )
   const arriving = incomingFleets.filter((fleet) => fleet.direction === 'incoming')
   const leaving = incomingFleets.filter((fleet) => fleet.direction === 'outgoing')
 
@@ -68,7 +75,20 @@ function FleetsOverview({ isVisible, showEmptyMessage = false }: FleetsOverviewP
 
   return (
     <>
-      {showEmptyMessage && isEmpty && isLoaded && !isOutdated && (
+      {isFleetsSection && (
+        <FleetsSection title={translate('FLEETS_OVERVIEW_PLANETS', planets.length)}>
+          {planets.map((planet) => (
+            <OwnPlanetUnits
+              key={formatCoordinatesLabel(planet.coordinates)}
+              planet={planet}
+              player={player}
+              onSend={() => setMovingFrom(planet)}
+            />
+          ))}
+        </FleetsSection>
+      )}
+
+      {isFleetsSection && isEmpty && isLoaded && !isOutdated && (
         <Paper variant="outlined" sx={{ padding: 2 }}>
           <Typography variant="body2" color="textSecondary">
             {translate('FLEETS_OVERVIEW_EMPTY')}
@@ -113,7 +133,7 @@ function FleetsOverview({ isVisible, showEmptyMessage = false }: FleetsOverviewP
             <DeployedUnits
               key={`${formatCoordinatesLabel(deployment.planet.coordinates)}-${deployment.cargo === undefined ? 'surface' : 'orbit'}`}
               deployment={deployment}
-              onMove={() => setMovingFrom(deployment)}
+              onMove={() => setMovingFrom(deployment.planet)}
             />
           ))}
         </FleetsSection>
@@ -146,7 +166,7 @@ function FleetsOverview({ isVisible, showEmptyMessage = false }: FleetsOverviewP
       {movingFrom && (
         <SendFleetDialog
           target={selectedPlanet}
-          initialOrigin={formatCoordinatesLabel(movingFrom.planet.coordinates)}
+          initialOrigin={formatCoordinatesLabel(movingFrom.coordinates)}
           player={player}
           onClose={() => setMovingFrom(undefined)}
           onSent={(message) => {

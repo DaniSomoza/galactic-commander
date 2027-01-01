@@ -18,7 +18,9 @@ import { AmountOfUnitsLabel, FleetTypeLabel } from '../active-fleet/FleetLabels'
 
 type PlanetUnitsCardProps = {
   planet: PlanetType
-  isOrbit: boolean
+  // in place of the location, on the planets of the player: the units are always on the surface
+  heading?: ReactNode
+  isOrbit?: boolean
   units: FleetUnitsType[]
   // the owner, to mark the captured ships
   player?: PlayerType
@@ -28,6 +30,9 @@ type PlanetUnitsCardProps = {
   color?: 'success' | 'error'
   tooltip?: string
   action?: ReactNode
+  // always visible, below the units
+  footer?: ReactNode
+  isInitiallyExpanded?: boolean
   testId: string
 }
 
@@ -36,6 +41,7 @@ type PlanetUnitsCardProps = {
 // the expand button.
 function PlanetUnitsCard({
   planet,
+  heading,
   isOrbit,
   units,
   player,
@@ -44,10 +50,12 @@ function PlanetUnitsCard({
   color,
   tooltip,
   action,
+  footer,
+  isInitiallyExpanded = false,
   testId
 }: PlanetUnitsCardProps) {
   const { translate } = useTranslations()
-  const [isExpanded, setIsExpanded] = useState(false)
+  const [isExpanded, setIsExpanded] = useState(isInitiallyExpanded)
   const planetName = translate(planet.name || 'FLEET_UNKNOWN')
 
   return (
@@ -64,13 +72,15 @@ function PlanetUnitsCard({
       >
         <FleetPlanetImage planet={planet} />
 
-        <Box sx={{ display: 'flex' }}>
-          <FleetTypeLabel
-            fleetType={isOrbit ? 'ORBIT' : 'SURFACE'}
-            color={color}
-            tooltip={tooltip}
-          />
-        </Box>
+        {heading ?? (
+          <Box sx={{ display: 'flex' }}>
+            <FleetTypeLabel
+              fleetType={isOrbit ? 'ORBIT' : 'SURFACE'}
+              color={color}
+              tooltip={tooltip}
+            />
+          </Box>
+        )}
 
         <AmountOfUnitsLabel fleetUnits={units} invisibleUnits={invisibleUnits} />
 
@@ -102,6 +112,8 @@ function PlanetUnitsCard({
           />
         </Box>
       </Collapse>
+
+      {footer}
     </Paper>
   )
 }

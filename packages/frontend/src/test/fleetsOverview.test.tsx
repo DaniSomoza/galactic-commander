@@ -162,10 +162,10 @@ vi.mock('../endpoints/game/galaxyEndpoints', () => ({
   getGalaxy: async () => ({ data: { planets: [target] } })
 }))
 
-function renderOverview(isVisible = true, showEmptyMessage = false) {
+function renderOverview(isVisible = true, isFleetsSection = false) {
   render(
     <TranslationsProvider>
-      <FleetsOverview isVisible={isVisible} showEmptyMessage={showEmptyMessage} />
+      <FleetsOverview isVisible={isVisible} isFleetsSection={isFleetsSection} />
     </TranslationsProvider>
   )
 }
@@ -380,6 +380,80 @@ it('keeps the error when the probe arrives before its automatic exploration is t
   reject(new Error())
   expect(await screen.findByText(/^No se ha podido apagar/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /^Apagar la exploración automática/ })).toBeEnabled()
+})
+
+describe('the units on the planets of the player', () => {
+  const second = { ...home, name: 'Second', coordinates: { ...home.coordinates, planet: 5 } }
+  const third = { ...home, name: 'Third', coordinates: { ...home.coordinates, planet: 7 } }
+  const cannon = { ...probe, type: 'DEFENSE', name: 'Cannon' }
+  const planetCards = () => screen.getAllByTestId('own-planet').map((card) => within(card))
+
+  beforeEach(() => {
+    army = {
+      planets: {
+        principal: home,
+        colonies: [
+          { ...second, isPrincipal: false },
+          { ...third, isPrincipal: false },
+          { ...home, isPrincipal: true }
+        ]
+      },
+      units: [
+        {
+          planet: second,
+          units: [
+            { unit: troop, amount: 12 },
+            { unit: cannon, amount: 4 },
+            { unit: fighter, amount: 0 }
+          ]
+        },
+        { planet: third, units: [{ unit: probe, amount: 0 }] },
+        ...surface
+      ],
+      fleets: []
+    }
+  })
+
+  it('shows all the planets before the fleets, the principal one first', async () => {
+    renderOverview(true, true)
+    await screen.findByRole('region', { name: /^Flotas entrantes/ })
+    expect(screen.getAllByRole('region')[0]).toHaveAccessibleName('Unidades en tus planetas (3)')
+
+    const [first, last, empty] = planetCards()
+    expect(first.getByText('Base')).toBeInTheDocument()
+    expect(first.getByText('Planeta principal')).toBeInTheDocument()
+    expect(last.getByText('Second')).toBeInTheDocument()
+    expect(last.getByText('Colonia')).toBeInTheDocument()
+    // the total and the unit
+    expect(last.getAllByText('12')).toHaveLength(2)
+    // the units are in sight from the beginning
+    expect(last.getByAltText('Trooper')).toBeInTheDocument()
+    expect(last.getByAltText('Cannon')).toBeInTheDocument()
+    expect(last.queryByAltText('Fighter')).not.toBeInTheDocument()
+
+    expect(empty.getByText('Third')).toBeInTheDocument()
+    expect(empty.getByText('Colonia')).toBeInTheDocument()
+    expect(empty.getByText('No hay unidades desplegadas en este planeta')).toBeInTheDocument()
+    expect(empty.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('sends a fleet from a planet with ships', () => {
+    renderOverview(true, true)
+    const [withShips, withoutShips] = planetCards()
+    expect(withoutShips.getByRole('button', { name: 'Enviar flota desde 1:1:1:5' })).toBeDisabled()
+
+    fireEvent.click(withShips.getByRole('button', { name: 'Enviar flota desde 1:1:1:1' }))
+    const dialog = within(screen.getByRole('dialog'))
+    expect(dialog.getByRole('button', { name: 'Origen Base · 1:1:1:1' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+  })
+
+  it('does not show them in the other sections', () => {
+    renderOverview()
+    expect(screen.queryByTestId('own-planet')).toBeNull()
+  })
 })
 
 const message = () => screen.queryByText(/^No hay flotas en vuelo/)
