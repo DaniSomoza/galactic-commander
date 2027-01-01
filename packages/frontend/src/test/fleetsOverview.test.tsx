@@ -424,8 +424,9 @@ describe('the units on the planets of the player', () => {
     expect(first.getByText('Planeta principal')).toBeInTheDocument()
     expect(last.getByText('Second')).toBeInTheDocument()
     expect(last.getByText('Colonia')).toBeInTheDocument()
-    expect(last.getByText('12')).toBeInTheDocument()
-    fireEvent.click(last.getByRole('button', { name: 'Ver las unidades en Second' }))
+    // the total and the unit
+    expect(last.getAllByText('12')).toHaveLength(2)
+    // the units are in sight from the beginning
     expect(last.getByAltText('Trooper')).toBeInTheDocument()
     expect(last.getByAltText('Cannon')).toBeInTheDocument()
     expect(last.queryByAltText('Fighter')).not.toBeInTheDocument()

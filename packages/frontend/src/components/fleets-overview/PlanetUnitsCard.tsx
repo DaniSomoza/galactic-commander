@@ -32,6 +32,7 @@ type PlanetUnitsCardProps = {
   action?: ReactNode
   // always visible, below the units
   footer?: ReactNode
+  isInitiallyExpanded?: boolean
   testId: string
 }
 
@@ -50,10 +51,11 @@ function PlanetUnitsCard({
   tooltip,
   action,
   footer,
+  isInitiallyExpanded = false,
   testId
 }: PlanetUnitsCardProps) {
   const { translate } = useTranslations()
-  const [isExpanded, setIsExpanded] = useState(false)
+  const [isExpanded, setIsExpanded] = useState(isInitiallyExpanded)
   const planetName = translate(planet.name || 'FLEET_UNKNOWN')
 
   return (

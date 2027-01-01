@@ -67,6 +67,7 @@ function OwnPlanetUnits({ planet, player, onSend }: OwnPlanetUnitsProps) {
       testId="own-planet"
       planet={planet}
       heading={heading}
+      isInitiallyExpanded
       units={units}
       player={player}
       details={[]}
