@@ -2,6 +2,12 @@
 // add the new ones at the beginning.
 export const changelog = [
   {
+    version: 'v0.0.5',
+    date: '2027-01-01',
+    title: 'Nuevas imágenes de las unidades especiales',
+    changes: ['El Halcón Milenario tiene su propia imagen.']
+  },
+  {
     version: 'v0.0.4',
     date: '2026-12-31',
     title: 'Las unidades de tus planetas en la sección de flotas',

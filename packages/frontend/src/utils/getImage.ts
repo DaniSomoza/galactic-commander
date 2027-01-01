@@ -83,6 +83,7 @@ const unitImages: Record<string, string> = {
   // special planets
   TROOP_FREMEN_NAME: '/units/specials/troops/fremen_unit.jpeg',
   TROOP_LISAN_AL_GAIB_HERO_NAME: '/units/specials/troops/lisan_al_gaib_unit.jpeg',
+  SPACESHIP_MILLENNIUM_FALCON_HERO_NAME: '/units/specials/spaceships/millennium_falcon_unit.jpeg',
   DEFENSE_SANDWORM_NAME: '/units/specials/defenses/sandworm_unit.jpeg'
 }
 
